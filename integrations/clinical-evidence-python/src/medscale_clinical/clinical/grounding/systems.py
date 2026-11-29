@@ -24,7 +24,7 @@ SYSTEM_URIS: Mapping[str, str] = {
     "mesh": "https://www.nlm.nih.gov/mesh",
     "umls": "http://terminology.hl7.org/CodeSystem/umls",
     "snomed": "http://snomed.info/sct",
-    "cpt": "urn:openmed:restricted:cpt",
+    "cpt": "urn:medscale:restricted:cpt",
 }
 
 SYSTEM_ALIASES: Mapping[str, str] = {

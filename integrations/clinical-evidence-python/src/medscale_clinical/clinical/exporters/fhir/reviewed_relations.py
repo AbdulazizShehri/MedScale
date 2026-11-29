@@ -325,7 +325,7 @@ def _fingerprint(
     )
     return "sha256:" + _digest(
         {
-            "contract": "medscale.reviewed_fhir_relation.v1",
+            "contract": "medscale_clinical.reviewed_fhir_relation.v1",
             "relation": item.relation.to_dict(),
             "head": item.head_reference,
             "tail": item.tail_reference,

@@ -14,7 +14,7 @@ Key Features:
     - Integration with MedScale's existing NER infrastructure
 
 Example:
-    >>> from openmed import reidentify
+    >>> from medscale import reidentify
     >>> reidentify(
     ...     "Patient [NAME] called [PHONE]",
     ...     {"[NAME]": "Casey Example", "[PHONE]": "555-0100"},
@@ -1444,7 +1444,7 @@ def extract_pii(
         ...     model_name="fixture-pii-model",
         ...     timestamp="2026-01-01T00:00:00",
         ... )
-        >>> with patch("medscale.analyze_text", return_value=fake_result):
+        >>> with patch("medscale_clinical.analyze_text", return_value=fake_result):
         ...     result = extract_pii(
         ...         "Patient Casey Example called.",
         ...         model_name="fixture-pii-model",

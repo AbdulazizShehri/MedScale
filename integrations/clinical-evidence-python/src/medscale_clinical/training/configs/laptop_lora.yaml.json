@@ -1,0 +1,64 @@
+{
+  "backbone": {
+    "family": "encoder-token-classification",
+    "model_ref": "openmed/backbones/laptop-clinical-lora-base",
+    "revision": "policy-spine-v1"
+  },
+  "clinical_family_targets": [
+    "doctype",
+    "section",
+    "relex_med",
+    "relex_ade",
+    "link"
+  ],
+  "dapt": {
+    "corpus_ref": "sha256:44603cb4a282d1f308063c1ebfa6651493071bcae2ae28856884533c42aebc25",
+    "sequence_length": 1024
+  },
+  "hard_negatives_required": true,
+  "label_set_ref": "openmed.core.labels:CANONICAL_LABELS@policy-spine-v1",
+  "lora": {
+    "alpha": 32,
+    "dropout": 0.05,
+    "rank": 16,
+    "target_modules": [
+      "query",
+      "key",
+      "value",
+      "output"
+    ],
+    "target_trainable_ratio": 0.012
+  },
+  "loss": {
+    "class_weighted": true,
+    "class_weighting": "inverse_frequency",
+    "critical_label_weight": 3.5,
+    "critical_labels": [
+      "PERSON",
+      "FIRST_NAME",
+      "LAST_NAME",
+      "DATE_OF_BIRTH",
+      "ID_NUM",
+      "SSN",
+      "EMAIL",
+      "PHONE",
+      "STREET_ADDRESS",
+      "ACCOUNT_NUMBER",
+      "PASSWORD",
+      "API_KEY",
+      "CREDIT_CARD",
+      "IBAN"
+    ],
+    "focal_gamma": 2.0,
+    "name": "focal_class_weighted"
+  },
+  "mode": "B",
+  "output_tier": "laptop",
+  "preset_name": "laptop_lora",
+  "quantization": {
+    "allow_fp32_fallback": true,
+    "default": "int8"
+  },
+  "schema_version": "openmed.training.recipe.v1",
+  "seed": 3802
+}

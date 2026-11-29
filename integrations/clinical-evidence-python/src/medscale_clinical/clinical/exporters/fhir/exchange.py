@@ -225,7 +225,7 @@ def build_ips_patient_summary(
     patient: Mapping[str, Any] | None = None,
     document_id: str = "synthetic-ips",
     date: str = _DEFAULT_DATE,
-    author_reference: str = "Device/openmed",
+    author_reference: str = "Device/medscale",
     validate_output: bool = True,
 ) -> dict[str, Any]:
     """Build an IPS 2.0.1-shaped synthetic patient-summary document Bundle."""
@@ -300,7 +300,7 @@ def build_clinical_document(
     provenance: Mapping[str, Any] | None = None,
     document_id: str = "synthetic-clinical-document",
     date: str = _DEFAULT_DATE,
-    author_reference: str = "Device/openmed",
+    author_reference: str = "Device/medscale",
     validate_output: bool = True,
 ) -> dict[str, Any]:
     """Build a FHIR Clinical Documents 1.1.0-shaped document Bundle."""

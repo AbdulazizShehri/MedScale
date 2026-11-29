@@ -306,7 +306,7 @@ def to_governed_write_audit_event(
             {
                 "detail": [
                     {
-                        "type": "medscale.approval_receipt_digest",
+                        "type": "medscale_clinical.approval_receipt_digest",
                         "valueString": attempt.approval_receipt_digest,
                     }
                 ]
@@ -526,13 +526,13 @@ def _audit_report_entity(report: AuditReport) -> dict[str, Any]:
 
 def _audit_event_entity(report: AuditReport) -> dict[str, Any]:
     details = [
-        _detail("medscale.repro_hash", report.repro_hash),
-        _detail("medscale.input_hash", report.input_hash),
-        _detail("medscale.deidentified_text_hash", report.deidentified_text_hash),
-        _detail("medscale.manifest_hash", report.manifest_hash),
-        _detail("medscale.policy", report.policy),
-        _detail("medscale.document_length", report.document_length),
-        _detail("medscale.span_count", len(report.spans)),
+        _detail("medscale_clinical.repro_hash", report.repro_hash),
+        _detail("medscale_clinical.input_hash", report.input_hash),
+        _detail("medscale_clinical.deidentified_text_hash", report.deidentified_text_hash),
+        _detail("medscale_clinical.manifest_hash", report.manifest_hash),
+        _detail("medscale_clinical.policy", report.policy),
+        _detail("medscale_clinical.document_length", report.document_length),
+        _detail("medscale_clinical.span_count", len(report.spans)),
     ]
     details.extend(_span_summary_details(report))
     details.extend(_residual_risk_details(report))
@@ -541,8 +541,8 @@ def _audit_event_entity(report: AuditReport) -> dict[str, Any]:
     if signature is not None:
         details.extend(
             [
-                _detail("medscale.signature.algorithm", signature.algorithm),
-                _detail("medscale.signature.key_id", signature.key_id),
+                _detail("medscale_clinical.signature.algorithm", signature.algorithm),
+                _detail("medscale_clinical.signature.key_id", signature.key_id),
             ]
         )
 
@@ -566,9 +566,9 @@ def _span_summary_details(report: AuditReport) -> list[dict[str, str]]:
     text_hashes = sorted({span.text_hash for span in report.spans if span.text_hash})
     details: list[dict[str, str]] = []
     if labels:
-        details.append(_detail("medscale.span_labels", ",".join(labels)))
+        details.append(_detail("medscale_clinical.span_labels", ",".join(labels)))
     if text_hashes:
-        details.append(_detail("medscale.span_text_hashes", ",".join(text_hashes)))
+        details.append(_detail("medscale_clinical.span_text_hashes", ",".join(text_hashes)))
     return details
 
 

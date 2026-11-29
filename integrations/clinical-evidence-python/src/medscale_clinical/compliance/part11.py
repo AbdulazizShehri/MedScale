@@ -30,7 +30,7 @@ from medscale_clinical.core.audit import stable_hash
 
 from .audit_chain import AuditRecord, HashChainAuditLog
 
-PART11_FORMAT: Final = "medscale.part11-audit-trail"
+PART11_FORMAT: Final = "medscale_clinical.part11-audit-trail"
 PART11_SCHEMA_VERSION: Final = 1
 PART11_EVENT_TYPE: Final = "part11.audit"
 PART11_NOTICE: Final = (

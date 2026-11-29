@@ -20,7 +20,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Final, Literal
 
-PHENOTYPE_SCHEMA_VERSION: Final = "medscale.cohort.phenotype.v1"
+PHENOTYPE_SCHEMA_VERSION: Final = "medscale_clinical.cohort.phenotype.v1"
 
 ExpressionOperator = Literal["criterion", "and", "or", "not"]
 

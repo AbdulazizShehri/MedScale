@@ -6,6 +6,7 @@ on:
       - 'integrations/clinical-evidence-python/**'
       - 'scripts/vendor_openmed_clinical.py'
       - 'scripts/vendor_openmed_clinical_v2.py'
+      - 'scripts/vendor_openmed_v4.py'
       - 'crates/medscale-clinical/tests/vectors/**'
       - '.github/workflows/clinical-evidence-python.yml'
   push:
@@ -14,6 +15,7 @@ on:
       - 'integrations/clinical-evidence-python/**'
       - 'scripts/vendor_openmed_clinical.py'
       - 'scripts/vendor_openmed_clinical_v2.py'
+      - 'scripts/vendor_openmed_v4.py'
       - 'crates/medscale-clinical/tests/vectors/**'
       - '.github/workflows/clinical-evidence-python.yml'
 

@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "medscale-service.configMapName" . }}
+  labels:
+    {{- include "medscale-service.labels" . | nindent 4 }}
+data:
+  MEDSCALE_PROFILE: {{ .Values.config.profile | quote }}
+  MEDSCALE_CACHE_DIR: {{ .Values.config.cacheDir | quote }}
+  HF_HOME: {{ .Values.config.hfHome | quote }}
+  MEDSCALE_SERVICE_REPLICA_MODE: {{ include "medscale-service.replicaMode" . | quote }}
+  MEDSCALE_SERVICE_REPLICA_ACCEPT_LOCAL_STATE: {{ join "," .Values.replicaState.accept | quote }}
+  MEDSCALE_SERVICE_REPLICA_DISABLE_LOCAL_STATE: {{ join "," .Values.replicaState.disable | quote }}
+  MEDSCALE_SERVICE_PRELOAD_MODELS: {{ join "," .Values.config.preloadModels | quote }}
+  MEDSCALE_SERVICE_MAX_RESIDENT_MODELS: {{ .Values.config.maxResidentModels | quote }}
+  MEDSCALE_SERVICE_KEEP_ALIVE: {{ .Values.config.keepAlive | quote }}
+  MEDSCALE_SERVICE_MAX_TEXT_LENGTH: {{ .Values.config.maxTextLength | quote }}
+  MEDSCALE_SERVICE_CORS_ORIGINS: {{ join "," .Values.config.corsOrigins | quote }}
+  MEDSCALE_SERVICE_TRUSTED_HOSTS: {{ include "medscale-service.trustedHosts" . | quote }}
+  MEDSCALE_SERVICE_BATCHING_ENABLED: {{ .Values.config.batching.enabled | quote }}
+  MEDSCALE_SERVICE_BATCH_MAX_SIZE: {{ .Values.config.batching.maxSize | quote }}
+  MEDSCALE_SERVICE_BATCH_MAX_WAIT_MS: {{ .Values.config.batching.maxWaitMs | quote }}
+  MEDSCALE_SERVICE_BATCH_MAX_QUEUE_SIZE: {{ .Values.config.batching.maxQueueSize | quote }}
+  MEDSCALE_SERVICE_BATCH_HIGH_WATERMARK: {{ .Values.config.batching.highWatermark | quote }}
+  MEDSCALE_SERVICE_BATCH_LOW_WATERMARK: {{ .Values.config.batching.lowWatermark | quote }}
+  MEDSCALE_SERVICE_BATCH_MAX_QUEUE_WAIT_MS: {{ .Values.config.batching.maxQueueWaitMs | quote }}
+  MEDSCALE_SERVICE_COALESCING_ENABLED: {{ .Values.config.coalescing.enabled | quote }}
+  MEDSCALE_SERVICE_SHUTDOWN_DRAIN_SECONDS: {{ .Values.config.shutdownDrainSeconds | quote }}
+  MEDSCALE_SERVICE_LIMIT_CONCURRENCY: {{ .Values.config.transport.limitConcurrency | int64 | quote }}
+  MEDSCALE_SERVICE_TIMEOUT_KEEP_ALIVE: {{ .Values.config.transport.timeoutKeepAliveSeconds | int64 | quote }}
+  MEDSCALE_SERVICE_TIMEOUT_GRACEFUL_SHUTDOWN: {{ .Values.config.transport.timeoutGracefulShutdownSeconds | int64 | quote }}
+  MEDSCALE_SERVICE_REQUEST_BODY_TIMEOUT_SECONDS: {{ .Values.config.transport.requestBodyTimeoutSeconds | quote }}
+  MEDSCALE_SERVICE_REQUEST_BODY_GRACE_SECONDS: {{ .Values.config.transport.requestBodyGraceSeconds | quote }}
+  MEDSCALE_SERVICE_REQUEST_BODY_MIN_BYTES_PER_SECOND: {{ .Values.config.transport.requestBodyMinBytesPerSecond | int64 | quote }}
+  MEDSCALE_SERVICE_METRICS_ENABLED: {{ .Values.config.metrics.enabled | quote }}
+  MEDSCALE_SERVICE_RATE_LIMIT_RPS: {{ .Values.config.throttle.rateLimitRps | quote }}
+  MEDSCALE_SERVICE_RATE_LIMIT_BURST: {{ .Values.config.throttle.rateLimitBurst | quote }}
+  MEDSCALE_SERVICE_RATE_LIMIT_MAX_CONCURRENCY: {{ .Values.config.throttle.maxConcurrency | quote }}
+  MEDSCALE_SERVICE_CONCURRENCY_WAIT_SECONDS: {{ .Values.config.throttle.concurrencyWaitSeconds | quote }}
+  MEDSCALE_SERVICE_THROTTLE_KEY: {{ .Values.config.throttle.keyBy | quote }}
+  MEDSCALE_SERVICE_TRUSTED_PROXIES: {{ join "," .Values.config.throttle.trustedProxies | quote }}
+  MEDSCALE_SERVICE_TRUSTED_PROXY_HOPS: {{ .Values.config.throttle.trustedProxyHops | quote }}
+  MEDSCALE_SERVICE_THROTTLE_MAX_TRACKED_KEYS: {{ .Values.config.throttle.maxTrackedKeys | quote }}
+  HF_HUB_DISABLE_TELEMETRY: "1"
+  DISABLE_TELEMETRY: "1"
+  DO_NOT_TRACK: "1"
+  {{- if .Values.journey.enabled }}
+  MEDSCALE_JOURNEY_SCHEMA: {{ .Values.journey.schema | quote }}
+  MEDSCALE_JOURNEY_ARTIFACT_ROOT: {{ .Values.journey.artifacts.mountPath | quote }}
+  {{- end }}

@@ -21,7 +21,7 @@ the derived-key pattern in :mod:`medscale_clinical.core.surrogate_vault_crypto`,
 caller key used for two purposes never encrypts both under the same cipher
 key.  Rotate keys well before 2**32 envelopes are sealed under one key.
 
-The ``cryptography`` package (``openmed[integrity]``) is imported only when an
+The ``cryptography`` package (``medscale[integrity]``) is imported only when an
 envelope is sealed or opened.  Every failure is a value-free
 :class:`~medscale_clinical.core.key_provider.EncryptionError`.
 """

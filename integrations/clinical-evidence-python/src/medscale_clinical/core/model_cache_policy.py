@@ -33,7 +33,7 @@ from typing import Any, Final
 logger = logging.getLogger(__name__)
 
 CACHE_POLICY_MANIFEST = ".medscale-cache-policy.json"
-CACHE_POLICY_SCHEMA = "medscale.model_cache_policy.v1"
+CACHE_POLICY_SCHEMA = "medscale_clinical.model_cache_policy.v1"
 _HASH_CHUNK_SIZE: Final = 1024 * 1024
 _SHA256_PATTERN: Final = re.compile(r"^sha256:[0-9a-f]{64}$")
 _MISSING_DIGEST: Final = "sha256:<missing>"

@@ -1,0 +1,99 @@
+{
+  "families": {
+    "ClinicalPrivacy": {
+      "agreement_threshold": 0.6,
+      "description": "Teacher ensemble for general clinical privacy entities and narrative PHI spans.",
+      "family": "ClinicalPrivacy",
+      "members": [
+        {
+          "description": "Primary transformer token classifier for broad clinical text de-identification.",
+          "id": "OpenMed/OpenMed-PII-BigMed-Large-560M-v1",
+          "target_entities": [
+            "PERSON",
+            "DATE",
+            "LOCATION",
+            "AGE",
+            "ID_NUM"
+          ],
+          "type": "model",
+          "weight": 1.0
+        },
+        {
+          "description": "BioClinicalBERT token classifier optimized for clinical privacy entities.",
+          "id": "OpenMed/OpenMed-PII-BioClinicalBERT-Base-110M-v1",
+          "target_entities": [
+            "PERSON",
+            "DATE",
+            "LOCATION",
+            "AGE",
+            "ID_NUM"
+          ],
+          "type": "model",
+          "weight": 0.9
+        },
+        {
+          "description": "Manifest-registered Privacy Filter teacher for narrative and structured PII.",
+          "id": "OpenMed/privacy-filter-nemotron",
+          "target_entities": [
+            "PERSON",
+            "DATE",
+            "LOCATION",
+            "SSN",
+            "PHONE",
+            "ID_NUM"
+          ],
+          "type": "model",
+          "weight": 0.8
+        }
+      ],
+      "validators": [
+        "validate_ssn",
+        "validate_phone_us",
+        "validate_mrn"
+      ]
+    },
+    "DirectID": {
+      "agreement_threshold": 0.66,
+      "description": "High-precision ensemble for explicit identifiers requiring algorithmic checksum validation.",
+      "family": "DirectID",
+      "members": [
+        {
+          "description": "Transformer NER model specialized for structured direct identifiers.",
+          "id": "OpenMed/OpenMed-PII-BigMed-Large-278M-v1",
+          "target_entities": [
+            "SSN",
+            "PHONE",
+            "ID_NUM",
+            "CREDIT_CARD",
+            "IBAN"
+          ],
+          "type": "model",
+          "weight": 1.0
+        },
+        {
+          "description": "Manifest-registered Privacy Filter teacher for direct identifiers.",
+          "id": "OpenMed/privacy-filter-nemotron",
+          "target_entities": [
+            "SSN",
+            "PHONE",
+            "ID_NUM",
+            "CREDIT_CARD",
+            "IBAN"
+          ],
+          "type": "model",
+          "weight": 0.8
+        }
+      ],
+      "validators": [
+        "validate_ssn",
+        "validate_phone_us",
+        "validate_npi",
+        "validate_mrn",
+        "validate_luhn",
+        "validate_iban",
+        "validate_uk_nhs_number"
+      ]
+    }
+  },
+  "schema_version": "openmed.training.teacher_ensemble.v1"
+}

@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "module": "MedScaleExtensionSupport",
+  "generator": "swift-api-digester -dump-sdk",
+  "symbols": {
+    "MedScaleExtensionSupport.ExtensionAssetRole": [
+      "conformance MedScaleExtensionSupport.ExtensionAssetRole: CaseIterable",
+      "conformance MedScaleExtensionSupport.ExtensionAssetRole: Equatable",
+      "conformance MedScaleExtensionSupport.ExtensionAssetRole: Hashable",
+      "conformance MedScaleExtensionSupport.ExtensionAssetRole: RawRepresentable",
+      "conformance MedScaleExtensionSupport.ExtensionAssetRole: Sendable",
+      "enum MedScaleExtensionSupport.ExtensionAssetRole raw(String)"
+    ],
+    "MedScaleExtensionSupport.ExtensionAssetRole.bundleResources": [
+      "case MedScaleExtensionSupport.ExtensionAssetRole.bundleResources"
+    ],
+    "MedScaleExtensionSupport.ExtensionAssetRole.labelMap": [
+      "case MedScaleExtensionSupport.ExtensionAssetRole.labelMap"
+    ],
+    "MedScaleExtensionSupport.ExtensionAssetRole.model": [
+      "case MedScaleExtensionSupport.ExtensionAssetRole.model"
+    ],
+    "MedScaleExtensionSupport.ExtensionAssetRole.tokenizerFile": [
+      "case MedScaleExtensionSupport.ExtensionAssetRole.tokenizerFile"
+    ],
+    "MedScaleExtensionSupport.ExtensionAssetRole.tokenizerFolder": [
+      "case MedScaleExtensionSupport.ExtensionAssetRole.tokenizerFolder"
+    ],
+    "MedScaleExtensionSupport.ExtensionInputBudget": [
+      "enum MedScaleExtensionSupport.ExtensionInputBudget"
+    ],
+    "MedScaleExtensionSupport.ExtensionInputBudget.maximumAggregateUTF8Bytes": [
+      "static var MedScaleExtensionSupport.ExtensionInputBudget.maximumAggregateUTF8Bytes: Swift.Int { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionInputBudget.maximumItems": [
+      "static var MedScaleExtensionSupport.ExtensionInputBudget.maximumItems: Swift.Int { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionInputBudget.validate": [
+      "static func MedScaleExtensionSupport.ExtensionInputBudget.validate(_: [Swift.String]) throws -> ()"
+    ],
+    "MedScaleExtensionSupport.ExtensionItemCodec": [
+      "enum MedScaleExtensionSupport.ExtensionItemCodec"
+    ],
+    "MedScaleExtensionSupport.ExtensionItemCodec.extensionItems": [
+      "static func MedScaleExtensionSupport.ExtensionItemCodec.extensionItems(for: [Swift.String]) -> [Foundation.NSExtensionItem]"
+    ],
+    "MedScaleExtensionSupport.ExtensionItemCodec.plainText": [
+      "static nonisolated func MedScaleExtensionSupport.ExtensionItemCodec.plainText(from: [Any]) async throws -> [Swift.String]"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactedSpan": [
+      "conformance MedScaleExtensionSupport.ExtensionRedactedSpan: Equatable",
+      "conformance MedScaleExtensionSupport.ExtensionRedactedSpan: Sendable",
+      "struct MedScaleExtensionSupport.ExtensionRedactedSpan"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactedSpan.action": [
+      "var MedScaleExtensionSupport.ExtensionRedactedSpan.action: MedScaleKit.PolicyAction { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactedSpan.canonicalLabel": [
+      "var MedScaleExtensionSupport.ExtensionRedactedSpan.canonicalLabel: Swift.String { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactedSpan.confidence": [
+      "var MedScaleExtensionSupport.ExtensionRedactedSpan.confidence: Swift.Float { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactedSpan.end": [
+      "var MedScaleExtensionSupport.ExtensionRedactedSpan.end: Swift.Int { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactedSpan.init": [
+      "MedScaleExtensionSupport.ExtensionRedactedSpan.init(label: Swift.String, canonicalLabel: Swift.String, action: MedScaleKit.PolicyAction, start: Swift.Int, end: Swift.Int, confidence: Swift.Float, replacement: Swift.String?) -> MedScaleExtensionSupport.ExtensionRedactedSpan"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactedSpan.label": [
+      "var MedScaleExtensionSupport.ExtensionRedactedSpan.label: Swift.String { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactedSpan.replacement": [
+      "var MedScaleExtensionSupport.ExtensionRedactedSpan.replacement: Swift.String? { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactedSpan.start": [
+      "var MedScaleExtensionSupport.ExtensionRedactedSpan.start: Swift.Int { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError": [
+      "conformance MedScaleExtensionSupport.ExtensionRedactionError: Equatable",
+      "conformance MedScaleExtensionSupport.ExtensionRedactionError: Error",
+      "conformance MedScaleExtensionSupport.ExtensionRedactionError: LocalizedError",
+      "conformance MedScaleExtensionSupport.ExtensionRedactionError: Sendable",
+      "enum MedScaleExtensionSupport.ExtensionRedactionError"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.aggregateInputTooLarge": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.aggregateInputTooLarge: (Swift.Int, Swift.Int) -> MedScaleExtensionSupport.ExtensionRedactionError"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.emptyInput": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.emptyInput"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.errorDescription": [
+      "var MedScaleExtensionSupport.ExtensionRedactionError.errorDescription: Swift.String? { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.inputBytesTooLarge": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.inputBytesTooLarge: (Swift.Int, Swift.Int) -> MedScaleExtensionSupport.ExtensionRedactionError"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.inputTooLarge": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.inputTooLarge: (Swift.Int, Swift.Int) -> MedScaleExtensionSupport.ExtensionRedactionError"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.invalidAsset": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.invalidAsset: (MedScaleExtensionSupport.ExtensionAssetRole) -> MedScaleExtensionSupport.ExtensionRedactionError"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.invalidRedactionOutput": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.invalidRedactionOutput"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.missingAsset": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.missingAsset: (MedScaleExtensionSupport.ExtensionAssetRole) -> MedScaleExtensionSupport.ExtensionRedactionError"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.missingPlainTextInput": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.missingPlainTextInput"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.modelAssetsTooLarge": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.modelAssetsTooLarge: (Swift.Int64, Swift.Int64) -> MedScaleExtensionSupport.ExtensionRedactionError"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.nonLocalAsset": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.nonLocalAsset: (MedScaleExtensionSupport.ExtensionAssetRole) -> MedScaleExtensionSupport.ExtensionRedactionError"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.tooManyAssetFiles": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.tooManyAssetFiles: (Swift.Int) -> MedScaleExtensionSupport.ExtensionRedactionError"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.tooManyInputItems": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.tooManyInputItems: (Swift.Int, Swift.Int) -> MedScaleExtensionSupport.ExtensionRedactionError"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionError.unsupportedModelFormat": [
+      "case MedScaleExtensionSupport.ExtensionRedactionError.unsupportedModelFormat"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler": [
+      "final class MedScaleExtensionSupport.ExtensionRedactionHandler"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.Redact": [
+      "typealias MedScaleExtensionSupport.ExtensionRedactionHandler.Redact = (Swift.String, MedScaleKit.Policy) throws -> MedScaleKit.PolicyDeidentificationResult"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.defaultPolicyName": [
+      "static var MedScaleExtensionSupport.ExtensionRedactionHandler.defaultPolicyName: Swift.String { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.init": [
+      "MedScaleExtensionSupport.ExtensionRedactionHandler.init(redact: MedScaleExtensionSupport.ExtensionRedactionHandler.Redact) -> MedScaleExtensionSupport.ExtensionRedactionHandler",
+      "convenience MedScaleExtensionSupport.ExtensionRedactionHandler.init(configuration: MedScaleExtensionSupport.NanoModelConfiguration) throws -> MedScaleExtensionSupport.ExtensionRedactionHandler"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.maximumAggregateInputUTF8Bytes": [
+      "static var MedScaleExtensionSupport.ExtensionRedactionHandler.maximumAggregateInputUTF8Bytes: Swift.Int { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.maximumInputCharacters": [
+      "static var MedScaleExtensionSupport.ExtensionRedactionHandler.maximumInputCharacters: Swift.Int { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.maximumInputItems": [
+      "static var MedScaleExtensionSupport.ExtensionRedactionHandler.maximumInputItems: Swift.Int { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.maximumInputUTF8Bytes": [
+      "static var MedScaleExtensionSupport.ExtensionRedactionHandler.maximumInputUTF8Bytes: Swift.Int { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.maximumOutputUTF8Bytes": [
+      "static var MedScaleExtensionSupport.ExtensionRedactionHandler.maximumOutputUTF8Bytes: Swift.Int { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.redact": [
+      "func MedScaleExtensionSupport.ExtensionRedactionHandler.redact(_: Swift.String, policyName: Swift.String = default) throws -> MedScaleExtensionSupport.ExtensionRedactionOutput",
+      "func MedScaleExtensionSupport.ExtensionRedactionHandler.redact(_: [Swift.String], policyName: Swift.String = default) throws -> [MedScaleExtensionSupport.ExtensionRedactionOutput]"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.validateInput": [
+      "static func MedScaleExtensionSupport.ExtensionRedactionHandler.validateInput(_: Swift.String) throws -> ()"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.validateInputs": [
+      "static func MedScaleExtensionSupport.ExtensionRedactionHandler.validateInputs(_: [Swift.String]) throws -> ()"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.withCleanup": [
+      "static func MedScaleExtensionSupport.ExtensionRedactionHandler.withCleanup<T>(makeHandler: () throws -> MedScaleExtensionSupport.ExtensionRedactionHandler, cleanup: () -> Swift.Void, operation: (MedScaleExtensionSupport.ExtensionRedactionHandler) throws -> T) throws -> T"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionHandler.withRuntime": [
+      "static func MedScaleExtensionSupport.ExtensionRedactionHandler.withRuntime<T>(configuration: MedScaleExtensionSupport.NanoModelConfiguration, operation: (MedScaleExtensionSupport.ExtensionRedactionHandler) throws -> T) throws -> T"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionOutput": [
+      "conformance MedScaleExtensionSupport.ExtensionRedactionOutput: Equatable",
+      "conformance MedScaleExtensionSupport.ExtensionRedactionOutput: Sendable",
+      "struct MedScaleExtensionSupport.ExtensionRedactionOutput"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionOutput.init": [
+      "MedScaleExtensionSupport.ExtensionRedactionOutput.init(redactedText: Swift.String, policyName: Swift.String, spans: [MedScaleExtensionSupport.ExtensionRedactedSpan]) -> MedScaleExtensionSupport.ExtensionRedactionOutput"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionOutput.policyName": [
+      "var MedScaleExtensionSupport.ExtensionRedactionOutput.policyName: Swift.String { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionOutput.redactedText": [
+      "var MedScaleExtensionSupport.ExtensionRedactionOutput.redactedText: Swift.String { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionRedactionOutput.spans": [
+      "var MedScaleExtensionSupport.ExtensionRedactionOutput.spans: [MedScaleExtensionSupport.ExtensionRedactedSpan] { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionSecurityPolicy": [
+      "enum MedScaleExtensionSupport.ExtensionSecurityPolicy"
+    ],
+    "MedScaleExtensionSupport.ExtensionSecurityPolicy.allowsNetworkAccess": [
+      "static var MedScaleExtensionSupport.ExtensionSecurityPolicy.allowsNetworkAccess: Swift.Bool { get }"
+    ],
+    "MedScaleExtensionSupport.ExtensionSecurityPolicy.modelAssetURLScheme": [
+      "static var MedScaleExtensionSupport.ExtensionSecurityPolicy.modelAssetURLScheme: Swift.String { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelConfiguration": [
+      "conformance MedScaleExtensionSupport.NanoModelConfiguration: Sendable",
+      "struct MedScaleExtensionSupport.NanoModelConfiguration"
+    ],
+    "MedScaleExtensionSupport.NanoModelConfiguration.bundled": [
+      "static func MedScaleExtensionSupport.NanoModelConfiguration.bundled(in: Foundation.Bundle = default) throws -> MedScaleExtensionSupport.NanoModelConfiguration"
+    ],
+    "MedScaleExtensionSupport.NanoModelConfiguration.compiledModelName": [
+      "static var MedScaleExtensionSupport.NanoModelConfiguration.compiledModelName: Swift.String { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelConfiguration.id2labelURL": [
+      "var MedScaleExtensionSupport.NanoModelConfiguration.id2labelURL: Foundation.URL { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelConfiguration.init": [
+      "MedScaleExtensionSupport.NanoModelConfiguration.init(modelURL: Foundation.URL, id2labelURL: Foundation.URL, tokenizerFolderURL: Foundation.URL) throws -> MedScaleExtensionSupport.NanoModelConfiguration"
+    ],
+    "MedScaleExtensionSupport.NanoModelConfiguration.maximumAssetFileCount": [
+      "static var MedScaleExtensionSupport.NanoModelConfiguration.maximumAssetFileCount: Swift.Int { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelConfiguration.maximumSequenceLength": [
+      "static var MedScaleExtensionSupport.NanoModelConfiguration.maximumSequenceLength: Swift.Int { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelConfiguration.memoryBudget": [
+      "var MedScaleExtensionSupport.NanoModelConfiguration.memoryBudget: MedScaleExtensionSupport.NanoModelMemoryBudget { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelConfiguration.modelURL": [
+      "var MedScaleExtensionSupport.NanoModelConfiguration.modelURL: Foundation.URL { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelConfiguration.resourceDirectoryName": [
+      "static var MedScaleExtensionSupport.NanoModelConfiguration.resourceDirectoryName: Swift.String { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelConfiguration.tokenizerFolderURL": [
+      "var MedScaleExtensionSupport.NanoModelConfiguration.tokenizerFolderURL: Foundation.URL { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelMemoryBudget": [
+      "conformance MedScaleExtensionSupport.NanoModelMemoryBudget: Equatable",
+      "conformance MedScaleExtensionSupport.NanoModelMemoryBudget: Sendable",
+      "struct MedScaleExtensionSupport.NanoModelMemoryBudget"
+    ],
+    "MedScaleExtensionSupport.NanoModelMemoryBudget.estimatedPeakBytes": [
+      "var MedScaleExtensionSupport.NanoModelMemoryBudget.estimatedPeakBytes: Swift.Int64 { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelMemoryBudget.extensionWorkingSetEnvelopeBytes": [
+      "static var MedScaleExtensionSupport.NanoModelMemoryBudget.extensionWorkingSetEnvelopeBytes: Swift.Int64 { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelMemoryBudget.init": [
+      "MedScaleExtensionSupport.NanoModelMemoryBudget.init(modelAssetBytes: Swift.Int64) throws -> MedScaleExtensionSupport.NanoModelMemoryBudget"
+    ],
+    "MedScaleExtensionSupport.NanoModelMemoryBudget.maximumEstimatedPeakBytes": [
+      "static var MedScaleExtensionSupport.NanoModelMemoryBudget.maximumEstimatedPeakBytes: Swift.Int64 { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelMemoryBudget.maximumModelAssetBytes": [
+      "static var MedScaleExtensionSupport.NanoModelMemoryBudget.maximumModelAssetBytes: Swift.Int64 { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelMemoryBudget.modelAssetBytes": [
+      "var MedScaleExtensionSupport.NanoModelMemoryBudget.modelAssetBytes: Swift.Int64 { get }"
+    ],
+    "MedScaleExtensionSupport.NanoModelMemoryBudget.runtimeHeadroomBytes": [
+      "static var MedScaleExtensionSupport.NanoModelMemoryBudget.runtimeHeadroomBytes: Swift.Int64 { get }"
+    ]
+  }
+}

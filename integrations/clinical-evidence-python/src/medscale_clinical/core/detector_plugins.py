@@ -3,11 +3,11 @@
 """Custom detector plugin registry for the privacy pipeline.
 
 Third-party packages can register span-producing detectors without adding a
-runtime dependency to MedScale core. A plugin exposes the ``medscale.detectors``
+runtime dependency to MedScale core. A plugin exposes the ``medscale_clinical.detectors``
 entry-point group and returns one or more :class:`DetectorSpec` records:
 
 ```toml
-[project.entry-points."medscale.detectors"]
+[project.entry-points."medscale_clinical.detectors"]
 acme_mrn = "acme_medscale_detectors:detector"
 ```
 
@@ -74,7 +74,7 @@ from .labels import (
 )
 from .schemas.span import MedScaleSpan, _resolve_hmac_secret, hmac_text_hash
 
-DETECTOR_ENTRY_POINT_GROUP = "medscale.detectors"
+DETECTOR_ENTRY_POINT_GROUP = "medscale_clinical.detectors"
 DETECTOR_STAGES = frozenset({"deterministic", "fast_pii", "clinical_phi"})
 LANGUAGE_WILDCARDS = frozenset({"*", "all", "any"})
 INDIAN_MULTI_ID_DETECTOR = "indian_multi_id"
@@ -517,9 +517,9 @@ def _iter_sdk_plugins(kind: str, **policy: Any) -> tuple[Any, ...]:
     """Return SDK registrations without importing the SDK during bare imports."""
 
     try:
-        registry = import_module("medscale.plugins.registry")
+        registry = import_module("medscale_clinical.plugins.registry")
     except ModuleNotFoundError as exc:
-        if exc.name in {"medscale.plugins.protocols", "medscale.plugins.registry"}:
+        if exc.name in {"medscale_clinical.plugins.protocols", "medscale_clinical.plugins.registry"}:
             return ()
         raise
     return tuple(registry.iter_plugins(kind, **policy))
@@ -555,7 +555,7 @@ def _coerce_entry_point_specs(value: Any) -> tuple[DetectorSpec, ...]:
         for item in value:
             specs.extend(_coerce_entry_point_specs(item))
         return tuple(specs)
-    raise TypeError("medscale.detectors entry points must return DetectorSpec records")
+    raise TypeError("medscale_clinical.detectors entry points must return DetectorSpec records")
 
 
 def _normalize_stage(stage: str) -> str:

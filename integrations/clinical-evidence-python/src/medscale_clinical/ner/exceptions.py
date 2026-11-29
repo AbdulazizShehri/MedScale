@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: Apache-2.0
+# Modified from maziyarpanahi/openmed@5b79cae5 (openmed/ner/exceptions.py): renamed package/symbols to medscale_clinical / MedScale.
+"""Exceptions shared across MedScale zero-shot NER modules.
+
+The public taxonomy is re-exported here for callers that historically imported
+NER exceptions from this module.
+"""
+
+from __future__ import annotations
+
+from medscale_clinical.core.capabilities import MissingOptionalDependencyError
+from medscale_clinical.core.errors import (
+    ERROR_CODES,
+    BudgetExceededError,
+    CapabilityError,
+    ConfigurationError,
+    InferenceError,
+    InputError,
+    InternalError,
+    MissingExtraError,
+    ModelLoadError,
+    MedScaleError,
+    PolicyError,
+    redact_detail,
+)
+
+__all__ = [
+    "ERROR_CODES",
+    "OpenMedError",
+    "InputError",
+    "ConfigurationError",
+    "CapabilityError",
+    "MissingExtraError",
+    "MissingOptionalDependencyError",
+    "ModelLoadError",
+    "PolicyError",
+    "BudgetExceededError",
+    "InternalError",
+    "InferenceError",
+    "MissingDependencyError",
+    "redact_detail",
+]
+
+
+class MissingDependencyError(MissingOptionalDependencyError):
+    """Raised when an optional NER dependency is required but unavailable.
+
+    Subclasses the shared :class:`MissingOptionalDependencyError` so a single
+    ``except MissingOptionalDependencyError`` guard catches every optional-extra
+    failure across MedScale, while keeping the historical
+    ``(dependency, instruction)`` constructor and message for callers that rely
+    on it.
+    """
+
+    def __init__(self, dependency: str, instruction: str) -> None:
+        message = (
+            f"Optional dependency '{dependency}' is required for this operation. "
+            f"{instruction}"
+        )
+        super().__init__(
+            package=dependency,
+            feature="This operation",
+        )
+        # Preserve the historical sentence exactly while retaining the shared
+        # structured fields initialized by the taxonomy base.
+        self.args = (message,)
+        self.message = message
+        self.dependency = dependency
+        self.instruction = instruction
+        # Keep the v2.1 constructor-owned attributes visible on this concrete
+        # compatibility class as well as initialized by the shared parent.
+        self.package = dependency
+        self.feature = "This operation"
+        self.extra = None

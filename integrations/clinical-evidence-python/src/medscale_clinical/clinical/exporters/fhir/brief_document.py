@@ -380,7 +380,7 @@ def _build(metadata, summary, date):
                 "status": "current",
                 "description": "Source evidence commitment",
                 "identifier": [
-                    {"system": "urn:openmed:evidence", "value": citation["evidence_id"]}
+                    {"system": "urn:medscale:evidence", "value": citation["evidence_id"]}
                 ],
                 "content": [
                     {
@@ -410,7 +410,7 @@ def _build(metadata, summary, date):
     )
     bundle = to_bundle(resources, doc_id=seed, bundle_type="document")
     bundle["id"] = seed[7:]
-    bundle["identifier"] = {"system": "urn:openmed:brief-document", "value": seed}
+    bundle["identifier"] = {"system": "urn:medscale:brief-document", "value": seed}
     bundle["timestamp"] = date
     document_reference = {
         "resourceType": "DocumentReference",

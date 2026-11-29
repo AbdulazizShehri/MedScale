@@ -3,7 +3,7 @@
 """Decision calibration profiles signed inside portable model bundles.
 
 A decision model and the thresholds qualified for it must not drift apart. The
-``org.medscale.decision_calibration`` manifest extension carries one or more
+``org.medscale_clinical.decision_calibration`` manifest extension carries one or more
 calibration profiles inside the signed manifest, so the bundle signature covers
 them. Each profile records:
 
@@ -49,7 +49,7 @@ from medscale_clinical.core.portable_bundle import (
     content_id,
 )
 
-DECISION_CALIBRATION_EXTENSION = "org.medscale.decision_calibration"
+DECISION_CALIBRATION_EXTENSION = "org.medscale_clinical.decision_calibration"
 """Manifest extension name that carries decision calibration profiles."""
 DECISION_CALIBRATION_EXTENSION_VERSION = 1
 SCHEMA_NAME = "portable_bundle_decision_calibration"

@@ -377,7 +377,7 @@ class MedScaleConfig:
     def __post_init__(self):
         """Post-initialization to set default values."""
         if self.cache_dir is None:
-            self.cache_dir = os.path.expanduser("~/.cache/openmed")
+            self.cache_dir = os.path.expanduser("~/.cache/medscale")
 
         # An environment-selected built-in profile must affect runtime settings,
         # not merely record its name. Apply it before field-specific environment

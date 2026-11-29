@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-REVIEWER_DISAGREEMENT_SCHEMA_VERSION = "medscale.reviewer_disagreement.v1"
+REVIEWER_DISAGREEMENT_SCHEMA_VERSION = "medscale_clinical.reviewer_disagreement.v1"
 DEFAULT_MINIMUM_CELL_SIZE = 5
 
 

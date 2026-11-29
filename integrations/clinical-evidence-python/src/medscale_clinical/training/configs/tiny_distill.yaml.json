@@ -1,0 +1,50 @@
+{
+  "backbone": {
+    "family": "encoder-token-classification",
+    "model_ref": "openmed/backbones/tiny-direct-identifier-135m",
+    "revision": "policy-spine-v1"
+  },
+  "dapt": {
+    "corpus_ref": "sha256:44603cb4a282d1f308063c1ebfa6651493071bcae2ae28856884533c42aebc25",
+    "sequence_length": 512
+  },
+  "hard_negatives_required": true,
+  "head_contract": "openmed.training.directid:DIRECTID_TINY_HEAD_CONTRACT@v1",
+  "label_set_ref": "openmed.core.labels:CANONICAL_LABELS@policy-spine-v1",
+  "lora": {
+    "alpha": 16,
+    "dropout": 0.05,
+    "rank": 8,
+    "target_modules": [
+      "query",
+      "value"
+    ],
+    "target_trainable_ratio": 0.008
+  },
+  "loss": {
+    "class_weighted": true,
+    "class_weighting": "inverse_frequency",
+    "critical_label_weight": 3.0,
+    "critical_labels": [
+      "ID_NUM",
+      "SSN",
+      "ACCOUNT_NUMBER",
+      "CREDIT_CARD",
+      "IBAN",
+      "EMAIL",
+      "PHONE",
+      "API_KEY"
+    ],
+    "focal_gamma": 2.0,
+    "name": "focal_class_weighted"
+  },
+  "mode": "A",
+  "output_tier": "tiny",
+  "preset_name": "tiny_distill",
+  "quantization": {
+    "allow_fp32_fallback": true,
+    "default": "int8"
+  },
+  "schema_version": "openmed.training.recipe.v1",
+  "seed": 3801
+}

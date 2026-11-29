@@ -683,7 +683,7 @@ def _load_crypto_dependencies() -> tuple[Any, Any, Any, Any, Any]:
     except ImportError as exc:
         raise ImportError(
             "Expert attestation signing and verification requires the "
-            "'integrity' extra. Install with `pip install openmed[integrity]`."
+            "'integrity' extra. Install with `pip install medscale[integrity]`."
         ) from exc
     return (
         Ed25519PrivateKey,

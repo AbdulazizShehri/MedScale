@@ -1,0 +1,72 @@
+{{- if .Values.journey.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "medscale-service.fullname" . }}-journey-migrate-{{ .Release.Revision }}
+  labels:
+    {{- include "medscale-service.labels" . | nindent 4 }}
+    app.kubernetes.io/component: journey-migration
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: {{ .Values.journey.migration.backoffLimit }}
+  ttlSecondsAfterFinished: {{ .Values.journey.migration.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        {{- include "medscale-service.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: journey-migration
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # Makes the mounted database Secret readable by the container group.
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: "{{ .Values.image.repository }}:{{ default .Chart.AppVersion .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/usr/bin/python3", "-m", "medscale.deploy.journey", "migrate"]
+          env:
+            {{- include "medscale-service.journeyDatabaseEnv" . | nindent 12 }}
+            {{- if .Values.journey.database.tls.secretName }}
+            {{- include "medscale-service.journeyDatabaseTLSEnv" . | nindent 12 }}
+            {{- end }}
+            - name: MEDSCALE_JOURNEY_SCHEMA
+              value: {{ .Values.journey.schema | quote }}
+            - name: DISABLE_TELEMETRY
+              value: "1"
+          resources:
+            {{- toYaml .Values.journey.migration.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          {{- $dsnMount := include "medscale-service.journeyDatabaseVolumeMount" . }}
+          {{- if or $dsnMount .Values.journey.database.tls.secretName }}
+          volumeMounts:
+            {{- with $dsnMount }}
+            {{- . | nindent 12 }}
+            {{- end }}
+            {{- if .Values.journey.database.tls.secretName }}
+            {{- include "medscale-service.journeyDatabaseTLSVolumeMount" . | nindent 12 }}
+            {{- end }}
+          {{- end }}
+      {{- $dsnVolume := include "medscale-service.journeyDatabaseVolume" . }}
+      {{- if or $dsnVolume .Values.journey.database.tls.secretName }}
+      volumes:
+        {{- with $dsnVolume }}
+        {{- . | nindent 8 }}
+        {{- end }}
+        {{- if .Values.journey.database.tls.secretName }}
+        {{- include "medscale-service.journeyDatabaseTLSVolume" . | nindent 8 }}
+        {{- end }}
+      {{- end }}
+{{- end }}

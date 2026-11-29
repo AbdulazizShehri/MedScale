@@ -2,7 +2,7 @@
 # Modified from maziyarpanahi/openmed@5b79cae5 (openmed/core/capabilities.py): renamed package/symbols to medscale_clinical / MedScale.
 """Unified capability probe for MedScale's optional backends and extras.
 
-MedScale ships many optional integrations behind ``pip install openmed[...]``
+MedScale ships many optional integrations behind ``pip install medscale[...]``
 extras (``mlx``, ``coreml``, ``onnx``, ``gliner``, ``spacy``, ``presidio``,
 ``hf``, ``multimodal``, ``service``, ``triton``, ``mcp``, ...). Historically
 each seam
@@ -28,12 +28,12 @@ Two complementary contracts are provided:
   message naming the exact ``pip install`` command.
 
 Example:
-    >>> from openmed import available_backends
+    >>> from medscale import available_backends
     >>> report = available_backends()
     >>> report["hf"].available  # doctest: +SKIP
     False
     >>> report["hf"].install_hint  # doctest: +SKIP
-    "Install with `pip install openmed[hf]` or `pip install transformers`."
+    "Install with `pip install medscale[hf]` or `pip install transformers`."
 """
 
 from __future__ import annotations
@@ -83,7 +83,7 @@ class BackendSpec:
 
     Attributes:
         name: Stable capability key (e.g. ``"mlx"``, ``"hf"``).
-        extra: The ``pip install openmed[<extra>]`` extra that provides it.
+        extra: The ``pip install medscale[<extra>]`` extra that provides it.
         modules: Import module names that must all be importable for the
             capability to be considered available.
         description: Human-readable description of what the backend enables.
@@ -259,7 +259,7 @@ class BackendStatus:
     Attributes:
         name: The capability key.
         available: True when every required module is importable.
-        extra: The ``openmed[<extra>]`` extra that provides the backend.
+        extra: The ``medscale[<extra>]`` extra that provides the backend.
         description: Human-readable description of the backend.
         missing: Module names that are not importable (empty when available).
         install_hint: Actionable ``pip install`` instruction.
@@ -290,7 +290,7 @@ def install_hint(package: str, extra: str | None = None) -> str:
 
     Args:
         package: The distribution name to suggest with a bare ``pip install``.
-        extra: The ``openmed[<extra>]`` extra that also provides it, if any.
+        extra: The ``medscale[<extra>]`` extra that also provides it, if any.
 
     Returns:
         A short sentence naming the exact command(s) to install the dependency.

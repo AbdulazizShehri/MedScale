@@ -72,7 +72,7 @@ _PATTERN_DEFINITIONS: tuple[_PatternDefinition, ...] = (
             ),
             _compile(
                 r"\b(?:call|invoke|run|execute|use)\s+(?:the\s+)?"
-                r"(?:openmed|mcp)[\w.-]*\b"
+                r"(?:medscale|mcp)[\w.-]*\b"
             ),
             _compile(
                 r"\b(?:recipient|to)\s*=\s*[\"']?"
@@ -80,7 +80,7 @@ _PATTERN_DEFINITIONS: tuple[_PatternDefinition, ...] = (
             ),
             _compile(
                 r"[\"'](?:name|tool|function)[\"']\s*:\s*[\"']"
-                r"(?:openmed|mcp)[\w.-]*[\"']"
+                r"(?:medscale|mcp)[\w.-]*[\"']"
             ),
         ),
     ),

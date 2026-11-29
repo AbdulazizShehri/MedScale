@@ -1,2 +1,65 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Vendored MedScale reference subpackage."""
+# Modified from maziyarpanahi/openmed@5b79cae5 (openmed/agent/security/__init__.py): renamed package/symbols to medscale_clinical / MedScale.
+"""Security controls for untrusted agent and tool inputs."""
+
+from __future__ import annotations
+
+from .adversarial import (
+    ADVERSARIAL_CAPABILITY,
+    ADVERSARIAL_POLICY_PROFILE,
+    ADVERSARIAL_SUITE_SCHEMA_VERSION,
+    DEFAULT_ADVERSARIAL_FIXTURES,
+    FHIR_ADVERSARIAL_FIXTURES,
+    AdversarialAttempt,
+    AdversarialCaseResult,
+    AdversarialFixture,
+    AdversarialReasonCode,
+    AdversarialSuiteFailure,
+    AdversarialSuiteReport,
+    AdversarialSuiteValidationError,
+    AttackClass,
+    BoundaryAdapter,
+    BoundaryDecision,
+    BoundaryVerdict,
+    assert_adversarial_suite,
+    run_adversarial_suite,
+)
+from .injection_guard import (
+    DEFAULT_INJECTION_GUARD_MODE,
+    GuardedInput,
+    InjectionFinding,
+    InjectionGuard,
+    InjectionScan,
+    PromptInjectionDetected,
+    guard_text,
+    scan_text,
+)
+
+__all__ = [
+    "ADVERSARIAL_CAPABILITY",
+    "ADVERSARIAL_POLICY_PROFILE",
+    "ADVERSARIAL_SUITE_SCHEMA_VERSION",
+    "DEFAULT_INJECTION_GUARD_MODE",
+    "DEFAULT_ADVERSARIAL_FIXTURES",
+    "FHIR_ADVERSARIAL_FIXTURES",
+    "AdversarialAttempt",
+    "AdversarialCaseResult",
+    "AdversarialFixture",
+    "AdversarialReasonCode",
+    "AdversarialSuiteFailure",
+    "AdversarialSuiteReport",
+    "AdversarialSuiteValidationError",
+    "AttackClass",
+    "BoundaryAdapter",
+    "BoundaryDecision",
+    "BoundaryVerdict",
+    "GuardedInput",
+    "InjectionFinding",
+    "InjectionGuard",
+    "InjectionScan",
+    "PromptInjectionDetected",
+    "assert_adversarial_suite",
+    "guard_text",
+    "run_adversarial_suite",
+    "scan_text",
+]

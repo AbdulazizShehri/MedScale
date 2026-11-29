@@ -16,8 +16,8 @@ from typing import Any, Final
 
 from .dsl import Criterion, Expression, PhenotypeDefinition
 
-COHORT_RESULT_SCHEMA_VERSION: Final = "medscale.cohort.result.v1.1"
-COHORT_PROVENANCE_SCHEMA_VERSION: Final = "medscale.cohort.provenance.v1.1"
+COHORT_RESULT_SCHEMA_VERSION: Final = "medscale_clinical.cohort.result.v1.1"
+COHORT_PROVENANCE_SCHEMA_VERSION: Final = "medscale_clinical.cohort.provenance.v1.1"
 COHORT_RESULT_COMPATIBILITY_POLICY: Final = "same_major"
 COHORT_ADVISORY: Final = (
     "Cohort matches are analytical candidates for review and must not "
@@ -1016,7 +1016,7 @@ def _load_duckdb() -> Any:
     except ImportError as exc:
         raise ImportError(
             "Cohort resolution requires the optional dependency; install "
-            "openmed[duckdb]"
+            "medscale[duckdb]"
         ) from exc
 
 

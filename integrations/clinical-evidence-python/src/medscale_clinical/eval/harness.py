@@ -2763,7 +2763,7 @@ def run_federated_leakage_eval(
         generated_at=generated_at,
         metadata={
             **dict(metadata or {}),
-            "protocol": "medscale.federated-detector.v1",
+            "protocol": "medscale_clinical.federated-detector.v1",
             "detector_path_hash": _path_hash(script_path),
         },
     )
