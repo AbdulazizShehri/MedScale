@@ -10353,6 +10353,55 @@ pub const EXECUTED_MODELS: &[ExecutedModel] = &[
         weight_file: "weights.safetensors",
         evidence_run: "38041300631",
     },
+    ExecutedModel {
+        repo_id: "OpenMed/OpenMed-NER-AnatomyDetect-BigMed-278M",
+        revision: "8917a1ceb9ae7353d6775bbf0584f77f010eb766",
+        runtime: "candle_safetensors",
+        weight_file: "model.safetensors",
+        evidence_run: "46206015108",
+    },
+    ExecutedModel {
+        repo_id: "OpenMed/OpenMed-NER-BloodCancerDetect-BigMed-278M",
+        revision: "a104c72de47618eeed6f80424a293c7fc21ccbb6",
+        runtime: "candle_safetensors",
+        weight_file: "model.safetensors",
+        evidence_run: "46206015108",
+    },
+    ExecutedModel {
+        repo_id: "OpenMed/OpenMed-NER-ChemicalDetect-BigMed-278M",
+        revision: "7ef776392031ae7d0f4311b778b2be3628474acc",
+        runtime: "candle_safetensors",
+        weight_file: "model.safetensors",
+        evidence_run: "46206015108",
+    },
+    ExecutedModel {
+        repo_id: "OpenMed/OpenMed-NER-DiseaseDetect-BigMed-278M",
+        revision: "9ec5ad3780f8a1b2250f764c7af2631f36df2803",
+        runtime: "candle_safetensors",
+        weight_file: "model.safetensors",
+        evidence_run: "46206015108",
+    },
+    ExecutedModel {
+        repo_id: "OpenMed/OpenMed-NER-OncologyDetect-BigMed-278M",
+        revision: "a9e64ea4a854cbc822cf03e4df54b47a50b04592",
+        runtime: "candle_safetensors",
+        weight_file: "model.safetensors",
+        evidence_run: "46206015108",
+    },
+    ExecutedModel {
+        repo_id: "OpenMed/OpenMed-NER-PathologyDetect-BigMed-278M",
+        revision: "df94043fbe7efb17c4dd0bf0dbb80a02e4aa97e7",
+        runtime: "candle_safetensors",
+        weight_file: "model.safetensors",
+        evidence_run: "46206015108",
+    },
+    ExecutedModel {
+        repo_id: "OpenMed/OpenMed-NER-PharmaDetect-BigMed-278M",
+        revision: "62c23baebc8fa62f7f6e69bab05498fcbdbdfe49",
+        runtime: "candle_safetensors",
+        weight_file: "model.safetensors",
+        evidence_run: "46206015108",
+    },
 ];
 
 /// Recorded execution evidence for one catalog row, if any.

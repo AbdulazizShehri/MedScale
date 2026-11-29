@@ -4022,12 +4022,15 @@ dependencies = [
 name = "medscale-pack"
 version = "0.1.0"
 dependencies = [
+ "aes-gcm",
  "candle-core",
  "candle-metal-kernels",
  "candle-nn",
  "candle-transformers",
+ "ed25519-dalek",
  "fancy-regex 0.17.0",
  "flate2",
+ "libc",
  "medscale-contracts",
  "medscale-keys",
  "roxmltree",

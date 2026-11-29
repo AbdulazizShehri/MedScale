@@ -1,0 +1,388 @@
+{
+  "schema_version": 1,
+  "wave": "wave_c_real_model_qualification",
+  "catalog_repository": "maziyarpanahi/openmed",
+  "catalog_commit": "ea920f36fadd7b45935247d639f0ffa1ef493b23",
+  "sample_text": "Synthetic clinical evaluation: oral metformin 500 mg twice daily for type 2 diabetes mellitus and acute myocardial infarction.",
+  "executed_count": 7,
+  "weights_retained_on_disk": false,
+  "models": [
+    {
+      "repo_id": "OpenMed/OpenMed-NER-AnatomyDetect-BigMed-278M",
+      "revision": "8917a1ceb9ae7353d6775bbf0584f77f010eb766",
+      "license": "apache-2.0",
+      "architecture": "xlm-roberta",
+      "runtime": "candle_safetensors",
+      "weight_file": "model.safetensors",
+      "files": {
+        "config.json": {
+          "bytes": 829,
+          "sha256": "410bda418b977a0599c1f128bf27752bfa5877e85f00b3e617141e4c48a41dbb"
+        },
+        "tokenizer.json": {
+          "bytes": 17082999,
+          "sha256": "3ffb37461c391f096759f4a9bbbc329da0f36952f88bab061fcf84940c022e98"
+        },
+        "model.safetensors": {
+          "bytes": 554934846,
+          "sha256": "bb12b399da5542eb58e5ce0d51a3864c78bd82fd0246bef4a8ccfbad69442b3a"
+        }
+      },
+      "evidence_line": "runtime=candle device=cpu device_fallback=Some(\"metal is available on macOS only\") repo=OpenMed/OpenMed-NER-AnatomyDetect-BigMed-278M revision=8917a1ceb9ae7353d6775bbf0584f77f010eb766 model_type=xlm-roberta window=512 prepare_ms=11362 warm_run_ms=58",
+      "synthetic_entity_count": 6,
+      "synthetic_entities_sample": [
+        {
+          "end": 35,
+          "label": "Anatomy",
+          "score": 0.8159195780754089,
+          "start": 31,
+          "text": "oral"
+        },
+        {
+          "end": 99,
+          "label": "Anatomy",
+          "score": 0.7040309906005859,
+          "start": 98,
+          "text": "a"
+        },
+        {
+          "end": 106,
+          "label": "Anatomy",
+          "score": 0.6162494421005249,
+          "start": 99,
+          "text": "cute my"
+        },
+        {
+          "end": 107,
+          "label": "Anatomy",
+          "score": 0.6057145595550537,
+          "start": 106,
+          "text": "o"
+        },
+        {
+          "end": 111,
+          "label": "Anatomy",
+          "score": 0.5746902227401733,
+          "start": 107,
+          "text": "card"
+        },
+        {
+          "end": 114,
+          "label": "Anatomy",
+          "score": 0.5858251452445984,
+          "start": 111,
+          "text": "ial"
+        }
+      ],
+      "elapsed_s": 19.36,
+      "verified_and_purged": true
+    },
+    {
+      "repo_id": "OpenMed/OpenMed-NER-BloodCancerDetect-BigMed-278M",
+      "revision": "a104c72de47618eeed6f80424a293c7fc21ccbb6",
+      "license": "apache-2.0",
+      "architecture": "xlm-roberta",
+      "runtime": "candle_safetensors",
+      "weight_file": "model.safetensors",
+      "files": {
+        "config.json": {
+          "bytes": 809,
+          "sha256": "6f70e7613ad704defafa777a2f030f08f5b174bef60ec85a28562ff57d14c3ff"
+        },
+        "tokenizer.json": {
+          "bytes": 17082999,
+          "sha256": "3ffb37461c391f096759f4a9bbbc329da0f36952f88bab061fcf84940c022e98"
+        },
+        "model.safetensors": {
+          "bytes": 554934846,
+          "sha256": "aac2386c5bb5bbb0c988b1501db59678f9af56f0a8b1186dcf3e6e10381659b7"
+        }
+      },
+      "evidence_line": "runtime=candle device=cpu device_fallback=Some(\"metal is available on macOS only\") repo=OpenMed/OpenMed-NER-BloodCancerDetect-BigMed-278M revision=a104c72de47618eeed6f80424a293c7fc21ccbb6 model_type=xlm-roberta window=512 prepare_ms=9974 warm_run_ms=53",
+      "synthetic_entity_count": 0,
+      "synthetic_entities_sample": [],
+      "elapsed_s": 15.55,
+      "verified_and_purged": true
+    },
+    {
+      "repo_id": "OpenMed/OpenMed-NER-ChemicalDetect-BigMed-278M",
+      "revision": "7ef776392031ae7d0f4311b778b2be3628474acc",
+      "license": "apache-2.0",
+      "architecture": "xlm-roberta",
+      "runtime": "candle_safetensors",
+      "weight_file": "model.safetensors",
+      "files": {
+        "config.json": {
+          "bytes": 817,
+          "sha256": "7154de2b8cabc1b29cbbf0ad0ba69d7ba15fc92b1ab5b1aa93c6f4a108fec631"
+        },
+        "tokenizer.json": {
+          "bytes": 17082999,
+          "sha256": "3ffb37461c391f096759f4a9bbbc329da0f36952f88bab061fcf84940c022e98"
+        },
+        "model.safetensors": {
+          "bytes": 554934846,
+          "sha256": "7b38ae5f7cf507387e5472496e32656068426ea803cd35493d7a80168fd13a22"
+        }
+      },
+      "evidence_line": "runtime=candle device=cpu device_fallback=Some(\"metal is available on macOS only\") repo=OpenMed/OpenMed-NER-ChemicalDetect-BigMed-278M revision=7ef776392031ae7d0f4311b778b2be3628474acc model_type=xlm-roberta window=512 prepare_ms=10209 warm_run_ms=51",
+      "synthetic_entity_count": 3,
+      "synthetic_entities_sample": [
+        {
+          "end": 39,
+          "label": "CHEM",
+          "score": 0.951360821723938,
+          "start": 36,
+          "text": "met"
+        },
+        {
+          "end": 43,
+          "label": "CHEM",
+          "score": 0.9517791271209717,
+          "start": 39,
+          "text": "form"
+        },
+        {
+          "end": 45,
+          "label": "CHEM",
+          "score": 0.9518033862113953,
+          "start": 43,
+          "text": "in"
+        }
+      ],
+      "elapsed_s": 15.75,
+      "verified_and_purged": true
+    },
+    {
+      "repo_id": "OpenMed/OpenMed-NER-DiseaseDetect-BigMed-278M",
+      "revision": "9ec5ad3780f8a1b2250f764c7af2631f36df2803",
+      "license": "apache-2.0",
+      "architecture": "xlm-roberta",
+      "runtime": "candle_safetensors",
+      "weight_file": "model.safetensors",
+      "files": {
+        "config.json": {
+          "bytes": 829,
+          "sha256": "58f79c7b2a6403e2bf950010b1fca6f774c52cb121514a45ab9695602a871c47"
+        },
+        "tokenizer.json": {
+          "bytes": 17082999,
+          "sha256": "3ffb37461c391f096759f4a9bbbc329da0f36952f88bab061fcf84940c022e98"
+        },
+        "model.safetensors": {
+          "bytes": 554934846,
+          "sha256": "a31689890c043ad25528aa1f1b87200f8eb0935a074876330eb0efc18e779d26"
+        }
+      },
+      "evidence_line": "runtime=candle device=cpu device_fallback=Some(\"metal is available on macOS only\") repo=OpenMed/OpenMed-NER-DiseaseDetect-BigMed-278M revision=9ec5ad3780f8a1b2250f764c7af2631f36df2803 model_type=xlm-roberta window=512 prepare_ms=9565 warm_run_ms=58",
+      "synthetic_entity_count": 3,
+      "synthetic_entities_sample": [
+        {
+          "end": 93,
+          "label": "DISEASE",
+          "score": 0.9465643167495728,
+          "start": 69,
+          "text": "type 2 diabetes mellitus"
+        },
+        {
+          "end": 99,
+          "label": "DISEASE",
+          "score": 0.7984596490859985,
+          "start": 98,
+          "text": "a"
+        },
+        {
+          "end": 125,
+          "label": "DISEASE",
+          "score": 0.9381697177886963,
+          "start": 99,
+          "text": "cute myocardial infarction"
+        }
+      ],
+      "elapsed_s": 14.88,
+      "verified_and_purged": true
+    },
+    {
+      "repo_id": "OpenMed/OpenMed-NER-OncologyDetect-BigMed-278M",
+      "revision": "a9e64ea4a854cbc822cf03e4df54b47a50b04592",
+      "license": "apache-2.0",
+      "architecture": "xlm-roberta",
+      "runtime": "candle_safetensors",
+      "weight_file": "model.safetensors",
+      "files": {
+        "config.json": {
+          "bytes": 2687,
+          "sha256": "b19f733471f55bf9daa1e1b84c9b4b6d43c1e8a74866ddfb30389a90ea66727c"
+        },
+        "tokenizer.json": {
+          "bytes": 17082999,
+          "sha256": "3ffb37461c391f096759f4a9bbbc329da0f36952f88bab061fcf84940c022e98"
+        },
+        "model.safetensors": {
+          "bytes": 554980994,
+          "sha256": "2a2cb705501b6932dd06eb147ee09513b092a823e2accb5a2f09330f5c9ea629"
+        }
+      },
+      "evidence_line": "runtime=candle device=cpu device_fallback=Some(\"metal is available on macOS only\") repo=OpenMed/OpenMed-NER-OncologyDetect-BigMed-278M revision=a9e64ea4a854cbc822cf03e4df54b47a50b04592 model_type=xlm-roberta window=512 prepare_ms=8652 warm_run_ms=50",
+      "synthetic_entity_count": 11,
+      "synthetic_entities_sample": [
+        {
+          "end": 35,
+          "label": "Simple_chemical",
+          "score": 0.49466025829315186,
+          "start": 31,
+          "text": "oral"
+        },
+        {
+          "end": 39,
+          "label": "Simple_chemical",
+          "score": 0.6146764159202576,
+          "start": 36,
+          "text": "met"
+        },
+        {
+          "end": 43,
+          "label": "Simple_chemical",
+          "score": 0.6179749369621277,
+          "start": 39,
+          "text": "form"
+        },
+        {
+          "end": 45,
+          "label": "Simple_chemical",
+          "score": 0.5709143877029419,
+          "start": 43,
+          "text": "in"
+        },
+        {
+          "end": 73,
+          "label": "Cancer",
+          "score": 0.34707897901535034,
+          "start": 69,
+          "text": "type"
+        },
+        {
+          "end": 75,
+          "label": "Cancer",
+          "score": 0.34063032269477844,
+          "start": 74,
+          "text": "2"
+        },
+        {
+          "end": 93,
+          "label": "Cancer",
+          "score": 0.34423092007637024,
+          "start": 76,
+          "text": "diabetes mellitus"
+        },
+        {
+          "end": 106,
+          "label": "Cancer",
+          "score": 0.40936538577079773,
+          "start": 104,
+          "text": "my"
+        }
+      ],
+      "elapsed_s": 14.01,
+      "verified_and_purged": true
+    },
+    {
+      "repo_id": "OpenMed/OpenMed-NER-PathologyDetect-BigMed-278M",
+      "revision": "df94043fbe7efb17c4dd0bf0dbb80a02e4aa97e7",
+      "license": "apache-2.0",
+      "architecture": "xlm-roberta",
+      "runtime": "candle_safetensors",
+      "weight_file": "model.safetensors",
+      "files": {
+        "config.json": {
+          "bytes": 829,
+          "sha256": "6eaa17c74bd4615f13e1cf15d0400af9507ce9ee3d1589954f2e8921f971914e"
+        },
+        "tokenizer.json": {
+          "bytes": 17082734,
+          "sha256": "3a56def25aa40facc030ea8b0b87f3688e4b3c39eb8b45d5702b3a1300fe2a20"
+        },
+        "model.safetensors": {
+          "bytes": 554934846,
+          "sha256": "4ef4a4333d69da5b3bc627971ca376e0df8928abc009c62d85799e4ebea12d03"
+        }
+      },
+      "evidence_line": "runtime=candle device=cpu device_fallback=Some(\"metal is available on macOS only\") repo=OpenMed/OpenMed-NER-PathologyDetect-BigMed-278M revision=df94043fbe7efb17c4dd0bf0dbb80a02e4aa97e7 model_type=xlm-roberta window=512 prepare_ms=9836 warm_run_ms=52",
+      "synthetic_entity_count": 3,
+      "synthetic_entities_sample": [
+        {
+          "end": 93,
+          "label": "Disease",
+          "score": 0.9499469995498657,
+          "start": 69,
+          "text": "type 2 diabetes mellitus"
+        },
+        {
+          "end": 99,
+          "label": "Disease",
+          "score": 0.8978204131126404,
+          "start": 98,
+          "text": "a"
+        },
+        {
+          "end": 125,
+          "label": "Disease",
+          "score": 0.9360123872756958,
+          "start": 99,
+          "text": "cute myocardial infarction"
+        }
+      ],
+      "elapsed_s": 15.06,
+      "verified_and_purged": true
+    },
+    {
+      "repo_id": "OpenMed/OpenMed-NER-PharmaDetect-BigMed-278M",
+      "revision": "62c23baebc8fa62f7f6e69bab05498fcbdbdfe49",
+      "license": "apache-2.0",
+      "architecture": "xlm-roberta",
+      "runtime": "candle_safetensors",
+      "weight_file": "model.safetensors",
+      "files": {
+        "config.json": {
+          "bytes": 817,
+          "sha256": "7154de2b8cabc1b29cbbf0ad0ba69d7ba15fc92b1ab5b1aa93c6f4a108fec631"
+        },
+        "tokenizer.json": {
+          "bytes": 17082999,
+          "sha256": "3ffb37461c391f096759f4a9bbbc329da0f36952f88bab061fcf84940c022e98"
+        },
+        "model.safetensors": {
+          "bytes": 554934846,
+          "sha256": "892b4138695156d1ca157e33a3abe9dc6cfdd29217332249b13f773e47663628"
+        }
+      },
+      "evidence_line": "runtime=candle device=cpu device_fallback=Some(\"metal is available on macOS only\") repo=OpenMed/OpenMed-NER-PharmaDetect-BigMed-278M revision=62c23baebc8fa62f7f6e69bab05498fcbdbdfe49 model_type=xlm-roberta window=512 prepare_ms=9690 warm_run_ms=50",
+      "synthetic_entity_count": 3,
+      "synthetic_entities_sample": [
+        {
+          "end": 39,
+          "label": "CHEM",
+          "score": 0.9581793546676636,
+          "start": 36,
+          "text": "met"
+        },
+        {
+          "end": 43,
+          "label": "CHEM",
+          "score": 0.9570074081420898,
+          "start": 39,
+          "text": "form"
+        },
+        {
+          "end": 45,
+          "label": "CHEM",
+          "score": 0.9537292122840881,
+          "start": 43,
+          "text": "in"
+        }
+      ],
+      "elapsed_s": 16.08,
+      "verified_and_purged": true
+    }
+  ]
+}

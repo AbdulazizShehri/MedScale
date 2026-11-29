@@ -604,7 +604,12 @@ impl PrivacyGate<'_> {
                 };
                 output.proposal_payload
             }
-            None => return (result(RecognizerStatus::Unavailable, 0), Vec::new()),
+            Some(
+                medscale_pack::PackRuntimeKind::TractOnnxSequence
+                | medscale_pack::PackRuntimeKind::CandleSequence
+                | medscale_pack::PackRuntimeKind::CandleT5Seq2Seq,
+            )
+            | None => return (result(RecognizerStatus::Unavailable, 0), Vec::new()),
         };
         let spans = merge_adjacent(text, extract_model_spans(text, &payload));
         let count = u32::try_from(spans.len()).unwrap_or(u32::MAX);

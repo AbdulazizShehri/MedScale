@@ -9,7 +9,7 @@ export const PROOF = {
   catalogLanguages: 35,
   catalogFamilies: 5,
   /** EXECUTED_MODELS in crates/medscale-pack/src/compatibility.rs. */
-  catalogExecuted: 1466,
+  catalogExecuted: 1473,
   /** MEASURED_OVER_BOUND in the same file. */
   catalogOverBound: 262,
   /** A floor, not an exact count: #[test] functions in crates/ and the desktop host. */

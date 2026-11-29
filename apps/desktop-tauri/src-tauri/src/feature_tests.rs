@@ -2164,15 +2164,22 @@ fn a_packaged_build_admits_packs_only_from_its_own_model_folder() {
     let _ = std::fs::remove_dir_all(&root);
     let data = root.join("data");
     let inside = data.join("audio-models").join("whisper-tiny-en");
+    let inside_catalog = data.join("catalog-models").join("openmed-ner-tiny");
     let outside = root.join("elsewhere");
     std::fs::create_dir_all(&inside).unwrap();
+    std::fs::create_dir_all(&inside_catalog).unwrap();
     std::fs::create_dir_all(&outside).unwrap();
 
     assert!(pack_dir_allowed(&inside, &data, false));
+    assert!(pack_dir_allowed(&inside_catalog, &data, false));
     assert!(!pack_dir_allowed(&outside, &data, false));
     assert!(
         !pack_dir_allowed(&data.join("audio-models"), &data, false),
         "the folder itself is not a Pack"
+    );
+    assert!(
+        !pack_dir_allowed(&data.join("catalog-models"), &data, false),
+        "the catalog-models folder itself is not a Pack"
     );
     assert!(
         !pack_dir_allowed(

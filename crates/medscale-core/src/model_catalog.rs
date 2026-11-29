@@ -515,11 +515,48 @@ pub fn catalog_model_card(
     )
 }
 
-/// Wave 1 (OpenMed v4.0.0): evaluates RAM & disk preflight fit against a catalog model.
+/// Wave 1 (OpenMed v4.0.0) + Wave C: evaluates RAM & disk preflight fit against a catalog model.
+/// When `available_ram_mb <= 0.0`, `free_disk_mb <= 0.0`, or `device_tier == "auto"`, populates
+/// live host OS telemetry via `medscale_pack::detect_host_preflight_context` (zero `psapi.dll`).
 pub fn catalog_preflight(
     request: &medscale_contracts::model_catalog::ModelCatalogPreflightRequest,
 ) -> Result<medscale_contracts::model_catalog::ModelCatalogPreflightResponse, ModelCatalogError> {
-    let tier = DeviceTier::parse(&request.device_tier)?;
+    let needs_ram = !request.available_ram_mb.is_finite() || request.available_ram_mb <= 0.0;
+    let needs_disk = !request.free_disk_mb.is_finite() || request.free_disk_mb <= 0.0;
+    let needs_tier = request.device_tier.trim().eq_ignore_ascii_case("auto");
+    let (available_ram_mb, free_disk_mb, tier) = if needs_ram || needs_disk || needs_tier {
+        let probe = request
+            .snapshot_path
+            .as_deref()
+            .map(Path::new)
+            .unwrap_or_else(|| Path::new("."));
+        let (host_ram, host_disk, host_tier) =
+            medscale_pack::detect_host_preflight_context(probe).map_err(ModelCatalogError::Io)?;
+        let tier = if needs_tier {
+            host_tier
+        } else {
+            DeviceTier::parse(&request.device_tier)?
+        };
+        (
+            if needs_ram {
+                host_ram
+            } else {
+                request.available_ram_mb
+            },
+            if needs_disk {
+                host_disk
+            } else {
+                request.free_disk_mb
+            },
+            tier,
+        )
+    } else {
+        (
+            request.available_ram_mb,
+            request.free_disk_mb,
+            DeviceTier::parse(&request.device_tier)?,
+        )
+    };
     let catalog = load_or_bundled(
         request.snapshot_path.as_deref(),
         request.repository.as_deref(),
@@ -528,8 +565,7 @@ pub fn catalog_preflight(
     let row = catalog
         .get(&request.repo_id)
         .ok_or_else(|| ModelCatalogError::NotInCatalog(request.repo_id.clone()))?;
-    let assessment =
-        preflight_model_resources(row, tier, request.available_ram_mb, request.free_disk_mb);
+    let assessment = preflight_model_resources(row, tier, available_ram_mb, free_disk_mb);
     Ok(
         medscale_contracts::model_catalog::ModelCatalogPreflightResponse {
             repo_id: assessment.repo_id,

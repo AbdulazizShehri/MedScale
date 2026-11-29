@@ -19,6 +19,7 @@ pub use gliner_runtime::fixtures as gliner_fixtures;
 mod external_artifact_verify;
 mod hf_snapshot;
 mod hir_const_matmul;
+mod host_metrics;
 pub mod identifier_validators;
 mod mlx_layout;
 mod onnx_optional_inputs;
@@ -27,6 +28,7 @@ mod pack_runtime;
 mod pii_merge;
 mod residency;
 mod runtime;
+mod seq2seq_runtime;
 mod store;
 mod token_windows;
 mod variant_selection;
@@ -65,8 +67,9 @@ pub use format::{admit_pack_dir, forbidden_reason};
 #[doc(hidden)]
 pub use generation_runtime::fixtures as generation_fixtures;
 pub use generation_runtime::{
-    CANDLE_TEXT_GENERATION_RUNTIME_ID, GENERATION_ARCHITECTURES, GenerationRuntimeError,
-    MAX_NEW_TOKENS, PreparedTextGenerator, StopReason, prepare_text_generator,
+    CANDLE_GGUF_GENERATION_RUNTIME_ID, CANDLE_TEXT_GENERATION_RUNTIME_ID, GENERATION_ARCHITECTURES,
+    GenerationRuntimeError, MAX_NEW_TOKENS, PreparedTextGenerator, StopReason,
+    prepare_gguf_text_generator, prepare_text_generator,
 };
 pub use gliner_runtime::{
     GLINER_DEFAULT_THRESHOLD, GLINER_SPAN_FAMILY, GLINER_ZERO_SHOT_RUNTIME_ID, GlinerRuntimeError,
@@ -106,19 +109,28 @@ pub use candle_runtime::{
 };
 pub use ecosystem_v4::{
     BatchEvaluationItem, BundleCalibrationProfile, CalibrationMethod, CatalogManifestDiff,
-    DECISION_CALIBRATION_EXTENSION, DIFF_FIELDS, DecisionCalibrationReason, DeviceTier,
-    EcosystemV4Error, MAX_BATCH_ITEMS, MAX_BUDGET_BYTES, MIB, MIN_BUDGET_BYTES,
-    ManifestFieldChange, ManifestRepoChange, PPM_SCALE, PreflightAssessment, SequenceLabelScore,
-    budget_bucket_bytes, build_jcs_object, diff_catalog_manifests,
-    evaluate_texts_ordered_cancellable, jcs_canonical_bytes, jcs_content_id,
-    preflight_model_resources, recommend_catalog_models, render_medscale_model_card,
-    softmax_label_scores, verify_calibration_profile_bounds,
+    DECISION_CALIBRATION_EXTENSION, DIFF_FIELDS, DSSE_CANONICAL_MANIFEST_TYPE,
+    DecisionCalibrationReason, DeviceTier, DsseEnvelope, DsseSignature, EcosystemV4Error,
+    MAX_BATCH_ITEMS, MAX_BUDGET_BYTES, MIB, MIN_BUDGET_BYTES, ManifestFieldChange,
+    ManifestRepoChange, OMAE_ALG_AES256_GCM, OMAE_MAGIC, OMAE_VERSION, PPM_SCALE,
+    PreflightAssessment, SequenceLabelScore, budget_bucket_bytes, build_jcs_object,
+    diff_catalog_manifests, dsse_pae, evaluate_texts_ordered_cancellable, jcs_canonical_bytes,
+    jcs_content_id, open_omae_aes256gcm, preflight_model_resources, preflight_model_resources_auto,
+    recommend_catalog_models, render_medscale_model_card, seal_omae_aes256gcm, sign_dsse_ed25519,
+    softmax_label_scores, verify_calibration_profile_bounds, verify_dsse_ed25519,
+};
+pub use host_metrics::{
+    HostResourceSnapshot, detect_host_preflight_context, detect_host_resources, infer_device_tier,
 };
 pub use onnx_runtime::{
     ONNX_SEQUENCE_CLASSIFIER_RUNTIME_ID, OnnxSequenceClassifierRuntime,
     PreparedOnnxSequenceClassifier,
 };
 pub use runtime::{FixtureRuntime, PackRuntimeAdapter, RuntimeOutput};
+pub use seq2seq_runtime::{
+    CANDLE_SEQ2SEQ_T5_RUNTIME_ID, MAX_SEQ2SEQ_NEW_TOKENS, PreparedT5ConditionalGenerator,
+    Seq2SeqRuntimeError, prepare_t5_conditional_generator,
+};
 pub use store::PackStore;
 pub use token_windows::{
     BestContextVotes, CharSpan, DecodedEntity, EntityAggregation, MAX_WINDOWS, TokenLogits,

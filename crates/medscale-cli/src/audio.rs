@@ -39,6 +39,24 @@ fn audio_fail(err: &AuthorityError, json: bool) -> anyhow::Error {
     fail_json(code, message, json)
 }
 
+fn open_session_with_pack(
+    vault_id: &str,
+    vault_root: &std::path::Path,
+    fixture_engine: bool,
+    asr_pack: Option<&std::path::Path>,
+    json: bool,
+) -> anyhow::Result<crate::vault_session::VaultSession> {
+    let mut s = open_session(vault_id, vault_root, fixture_engine, json)?;
+    if let Some(pack_dir) = asr_pack {
+        let dir_str = pack_dir.to_string_lossy().into_owned();
+        s.packs_install_local(&dir_str)
+            .map_err(|err| audio_fail(&err, json))?;
+        s.use_local_asr_pack(&dir_str)
+            .map_err(|err| audio_fail(&err, json))?;
+    }
+    Ok(s)
+}
+
 fn open_session(
     vault_id: &str,
     vault_root: &std::path::Path,
@@ -216,6 +234,9 @@ pub enum AudioCmd {
         /// Install the labelled fixture engine first.
         #[arg(long)]
         fixture_engine: bool,
+        /// Admit and activate a local signed Whisper Audio Pack folder before listing routes.
+        #[arg(long)]
+        asr_pack: Option<PathBuf>,
         #[arg(long)]
         json: bool,
     },
@@ -241,6 +262,9 @@ pub enum AudioCmd {
         diarize: bool,
         #[arg(long)]
         fixture_engine: bool,
+        /// Admit and activate a local signed Whisper Audio Pack folder before transcribing.
+        #[arg(long)]
+        asr_pack: Option<PathBuf>,
         #[arg(long)]
         json: bool,
     },
@@ -407,9 +431,16 @@ pub fn run_audio(cmd: AudioCmd) -> anyhow::Result<()> {
             vault_id,
             vault_root,
             fixture_engine,
+            asr_pack,
             json,
         } => {
-            let mut s = open_session(&vault_id, &vault_root, fixture_engine, json)?;
+            let mut s = open_session_with_pack(
+                &vault_id,
+                &vault_root,
+                fixture_engine,
+                asr_pack.as_deref(),
+                json,
+            )?;
             let routes = s.audio_routes().map_err(|err| audio_fail(&err, json))?;
             if json {
                 return print_json_or_debug(&routes, true);
@@ -438,11 +469,18 @@ pub fn run_audio(cmd: AudioCmd) -> anyhow::Result<()> {
             language,
             diarize,
             fixture_engine,
+            asr_pack,
             json,
         } => {
             let route = AudioRoute::parse(&route).map_err(|e| invalid(e, json))?;
             let mode = VoiceInputMode::parse(&mode).map_err(|e| invalid(e, json))?;
-            let mut s = open_session(&vault_id, &vault_root, fixture_engine, json)?;
+            let mut s = open_session_with_pack(
+                &vault_id,
+                &vault_root,
+                fixture_engine,
+                asr_pack.as_deref(),
+                json,
+            )?;
             let view = s
                 .audio_transcribe(AudioRouteRequest {
                     project_id: OpaqueId::new(project_id),
@@ -644,6 +682,7 @@ mod tests {
                 language: Some("en".to_owned()),
                 diarize: false,
                 fixture_engine: fixture,
+                asr_pack: None,
                 json: route == "cloud_asr",
             })
             .expect("every request returns a receipt");
@@ -660,6 +699,7 @@ mod tests {
                     vault_id: vault_id.clone(),
                     vault_root: vault_root.clone(),
                     fixture_engine: json,
+                    asr_pack: None,
                     json,
                 },
                 AudioCmd::Transcripts {
@@ -736,6 +776,17 @@ mod tests {
             revisions[1].segments[0].status,
             SegmentStatus::Transcribed,
             "the parent revision is unchanged"
+        );
+        assert!(
+            run_audio(AudioCmd::Routes {
+                vault_id,
+                vault_root,
+                fixture_engine: false,
+                asr_pack: Some(root.join("missing-asr-pack")),
+                json: true,
+            })
+            .is_err(),
+            "missing --asr-pack folder must fail closed"
         );
     }
 }

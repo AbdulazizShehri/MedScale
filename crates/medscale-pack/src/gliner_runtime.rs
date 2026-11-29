@@ -619,6 +619,26 @@ impl PreparedGlinerSpanModel {
         Ok(entities)
     }
 
+    /// Runs [`Self::predict_cancellable`] over an ordered batch of inputs,
+    /// checking `cancel` between items and returning serialized entity lists.
+    pub fn predict_batch_cancellable(
+        &self,
+        inputs: &[String],
+        labels: &[&str],
+        threshold: f32,
+        flat_ner: bool,
+        cancel: &std::sync::atomic::AtomicBool,
+    ) -> Result<Vec<Vec<ZeroShotEntity>>, GlinerRuntimeError> {
+        if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(GlinerRuntimeError::Cancelled);
+        }
+        let mut results = Vec::with_capacity(inputs.len());
+        for text in inputs {
+            results.push(self.predict_cancellable(text, labels, threshold, flat_ner, cancel)?);
+        }
+        Ok(results)
+    }
+
     /// Evidence-only proposal payload for one zero-shot run.
     pub fn run(
         &self,
@@ -962,5 +982,28 @@ mod tests {
             &std::sync::atomic::AtomicBool::new(true),
         );
         assert!(matches!(cancelled, Err(GlinerRuntimeError::Cancelled)));
+
+        let batch = model
+            .predict_batch_cancellable(
+                &["pain in chest".to_owned(), "aspirin 81mg".to_owned()],
+                &["anatomy", "drug"],
+                0.0,
+                true,
+                &std::sync::atomic::AtomicBool::new(false),
+            )
+            .unwrap();
+        assert_eq!(batch.len(), 2);
+
+        let cancelled_batch = model.predict_batch_cancellable(
+            &["pain".to_owned()],
+            &["anatomy"],
+            0.5,
+            true,
+            &std::sync::atomic::AtomicBool::new(true),
+        );
+        assert!(matches!(
+            cancelled_batch,
+            Err(GlinerRuntimeError::Cancelled)
+        ));
     }
 }
