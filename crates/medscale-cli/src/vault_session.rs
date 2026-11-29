@@ -49,7 +49,7 @@ impl Drop for VaultSession {
 /// True when `vault_root` holds an encrypted vault.
 #[must_use]
 pub fn is_encrypted(vault_root: &Path) -> bool {
-    vault_root.join("vault_header.json").is_file()
+    vault_root.join("vault_header.json").is_file() || vault_root.join("meta.sealed").is_file()
 }
 
 /// Connects and opens the vault at `vault_root`: encrypted when the folder

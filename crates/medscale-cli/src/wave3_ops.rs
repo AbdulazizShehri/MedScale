@@ -553,16 +553,11 @@ pub fn run_mcp(args: McpArgs) -> anyhow::Result<()> {
         return print_json_or_debug(&resp.result, args.json);
     }
     if let Some(url) = args.check_endpoint {
-        let ips = if args.resolved_ip.is_empty() {
-            vec!["127.0.0.1".to_owned()]
-        } else {
-            args.resolved_ip
-        };
         let resp = session
             .mcp_v4_policy_check(McpV4PolicyCheckRequest {
                 operation: "validate_endpoint".to_owned(),
                 endpoint: Some(url),
-                resolved_ips: ips,
+                resolved_ips: args.resolved_ip,
                 allow_loopback: args.allow_loopback,
                 ..McpV4PolicyCheckRequest::default()
             })

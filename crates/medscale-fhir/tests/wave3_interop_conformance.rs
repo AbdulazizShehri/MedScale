@@ -192,3 +192,72 @@ fn external_bridge_license_quarantines_gpl_and_elastic() {
     assert_eq!(e2.kind, InteropErrorKind::BlockedExternalRights);
     check_external_bridge_license("medscale_native").expect("apache native permitted");
 }
+
+#[test]
+fn wave3_interop_security_and_fidelity_hardening_regressions() {
+    // 1. FHIR path-aware de-identify: Attachment/Address/Name scrubbed, Extension valueString not ID-hashed
+    let pat = json!({
+        "resourceType": "Patient",
+        "id": "pat-sec",
+        "name": [{"family": "Example", "given": ["Jane"], "text": "Jane Example"}],
+        "address": [{"line": ["123 Main St"], "city": "Riyadh", "postalCode": "11564"}],
+        "photo": [{"contentType": "image/png", "data": "iVBORw0KGgoAAAANS", "title": "Jane.png"}],
+        "extension": [{"url": "https://medscale.local/ext", "value": "95.0"}]
+    });
+    let r1 = fhir_deidentify_resource(&pat, 0, &synth_scrub).expect("fhir deid");
+    let s1 = serde_json::to_string(&r1.resource).unwrap();
+    assert!(!s1.contains("Riyadh") && !s1.contains("iVBORw0KGgo"));
+    assert_eq!(r1.resource["extension"][0]["value"], "95.0");
+
+    // 2. SMART exact context & query parameter subset
+    let ctx_diff = audit_smart_scopes(
+        "wf",
+        &["user/Patient.rs".to_owned()],
+        &["system/Patient.rs".to_owned()],
+    );
+    assert_eq!(ctx_diff.status, "missing");
+    let query_excess = audit_smart_scopes(
+        "wf",
+        &["patient/Observation.rs?category=vital-signs".to_owned()],
+        &["patient/Observation.rs".to_owned()],
+    );
+    assert_eq!(query_excess.status, "excessive");
+    let query_missing = audit_smart_scopes(
+        "wf",
+        &["patient/Observation.rs".to_owned()],
+        &["patient/Observation.rs?category=vital-signs".to_owned()],
+    );
+    assert_eq!(query_missing.status, "missing");
+    let query_exact = audit_smart_scopes(
+        "wf",
+        &["patient/Observation.rs?category=vital-signs".to_owned()],
+        &["patient/Observation.rs?category=vital-signs".to_owned()],
+    );
+    assert_eq!(query_exact.status, "pass");
+
+    // 3. C-CDA XXE refusal + prefixed/self-closing tags + effectiveTime
+    let xxe = "<!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///etc/passwd\">]><ClinicalDocument xmlns=\"urn:hl7-org:v3\"/>";
+    assert!(redact_cda_xml(xxe, 7, &synth_scrub).is_err());
+    let pref = "<?xml version=\"1.0\"?><hl7:ClinicalDocument xmlns:hl7=\"urn:hl7-org:v3\"><hl7:recordTarget><hl7:patientRole><hl7:patient><hl7:name><hl7:given>Jane</hl7:given></hl7:name><hl7:birthTime value=\"19800102\"/></hl7:patient></hl7:patientRole></hl7:recordTarget><hl7:component><hl7:structuredBody><hl7:component><hl7:section><hl7:effectiveTime value=\"20260101\"/><hl7:text mediaType=\"text/plain\">Jane Example</hl7:text></hl7:section></hl7:component></hl7:structuredBody></hl7:component></hl7:ClinicalDocument>";
+    let cda_p = redact_cda_xml(pref, 7, &synth_scrub).expect("prefixed cda");
+    assert!(!cda_p.redacted_xml.contains("Jane"));
+    assert!(cda_p.redacted_xml.contains("20260108"));
+
+    // 4. HL7v2 repetition & extra segments + X12 loop-state scoping + OMOP note_nlp
+    let hl7_ext = "MSH|^~\\&|A|B|C|D|2026||ADT^A01|1|P|2.5\rPID|1||MRN1^A~MRN2^B||Example^Jane\rGT1|1||Guardian^Bob\rIN1|1|P||Pay||||||||||||Subscriber^Sue\r";
+    let hl7_out = redact_hl7v2(hl7_ext, 0, &synth_scrub).expect("hl7 extra");
+    assert!(
+        !hl7_out.redacted_message.contains("Guardian")
+            && !hl7_out.redacted_message.contains("Subscriber")
+    );
+
+    let x12_payer = "ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *261128*1200*^*00501*000000001*0*P*:~\
+        GS*HC*SENDER*RECEIVER*20261128*1200*1*X*005010X222A1~\
+        ST*837*0001*005010X222A1~\
+        NM1*PR*2*MEDSCALE PAYER*****PI*PAY123~N3*100 Payer Blvd~\
+        NM1*IL*1*Example*Jane****MI*MEM123~N3*456 Patient Rd~\
+        SE*6*0001~GE*1*1~IEA*1*000000001~";
+    let x12_r = redact_x12_edi(x12_payer).expect("x12 payer loop");
+    assert!(x12_r.deidentified_text.contains("100 Payer Blvd"));
+    assert!(!x12_r.deidentified_text.contains("456 Patient Rd"));
+}

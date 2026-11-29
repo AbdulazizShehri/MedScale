@@ -6,6 +6,11 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 rust-version.workspace = true
+autotests = false
+
+[[test]]
+name = "storage_integration_suite"
+path = "tests/storage_integration_suite.rs"
 
 [features]
 default = ["sqlcipher"]

@@ -390,7 +390,10 @@ pub fn shift_calendar_date(
     days: i64,
 ) -> Result<(i32, u8, u8), String> {
     let ord = calendar_to_ordinal(cal, year, month, day)?;
-    ordinal_to_calendar(cal, ord + days)
+    let shifted_ord = ord
+        .checked_add(days)
+        .ok_or_else(|| "date shift ordinal overflow".to_owned())?;
+    ordinal_to_calendar(cal, shifted_ord)
 }
 
 // ---------------------------------------------------------------------------
@@ -819,6 +822,29 @@ pub fn filter_clinical_protected_spans(
     }
 }
 
+fn is_valid_saudi_national_id(digits: &[char]) -> bool {
+    if digits.len() != 10 || !matches!(digits[0], '1' | '2') {
+        return false;
+    }
+    let mut sum = 0u32;
+    for (idx, &ch) in digits.iter().enumerate() {
+        let Some(d) = ch.to_digit(10) else {
+            return false;
+        };
+        if idx.is_multiple_of(2) {
+            let doubled = d * 2;
+            sum += if doubled > 9 { doubled - 9 } else { doubled };
+        } else {
+            sum += d;
+        }
+    }
+    sum.is_multiple_of(10)
+}
+
+fn match_ascii_ci_slice(lower_chars: &[char], idx: usize, pat: &[char]) -> bool {
+    lower_chars.len() >= idx + pat.len() && lower_chars[idx..idx + pat.len()] == pat[..]
+}
+
 /// Deterministic post-detector sweep catching missed structured identifiers (`ssn`, `email`,
 /// `medical_record_number`, `saudi_national_id`) normalized over Arabic-Indic numerals.
 #[must_use]
@@ -892,37 +918,64 @@ pub fn run_safety_sweep(text: &str, existing: &[DetectedSpanV4]) -> Vec<Detected
         i += 1;
     }
 
-    // 3. Explicit MRN (`MRN[: #]*<digits>`)
-    let lower: String = normalized.to_lowercase();
-    let mut search_from = 0usize;
-    while let Some(byte_rel) = lower[search_from..].find("mrn") {
-        let byte_idx = search_from + byte_rel;
-        let char_start = lower[..byte_idx].chars().count();
-        let prev_ok = char_start == 0 || !chars[char_start - 1].is_alphanumeric();
-        if prev_ok {
-            let mut pos = char_start + 3;
-            while pos < chars.len() && matches!(chars[pos], ':' | ' ' | '#') {
-                pos += 1;
+    // 3. Explicit MRN (`MRN[: #]*<digits>`) using 1:1 lower char mapping (Turkish `İ` safe)
+    let lower_chars: Vec<char> = chars
+        .iter()
+        .map(|c| c.to_lowercase().next().unwrap_or(*c))
+        .collect();
+    let mut idx = 0usize;
+    while idx + 3 <= lower_chars.len() {
+        if match_ascii_ci_slice(&lower_chars, idx, &['m', 'r', 'n']) {
+            let prev_ok = idx == 0 || !chars[idx - 1].is_alphanumeric();
+            if prev_ok {
+                let mut pos = idx + 3;
+                while pos < chars.len() && matches!(chars[pos], ':' | ' ' | '#') {
+                    pos += 1;
+                }
+                let dig_start = pos;
+                while pos < chars.len() && (chars[pos].is_ascii_digit() || chars[pos] == '-') {
+                    pos += 1;
+                }
+                let digit_count = chars[dig_start..pos]
+                    .iter()
+                    .filter(|c| c.is_ascii_digit())
+                    .count();
+                if digit_count >= 5 && !overlaps_existing(idx, pos) {
+                    found.push(DetectedSpanV4 {
+                        label: "medical_record_number".to_owned(),
+                        start: idx,
+                        end: pos,
+                        text: orig_chars[idx..pos].iter().collect(),
+                        source: "safety_sweep".to_owned(),
+                    });
+                    idx = pos;
+                    continue;
+                }
             }
-            let dig_start = pos;
-            while pos < chars.len() && (chars[pos].is_ascii_digit() || chars[pos] == '-') {
-                pos += 1;
-            }
-            let digit_count = chars[dig_start..pos]
-                .iter()
-                .filter(|c| c.is_ascii_digit())
-                .count();
-            if digit_count >= 5 && !overlaps_existing(char_start, pos) {
+        }
+        idx += 1;
+    }
+
+    // 4. Saudi National ID / Iqama (`[12]\d{9}` with Luhn check and Arabic-Indic normalization)
+    if chars.len() >= 10 {
+        for s in 0..=chars.len() - 10 {
+            let prev_ok = s == 0 || !chars[s - 1].is_alphanumeric();
+            let next_ok = s + 10 == chars.len() || !chars[s + 10].is_alphanumeric();
+            if prev_ok
+                && next_ok
+                && is_valid_saudi_national_id(&chars[s..s + 10])
+                && !overlaps_existing(s, s + 10)
+                && !found.iter().any(|f| s < f.end && s + 10 > f.start)
+            {
                 found.push(DetectedSpanV4 {
-                    label: "medical_record_number".to_owned(),
-                    start: char_start,
-                    end: pos,
-                    text: orig_chars[char_start..pos].iter().collect(),
+                    label: "saudi_national_id".to_owned(),
+                    start: s,
+                    end: s + 10,
+                    text: orig_chars[s..s + 10].iter().collect(),
                     source: "safety_sweep".to_owned(),
                 });
             }
         }
-        search_from = byte_idx + 3;
     }
 
     found.sort_by_key(|s| (s.start, s.end));

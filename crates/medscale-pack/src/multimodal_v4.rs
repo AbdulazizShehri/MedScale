@@ -3,10 +3,12 @@
 //! and sanitized local Tesseract OCR integration (zero new external crates).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+use flate2::Crc;
+use flate2::read::{DeflateDecoder, ZlibDecoder};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -262,310 +264,39 @@ pub fn evaluate_archive_members(
     }
 }
 
-/* ───────────────────────── Pure-Rust CRC32 + RFC 1951 Inflate + ZIP ───────────────────────── */
+/* ───────────────────────── CRC32 + Bounded Inflate (flate2) + ZIP ───────────────────────── */
 
 fn crc32_ieee(data: &[u8]) -> u32 {
-    let mut crc = 0xFFFF_FFFF_u32;
-    for &b in data {
-        crc ^= u32::from(b);
-        for _ in 0..8 {
-            let mask = (crc & 1).wrapping_neg();
-            crc = (crc >> 1) ^ (0xEDB8_8320 & mask);
-        }
-    }
-    !crc
+    let mut crc = Crc::new();
+    crc.update(data);
+    crc.sum()
 }
 
-struct BitReader<'a> {
-    data: &'a [u8],
-    pos: usize,
-    bit_buf: u64,
-    bit_count: u8,
-}
-
-impl<'a> BitReader<'a> {
-    fn new(data: &'a [u8]) -> Self {
-        Self {
-            data,
-            pos: 0,
-            bit_buf: 0,
-            bit_count: 0,
-        }
+fn read_bounded<R: Read>(
+    reader: R,
+    max_out: usize,
+    err_msg: &str,
+) -> Result<Vec<u8>, MultimodalError> {
+    let mut out = Vec::new();
+    reader
+        .take((max_out as u64).saturating_add(1))
+        .read_to_end(&mut out)
+        .map_err(|_| MultimodalError::new(MultimodalErrorKind::MalformedDocument, err_msg))?;
+    if out.len() > max_out {
+        return Err(MultimodalError::new(
+            MultimodalErrorKind::ArchiveBombOrTraversal,
+            "decompressed stream exceeded cap",
+        ));
     }
-
-    fn ensure(&mut self, n: u8) -> bool {
-        while self.bit_count < n {
-            if self.pos >= self.data.len() {
-                return false;
-            }
-            self.bit_buf |= u64::from(self.data[self.pos]) << self.bit_count;
-            self.pos += 1;
-            self.bit_count += 8;
-        }
-        true
-    }
-
-    fn read_bits(&mut self, n: u8) -> Option<u32> {
-        if n == 0 {
-            return Some(0);
-        }
-        if !self.ensure(n) {
-            return None;
-        }
-        let val = (self.bit_buf & ((1u64 << n) - 1)) as u32;
-        self.bit_buf >>= n;
-        self.bit_count -= n;
-        Some(val)
-    }
-
-    fn align_byte(&mut self) {
-        let drop_bits = self.bit_count % 8;
-        self.bit_buf >>= drop_bits;
-        self.bit_count -= drop_bits;
-    }
-
-    fn read_aligned_u16(&mut self) -> Option<u16> {
-        self.align_byte();
-        let lo = self.read_bits(8)? as u16;
-        let hi = self.read_bits(8)? as u16;
-        Some(lo | (hi << 8))
-    }
-
-    fn read_aligned_bytes(&mut self, n: usize, out: &mut Vec<u8>, cap: usize) -> bool {
-        self.align_byte();
-        if out.len().saturating_add(n) > cap {
-            return false;
-        }
-        for _ in 0..n {
-            let Some(b) = self.read_bits(8) else {
-                return false;
-            };
-            out.push(b as u8);
-        }
-        true
-    }
-}
-
-struct HuffTree {
-    counts: [u16; 16],
-    symbols: Vec<u16>,
-}
-
-impl HuffTree {
-    fn build(lengths: &[u8]) -> Option<Self> {
-        let mut counts = [0u16; 16];
-        for &len in lengths {
-            if usize::from(len) >= counts.len() {
-                return None;
-            }
-            if len > 0 {
-                counts[usize::from(len)] = counts[usize::from(len)].checked_add(1)?;
-            }
-        }
-        let mut left = 1i32;
-        for &cnt in &counts[1..] {
-            left <<= 1;
-            left -= i32::from(cnt);
-            if left < 0 {
-                return None;
-            }
-        }
-        let mut offsets = [0u16; 16];
-        let mut total = 0u16;
-        for bits in 1..16 {
-            offsets[bits] = total;
-            total = total.checked_add(counts[bits])?;
-        }
-        let mut symbols = vec![0u16; usize::from(total)];
-        for (sym, &len) in lengths.iter().enumerate() {
-            if len > 0 {
-                let idx = usize::from(offsets[usize::from(len)]);
-                offsets[usize::from(len)] += 1;
-                if idx >= symbols.len() {
-                    return None;
-                }
-                symbols[idx] = sym as u16;
-            }
-        }
-        Some(Self { counts, symbols })
-    }
-
-    fn decode(&self, reader: &mut BitReader<'_>) -> Option<u16> {
-        let mut code = 0i32;
-        let mut first = 0i32;
-        let mut index = 0i32;
-        for len in 1..16 {
-            let bit = reader.read_bits(1)? as i32;
-            code |= bit;
-            let count = i32::from(self.counts[len]);
-            if code - count < first {
-                return self.symbols.get((index + (code - first)) as usize).copied();
-            }
-            index += count;
-            first += count;
-            first <<= 1;
-            code <<= 1;
-        }
-        None
-    }
+    Ok(out)
 }
 
 pub fn inflate_raw_deflate(src: &[u8], max_out: usize) -> Result<Vec<u8>, MultimodalError> {
-    const LEN_BASE: [u16; 29] = [
-        3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115,
-        131, 163, 195, 227, 258,
-    ];
-    const LEN_EXTRA: [u8; 29] = [
-        0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0,
-    ];
-    const DIST_BASE: [u16; 30] = [
-        1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537,
-        2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577,
-    ];
-    const DIST_EXTRA: [u8; 30] = [
-        0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12,
-        13, 13,
-    ];
-    const CL_ORDER: [usize; 19] = [
-        16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
-    ];
-
-    let mal = || {
-        MultimodalError::new(
-            MultimodalErrorKind::MalformedDocument,
-            "corrupt or over-limit deflate stream",
-        )
-    };
-    let mut br = BitReader::new(src);
-    let mut out = Vec::new();
-
-    loop {
-        let bfinal = br.read_bits(1).ok_or_else(mal)?;
-        let btype = br.read_bits(2).ok_or_else(mal)?;
-
-        if btype == 0 {
-            let len = br.read_aligned_u16().ok_or_else(mal)?;
-            let nlen = br.read_aligned_u16().ok_or_else(mal)?;
-            if len != !nlen {
-                return Err(mal());
-            }
-            if !br.read_aligned_bytes(usize::from(len), &mut out, max_out) {
-                return Err(MultimodalError::new(
-                    MultimodalErrorKind::ArchiveBombOrTraversal,
-                    "decompressed stream exceeded cap",
-                ));
-            }
-        } else if btype == 1 || btype == 2 {
-            let (lit_tree, dist_tree) = if btype == 1 {
-                let mut lit_lens = vec![0u8; 288];
-                lit_lens[..144].fill(8);
-                lit_lens[144..256].fill(9);
-                lit_lens[256..280].fill(7);
-                lit_lens[280..288].fill(8);
-                let dist_lens = vec![5u8; 32];
-                (
-                    HuffTree::build(&lit_lens).ok_or_else(mal)?,
-                    HuffTree::build(&dist_lens).ok_or_else(mal)?,
-                )
-            } else {
-                let hlit = br.read_bits(5).ok_or_else(mal)? as usize + 257;
-                let hdist = br.read_bits(5).ok_or_else(mal)? as usize + 1;
-                let hclen = br.read_bits(4).ok_or_else(mal)? as usize + 4;
-                if hlit > 286 || hdist > 30 || hclen > 19 {
-                    return Err(mal());
-                }
-                let mut cl_lens = [0u8; 19];
-                for i in 0..hclen {
-                    cl_lens[CL_ORDER[i]] = br.read_bits(3).ok_or_else(mal)? as u8;
-                }
-                let cl_tree = HuffTree::build(&cl_lens).ok_or_else(mal)?;
-                let total_codes = hlit + hdist;
-                let mut all_lens = Vec::with_capacity(total_codes);
-                while all_lens.len() < total_codes {
-                    let sym = cl_tree.decode(&mut br).ok_or_else(mal)?;
-                    match sym {
-                        0..=15 => all_lens.push(sym as u8),
-                        16 => {
-                            let prev = *all_lens.last().ok_or_else(mal)?;
-                            let rep = br.read_bits(2).ok_or_else(mal)? as usize + 3;
-                            if all_lens.len() + rep > total_codes {
-                                return Err(mal());
-                            }
-                            all_lens.resize(all_lens.len() + rep, prev);
-                        }
-                        17 => {
-                            let rep = br.read_bits(3).ok_or_else(mal)? as usize + 3;
-                            if all_lens.len() + rep > total_codes {
-                                return Err(mal());
-                            }
-                            all_lens.resize(all_lens.len() + rep, 0);
-                        }
-                        18 => {
-                            let rep = br.read_bits(7).ok_or_else(mal)? as usize + 11;
-                            if all_lens.len() + rep > total_codes {
-                                return Err(mal());
-                            }
-                            all_lens.resize(all_lens.len() + rep, 0);
-                        }
-                        _ => return Err(mal()),
-                    }
-                }
-                (
-                    HuffTree::build(&all_lens[..hlit]).ok_or_else(mal)?,
-                    HuffTree::build(&all_lens[hlit..]).ok_or_else(mal)?,
-                )
-            };
-
-            loop {
-                let sym = lit_tree.decode(&mut br).ok_or_else(mal)?;
-                if sym < 256 {
-                    if out.len() >= max_out {
-                        return Err(MultimodalError::new(
-                            MultimodalErrorKind::ArchiveBombOrTraversal,
-                            "decompressed stream exceeded cap",
-                        ));
-                    }
-                    out.push(sym as u8);
-                } else if sym == 256 {
-                    break;
-                } else {
-                    let l_idx = usize::from(sym.checked_sub(257).ok_or_else(mal)?);
-                    if l_idx >= LEN_BASE.len() {
-                        return Err(mal());
-                    }
-                    let extra_l = br.read_bits(LEN_EXTRA[l_idx]).ok_or_else(mal)? as usize;
-                    let length = usize::from(LEN_BASE[l_idx]) + extra_l;
-                    let d_sym = usize::from(dist_tree.decode(&mut br).ok_or_else(mal)?);
-                    if d_sym >= DIST_BASE.len() {
-                        return Err(mal());
-                    }
-                    let extra_d = br.read_bits(DIST_EXTRA[d_sym]).ok_or_else(mal)? as usize;
-                    let dist = usize::from(DIST_BASE[d_sym]) + extra_d;
-                    if dist == 0 || dist > out.len() {
-                        return Err(mal());
-                    }
-                    if out.len().saturating_add(length) > max_out {
-                        return Err(MultimodalError::new(
-                            MultimodalErrorKind::ArchiveBombOrTraversal,
-                            "decompressed stream exceeded cap",
-                        ));
-                    }
-                    for _ in 0..length {
-                        let byte = out[out.len() - dist];
-                        out.push(byte);
-                    }
-                }
-            }
-        } else {
-            return Err(mal());
-        }
-
-        if bfinal == 1 {
-            break;
-        }
-    }
-
-    Ok(out)
+    read_bounded(
+        DeflateDecoder::new(src),
+        max_out,
+        "corrupt or over-limit deflate stream",
+    )
 }
 
 pub fn inflate_zlib(src: &[u8], max_out: usize) -> Result<Vec<u8>, MultimodalError> {
@@ -583,17 +314,17 @@ pub fn inflate_zlib(src: &[u8], max_out: usize) -> Result<Vec<u8>, MultimodalErr
             "invalid zlib header",
         ));
     }
-    let mut start = 2usize;
     if (flg & 0x20) != 0 {
-        start = 6;
-    }
-    if start >= src.len() {
         return Err(MultimodalError::new(
             MultimodalErrorKind::MalformedDocument,
-            "empty zlib payload",
+            "unsupported preset zlib dictionary",
         ));
     }
-    inflate_raw_deflate(&src[start..], max_out)
+    read_bounded(
+        ZlibDecoder::new(src),
+        max_out,
+        "corrupt or over-limit zlib stream",
+    )
 }
 
 fn read_le_u16(b: &[u8], off: usize) -> Option<u16> {
@@ -647,6 +378,7 @@ pub fn read_zip_entries_checked(
             ));
         }
         let method = read_le_u16(zip_bytes, cur + 10).unwrap_or(0);
+        let expected_crc = read_le_u32(zip_bytes, cur + 16).unwrap_or(0);
         let comp_sz = read_le_u32(zip_bytes, cur + 20).unwrap_or(0) as u64;
         let uncomp_sz = read_le_u32(zip_bytes, cur + 24).unwrap_or(0) as u64;
         let name_len = read_le_u16(zip_bytes, cur + 28).unwrap_or(0) as usize;
@@ -678,7 +410,7 @@ pub fn read_zip_entries_checked(
             kind: kind.to_owned(),
             link_target: (unix_mode == 0xA000).then(|| "symlink".to_owned()),
         });
-        raw_slices.push((name, method, comp_sz, uncomp_sz, lfh_off));
+        raw_slices.push((name, method, expected_crc, comp_sz, uncomp_sz, lfh_off));
         cur = name_end
             .saturating_add(extra_len)
             .saturating_add(comment_len);
@@ -694,7 +426,8 @@ pub fn read_zip_entries_checked(
 
     let mut out = BTreeMap::new();
     let mut running_total = 0u64;
-    for (name, method, comp_sz, uncomp_sz, lfh_off) in raw_slices {
+    let mut occupied_ranges: Vec<(usize, usize)> = Vec::new();
+    for (name, method, expected_crc, comp_sz, uncomp_sz, lfh_off) in raw_slices {
         if name.ends_with('/') {
             continue;
         }
@@ -708,14 +441,44 @@ pub fn read_zip_entries_checked(
         }
         let l_name_len = read_le_u16(zip_bytes, lfh_off + 26).unwrap_or(0) as usize;
         let l_extra_len = read_le_u16(zip_bytes, lfh_off + 28).unwrap_or(0) as usize;
-        let data_start = lfh_off + 30 + l_name_len + l_extra_len;
-        let data_end = data_start.saturating_add(comp_sz as usize);
+        let data_start = lfh_off
+            .checked_add(30)
+            .and_then(|v| v.checked_add(l_name_len))
+            .and_then(|v| v.checked_add(l_extra_len))
+            .ok_or_else(|| {
+                MultimodalError::new(
+                    MultimodalErrorKind::MalformedDocument,
+                    "ZIP LFH length overflow",
+                )
+            })?;
+        let comp_usize = usize::try_from(comp_sz).map_err(|_| {
+            MultimodalError::new(
+                MultimodalErrorKind::ArchiveBombOrTraversal,
+                "ZIP compressed entry size overflow",
+            )
+        })?;
+        let data_end = data_start.checked_add(comp_usize).ok_or_else(|| {
+            MultimodalError::new(
+                MultimodalErrorKind::MalformedDocument,
+                "ZIP entry span overflow",
+            )
+        })?;
         if data_end > cd_offset {
             return Err(MultimodalError::new(
                 MultimodalErrorKind::MalformedDocument,
                 "truncated ZIP entry data",
             ));
         }
+        if occupied_ranges
+            .iter()
+            .any(|&(s, e)| lfh_off < e && data_end > s)
+        {
+            return Err(MultimodalError::new(
+                MultimodalErrorKind::ArchiveBombOrTraversal,
+                "overlapping ZIP local file entries rejected",
+            ));
+        }
+        occupied_ranges.push((lfh_off, data_end));
         let payload = &zip_bytes[data_start..data_end];
         let cap = (policy.max_member_uncompressed_bytes as usize).min(MAX_MULTIMODAL_INPUT_BYTES);
         let decoded = match method {
@@ -736,6 +499,12 @@ pub fn read_zip_entries_checked(
                 ));
             }
         };
+        if decoded.len() as u64 != uncomp_sz || crc32_ieee(&decoded) != expected_crc {
+            return Err(MultimodalError::new(
+                MultimodalErrorKind::MalformedDocument,
+                "ZIP entry CRC-32 or uncompressed size mismatch",
+            ));
+        }
         if decoded.len() as u64 > policy.max_member_uncompressed_bytes
             || running_total.saturating_add(decoded.len() as u64)
                 > policy.max_total_uncompressed_bytes
@@ -1046,9 +815,30 @@ pub struct EmlScrubResult {
     pub scrubbed_headers: Vec<String>,
 }
 
+fn unfold_rfc_lines(raw: &str, strip_one_lwsp: bool) -> String {
+    let norm = raw.replace("\r\n", "\n");
+    let mut out = Vec::<String>::new();
+    for line in norm.lines() {
+        if let Some(rest) = line.strip_prefix(' ').or_else(|| line.strip_prefix('\t'))
+            && let Some(prev) = out.last_mut()
+        {
+            if strip_one_lwsp {
+                prev.push_str(rest);
+            } else {
+                prev.push(' ');
+                prev.push_str(rest.trim_start_matches([' ', '\t']));
+            }
+        } else {
+            out.push(line.to_owned());
+        }
+    }
+    out.join("\n")
+}
+
 pub fn scrub_eml(raw: &str, scrubber: &dyn Fn(&str) -> String) -> EmlScrubResult {
     let norm = raw.replace("\r\n", "\n");
-    let (hdrs, body) = norm.split_once("\n\n").unwrap_or((norm.as_str(), ""));
+    let (raw_hdrs, body) = norm.split_once("\n\n").unwrap_or((norm.as_str(), ""));
+    let hdrs = unfold_rfc_lines(raw_hdrs, false);
     let phi_hdrs = [
         "from:",
         "to:",
@@ -1257,15 +1047,20 @@ pub fn scrub_chatlog_jsonl(raw: &str, scrubber: &dyn Fn(&str) -> String) -> Stri
 
 #[must_use]
 pub fn scrub_vcard(raw: &str) -> String {
-    raw.lines()
+    let unfolded = unfold_rfc_lines(raw, true);
+    unfolded
+        .lines()
         .map(|l| {
             let u = l.to_ascii_uppercase();
             if u.starts_with("FN:")
+                || u.starts_with("FN;")
                 || u.starts_with("N:")
+                || u.starts_with("N;")
                 || u.starts_with("TEL")
                 || u.starts_with("EMAIL")
                 || u.starts_with("ADR")
                 || u.starts_with("BDAY:")
+                || u.starts_with("BDAY;")
             {
                 let key = l.split(':').next().unwrap_or("PHI");
                 format!("{key}:[REDACTED:VCARD]")
@@ -1279,15 +1074,20 @@ pub fn scrub_vcard(raw: &str) -> String {
 
 #[must_use]
 pub fn scrub_ical(raw: &str, scrubber: &dyn Fn(&str) -> String) -> String {
-    raw.lines()
+    let unfolded = unfold_rfc_lines(raw, true);
+    unfolded
+        .lines()
         .map(|l| {
             let u = l.to_ascii_uppercase();
             if u.starts_with("ATTENDEE") || u.starts_with("ORGANIZER") {
                 let key = l.split(':').next().unwrap_or("PHI");
                 format!("{key}:[REDACTED:ICAL]")
             } else if u.starts_with("SUMMARY:")
+                || u.starts_with("SUMMARY;")
                 || u.starts_with("DESCRIPTION:")
+                || u.starts_with("DESCRIPTION;")
                 || u.starts_with("LOCATION:")
+                || u.starts_with("LOCATION;")
             {
                 let (k, v) = l.split_once(':').unwrap_or((l, ""));
                 format!("{k}:{}", scrubber(v))
@@ -1367,6 +1167,21 @@ fn ooxml_part_category(name: &str) -> Option<&'static str> {
     }
 }
 
+fn is_ooxml_prose_entry(name: &str) -> bool {
+    name.starts_with("word/document")
+        || name.starts_with("word/header")
+        || name.starts_with("word/footer")
+        || name.starts_with("word/footnotes")
+        || name.starts_with("word/endnotes")
+        || name.starts_with("xl/sharedStrings")
+        || name.starts_with("xl/worksheets/")
+        || name.starts_with("ppt/slides/")
+        || name.starts_with("ppt/notesSlides/")
+        || name.ends_with(".opf")
+        || name.ends_with(".xhtml")
+        || name.ends_with(".html")
+}
+
 fn inspect_ooxml_map(entries: &BTreeMap<String, Vec<u8>>) -> Vec<OoxmlResidualFinding> {
     let mut counts: BTreeMap<String, (usize, Sha256)> = BTreeMap::new();
     for (name, data) in entries {
@@ -1377,7 +1192,17 @@ fn inspect_ooxml_map(entries: &BTreeMap<String, Vec<u8>>) -> Vec<OoxmlResidualFi
             entry.0 += 1;
             entry.1.update(data);
         }
-        if name.ends_with(".xml") {
+        if name.ends_with(".rels") {
+            let xml = String::from_utf8_lossy(data);
+            if xml.contains("TargetMode=\"External\"") || xml.contains("TargetMode='External'") {
+                let entry = counts
+                    .entry("external_relationships".to_owned())
+                    .or_insert_with(|| (0, Sha256::new()));
+                entry.0 += 1;
+                entry.1.update(data);
+            }
+        }
+        if name.ends_with(".xml") || is_ooxml_prose_entry(name) {
             let xml = String::from_utf8_lossy(data);
             if xml.contains("<w:ins")
                 || xml.contains("<w:del")
@@ -1390,10 +1215,11 @@ fn inspect_ooxml_map(entries: &BTreeMap<String, Vec<u8>>) -> Vec<OoxmlResidualFi
                 entry.0 += 1;
                 entry.1.update(data);
             }
-            if (name.starts_with("word/document")
-                || name.starts_with("xl/sharedStrings")
-                || name.starts_with("ppt/slides/"))
-                && (xml.contains("<w:t") || xml.contains("<t") || xml.contains("<a:t"))
+            if is_ooxml_prose_entry(name)
+                && (xml.contains("<w:t")
+                    || xml.contains("<t")
+                    || xml.contains("<a:t")
+                    || xml.contains("<![CDATA["))
             {
                 let entry = counts
                     .entry("uncovered_text".to_owned())
@@ -1411,6 +1237,25 @@ fn inspect_ooxml_map(entries: &BTreeMap<String, Vec<u8>>) -> Vec<OoxmlResidualFi
             digest: hex_lower(&hasher.finalize()),
         })
         .collect()
+}
+
+fn scrub_external_rels_xml(xml: &str) -> String {
+    let mut out = String::with_capacity(xml.len());
+    for line in xml.split_inclusive('>') {
+        if (line.contains("TargetMode=\"External\"") || line.contains("TargetMode='External'"))
+            && let Some(t_pos) = line.find("Target=\"")
+        {
+            let start = t_pos + "Target=\"".len();
+            if let Some(end_rel) = line[start..].find('"') {
+                out.push_str(&line[..start]);
+                out.push_str("about:blank");
+                out.push_str(&line[start + end_rel..]);
+                continue;
+            }
+        }
+        out.push_str(line);
+    }
+    out
 }
 
 pub fn scrub_ooxml_zip(
@@ -1433,25 +1278,26 @@ pub fn scrub_ooxml_zip(
             entries.remove(&k);
             continue;
         }
-        if k.starts_with("word/document")
-            || k.starts_with("xl/sharedStrings")
-            || k.starts_with("xl/worksheets/")
-            || k.starts_with("ppt/slides/")
-            || k.ends_with(".xhtml")
-            || k.ends_with(".html")
-        {
+        if k.ends_with(".rels") {
+            let raw_rels = String::from_utf8_lossy(&entries[&k]).into_owned();
+            let clean_rels = scrub_external_rels_xml(&raw_rels);
+            entries.insert(k, clean_rels.into_bytes());
+            continue;
+        }
+        if is_ooxml_prose_entry(&k) {
             let raw_xml = String::from_utf8_lossy(&entries[&k]).into_owned();
             extracted_parts.push(extract_html_text(&raw_xml));
-            // Strip tracked-revision `<w:del>...</w:del>` nodes & author attrs cleanly while preserving XML tags.
             let stripped = strip_xml_blocks(&raw_xml, "w:del");
-            let scrubbed_xml = scrub_xml_text_nodes(&stripped, scrubber);
+            let cdata_scrubbed = scrub_xml_cdata(&stripped, scrubber);
+            let run_coalesced = scrub_split_xml_runs(&cdata_scrubbed, scrubber);
+            let scrubbed_xml = scrub_xml_text_nodes(&run_coalesced, scrubber);
             entries.insert(k, scrubbed_xml.into_bytes());
         }
     }
 
     let post_scrub_findings = inspect_ooxml_map(&entries)
         .into_iter()
-        .filter(|f| f.category != "uncovered_text")
+        .filter(|f| f.category != "uncovered_text" && f.category != "external_relationships")
         .collect();
     let clean_zip_bytes = write_stored_zip(&entries);
     Ok(OoxmlScrubResult {
@@ -1460,6 +1306,97 @@ pub fn scrub_ooxml_zip(
         clean_zip_bytes,
         post_scrub_findings,
     })
+}
+
+fn scrub_xml_cdata(xml: &str, scrubber: &dyn Fn(&str) -> String) -> String {
+    let mut out = String::with_capacity(xml.len());
+    let mut rest = xml;
+    while let Some(pos) = rest.find("<![CDATA[") {
+        out.push_str(&rest[..pos]);
+        let inner_start = pos + "<![CDATA[".len();
+        if let Some(end_rel) = rest[inner_start..].find("]]>") {
+            let inner = &rest[inner_start..inner_start + end_rel];
+            out.push_str(&scrubber(inner).replace('&', "&amp;").replace('<', "&lt;"));
+            rest = &rest[inner_start + end_rel + 3..];
+        } else {
+            out.push_str(&scrubber(&rest[inner_start..]));
+            rest = "";
+            break;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+fn coalesce_paragraph_runs(block: &str, scrubber: &dyn Fn(&str) -> String) -> String {
+    let mut ranges: Vec<(usize, usize, String)> = Vec::new();
+    let mut idx = 0usize;
+    while let Some(rel) = block[idx..].find("<w:t") {
+        let tag_start = idx + rel;
+        let next_ch = block.as_bytes().get(tag_start + 4).copied();
+        if !matches!(next_ch, Some(b'>' | b' ' | b'\t' | b'\r' | b'\n')) {
+            idx = tag_start + 4;
+            continue;
+        }
+        let Some(gt_rel) = block[tag_start..].find('>') else {
+            break;
+        };
+        if gt_rel > 0 && block[tag_start..tag_start + gt_rel].ends_with('/') {
+            idx = tag_start + gt_rel + 1;
+            continue;
+        }
+        let text_start = tag_start + gt_rel + 1;
+        let Some(close_rel) = block[text_start..].find("</w:t>") else {
+            break;
+        };
+        let text_end = text_start + close_rel;
+        ranges.push((text_start, text_end, block[text_start..text_end].to_owned()));
+        idx = text_end + "</w:t>".len();
+    }
+    if ranges.len() < 2 {
+        return block.to_owned();
+    }
+    let combined: String = ranges.iter().map(|(_, _, t)| t.as_str()).collect();
+    let scrubbed = scrubber(&combined);
+    if scrubbed == combined {
+        return block.to_owned();
+    }
+    let mut out = String::with_capacity(block.len());
+    let mut cursor = 0usize;
+    for (r_idx, (s, e, _)) in ranges.into_iter().enumerate() {
+        out.push_str(&block[cursor..s]);
+        if r_idx == 0 {
+            out.push_str(&scrubbed);
+        }
+        cursor = e;
+    }
+    out.push_str(&block[cursor..]);
+    out
+}
+
+fn scrub_split_xml_runs(xml: &str, scrubber: &dyn Fn(&str) -> String) -> String {
+    let mut out = String::with_capacity(xml.len());
+    let mut rest = xml;
+    while let Some(p_pos) = rest.find("<w:p") {
+        let next_ch = rest.as_bytes().get(p_pos + 4).copied();
+        if !matches!(next_ch, Some(b'>' | b' ' | b'\t' | b'\r' | b'\n')) {
+            out.push_str(&rest[..p_pos + 4]);
+            rest = &rest[p_pos + 4..];
+            continue;
+        }
+        out.push_str(&rest[..p_pos]);
+        if let Some(end_rel) = rest[p_pos..].find("</w:p>") {
+            let block_end = p_pos + end_rel + "</w:p>".len();
+            out.push_str(&coalesce_paragraph_runs(&rest[p_pos..block_end], scrubber));
+            rest = &rest[block_end..];
+        } else {
+            out.push_str(&coalesce_paragraph_runs(&rest[p_pos..], scrubber));
+            rest = "";
+            break;
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 fn strip_xml_blocks(xml: &str, tag: &str) -> String {
@@ -1598,6 +1535,7 @@ pub fn preflight_and_scrub_pdf(
     // Extract text literals `(...) Tj` / `(...) '` plus decompress FlateDecode streams safely.
     let mut texts = vec![extract_pdf_text_literals(&raw_str)];
     let mut search_from = 0usize;
+    let mut cumulative_inflated = 0usize;
     while let Some(rel) = pdf_bytes[search_from..]
         .windows(6)
         .position(|w| w == b"stream")
@@ -1616,13 +1554,54 @@ pub fn preflight_and_scrub_pdf(
             .position(|w| w == b"endstream")
         {
             let slice = &pdf_bytes[payload_start..payload_start + end_rel];
-            if slice.starts_with(b"\x78")
-                && let Ok(inflated) = inflate_zlib(slice, MAX_PDF_DECOMPRESSED_BYTES)
-            {
-                let dec_str = String::from_utf8_lossy(&inflated);
-                let more = extract_pdf_text_literals(&dec_str);
-                if !more.is_empty() {
-                    texts.push(more);
+            let dict_window_start = (search_from + rel).saturating_sub(512);
+            let dict_header = &pdf_bytes[dict_window_start..search_from + rel];
+            let declared_flate = dict_header.windows(12).any(|w| w == b"/FlateDecode");
+            let valid_zlib_hdr = slice.len() >= 6
+                && (slice[0] & 0x0F) == 8
+                && u16::from_be_bytes([slice[0], slice[1]]).is_multiple_of(31);
+            if declared_flate || valid_zlib_hdr {
+                let remaining = MAX_PDF_DECOMPRESSED_BYTES.saturating_sub(cumulative_inflated);
+                match inflate_zlib(slice, remaining) {
+                    Ok(inflated) => {
+                        cumulative_inflated = cumulative_inflated.saturating_add(inflated.len());
+                        if cumulative_inflated > MAX_PDF_DECOMPRESSED_BYTES {
+                            return Err(MultimodalError::new(
+                                MultimodalErrorKind::ArchiveBombOrTraversal,
+                                "cumulative PDF decompressed streams exceeded 16 MiB cap",
+                            ));
+                        }
+                        let dec_str = String::from_utf8_lossy(&inflated);
+                        let more = extract_pdf_text_literals(&dec_str);
+                        if !more.is_empty() {
+                            texts.push(more);
+                        }
+                    }
+                    Err(e) if e.kind == MultimodalErrorKind::ArchiveBombOrTraversal => {
+                        return Err(e);
+                    }
+                    Err(_) if declared_flate => match inflate_raw_deflate(slice, remaining) {
+                        Ok(inflated) => {
+                            cumulative_inflated =
+                                cumulative_inflated.saturating_add(inflated.len());
+                            if cumulative_inflated > MAX_PDF_DECOMPRESSED_BYTES {
+                                return Err(MultimodalError::new(
+                                    MultimodalErrorKind::ArchiveBombOrTraversal,
+                                    "cumulative PDF decompressed streams exceeded 16 MiB cap",
+                                ));
+                            }
+                            let dec_str = String::from_utf8_lossy(&inflated);
+                            let more = extract_pdf_text_literals(&dec_str);
+                            if !more.is_empty() {
+                                texts.push(more);
+                            }
+                        }
+                        Err(e) if e.kind == MultimodalErrorKind::ArchiveBombOrTraversal => {
+                            return Err(e);
+                        }
+                        Err(_) => {}
+                    },
+                    Err(_) => {}
                 }
             }
             search_from = payload_start + end_rel + 9;
@@ -1636,7 +1615,7 @@ pub fn preflight_and_scrub_pdf(
         .collect::<Vec<_>>()
         .join("\n");
 
-    // Scrub uncompressed XMP packet and Info string literals with length-preserving replacement or clean rewrite.
+    // Scrub uncompressed XMP packet and Info dictionary metadata safely.
     let has_flate_stream = raw_str_contains_flate(&raw_str);
     let mut scrubbed = raw_str.into_owned();
     if let Some(xmp_start) = scrubbed.find("<x:xmpmeta")
@@ -1646,8 +1625,18 @@ pub fn preflight_and_scrub_pdf(
         let blank = " ".repeat(xmp_end - xmp_start);
         scrubbed.replace_range(xmp_start..xmp_end, &blank);
     }
+    scrubbed = strip_pdf_info_entries(&scrubbed);
     scrubbed = scrubber(&scrubbed);
-    let has_residual_raw = scrubbed.contains("/Author (") || scrubbed.contains("/Title (");
+    let has_residual_raw = [
+        "/Author (",
+        "/Title (",
+        "/Subject (",
+        "/Keywords (",
+        "/Creator (",
+        "/Producer (",
+    ]
+    .iter()
+    .any(|k| scrubbed.contains(k));
 
     Ok(PdfPreflightScrubResult {
         status: status.to_owned(),
@@ -1659,6 +1648,66 @@ pub fn preflight_and_scrub_pdf(
         scrubbed_pdf_bytes: scrubbed.into_bytes(),
         residual_clean: !has_residual_raw && !has_flate_stream,
     })
+}
+
+fn strip_pdf_info_entries(raw: &str) -> String {
+    let mut out = raw.to_owned();
+    for key in [
+        "/Author",
+        "/Title",
+        "/Subject",
+        "/Keywords",
+        "/Creator",
+        "/Producer",
+    ] {
+        let mut cursor = 0usize;
+        while let Some(rel) = out[cursor..].find(key) {
+            let k_pos = cursor + rel;
+            let after_key = k_pos + key.len();
+            if matches!(
+                out.as_bytes().get(after_key),
+                Some(b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9')
+            ) {
+                cursor = after_key;
+                continue;
+            }
+            let ws_end = out[after_key..]
+                .find(|c: char| !c.is_ascii_whitespace())
+                .map_or(out.len(), |d| after_key + d);
+            match out.as_bytes().get(ws_end) {
+                Some(b'(') => {
+                    let mut p = ws_end + 1;
+                    let mut depth = 1usize;
+                    let bytes = out.as_bytes();
+                    while p < bytes.len() && depth > 0 {
+                        if bytes[p] == b'\\' {
+                            p = (p + 2).min(bytes.len());
+                            continue;
+                        }
+                        if bytes[p] == b'(' {
+                            depth += 1;
+                        } else if bytes[p] == b')' {
+                            depth -= 1;
+                        }
+                        p += 1;
+                    }
+                    out.replace_range(k_pos..p, &format!("{key} [REDACTED:INFO]"));
+                    cursor = k_pos + key.len() + " [REDACTED:INFO]".len();
+                }
+                Some(b'<') if out.as_bytes().get(ws_end + 1) != Some(&b'<') => {
+                    if let Some(close) = out[ws_end..].find('>') {
+                        let end = ws_end + close + 1;
+                        out.replace_range(k_pos..end, &format!("{key} [REDACTED:INFO]"));
+                        cursor = k_pos + key.len() + " [REDACTED:INFO]".len();
+                    } else {
+                        cursor = after_key;
+                    }
+                }
+                _ => cursor = after_key,
+            }
+        }
+    }
+    out
 }
 
 fn raw_str_contains_flate(s: &str) -> bool {
@@ -1914,7 +1963,15 @@ pub fn run_sanitized_local_tesseract(
         .and_then(|p| p.to_str())
         .filter(|s| !s.trim().is_empty() && !s.starts_with('-'))
         .unwrap_or("tesseract");
-    let mut child = match Command::new(bin)
+    let mut cmd = Command::new(bin);
+    cmd.env_clear();
+    for env_key in ["PATH", "TESSDATA_PREFIX", "SYSTEMROOT", "WINDIR"] {
+        if let Some(val) = std::env::var_os(env_key) {
+            cmd.env(env_key, val);
+        }
+    }
+    cmd.env("LC_ALL", "C");
+    let mut child = match cmd
         .args(["stdin", "stdout", "--psm", "6", "-l", "eng"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -1930,10 +1987,17 @@ pub fn run_sanitized_local_tesseract(
             };
         }
     };
-    if let Some(mut stdin) = child.stdin.take() {
-        let _ = stdin.write_all(image_bytes);
+    let writer = child.stdin.take().map(|mut stdin| {
+        let payload = image_bytes.to_vec();
+        std::thread::spawn(move || {
+            let _ = stdin.write_all(&payload);
+        })
+    });
+    let output = child.wait_with_output();
+    if let Some(handle) = writer {
+        let _ = handle.join();
     }
-    match child.wait_with_output() {
+    match output {
         Ok(out) if out.status.success() => LocalOcrResult {
             available: true,
             extracted_text: String::from_utf8_lossy(&out.stdout).trim().to_owned(),

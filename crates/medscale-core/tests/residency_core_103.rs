@@ -2,7 +2,7 @@
 //! (`PacksResidency`) and unloaded (`PacksUnloadLocal`), the counterpart of
 //! OpenMed `ModelLoader.unload_model`. Synthetic Packs only; no network.
 
-mod support;
+use crate::support;
 
 use medscale_contracts::envelopes::{AuthorityRequest, Capability, RequestBody, ResponseBody};
 use medscale_contracts::objects::{AuthorityScopeId, OpaqueId, RealmId, VaultId};

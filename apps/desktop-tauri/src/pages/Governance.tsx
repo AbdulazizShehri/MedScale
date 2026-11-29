@@ -615,12 +615,11 @@ function InteropMcpWorkbench() {
     setBusy(true);
     setErr(null);
     try {
-      const ipGuess = endpoint.includes("169.254.169.254") ? "169.254.169.254" : "93.184.216.34";
       const out = await call<McpPolicyVm>("mcp_v4_policy_check", {
         request: {
           operation: "validate_endpoint",
           endpoint,
-          resolved_ips: [ipGuess],
+          resolved_ips: [],
           allowed_origins: ["https://fhir.medscale.local"],
         },
       });

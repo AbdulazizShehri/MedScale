@@ -214,13 +214,35 @@ fn is_word_boundary(chars: &[char], idx: usize) -> bool {
         || !(chars[idx - 1].is_alphanumeric() && chars[idx].is_alphanumeric())
 }
 
-fn find_cue_spans(text_lower_chars: &[char], cue: &str) -> Vec<(usize, usize)> {
-    let cue_chars: Vec<char> = cue.to_lowercase().chars().collect();
-    if cue_chars.is_empty() || text_lower_chars.len() < cue_chars.len() {
+fn fold_chars_1to1(text: &str) -> (Vec<char>, Vec<char>) {
+    let mut orig = Vec::new();
+    let mut lower = Vec::new();
+    for ch in text.chars() {
+        orig.push(ch);
+        lower.push(ch.to_lowercase().next().unwrap_or(ch));
+    }
+    (orig, lower)
+}
+
+fn find_cue_spans_from(
+    text_lower_chars: &[char],
+    from: usize,
+    to: usize,
+    cue: &str,
+) -> Vec<(usize, usize)> {
+    let cue_chars: Vec<char> = cue
+        .chars()
+        .map(|c| c.to_lowercase().next().unwrap_or(c))
+        .collect();
+    if cue_chars.is_empty() || to <= from || to - from < cue_chars.len() {
+        return Vec::new();
+    }
+    let end_limit = to.min(text_lower_chars.len());
+    if end_limit - from < cue_chars.len() {
         return Vec::new();
     }
     let mut hits = Vec::new();
-    for i in 0..=text_lower_chars.len() - cue_chars.len() {
+    for i in from..=end_limit - cue_chars.len() {
         if text_lower_chars[i..i + cue_chars.len()] == cue_chars[..] {
             let start_ok = i == 0 || !text_lower_chars[i - 1].is_alphanumeric();
             let end = i + cue_chars.len();
@@ -231,6 +253,10 @@ fn find_cue_spans(text_lower_chars: &[char], cue: &str) -> Vec<(usize, usize)> {
         }
     }
     hits
+}
+
+fn find_cue_spans(text_lower_chars: &[char], cue: &str) -> Vec<(usize, usize)> {
+    find_cue_spans_from(text_lower_chars, 0, text_lower_chars.len(), cue)
 }
 
 const PSEUDO_NEGATIONS: &[&str] = &[
@@ -269,7 +295,7 @@ fn next_terminator_pos(lower_chars: &[char], from: usize) -> usize {
         }
     }
     for term in TERMINATORS {
-        if let Some((start, _)) = find_cue_spans(lower_chars, term)
+        if let Some((start, _)) = find_cue_spans_from(lower_chars, from, best, term)
             .into_iter()
             .find(|&(s, _)| s >= from && is_word_boundary(lower_chars, s))
         {
@@ -302,8 +328,7 @@ fn prev_terminator_pos(lower_chars: &[char], before: usize) -> usize {
 /// NegEx/ConText conjunction terminators (`but`, `however`, `and`, `or`, `;`, `.`).
 #[must_use]
 pub fn detect_negation_scopes(text: &str, spans: &[SpanInput]) -> Vec<NegationScopeHit> {
-    let orig_chars: Vec<char> = text.chars().collect();
-    let lower_chars: Vec<char> = text.to_lowercase().chars().collect();
+    let (orig_chars, lower_chars) = fold_chars_1to1(text);
 
     let pseudo_ranges: Vec<(usize, usize)> = PSEUDO_NEGATIONS
         .iter()
@@ -419,7 +444,7 @@ fn clause_bounds(lower_chars: &[char], span_start: usize, span_end: usize) -> (u
 /// Refines experiencer attribution per span within its local clause (`patient` / `family` / `other`).
 #[must_use]
 pub fn refine_experiencer(text: &str, spans: &[SpanInput]) -> Vec<ExperiencerResult> {
-    let lower_chars: Vec<char> = text.to_lowercase().chars().collect();
+    let (_, lower_chars) = fold_chars_1to1(text);
     spans
         .iter()
         .map(|sp| {
@@ -460,7 +485,7 @@ pub fn refine_experiencer(text: &str, spans: &[SpanInput]) -> Vec<ExperiencerRes
 pub fn assert_context_axes(text: &str, spans: &[SpanInput]) -> Vec<ClinicalContextAssertion> {
     let negs = detect_negation_scopes(text, spans);
     let exps = refine_experiencer(text, spans);
-    let lower_chars: Vec<char> = text.to_lowercase().chars().collect();
+    let (_, lower_chars) = fold_chars_1to1(text);
     let hist_cues = [
         "history of",
         "hx of",
@@ -556,14 +581,14 @@ fn token_at_boundary(lower: &str, pat: &str) -> Option<(usize, usize)> {
         if left_ok && right_ok {
             return Some((s, e));
         }
-        from = s + 1;
+        from = s + lower[s..].chars().next().map_or(1, char::len_utf8);
     }
     None
 }
 
 #[must_use]
 pub fn parse_sig(raw: &str) -> ParsedSig {
-    let lower = raw.to_lowercase();
+    let lower = raw.to_ascii_lowercase();
     let route_lex: &[(&str, &str)] = &[
         ("by mouth", "oral"),
         ("per os", "oral"),

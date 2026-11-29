@@ -251,3 +251,112 @@ fn encrypted_vault_lifecycle_through_the_binary() {
     assert_eq!(code(&out), 1);
     let _ = std::fs::remove_dir_all(&base);
 }
+
+#[test]
+fn wave_a_cli_contract_hardening_regressions() {
+    let base = temp("wave-a-cli");
+    let enc_root = base.join("enc");
+    let out = create_vault(&enc_root);
+    assert_eq!(code(&out), 0, "{}", text(&out.stderr));
+
+    // 1. Ingest into encrypted vault with --json works and seals cleanly
+    let fhir_path = base.join("bundle.json");
+    std::fs::write(
+        &fhir_path,
+        r#"{"resourceType":"Bundle","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"pat-cli-1"}}]}"#,
+    )
+    .unwrap();
+    let ing = medscale()
+        .args(["ingest", "--vault-id", "bin-vault", "--vault-root"])
+        .arg(&enc_root)
+        .arg("--file")
+        .arg(&fhir_path)
+        .arg("--json")
+        .env("MEDSCALE_PASSPHRASE", PASSPHRASE)
+        .output()
+        .unwrap();
+    assert_eq!(code(&ing), 0, "{}", text(&ing.stderr));
+    let ing_json = json(&ing);
+    assert!(ing_json["source_id"].as_str().unwrap_or("").len() > 3);
+    assert!(!enc_root.join(".writer.lock").exists());
+
+    // 2. Parse error with --json emits JSON error on stderr and exits 3 (without --json still exits 2)
+    let json_usage = medscale()
+        .args(["clinical", "parse-sig", "--file"])
+        .output()
+        .unwrap();
+    assert_eq!(code(&json_usage), 2);
+    let json_usage_err = medscale()
+        .args(["privacy", "deidentify-text", "--bad-flag", "--json"])
+        .output()
+        .unwrap();
+    assert_eq!(code(&json_usage_err), 3, "{}", text(&json_usage_err.stderr));
+    let err_obj: serde_json::Value =
+        serde_json::from_slice(&json_usage_err.stderr).expect("stderr json error");
+    assert_eq!(err_obj["code"], "usage");
+
+    // 3. Privacy deidentify-text --file --shift-secret-env --no-clinical-protect --no-safety-sweep --json
+    let note_path = base.join("note.txt");
+    std::fs::write(
+        &note_path,
+        "Metformin 500mg started 2025-01-02 for Jane Example",
+    )
+    .unwrap();
+    let deid = medscale()
+        .args(["privacy", "deidentify-text", "--file"])
+        .arg(&note_path)
+        .args([
+            "--patient-key",
+            "p-cli",
+            "--shift-secret-env",
+            "MEDSCALE_TEST_SHIFT_SECRET",
+            "--no-clinical-protect",
+            "--no-safety-sweep",
+            "--json",
+        ])
+        .env("MEDSCALE_TEST_SHIFT_SECRET", "wave-a-cli-secret-value")
+        .output()
+        .unwrap();
+    assert_eq!(code(&deid), 0, "{}", text(&deid.stderr));
+
+    // 4. Clinical parse-sig --file --json
+    let sig_path = base.join("sigs.txt");
+    std::fs::write(&sig_path, "Metformin 500 mg tablet po bid\n").unwrap();
+    let psig = medscale()
+        .args(["clinical", "parse-sig", "--file"])
+        .arg(&sig_path)
+        .arg("--json")
+        .output()
+        .unwrap();
+    assert_eq!(code(&psig), 0, "{}", text(&psig.stderr));
+
+    // 5. Capabilities JSON includes Wave 2/3 surfaces
+    let caps = medscale()
+        .args(["capabilities", "--json"])
+        .output()
+        .unwrap();
+    assert_eq!(code(&caps), 0, "{}", text(&caps.stderr));
+    assert!(text(&caps.stdout).contains("Privacy v4"));
+
+    // 6. MCP check-endpoint without --resolved-ip blocks metadata IP cleanly (no silent 127.0.0.1 fallback)
+    let mcp = medscale()
+        .args([
+            "mcp",
+            "--check-endpoint",
+            "https://169.254.169.254/latest",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(code(&mcp), 0, "{}", text(&mcp.stderr));
+    assert_eq!(json(&mcp)["allowed"], false);
+
+    // 7. Packs install --json denied returns structured JSON exit 3
+    let bad_pack = medscale()
+        .args(["packs", "install", "--vault-id", "bin-vault", "--json"])
+        .arg(base.join("missing-pack-dir"))
+        .output()
+        .unwrap();
+    assert_eq!(code(&bad_pack), 3, "{}", text(&bad_pack.stderr));
+    let _ = std::fs::remove_dir_all(&base);
+}

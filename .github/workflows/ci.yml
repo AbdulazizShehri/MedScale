@@ -14,6 +14,8 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_MIN_STACK: "8388608"
   RUSTFLAGS: -Dwarnings
 
 jobs:
@@ -40,6 +42,9 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          cache-all-crates: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install Linux native Desktop build dependencies
         if: runner.os == 'Linux'
@@ -47,11 +52,29 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1-dev
 
+      - name: Configure Windows fast linker and Defender exclusions
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $lldDir = Join-Path (& rustc --print sysroot).Trim() 'lib\rustlib\x86_64-pc-windows-msvc\bin'
+          if (Test-Path (Join-Path $lldDir 'rust-lld.exe')) {
+            $lldDir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            'CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=rust-lld.exe' | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          }
+          try {
+            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, (Join-Path $env:USERPROFILE '.cargo'), $env:TEMP -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionProcess 'cargo.exe', 'rustc.exe', 'rust-lld.exe', 'link.exe' -ErrorAction SilentlyContinue
+          } catch {
+            Write-Host "Defender exclusion skipped: $_"
+          }
+
       - name: Install Perl (Windows OpenSSL vendor build)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          choco install strawberryperl -y --no-progress
+          if (-not (Test-Path 'C:\Strawberry\perl\bin\perl.exe')) {
+            choco install strawberryperl -y --no-progress
+          }
           echo "C:\Strawberry\perl\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       # Spec 029: SQLCipher bundled-sqlcipher-vendored-openssl may need Perl + OpenSSL paths on macOS.
@@ -114,10 +137,15 @@ jobs:
           toolchain: "1.97.1"
       - name: Cache cargo
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          cache-all-crates: "false"
+          save-if: "false"
       - name: Install Perl (Windows OpenSSL vendor build)
         shell: pwsh
         run: |
-          choco install strawberryperl -y --no-progress
+          if (-not (Test-Path 'C:\Strawberry\perl\bin\perl.exe')) {
+            choco install strawberryperl -y --no-progress
+          }
           echo "C:\Strawberry\perl\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Delivery-plan scale harness (no budget claim)
         env:

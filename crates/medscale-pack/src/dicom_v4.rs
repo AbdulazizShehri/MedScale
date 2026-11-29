@@ -4,11 +4,16 @@
 //! Structured Report redaction & residual verification).
 
 use std::collections::BTreeSet;
+use std::io::Write;
 
+use flate2::Compression;
+use flate2::write::DeflateEncoder;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::multimodal_v4::{MultimodalError, MultimodalErrorKind, sha256_prefixed};
+use crate::multimodal_v4::{
+    MultimodalError, MultimodalErrorKind, inflate_raw_deflate, sha256_prefixed,
+};
 
 const MAX_DICOM_BYTES: usize = 32 * 1024 * 1024;
 const MAX_DICOM_ELEMENTS: usize = 50_000;
@@ -131,21 +136,86 @@ struct Element {
 enum ElementValue {
     Bytes(Vec<u8>),
     Sequence(Vec<Vec<Element>>),
+    Encapsulated(Vec<u8>),
 }
 
-fn read_u16_le(b: &[u8], pos: usize) -> Option<u16> {
+fn read_u16_end(b: &[u8], pos: usize, big_endian: bool) -> Option<u16> {
     let s = b.get(pos..pos + 2)?;
-    Some(u16::from_le_bytes([s[0], s[1]]))
+    Some(if big_endian {
+        u16::from_be_bytes([s[0], s[1]])
+    } else {
+        u16::from_le_bytes([s[0], s[1]])
+    })
 }
 
-fn read_u32_le(b: &[u8], pos: usize) -> Option<u32> {
+fn read_u32_end(b: &[u8], pos: usize, big_endian: bool) -> Option<u32> {
     let s = b.get(pos..pos + 4)?;
-    Some(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+    Some(if big_endian {
+        u32::from_be_bytes([s[0], s[1], s[2], s[3]])
+    } else {
+        u32::from_le_bytes([s[0], s[1], s[2], s[3]])
+    })
+}
+
+fn write_u16_end(out: &mut Vec<u8>, v: u16, big_endian: bool) {
+    out.extend_from_slice(&if big_endian {
+        v.to_be_bytes()
+    } else {
+        v.to_le_bytes()
+    });
+}
+
+fn write_u32_end(out: &mut Vec<u8>, v: u32, big_endian: bool) {
+    out.extend_from_slice(&if big_endian {
+        v.to_be_bytes()
+    } else {
+        v.to_le_bytes()
+    });
+}
+
+fn is_odd_private_tag(tag: DicomTag) -> bool {
+    tag.group % 2 == 1 && tag.group > 0x0007
+}
+
+fn parse_encapsulated_fragments(
+    data: &[u8],
+    big_endian: bool,
+) -> Result<(Vec<u8>, usize), MultimodalError> {
+    let mut pos = 0usize;
+    let mut fragments = Vec::new();
+    while pos + 8 <= data.len() {
+        let g = read_u16_end(data, pos, big_endian).unwrap_or(0);
+        let e = read_u16_end(data, pos + 2, big_endian).unwrap_or(0);
+        let len = read_u32_end(data, pos + 4, big_endian).unwrap_or(0);
+        if g == 0xFFFE && e == 0xE0DD {
+            return Ok((fragments, pos + 8));
+        }
+        if g != 0xFFFE || e != 0xE000 {
+            return Err(MultimodalError::new(
+                MultimodalErrorKind::MalformedDocument,
+                "expected encapsulated fragment item (FFFE,E000)",
+            ));
+        }
+        let item_end = pos.saturating_add(8).saturating_add(len as usize);
+        if item_end > data.len() {
+            return Err(MultimodalError::new(
+                MultimodalErrorKind::MalformedDocument,
+                "truncated encapsulated DICOM fragment",
+            ));
+        }
+        fragments.extend_from_slice(&data[pos..item_end]);
+        pos = item_end;
+    }
+    Err(MultimodalError::new(
+        MultimodalErrorKind::MalformedDocument,
+        "unterminated encapsulated DICOM element (missing FFFE,E0DD)",
+    ))
 }
 
 fn parse_elements(
     data: &[u8],
     explicit_vr: bool,
+    big_endian: bool,
     depth: usize,
     total_seen: &mut usize,
 ) -> Result<(Vec<Element>, usize), MultimodalError> {
@@ -165,8 +235,8 @@ fn parse_elements(
                 "DICOM element limit exceeded",
             ));
         }
-        let group = read_u16_le(data, pos).unwrap_or(0);
-        let element = read_u16_le(data, pos + 2).unwrap_or(0);
+        let group = read_u16_end(data, pos, big_endian).unwrap_or(0);
+        let element = read_u16_end(data, pos + 2, big_endian).unwrap_or(0);
         let tag = DicomTag::new(group, element);
 
         // Item Delimitation (FFFE,E00D) or Sequence Delimitation (FFFE,E0DD)
@@ -177,6 +247,7 @@ fn parse_elements(
 
         // File meta (0002,xxxx) is always Explicit VR Little Endian.
         let use_explicit = explicit_vr || group == 0x0002;
+        let elem_be = if group == 0x0002 { false } else { big_endian };
         let (vr, hdr_len, val_len) = if use_explicit && group != 0xFFFE {
             let vr_bytes = [
                 *data.get(pos + 4).unwrap_or(&b' '),
@@ -189,7 +260,7 @@ fn parse_elements(
                 ));
             }
             if is_long_explicit_vr(vr_bytes) {
-                let len = read_u32_le(data, pos + 8).ok_or_else(|| {
+                let len = read_u32_end(data, pos + 8, elem_be).ok_or_else(|| {
                     MultimodalError::new(
                         MultimodalErrorKind::MalformedDocument,
                         "truncated long VR",
@@ -197,7 +268,7 @@ fn parse_elements(
                 })?;
                 (Some(vr_bytes), 12usize, len)
             } else {
-                let len = read_u16_le(data, pos + 6).ok_or_else(|| {
+                let len = read_u16_end(data, pos + 6, elem_be).ok_or_else(|| {
                     MultimodalError::new(
                         MultimodalErrorKind::MalformedDocument,
                         "truncated short VR",
@@ -206,7 +277,7 @@ fn parse_elements(
                 (Some(vr_bytes), 8usize, u32::from(len))
             }
         } else {
-            let len = read_u32_le(data, pos + 4).ok_or_else(|| {
+            let len = read_u32_end(data, pos + 4, elem_be).ok_or_else(|| {
                 MultimodalError::new(
                     MultimodalErrorKind::MalformedDocument,
                     "truncated implicit VR",
@@ -219,7 +290,14 @@ fn parse_elements(
         let is_sq = vr == Some(*b"SQ") || tag == DicomTag::new(0x0040, 0xA730);
         if is_sq {
             let (seq_items, consumed) = if val_len == 0xFFFF_FFFF {
-                parse_sq_items(&data[pos..], explicit_vr, depth + 1, true, total_seen)?
+                parse_sq_items(
+                    &data[pos..],
+                    explicit_vr,
+                    big_endian,
+                    depth + 1,
+                    true,
+                    total_seen,
+                )?
             } else {
                 let end = pos.saturating_add(val_len as usize);
                 if end > data.len() {
@@ -228,8 +306,14 @@ fn parse_elements(
                         "truncated DICOM SQ payload",
                     ));
                 }
-                let (items, _) =
-                    parse_sq_items(&data[pos..end], explicit_vr, depth + 1, false, total_seen)?;
+                let (items, _) = parse_sq_items(
+                    &data[pos..end],
+                    explicit_vr,
+                    big_endian,
+                    depth + 1,
+                    false,
+                    total_seen,
+                )?;
                 (items, val_len as usize)
             };
             pos += consumed;
@@ -242,10 +326,14 @@ fn parse_elements(
         }
 
         if val_len == 0xFFFF_FFFF {
-            return Err(MultimodalError::new(
-                MultimodalErrorKind::MalformedDocument,
-                format!("unsupported undefined length non-SQ tag {}", tag.code()),
-            ));
+            let (frags, consumed) = parse_encapsulated_fragments(&data[pos..], elem_be)?;
+            pos += consumed;
+            elems.push(Element {
+                tag,
+                vr,
+                value: ElementValue::Encapsulated(frags),
+            });
+            continue;
         }
         let end = pos.saturating_add(val_len as usize);
         if end > data.len() {
@@ -267,6 +355,7 @@ fn parse_elements(
 fn parse_sq_items(
     data: &[u8],
     explicit_vr: bool,
+    big_endian: bool,
     depth: usize,
     delimited: bool,
     total_seen: &mut usize,
@@ -274,9 +363,9 @@ fn parse_sq_items(
     let mut items = Vec::new();
     let mut pos = 0usize;
     while pos + 8 <= data.len() {
-        let g = read_u16_le(data, pos).unwrap_or(0);
-        let e = read_u16_le(data, pos + 2).unwrap_or(0);
-        let len = read_u32_le(data, pos + 4).unwrap_or(0);
+        let g = read_u16_end(data, pos, big_endian).unwrap_or(0);
+        let e = read_u16_end(data, pos + 2, big_endian).unwrap_or(0);
+        let len = read_u32_end(data, pos + 4, big_endian).unwrap_or(0);
         if g == 0xFFFE && e == 0xE0DD {
             pos += 8;
             return Ok((items, pos));
@@ -290,7 +379,7 @@ fn parse_sq_items(
         pos += 8;
         if len == 0xFFFF_FFFF {
             let (item_elems, used) =
-                parse_elements(&data[pos..], explicit_vr, depth + 1, total_seen)?;
+                parse_elements(&data[pos..], explicit_vr, big_endian, depth + 1, total_seen)?;
             items.push(item_elems);
             pos += used;
         } else {
@@ -301,8 +390,13 @@ fn parse_sq_items(
                     "truncated DICOM SQ Item",
                 ));
             }
-            let (item_elems, _) =
-                parse_elements(&data[pos..end], explicit_vr, depth + 1, total_seen)?;
+            let (item_elems, _) = parse_elements(
+                &data[pos..end],
+                explicit_vr,
+                big_endian,
+                depth + 1,
+                total_seen,
+            )?;
             items.push(item_elems);
             pos = end;
         }
@@ -323,36 +417,57 @@ fn pad_dicom_bytes(mut bytes: Vec<u8>, pad: u8) -> Vec<u8> {
     bytes
 }
 
-fn write_elements(elems: &[Element], explicit_vr: bool, out: &mut Vec<u8>) {
+fn write_elements(elems: &[Element], explicit_vr: bool, big_endian: bool, out: &mut Vec<u8>) {
     for el in elems {
+        let elem_be = if el.tag.group == 0x0002 {
+            false
+        } else {
+            big_endian
+        };
+        let use_explicit = explicit_vr || el.tag.group == 0x0002;
+        if let ElementValue::Encapsulated(frags) = &el.value {
+            write_u16_end(out, el.tag.group, elem_be);
+            write_u16_end(out, el.tag.element, elem_be);
+            if use_explicit {
+                let vr = el.vr.unwrap_or(*b"OB");
+                out.extend_from_slice(&vr);
+                out.extend_from_slice(&[0, 0]);
+            }
+            write_u32_end(out, 0xFFFF_FFFF, elem_be);
+            out.extend_from_slice(frags);
+            write_u16_end(out, 0xFFFE, elem_be);
+            write_u16_end(out, 0xE0DD, elem_be);
+            write_u32_end(out, 0, elem_be);
+            continue;
+        }
         let mut payload = Vec::new();
         match &el.value {
             ElementValue::Bytes(b) => payload.extend_from_slice(b),
             ElementValue::Sequence(items) => {
                 for item in items {
                     let mut item_bytes = Vec::new();
-                    write_elements(item, explicit_vr, &mut item_bytes);
-                    payload.extend_from_slice(&0xFFFEu16.to_le_bytes());
-                    payload.extend_from_slice(&0xE000u16.to_le_bytes());
-                    payload.extend_from_slice(&(item_bytes.len() as u32).to_le_bytes());
+                    write_elements(item, explicit_vr, elem_be, &mut item_bytes);
+                    write_u16_end(&mut payload, 0xFFFE, elem_be);
+                    write_u16_end(&mut payload, 0xE000, elem_be);
+                    write_u32_end(&mut payload, item_bytes.len() as u32, elem_be);
                     payload.extend_from_slice(&item_bytes);
                 }
             }
+            ElementValue::Encapsulated(_) => {}
         }
-        let use_explicit = explicit_vr || el.tag.group == 0x0002;
-        out.extend_from_slice(&el.tag.group.to_le_bytes());
-        out.extend_from_slice(&el.tag.element.to_le_bytes());
+        write_u16_end(out, el.tag.group, elem_be);
+        write_u16_end(out, el.tag.element, elem_be);
         if use_explicit {
             let vr = el.vr.unwrap_or(*b"UN");
             out.extend_from_slice(&vr);
             if is_long_explicit_vr(vr) {
                 out.extend_from_slice(&[0, 0]);
-                out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+                write_u32_end(out, payload.len() as u32, elem_be);
             } else {
-                out.extend_from_slice(&(payload.len() as u16).to_le_bytes());
+                write_u16_end(out, payload.len() as u16, elem_be);
             }
         } else {
-            out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+            write_u32_end(out, payload.len() as u32, elem_be);
         }
         out.extend_from_slice(&payload);
     }
@@ -467,16 +582,16 @@ pub fn deidentify_dicom_part10(
     // Split Group 0002 (Explicit VR LE) from Group >= 0008.
     let mut meta_end = 0usize;
     while meta_end + 8 <= body.len() {
-        let g = read_u16_le(body, meta_end).unwrap_or(0);
+        let g = read_u16_end(body, meta_end, false).unwrap_or(0);
         if g != 0x0002 {
             break;
         }
         let vr = [body[meta_end + 4], body[meta_end + 5]];
         let (hdr, len) = if is_long_explicit_vr(vr) {
-            let l = read_u32_le(body, meta_end + 8).unwrap_or(0) as usize;
+            let l = read_u32_end(body, meta_end + 8, false).unwrap_or(0) as usize;
             (12usize, l)
         } else {
-            let l = read_u16_le(body, meta_end + 6).unwrap_or(0) as usize;
+            let l = read_u16_end(body, meta_end + 6, false).unwrap_or(0) as usize;
             (8usize, l)
         };
         meta_end = meta_end.saturating_add(hdr).saturating_add(len);
@@ -488,7 +603,7 @@ pub fn deidentify_dicom_part10(
         }
     }
 
-    let (mut meta_elems, _) = parse_elements(&body[..meta_end], true, 0, &mut total_seen)?;
+    let (mut meta_elems, _) = parse_elements(&body[..meta_end], true, false, 0, &mut total_seen)?;
     let transfer_syntax_uid = meta_elems
         .iter()
         .find(|e| e.tag == DicomTag::new(0x0002, 0x0010))
@@ -498,18 +613,35 @@ pub fn deidentify_dicom_part10(
                     .trim_end_matches(['\0', ' '])
                     .to_owned(),
             ),
-            ElementValue::Sequence(_) => None,
+            ElementValue::Sequence(_) | ElementValue::Encapsulated(_) => None,
         })
         .unwrap_or_else(|| "1.2.840.10008.1.2.1".to_owned());
 
     let explicit_vr_dataset = transfer_syntax_uid != "1.2.840.10008.1.2";
+    let big_endian = transfer_syntax_uid == "1.2.840.10008.1.2.2";
+    let is_deflated = transfer_syntax_uid == "1.2.840.10008.1.2.1.99";
     let is_uncompressed = matches!(
         transfer_syntax_uid.as_str(),
-        "1.2.840.10008.1.2" | "1.2.840.10008.1.2.1"
+        "1.2.840.10008.1.2"
+            | "1.2.840.10008.1.2.1"
+            | "1.2.840.10008.1.2.2"
+            | "1.2.840.10008.1.2.1.99"
     );
 
-    let (mut ds_elems, _) =
-        parse_elements(&body[meta_end..], explicit_vr_dataset, 0, &mut total_seen)?;
+    let inflated_ds;
+    let ds_bytes: &[u8] = if is_deflated {
+        inflated_ds = inflate_raw_deflate(&body[meta_end..], MAX_DICOM_BYTES)?;
+        &inflated_ds
+    } else {
+        &body[meta_end..]
+    };
+    let (mut ds_elems, _) = parse_elements(
+        ds_bytes,
+        explicit_vr_dataset,
+        big_endian,
+        0,
+        &mut total_seen,
+    )?;
 
     // Read pixel geometry BEFORE scrubbing for blackout rects.
     let mut rows = 0u32;
@@ -520,14 +652,16 @@ pub fn deidentify_dicom_part10(
         if let ElementValue::Bytes(b) = &el.value {
             match (el.tag.group, el.tag.element) {
                 (0x0028, 0x0010) if b.len() >= 2 => {
-                    rows = u32::from(u16::from_le_bytes([b[0], b[1]]))
+                    rows = u32::from(read_u16_end(b, 0, big_endian).unwrap_or(0))
                 }
                 (0x0028, 0x0011) if b.len() >= 2 => {
-                    cols = u32::from(u16::from_le_bytes([b[0], b[1]]))
+                    cols = u32::from(read_u16_end(b, 0, big_endian).unwrap_or(0))
                 }
-                (0x0028, 0x0100) if b.len() >= 2 => bits_alloc = u16::from_le_bytes([b[0], b[1]]),
+                (0x0028, 0x0100) if b.len() >= 2 => {
+                    bits_alloc = read_u16_end(b, 0, big_endian).unwrap_or(8)
+                }
                 (0x0028, 0x0002) if b.len() >= 2 => {
-                    samples_per_pixel = u16::from_le_bytes([b[0], b[1]])
+                    samples_per_pixel = read_u16_end(b, 0, big_endian).unwrap_or(1)
                 }
                 _ => {}
             }
@@ -552,9 +686,9 @@ pub fn deidentify_dicom_part10(
         }
     }
 
-    // Remove PS3.15 private/direct-drop tags (keep explicit list & remove group-0010/0008 dropped items).
+    // Remove PS3.15 direct-drop tags and all odd-group private tags (Group % 2 == 1, > 0007).
     ds_elems.retain(|el| {
-        if is_ps315_remove_tag(el.tag) {
+        if is_ps315_remove_tag(el.tag) || is_odd_private_tag(el.tag) {
             tags_scrubbed.insert(el.tag.code());
             false
         } else {
@@ -614,8 +748,8 @@ pub fn deidentify_dicom_part10(
                     ));
                 }
                 if let ElementValue::Bytes(ref mut pixels) = el.value {
-                    let bpp =
-                        usize::from(bits_alloc / 8).max(1) * usize::from(samples_per_pixel).max(1);
+                    let bpp = usize::from(bits_alloc).div_ceil(8).max(1)
+                        * usize::from(samples_per_pixel).max(1);
                     for rect in &options.blackout_rects {
                         let y_end = rect.y.saturating_add(rect.height).min(rows);
                         let x_end = rect.x.saturating_add(rect.width).min(cols);
@@ -644,14 +778,14 @@ pub fn deidentify_dicom_part10(
             .cloned()
             .collect();
         let mut tmp = Vec::new();
-        write_elements(&non_len, true, &mut tmp);
+        write_elements(&non_len, true, false, &mut tmp);
         let len_elem = Element {
             tag: DicomTag::new(0x0002, 0x0000),
             vr: Some(*b"UL"),
             value: ElementValue::Bytes((tmp.len() as u32).to_le_bytes().to_vec()),
         };
         let mut hdr_out = Vec::with_capacity(12 + tmp.len());
-        write_elements(&[len_elem], true, &mut hdr_out);
+        write_elements(&[len_elem], true, false, &mut hdr_out);
         hdr_out.extend_from_slice(&tmp);
         hdr_out
     };
@@ -660,10 +794,29 @@ pub fn deidentify_dicom_part10(
     out.resize(128, 0);
     out.extend_from_slice(b"DICM");
     out.extend_from_slice(&meta_body);
-    write_elements(&ds_elems, explicit_vr_dataset, &mut out);
+    if is_deflated {
+        let mut ds_plain = Vec::new();
+        write_elements(&ds_elems, explicit_vr_dataset, big_endian, &mut ds_plain);
+        let mut enc = DeflateEncoder::new(Vec::new(), Compression::default());
+        enc.write_all(&ds_plain).map_err(|_| {
+            MultimodalError::new(
+                MultimodalErrorKind::MalformedDocument,
+                "failed to deflate DICOM dataset",
+            )
+        })?;
+        let ds_comp = enc.finish().map_err(|_| {
+            MultimodalError::new(
+                MultimodalErrorKind::MalformedDocument,
+                "failed to finalize deflated DICOM dataset",
+            )
+        })?;
+        out.extend_from_slice(&ds_comp);
+    } else {
+        write_elements(&ds_elems, explicit_vr_dataset, big_endian, &mut out);
+    }
 
     let output_sha256 = sha256_prefixed(&out);
-    let residual_clean = verify_dicom_residual(&out, explicit_vr_dataset);
+    let residual_clean = verify_dicom_residual(&out, explicit_vr_dataset, big_endian, is_deflated);
 
     Ok(DicomDeidentifyReport {
         transfer_syntax_uid,
@@ -711,22 +864,63 @@ fn scrub_sr_sequence(
                 && let ElementValue::Sequence(ref mut sub) = el.value
             {
                 count += scrub_sr_sequence(sub, scrubber, secret, scrubbed_tags);
+            } else if matches!(el.value, ElementValue::Encapsulated(_)) {
+                scrubbed_tags.insert(el.tag.code());
             }
         }
     }
     count
 }
 
-fn verify_dicom_residual(out_bytes: &[u8], explicit_vr: bool) -> bool {
+fn verify_dicom_residual(
+    out_bytes: &[u8],
+    explicit_vr: bool,
+    big_endian: bool,
+    is_deflated: bool,
+) -> bool {
     if out_bytes.len() < 136 || &out_bytes[128..132] != b"DICM" {
         return false;
     }
+    let body = &out_bytes[132..];
+    let mut meta_end = 0usize;
+    while meta_end + 8 <= body.len() {
+        let g = read_u16_end(body, meta_end, false).unwrap_or(0);
+        if g != 0x0002 {
+            break;
+        }
+        let vr = [body[meta_end + 4], body[meta_end + 5]];
+        let (hdr, len) = if is_long_explicit_vr(vr) {
+            (
+                12usize,
+                read_u32_end(body, meta_end + 8, false).unwrap_or(0) as usize,
+            )
+        } else {
+            (
+                8usize,
+                read_u16_end(body, meta_end + 6, false).unwrap_or(0) as usize,
+            )
+        };
+        meta_end = meta_end.saturating_add(hdr).saturating_add(len);
+        if meta_end > body.len() {
+            return false;
+        }
+    }
     let mut seen = 0usize;
-    let Ok((elems, _)) = parse_elements(&out_bytes[132..], explicit_vr, 0, &mut seen) else {
+    let inflated_ds;
+    let ds_bytes: &[u8] = if is_deflated {
+        let Ok(dec) = inflate_raw_deflate(&body[meta_end..], MAX_DICOM_BYTES) else {
+            return false;
+        };
+        inflated_ds = dec;
+        &inflated_ds
+    } else {
+        &body[meta_end..]
+    };
+    let Ok((elems, _)) = parse_elements(ds_bytes, explicit_vr, big_endian, 0, &mut seen) else {
         return false;
     };
     for el in &elems {
-        if is_ps315_remove_tag(el.tag) {
+        if is_ps315_remove_tag(el.tag) || is_odd_private_tag(el.tag) {
             return false;
         }
         if matches!(

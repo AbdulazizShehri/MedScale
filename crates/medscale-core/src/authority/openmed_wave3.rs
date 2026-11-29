@@ -1,10 +1,11 @@
 //! Authority execution handlers for OpenMed v4.0.0 Wave 3 (multimodal/DICOM,
 //! healthcare interop, agent governance kernel, MCP SSRF/consent & DUA eval).
 
-use std::collections::BTreeSet;
-use std::net::IpAddr;
+use std::collections::{BTreeSet, VecDeque};
+use std::net::{IpAddr, ToSocketAddrs};
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use medscale_clinical::agent_eval_v4::{
     ActionNodeInput, ActionPhase, ApprovalToken, CalibrationPoint, EvalRelationItem, EvalSpanItem,
@@ -40,10 +41,36 @@ use medscale_pack::multimodal_v4::{
 };
 use serde_json::json;
 
-static APPROVAL_NONCES: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+const MAX_TRACKED_APPROVAL_NONCES: usize = 10_000;
+const SCRUB_CHUNK_MAX_BYTES: usize = 500_000;
 
-const LOCAL_APPROVAL_KEY: &[u8] = b"medscale-wave3-local-approval-hmac-v1";
-const LOCAL_MCP_CONSENT_KEY: &[u8] = b"medscale-wave3-local-mcp-consent-v1";
+type ApprovalNonceState = (BTreeSet<String>, VecDeque<(i64, String)>);
+
+static APPROVAL_NONCES: LazyLock<Mutex<ApprovalNonceState>> =
+    LazyLock::new(|| Mutex::new((BTreeSet::new(), VecDeque::new())));
+
+static APPROVAL_KEY: LazyLock<[u8; 32]> = LazyLock::new(medscale_keys::generate_key32);
+static MCP_CONSENT_KEY: LazyLock<[u8; 32]> = LazyLock::new(medscale_keys::generate_key32);
+
+fn now_unix_secs() -> i64 {
+    i64::try_from(
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(1_700_000_000),
+    )
+    .unwrap_or(1_700_000_000)
+}
+
+fn generate_hex_id(prefix: &str) -> String {
+    let bytes = medscale_keys::generate_key32();
+    let mut out = String::with_capacity(prefix.len() + 32);
+    out.push_str(prefix);
+    for b in &bytes[..16] {
+        out.push_str(&format!("{b:02x}"));
+    }
+    out
+}
 
 fn invalid(msg: impl Into<String>) -> AuthorityError {
     AuthorityError::InvalidArgument {
@@ -51,26 +78,70 @@ fn invalid(msg: impl Into<String>) -> AuthorityError {
     }
 }
 
+fn split_scrub_chunks(input: &str) -> Vec<&str> {
+    if input.len() <= SCRUB_CHUNK_MAX_BYTES {
+        return vec![input];
+    }
+    let mut chunks = Vec::new();
+    let mut start = 0;
+    while start < input.len() {
+        let hard_end = (start + SCRUB_CHUNK_MAX_BYTES).min(input.len());
+        if hard_end == input.len() {
+            chunks.push(&input[start..]);
+            break;
+        }
+        let mut safe_end = hard_end;
+        while safe_end > start && !input.is_char_boundary(safe_end) {
+            safe_end -= 1;
+        }
+        let slice = &input[start..safe_end];
+        let cut = slice
+            .rfind('\n')
+            .or_else(|| slice.rfind(char::is_whitespace))
+            .filter(|&pos| pos > 0)
+            .map(|pos| start + pos + 1)
+            .unwrap_or_else(|| {
+                if safe_end == start {
+                    input.len()
+                } else {
+                    safe_end
+                }
+            });
+        chunks.push(&input[start..cut]);
+        start = cut;
+    }
+    chunks
+}
+
 fn core_text_scrubber<'a>(policy_name: Option<&'a str>) -> impl Fn(&str) -> String + 'a {
     move |input: &str| {
         if input.trim().is_empty() {
             return input.to_owned();
         }
-        let req = PrivacyV4DeidentifyRequest {
-            text: input.to_owned(),
-            policy_name: policy_name.map(str::to_owned),
-            calendar: None,
-            date_shift_days: None,
-            patient_key: None,
-            shift_secret: None,
-            max_shift_days: None,
-            rtl_isolate: false,
-            clinical_protect: true,
-            safety_sweep: true,
-        };
-        super::openmed_wave2::handle_deidentify(&req)
-            .map(|r| r.redacted_text)
-            .unwrap_or_else(|_| input.to_owned())
+        let mut out = String::with_capacity(input.len());
+        for chunk in split_scrub_chunks(input) {
+            if chunk.trim().is_empty() {
+                out.push_str(chunk);
+                continue;
+            }
+            let req = PrivacyV4DeidentifyRequest {
+                text: chunk.to_owned(),
+                policy_name: policy_name.map(str::to_owned),
+                calendar: None,
+                date_shift_days: None,
+                patient_key: None,
+                shift_secret: None,
+                max_shift_days: None,
+                rtl_isolate: false,
+                clinical_protect: true,
+                safety_sweep: true,
+            };
+            match super::openmed_wave2::handle_deidentify(&req) {
+                Ok(r) => out.push_str(&r.redacted_text),
+                Err(_) => return "[REDACTED_UNSCRUBBED]".to_owned(),
+            }
+        }
+        out
     }
 }
 
@@ -165,7 +236,7 @@ pub fn handle_multimodal_process(
         return Err(invalid("input payload exceeds 32 MiB limit"));
     }
 
-    match fmt.as_str() {
+    let mut resp = match fmt.as_str() {
         "msg" => {
             refuse_outlook_msg_gpl3("input.msg", &raw_bytes).map_err(|e| invalid(e.message))?;
             unreachable!("msg format always refuses")
@@ -434,7 +505,11 @@ pub fn handle_multimodal_process(
             })
         }
         other => Err(invalid(format!("unsupported multimodal format `{other}`"))),
+    }?;
+    if req.scrub {
+        resp.extracted_text = resp.scrubbed_text.clone();
     }
+    Ok(resp)
 }
 
 pub fn handle_dicom_deidentify(
@@ -631,17 +706,22 @@ pub fn handle_agent_govern(
                 .reviewer_role
                 .as_deref()
                 .unwrap_or("role:medscale.clinical/clinician-reviewer@1.0.0");
-            let nonce = req
-                .nonce
-                .as_deref()
-                .unwrap_or("nonce_0123456789abcdef0123456789abcdef");
+            let generated_nonce;
+            let nonce = match req.nonce.as_deref() {
+                Some(n) if !n.trim().is_empty() => n,
+                _ => {
+                    generated_nonce = generate_hex_id("nonce_");
+                    &generated_nonce
+                }
+            };
+            let now = now_unix_secs();
             let tok = issue_approval_token(
-                LOCAL_APPROVAL_KEY,
+                &*APPROVAL_KEY,
                 "medscale-local-1",
                 digest,
                 role,
-                1_700_000_000,
-                1_700_000_900,
+                now,
+                now.saturating_add(900),
                 nonce,
             )
             .map_err(|e| invalid(e.message))?;
@@ -658,26 +738,47 @@ pub fn handle_agent_govern(
                 .ok_or_else(|| invalid("missing token object"))?;
             let tok: ApprovalToken =
                 serde_json::from_value(val).map_err(|e| invalid(format!("invalid token: {e}")))?;
-            let digest = req.action_digest.as_deref().unwrap_or(&tok.action_digest);
-            let role = req.reviewer_role.as_deref().unwrap_or(&tok.reviewer_role);
+            let digest = req
+                .action_digest
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| invalid("missing action_digest for token verification"))?;
+            let role = req
+                .reviewer_role
+                .as_deref()
+                .unwrap_or("role:medscale.clinical/clinician-reviewer@1.0.0");
+            let now = now_unix_secs();
             let mut guard = APPROVAL_NONCES
                 .lock()
                 .map_err(|_| AuthorityError::Internal {
                     message: "approval nonce mutex poisoned".to_owned(),
                 })?;
-            match verify_and_consume_approval_token(
-                LOCAL_APPROVAL_KEY,
-                &tok,
-                digest,
-                role,
-                1_700_000_100,
-                &mut guard,
-            ) {
-                Ok(()) => Ok(AgentV4GovernResponse {
-                    operation: op,
-                    allowed: true,
-                    result: json!({"receipt_code": "approved"}),
-                }),
+            let (ref mut nonces, ref mut expiries) = *guard;
+            while let Some((exp, _)) = expiries.front() {
+                if *exp <= now {
+                    if let Some((_, expired_nonce)) = expiries.pop_front() {
+                        nonces.remove(&expired_nonce);
+                    }
+                } else {
+                    break;
+                }
+            }
+            if nonces.len() >= MAX_TRACKED_APPROVAL_NONCES {
+                return Err(AuthorityError::Internal {
+                    message: "approval nonce capacity reached".to_owned(),
+                });
+            }
+            match verify_and_consume_approval_token(&*APPROVAL_KEY, &tok, digest, role, now, nonces)
+            {
+                Ok(()) => {
+                    expiries.push_back((tok.expires_at, tok.nonce.clone()));
+                    Ok(AgentV4GovernResponse {
+                        operation: op,
+                        allowed: true,
+                        result: json!({"receipt_code": "approved"}),
+                    })
+                }
                 Err(e) => Ok(AgentV4GovernResponse {
                     operation: op,
                     allowed: false,
@@ -755,12 +856,54 @@ pub fn handle_mcp_policy_check(
         }
         "validate_endpoint" => {
             let endpoint = req.endpoint.as_deref().unwrap_or("");
-            let ips: Vec<IpAddr> = req
+            let mut ips: Vec<IpAddr> = req
                 .resolved_ips
                 .iter()
                 .map(|s| s.parse::<IpAddr>())
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(|e| invalid(format!("invalid IP address in resolved_ips: {e}")))?;
+            if ips.is_empty()
+                && let Some((scheme, rest)) = endpoint.trim().split_once("://")
+            {
+                let scheme_lc = scheme.to_ascii_lowercase();
+                let default_port = match scheme_lc.as_str() {
+                    "https" => Some(443u16),
+                    "http" => Some(80u16),
+                    _ => None,
+                };
+                let authority = rest.split(&['/', '?', '#'][..]).next().unwrap_or("");
+                if let Some(d_port) = default_port
+                    && !authority.is_empty()
+                    && !authority.contains('@')
+                    && !endpoint.chars().any(char::is_control)
+                    && !authority.contains('\\')
+                {
+                    let parsed = if authority.starts_with('[') {
+                        authority.split_once(']').and_then(|(h, suffix)| {
+                            let host = h.trim_start_matches('[');
+                            if suffix.is_empty() {
+                                Some((host, d_port))
+                            } else {
+                                suffix
+                                    .strip_prefix(':')
+                                    .and_then(|p| p.parse::<u16>().ok())
+                                    .map(|port| (host, port))
+                            }
+                        })
+                    } else if let Some((h, p)) = authority.rsplit_once(':') {
+                        p.parse::<u16>().ok().map(|port| (h, port))
+                    } else {
+                        Some((authority, d_port))
+                    };
+                    if let Some((host, port)) = parsed {
+                        if let Ok(ip) = host.parse::<IpAddr>() {
+                            ips.push(ip);
+                        } else if let Ok(addrs) = (host, port).to_socket_addrs() {
+                            ips.extend(addrs.map(|sa| sa.ip()));
+                        }
+                    }
+                }
+            }
             match validate_upstream_endpoint(
                 endpoint,
                 &ips,
@@ -780,17 +923,19 @@ pub fn handle_mcp_policy_check(
             }
         }
         "issue_consent" => {
+            let now = now_unix_secs();
+            let rcpt_id = generate_hex_id("rcpt-");
             let rcpt = issue_consent_receipt(
-                LOCAL_MCP_CONSENT_KEY,
+                &*MCP_CONSENT_KEY,
                 "mcp-key-1",
-                "rcpt-medscale-1",
+                &rcpt_id,
                 req.client.as_deref().unwrap_or("medscale-cli"),
                 req.tool.as_deref().unwrap_or("medscale.privacy.deidentify"),
                 "medscale://mcp",
                 req.scope.as_deref().unwrap_or("mcp:state-changing"),
                 &req.arguments,
-                1_700_000_000,
-                1_700_000_300,
+                now,
+                now.saturating_add(300),
             )
             .map_err(|e| invalid(e.message))?;
             Ok(McpV4PolicyCheckResponse {
@@ -806,12 +951,8 @@ pub fn handle_mcp_policy_check(
                 .ok_or_else(|| invalid("missing consent receipt"))?;
             let rcpt: McpConsentReceipt = serde_json::from_value(val)
                 .map_err(|e| invalid(format!("invalid receipt: {e}")))?;
-            match verify_consent_receipt(
-                LOCAL_MCP_CONSENT_KEY,
-                &rcpt,
-                &req.arguments,
-                1_700_000_050,
-            ) {
+            match verify_consent_receipt(&*MCP_CONSENT_KEY, &rcpt, &req.arguments, now_unix_secs())
+            {
                 Ok(()) => Ok(McpV4PolicyCheckResponse {
                     operation: op,
                     allowed: true,

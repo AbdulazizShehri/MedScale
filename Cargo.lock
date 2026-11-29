@@ -3921,6 +3921,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.0",
  "thiserror 2.0.20",
+ "unicode-normalization",
 ]
 
 [[package]]
@@ -3981,6 +3982,7 @@ name = "medscale-fhir"
 version = "0.1.0"
 dependencies = [
  "medscale-contracts",
+ "roxmltree",
  "serde",
  "serde_json",
  "sha2 0.11.0",
@@ -4025,8 +4027,10 @@ dependencies = [
  "candle-nn",
  "candle-transformers",
  "fancy-regex 0.17.0",
+ "flate2",
  "medscale-contracts",
  "medscale-keys",
+ "roxmltree",
  "serde",
  "serde_json",
  "sha1",

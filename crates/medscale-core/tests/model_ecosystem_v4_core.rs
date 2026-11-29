@@ -2,7 +2,7 @@
 //! parity: hardware-tier recommendation, MedScale Model Cards, RAM/disk
 //! preflight, manifest diffing, and ordered batch evaluation.
 
-mod support;
+use crate::support;
 
 use medscale_contracts::envelopes::{
     AuthorityError, AuthorityRequest, Capability, RequestBody, ResponseBody,

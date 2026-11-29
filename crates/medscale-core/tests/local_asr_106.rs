@@ -3,7 +3,7 @@
 //! random model recognizes nothing, so these tests prove governance and
 //! wiring, not accuracy.
 
-mod support;
+use crate::support;
 
 use medscale_contracts::audio::{
     AudioRoute, AudioRouteDenyReason, AudioRouteOutcome, AudioRouteRequest, PcmFormat,
