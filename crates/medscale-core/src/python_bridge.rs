@@ -17,7 +17,7 @@ use crate::compute_supervisor::{
     CancelHandle, ComputeRuntime, LaunchError, ProcessEnd, SupervisionLimits, supervise,
 };
 
-pub const DEFAULT_PYTHON_WORKER_TIMEOUT_MS: u64 = 10_000;
+pub const DEFAULT_PYTHON_WORKER_TIMEOUT_MS: u64 = 30_000;
 pub const DEFAULT_PYTHON_STDOUT_CAP_BYTES: u64 = 1_048_576;
 pub const DEFAULT_PYTHON_STDERR_CAP_BYTES: u64 = 65_536;
 pub const MAX_PYTHON_REQUEST_BYTES: usize = 1_048_576;

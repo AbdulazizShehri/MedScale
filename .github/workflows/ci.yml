@@ -62,8 +62,8 @@ jobs:
             'CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=rust-lld.exe' | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           }
           try {
-            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, (Join-Path $env:USERPROFILE '.cargo'), $env:TEMP -ErrorAction SilentlyContinue
-            Add-MpPreference -ExclusionProcess 'cargo.exe', 'rustc.exe', 'rust-lld.exe', 'link.exe' -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, (Join-Path $env:USERPROFILE '.cargo'), $env:TEMP, $env:LOCALAPPDATA, $env:RUNNER_TEMP -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionProcess 'cargo.exe', 'rustc.exe', 'rust-lld.exe', 'link.exe', 'medscale.exe', 'python.exe', 'python3.exe' -ErrorAction SilentlyContinue
           } catch {
             Write-Host "Defender exclusion skipped: $_"
           }
@@ -147,6 +147,15 @@ jobs:
             choco install strawberryperl -y --no-progress
           }
           echo "C:\Strawberry\perl\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Configure Windows Defender exclusions (scale harness)
+        shell: pwsh
+        run: |
+          try {
+            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, (Join-Path $env:USERPROFILE '.cargo'), $env:TEMP, $env:LOCALAPPDATA, $env:RUNNER_TEMP -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionProcess 'cargo.exe', 'rustc.exe', 'rust-lld.exe', 'link.exe', 'medscale.exe' -ErrorAction SilentlyContinue
+          } catch {
+            Write-Host "Defender exclusion skipped: $_"
+          }
       - name: Delivery-plan scale harness (no budget claim)
         env:
           MEDSCALE_027_DELIVERY_PLAN_SCALE: "1"
