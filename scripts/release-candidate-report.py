@@ -20,8 +20,41 @@ TESTED = {
     "portable": "Extracted and opened on a clean runner",
     "cli": "Binary tests, then extracted and run from a clean PATH",
     "notices": "n/a (licenses, notices and MPL sources)",
+    "package-manifest": "n/a (signed/pinned per-installer JSON manifest)",
+    "platform-sbom": "n/a (per-platform CycloneDX SBOM)",
+    "platform-notice": "n/a (per-platform third-party notices)",
     "sbom": "n/a (CycloneDX SBOM)",
 }
+DOWNLOAD_PLATFORM_KEY = {
+    ("windows", "x64", "installer"): ("windows", "unsigned"),
+    ("windows", "x64", "portable"): ("windows-portable", "unsigned"),
+    ("macos", "arm64", "dmg"): ("macos", "ad-hoc"),
+    ("macos", "x64", "dmg"): ("macos-intel", "ad-hoc"),
+    ("linux", "x64", "deb"): ("linux-deb", "unsigned"),
+    ("linux", "x64", "appimage"): ("linux-appimage", "unsigned"),
+    ("linux", "arm64", "deb"): ("linux-arm64-deb", "unsigned"),
+    ("linux", "arm64", "appimage"): ("linux-arm64-appimage", "unsigned"),
+    ("cli", "x86_64-pc-windows-msvc", "cli"): ("cli-windows-x64", "unsigned"),
+    ("cli", "aarch64-apple-darwin", "cli"): ("cli-macos-arm64", "unsigned"),
+    ("cli", "x86_64-apple-darwin", "cli"): ("cli-macos-x64", "unsigned"),
+    ("cli", "x86_64-unknown-linux-gnu", "cli"): ("cli-linux-x64", "unsigned"),
+    ("cli", "aarch64-unknown-linux-gnu", "cli"): ("cli-linux-arm64", "unsigned"),
+}
+SIGNING_KEY_ORDER = [
+    "windows",
+    "windows-portable",
+    "macos",
+    "macos-intel",
+    "linux-deb",
+    "linux-appimage",
+    "linux-arm64-deb",
+    "linux-arm64-appimage",
+    "cli-windows-x64",
+    "cli-macos-arm64",
+    "cli-macos-x64",
+    "cli-linux-x64",
+    "cli-linux-arm64",
+]
 WARN = {
     "windows": "Unsigned: SmartScreen warns (More info, Run anyway); Smart App Control blocks it.",
     "macos": "Ad-hoc signed, not notarized: approve once under System Settings, Privacy & Security, Open Anyway.",
@@ -47,8 +80,24 @@ def main() -> int:
         f"| `{a['name']}` | {a['platform']} | {a['arch']} | {a['kind']} | {a['size']:,} | `{a['sha256']}` | {tested(a)} |"
         for a in files
     )
-    downloads = [a for a in files if a["kind"] not in ("notices", "sbom")]
+    downloads = [
+        a
+        for a in files
+        if a["kind"]
+        not in ("notices", "sbom", "package-manifest", "platform-sbom", "platform-notice")
+    ]
     approve = "\n".join(f"APPROVE {a['sha256']}" for a in downloads)
+    signing_map = {}
+    for a in downloads:
+        mapped = DOWNLOAD_PLATFORM_KEY.get((a["platform"], a["arch"], a["kind"]))
+        if mapped:
+            key, default_state = mapped
+            state = "ad-hoc" if str(a.get("signing", "")).startswith("ad-hoc") else default_state
+            signing_map[key] = state
+    signing_lines = "\n".join(
+        f"SIGNING {k} {signing_map[k]}" for k in SIGNING_KEY_ORDER if k in signing_map
+    )
+    approval_block = f"{approve}\n{signing_lines}" if signing_lines else approve
     warnings = "\n".join(f"- **{p}:** {w}" for p, w in WARN.items() if w)
     out.write_text(f"""# MedScale {inv['version']} release candidate
 
@@ -81,10 +130,10 @@ No file is code-signed by a trusted publisher. See [ZERO_COST_DISTRIBUTION.md](Z
 
 1. Review the files and the run above.
 2. Create the GitHub Release `v{inv['version']}` from commit `{inv['source_sha']}` with these exact files and make it immutable.
-3. Post one GitHub comment containing these lines, plus one `SIGNING <key> <state>` line per platform:
+3. Post one GitHub comment containing these {len(downloads)} `APPROVE` lines and {len(signing_map)} `SIGNING` lines:
 
 ```
-{approve}
+{approval_block}
 ```
 
 4. Engineering then adds the tag to the download page's qualification gate and fills `release-manifest.json`; `npm run verify-release` must pass before any link appears.
