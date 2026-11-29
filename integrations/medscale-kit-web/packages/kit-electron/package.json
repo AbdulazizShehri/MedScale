@@ -1,5 +1,5 @@
 {
-  "name": "@openmed/openmedkit-electron",
+  "name": "@medscale/kit-electron",
   "version": "0.1.0",
   "description": "Privacy-safe Electron integration for MedScale de-identification.",
   "private": true,
@@ -68,13 +68,13 @@
   },
   "peerDependencies": {
     "electron": ">=30",
-    "medscale": ">=1.9.0"
+    "@medscale/sdk": "^0.1.0"
   },
   "peerDependenciesMeta": {
     "electron": {
       "optional": true
     },
-    "medscale": {
+    "@medscale/sdk": {
       "optional": true
     }
   },

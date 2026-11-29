@@ -3,9 +3,10 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "baseUrl": ".",
+    "rootDir": "../..",
     "paths": {
-      "medscale": ["../medscale-kit-web/src/index.ts"]
+      "@medscale/kit-web": ["../../src/index.ts"],
+      "medscale": ["../../src/index.ts"]
     },
     "lib": ["ES2022", "DOM"],
     "types": ["node"],

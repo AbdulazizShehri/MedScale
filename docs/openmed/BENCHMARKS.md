@@ -1,50 +1,58 @@
-# MedScale Local Performance Benchmarks & Runtime Telemetry
+# MedScale Local Performance Benchmarks & Head-to-Head Comparison vs. Upstream OpenMed v4.0.0
 
-Measured on `Windows-11-10.0.26300-SP0` (`AMD64`, Python `3.14.7`) against the release-mode native binary `medscale.exe` (`79,607,808` bytes, zero Python runtime dependency) and MedScale's zero-dependency Python stdlib clinical package (`medscale_clinical`), alongside the 7 real OpenMed weight executions recorded during Wave C qualification. All benchmarks use synthetic clinical notes and synthetic DICOM payloads; `weights_retained_on_disk` is `false` (zero patient PHI and zero retained third-party weight blobs on disk).
+Measured on `Windows-11-10.0.26300-SP0` (`AMD64`, Python `3.14.7`) against the release-mode native binary `medscale.exe` (`80,713,728` bytes, zero Python runtime dependency), MedScale's zero-dependency Python stdlib package (`medscale_clinical`), and a pinned upstream OpenMed `v4.0.0` checkout (`commit 5b79cae5df6bc22b0fcdc799be480ee4ffc23c57`) running in an isolated Python virtual environment (`upstream-openmed-venv`). All benchmarks use synthetic clinical notes, synthetic DICOM payloads, or temporary public Apache-2.0 / MIT model snapshots whose weights are purged immediately after verification (`weights_retained_on_disk: false`; `REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`).
 
-> **Note:** OpenMed upstream v4.0.0 Python package imports were not directly runnable in a bare Python 3.14 environment (`ModuleNotFoundError: No module named 'faker'`), whereas MedScale's pure-Python `medscale_clinical` stdlib modules and standalone native `medscale.exe` run with zero external Python dependencies.
-
----
-
-## 1. CLI, Service & Batch Benchmarks (Measured `2026-11-29T03:57:23Z`)
-
-Source harness: local Python runner against `medscale.exe` (`release` profile) and `medscale_clinical.clinical.{sections, context, sig_parser}`.
-
-| Workload | Iterations (`n`) | Min (ms) | Median / p50 (ms) | Mean (ms) | p95 (ms) | Max (ms) | Throughput / Memory |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Cold startup: `medscale.exe --version` | 15 | 14.342 | 17.631 | 18.364 | 22.625 | 24.289 | ~29.5x faster p50 vs stdlib Python import |
-| Cold startup: Python stdlib `medscale_clinical` import | 10 | 387.316 | 519.840 | 509.930 | 595.638 | 609.018 | — |
-| Warm pure-Python stdlib NLP (`detect_sections` + `assert_context` + `parse_sig`) | 250 | 5.768 | 7.788 | 8.890 | 13.429 | 80.742 | — |
-| Native CLI batch de-identification (`medscale batch --policy saudi_pdpl --max-lines 500`, 500 synthetic bilingual notes) | 5 | 51.324 | 63.390 | 68.362 | 73.434 | 99.160 | **7,887.7 docs/sec** (median 500-note batch) |
-| Warm loopback `medscale serve` `POST /pii/deidentify` (`saudi_pdpl`, `rtl_isolate: true`, Bearer auth) | 150 | 1.282 | 15.969 | 13.145 | 18.162 | 24.587 | **75.7 req/sec** (short-lived HTTP connections) |
-| Warm loopback `medscale serve` `POST /v1/clinical/analyze` (`specialty: "pathology"`, Bearer auth) | 150 | 1.114 | 16.115 | 13.269 | 17.456 | 25.372 | **74.9 req/sec** (short-lived HTTP connections) |
-| Warm loopback `medscale serve` `POST /v1/workflows/preflight` (governed workflow snapshot, Bearer auth) | 150 | 0.796 | 13.803 | 9.730 | 17.364 | 21.982 | **101.9 req/sec** (short-lived HTTP connections) |
-| Cold single-shot CLI `medscale dicom deidentify --json` (synthetic PS3.15 explicit-VR DICOM) | 8 | 19.751 | 22.989 | 25.259 | 25.471 | 41.949 | — |
-
-- **Live `medscale serve` Process Memory (`WorkingSet64`) after 450 authenticated HTTP requests:** **`11.65 MB`** (measured while serving request #451 before clean exit).
-- **Zero Retainment:** Temporary `synth_500.jsonl` and synthetic `.dcm` files were removed immediately after measurement; `weights_retained_on_disk: false`.
+Raw machine-readable receipts:
+- Head-to-head comparison: [`evidence/openmed-v4/comparative_benchmarks.json`](../../evidence/openmed-v4/comparative_benchmarks.json)
+- 7-family real CPU model execution registry (`1,482` receipts): [`evidence/103-local-model-catalog/wave_g_multifamily_execution_receipts.json`](../../evidence/103-local-model-catalog/wave_g_multifamily_execution_receipts.json)
+- Wave C 7-model `BigMed-278M` XLM-R execution: [`evidence/103-local-model-catalog/wave_c_real_execution_7_models.json`](../../evidence/103-local-model-catalog/wave_c_real_execution_7_models.json)
 
 ---
 
-## 2. Real OpenMed Weight Execution Evidence (Wave C, Candle `safetensors` on CPU)
+## 1. Head-to-Head Native Rust vs. Upstream OpenMed v4.0.0 (`2026-11-29T21:13:41Z`)
 
-Recorded in [`evidence/103-local-model-catalog/wave_c_real_execution_7_models.json`](../../evidence/103-local-model-catalog/wave_c_real_execution_7_models.json). Each model (`xlm-roberta`, `apache-2.0`, 512-token window) was downloaded verbatim, verified by SHA-256 (`config.json`, `tokenizer.json`, `model.safetensors`), executed locally on synthetic clinical text via Candle CPU runtime (since Metal is macOS-only), and purged (`verified_and_purged: true`, zero weights retained in the repository):
-
-| Hugging Face Repository ID | Revision (short) | Runtime / Device | `prepare_ms` | `warm_run_ms` | Wall Total (s) | Purged |
-| --- | --- | --- | ---: | ---: | ---: | --- |
-| `OpenMed/OpenMed-NER-AnatomyDetect-BigMed-278M` | `8917a1ce` | `candle_safetensors` / CPU | 11,362 | 58 | 19.36 | `true` |
-| `OpenMed/OpenMed-NER-BloodCancerDetect-BigMed-278M` | `a104c72d` | `candle_safetensors` / CPU | 9,974 | 53 | 15.55 | `true` |
-| `OpenMed/OpenMed-NER-ChemicalDetect-BigMed-278M` | `7ef77639` | `candle_safetensors` / CPU | 10,209 | 51 | 15.75 | `true` |
-| `OpenMed/OpenMed-NER-DiseaseDetect-BigMed-278M` | `9ec5ad37` | `candle_safetensors` / CPU | 9,565 | 58 | 14.88 | `true` |
-| `OpenMed/OpenMed-NER-OncologyDetect-BigMed-278M` | `a9e64ea4` | `candle_safetensors` / CPU | 8,652 | 50 | 14.01 | `true` |
-| `OpenMed/OpenMed-NER-PathologyDetect-BigMed-278M` | `df94043f` | `candle_safetensors` / CPU | 9,836 | 52 | 15.06 | `true` |
-| `OpenMed/OpenMed-NER-PharmaDetect-BigMed-278M` | `62c23bae` | `candle_safetensors` / CPU | 9,690 | 50 | 16.08 | `true` |
-
-Warm CPU forward-pass inference latency across all seven 278M-parameter (`554,934,846`-byte `model.safetensors`) XLM-RoBERTa models ranged from **`50 ms` to `58 ms`**.
+| Workload | MedScale (Native Rust / Stdlib Python) | Upstream OpenMed v4.0.0 (`5b79cae5`) | Observed Ratio / Comparison |
+| --- | --- | --- | --- |
+| Cold CLI / import startup (`p50`) | `35.999 ms` (`medscale.exe --version`, `n=15`, min `32.832`, p95 `42.434`) | `8,724.916 ms` (`import openmed` + `clinical.{sections,context,sig_parser}`, `n=8`, min `8,401.180`, p95 `9,377.225`) | **~242.4x faster** native Rust cold start (`medscale_clinical` Python stdlib `p50 = 1,646.454 ms`, ~5.3x faster than upstream Python) |
+| Live RAM working set (`WorkingSet64`) | `11.69 MB` (`medscale serve` after 450 authenticated HTTP Keep-Alive requests) | `158.02 MB` (Python process after idle clinical NLP + regex privacy) | **~13.5x smaller** memory footprint |
+| `1,000`-note batch de-identification | `202.544 ms` median (**`4,937.2 docs/sec`**, `n=5`, min `181.607`, mean `211.255`, max `266.850`; full `medscale batch` JSONL read + parallel `std::thread::scope` redact + output) | `748.051 ms` (**`1,336.8 docs/sec`**, in-process `find_semantic_units` loop without JSONL file I/O) | **~3.69x faster** end-to-end CLI pipeline |
+| Warm clinical NLP (`sections` + `ConText` + `Sig`) | `1.367 ms` `p50` (**`706.7 req/sec`**, `POST /v1/clinical/analyze` over HTTP/1.1 Keep-Alive, `n=150`, p95 `1.701 ms`, max `10.749`) | `24.153 ms` `p50` (in-process Python function calls, `n=200`, p95 `28.701 ms`, max `160.799`) | **~17.7x lower p50 latency** even over authenticated loopback HTTP JSON |
+| Gold bilingual EN/AR privacy recall & clinical preservation | **`7/7`** secrets redacted (SSN, EN/AR MRNs, emails, phones, IP) & **`4/4`** clinical terms preserved | `5/7` secrets matched by regex layer alone (`MRN-998877` & `MRN-445511` missed by `find_semantic_units`; upstream NER models not loaded) | Higher deterministic recall + `clinical_protect` term shield |
+| Loopback `POST /pii/deidentify` (HTTP/1.1 Keep-Alive, `n=150`) | `1.206 ms` `p50`, `1.663 ms` `p95`, max `26.630 ms`, **`719.3 req/sec`** (`saudi_pdpl`/`hipaa_safe_harbor`, Bearer auth) | — (Wave G Keep-Alive vs Wave F `15.969 ms` / `75.7 req/sec` short-lived connections) | **~9.5x throughput gain** via HTTP/1.1 Keep-Alive + `TCP_NODELAY` |
+| Loopback `POST /v1/workflows/preflight` (Keep-Alive, `n=150`) | `0.608 ms` `p50`, `0.832 ms` `p95`, max `17.306 ms`, **`1,282.9 req/sec`** | — | Sub-millisecond governed preflight |
+| Cold CLI `medscale dicom deidentify --json` (`n=8`) | `36.201 ms` `p50` (min `35.028`, mean `40.654`, max `68.269`) | — | Clean-room pure-Rust PS3.15 scrubber |
 
 ---
 
-## 3. Reproducibility & Non-Claim Disclosure
+## 2. Same-Snapshot ONNX CPU Comparison (`ElectraMed-33M`)
+
+Exact shared snapshot: `OpenMed/OpenMed-NER-DiseaseDetect-ElectraMed-33M-v1-onnx-android` (`revision 54c9cc119d325ddad23300a1e9108bafa9643a06`, `model.onnx` `133,100,723` bytes, `weights_retained_on_disk: false`).
+
+| Metric | MedScale (`tract-onnx` pure Rust + `tokenizers`) | Upstream OpenMed v4.0.0 (`onnxruntime` Python) | Notes |
+| --- | --- | --- | --- |
+| Cold model + tokenizer `prepare_ms` | **`2,085 ms`** | `27,679.49 ms` | **~13.3x faster** cold model initialization in Rust |
+| Warm single-sequence CPU inference | `389 ms` | **`295.8 ms` (median)** | Upstream C++ `onnxruntime` GEMM kernels edge out pure-Rust `tract-onnx` by ~`93 ms` on warm CPU matmul; MedScale adds cached compiled plans (`Written` `4,382 ms` -> `Hit` `3,950 ms`, `132.7 MB` cache, identical outputs) with zero C++ Python bindings |
+| Extracted entities (synthetic note) | `3` entities: `type 2 diabetes mellitus` (`0.8220`), `pain in` (`0.6568`), `left knee` (`0.5946`) | `3` entities: `type 2 diabetes mellitus` (`0.8220`), `pain in` (`0.6568`), `left knee` (`0.5946`) | Score-matched to 4 decimal places |
+
+---
+
+## 3. Seven-Family Local CPU Model Execution Evidence (`1,482` Receipts, Purged)
+
+Consolidated in [`evidence/103-local-model-catalog/wave_g_multifamily_execution_receipts.json`](../../evidence/103-local-model-catalog/wave_g_multifamily_execution_receipts.json) (`weights_retained_on_disk: false`):
+
+| Runtime Family | Representative Qualified Checkpoints | Key Measured Telemetry (CPU) | Purged |
+| --- | --- | --- | --- |
+| `candle_token_classifier_v1` (incl. `compatibility.rs` mixed registry) | `1,473` executed compatibility checkpoints total (covering Candle SafeTensors, MLX-layout SafeTensors, and compatibility ONNX entries — including the 7 `BigMed-278M` XLM-R runs & `OpenMed-PII-SuperClinical-Small-44M-v1` DeBERTa-v2) | `BigMed-278M` warm `50–58 ms` (6/7 returned domain entities on the synthetic note; `BloodCancerDetect` returned 0 entities); `SuperClinical-44M` `prepare_ms=16,124`, `warm_run_ms=690` | `true` |
+| `onnx_token_classifier_v1` | `ElectraMed-33M`, `AnatomyDetect-TinyMed-65M`, `AnatomyDetect-TinyMed-82M` (`tract-onnx`) | `prepare_ms` `2,085–7,055 ms`; `warm_run_ms` `389–915 ms` (`ElectraMed-33M` & `TinyMed-65M` wrote/hit plan caches; `TinyMed-82M` recorded `NotCached`, `cache_bytes=0`) | `true` |
+| `gliner_zero_shot_v1` | `OpenMed/OpenMed-ZeroShot-NER-Anatomy-Small-166M-mlx` (`02a3c8ba`, `weights.safetensors`) | `prepare_ms=11,689`, `warm_run_ms=605` (zero-shot spans) | `true` |
+| `candle_whisper_asr_v1` | `openai/whisper-tiny.en` (`87c71024`, 8 synthetic speech cases) | `prepare_ms=2,716`, `corpus_wer=0.0`, mel max abs diff `3.73e-9` | `true` |
+| `candle_seq2seq_t5_v1` | `google-t5/t5-small` (`df1b051c`, `runtime_families_external_104`) | `"Der Patient hat kein Fieber."`, `prepare_ms=2,143`, `warm_run_ms=148` | `true` |
+| `candle_sequence_classifier_v1` | `distilbert/distilbert-base-uncased-finetuned-sst-2-english` (`714eb0fa`) | `POSITIVE` (`0.999826`) / `NEGATIVE` (`0.999698`), `prepare_ms=2,949`, `warm_run_ms=19` | `true` |
+| `candle_gguf_generation_v1` | `bartowski/SmolLM2-135M-Instruct-GGUF` (`09816acd` + `SmolLM2-135M-Instruct@12fd25f7`) | `prepare_ms=1,105`, `warm_run_ms=1,290` | `true` |
+
+---
+
+## 4. Reproducibility & Non-Claim Disclosure
 
 - Benchmarks measure local engineering performance and resource bounds on synthetic inputs only; they do not represent clinical accuracy, population generalization, or production deployment qualification.
 - Governance flags remain unchanged: `REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`, `CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`, `TAURI_WEBVIEW_PRIVACY_QUALIFICATION=OPEN`.

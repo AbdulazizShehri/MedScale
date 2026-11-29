@@ -17,4 +17,5 @@ pub mod clinical_nlp_v4;
 pub mod evidence_coverage;
 pub mod evidence_span_audit;
 pub mod privacy_v4;
+pub mod skills_v4;
 pub mod summary_empty_evidence;

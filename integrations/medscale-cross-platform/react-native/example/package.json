@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.parity.json"
   },
   "dependencies": {
-    "@openmed/openmedkit-react-native": "file:..",
+    "@medscale/kit-react-native": "file:..",
     "medscalekit-parity-probe": "file:./probe",
     "react": "18.3.1",
     "react-native": "0.77.3"

@@ -313,6 +313,16 @@ enum Commands {
     Mcp(wave3_ops::McpArgs),
     /// Wave 3 opt-in local loopback-only HTTP service (`127.0.0.1` only).
     Serve(wave3_ops::ServeArgs),
+    /// Governed local Clinical Skills & Skill Packs (`integrations/medscale-skills`).
+    Skills {
+        #[command(subcommand)]
+        action: Box<wave3_ops::SkillsCmd>,
+    },
+    /// Supervised offline JSON-over-stdio Python clinical worker bridge (`medscale_clinical`).
+    PythonWorker {
+        #[command(subcommand)]
+        action: Box<wave3_ops::PythonWorkerCmd>,
+    },
     /// Data source fabric (Spec 075; governed sources through Core).
     /// Boxed: the locator/filter/transform DSL variants are large by value.
     DataSource {
@@ -2091,6 +2101,8 @@ fn run() -> Result<()> {
         Commands::Batch(args) => wave3_ops::run_batch(args),
         Commands::Mcp(args) => wave3_ops::run_mcp(args),
         Commands::Serve(args) => wave3_ops::run_serve(args),
+        Commands::Skills { action } => wave3_ops::run_skills(*action),
+        Commands::PythonWorker { action } => wave3_ops::run_python_worker(*action),
         Commands::Browse { action } => browse::run_browse(*action),
         Commands::Audio { action } => audio::run_audio(*action),
         Commands::Analytics { action } => analytics::run_analytics(*action),

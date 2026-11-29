@@ -393,12 +393,12 @@ fn wave3_security_privacy_and_nlp_hardening_regressions() {
 }
 
 #[test]
-fn wave_e_mcp_15_tools_workflow_snapshot_bootstrap_ci_and_subgroup_fairness() {
+fn wave_e_mcp_16_tools_workflow_snapshot_bootstrap_ci_and_subgroup_fairness() {
     let reg = default_mcp_tool_registry();
-    assert_eq!(reg.len(), 15);
+    assert_eq!(reg.len(), 16);
     assert_eq!(
         reg.iter().filter(|t| !t.requires_consent_receipt).count(),
-        10
+        11
     );
     assert_eq!(reg.iter().filter(|t| t.requires_consent_receipt).count(), 5);
 

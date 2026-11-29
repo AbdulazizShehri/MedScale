@@ -4,6 +4,14 @@ on:
   pull_request:
     paths:
       - 'integrations/clinical-evidence-python/**'
+      - 'integrations/medscale-sdk-ts/**'
+      - 'integrations/medscale-kit-web/**'
+      - 'integrations/medscale-cross-platform/react-native/**'
+      - 'integrations/medscale-sdk-go/**'
+      - 'integrations/medscale-skills/**'
+      - 'crates/medscale-clinical/src/skills_v4.rs'
+      - 'crates/medscale-core/src/python_bridge.rs'
+      - 'crates/medscale-cli/src/wave3_ops.rs'
       - 'scripts/vendor_openmed_clinical.py'
       - 'scripts/vendor_openmed_clinical_v2.py'
       - 'scripts/vendor_openmed_v4.py'
@@ -13,6 +21,14 @@ on:
     branches: [main]
     paths:
       - 'integrations/clinical-evidence-python/**'
+      - 'integrations/medscale-sdk-ts/**'
+      - 'integrations/medscale-kit-web/**'
+      - 'integrations/medscale-cross-platform/react-native/**'
+      - 'integrations/medscale-sdk-go/**'
+      - 'integrations/medscale-skills/**'
+      - 'crates/medscale-clinical/src/skills_v4.rs'
+      - 'crates/medscale-core/src/python_bridge.rs'
+      - 'crates/medscale-cli/src/wave3_ops.rs'
       - 'scripts/vendor_openmed_clinical.py'
       - 'scripts/vendor_openmed_clinical_v2.py'
       - 'scripts/vendor_openmed_v4.py'
@@ -40,7 +56,7 @@ jobs:
           - os: windows-latest
             python: '3.14'
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -53,3 +69,48 @@ jobs:
       - name: Run source-derived synthetic clinical tests
         working-directory: integrations/clinical-evidence-python
         run: python -m pytest tests -q
+
+  typescript-sdks-and-kits:
+    name: TypeScript SDK, Web/Tauri/Electron Kits & React Native bridge
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Install TypeScript toolchain in isolated scratch dir
+        run: |
+          mkdir -p "$RUNNER_TEMP/ts-tools"
+          npm --prefix "$RUNNER_TEMP/ts-tools" install --ignore-scripts --no-save typescript@5.7.2 @types/node@22.10.2 @tauri-apps/api@2.8.0
+          ln -s "$RUNNER_TEMP/ts-tools/node_modules" integrations/medscale-kit-web/packages/kit-tauri/node_modules
+      - name: Build & test TypeScript SDK and kit-web
+        run: |
+          TSC="$RUNNER_TEMP/ts-tools/node_modules/.bin/tsc"
+          "$TSC" -p integrations/medscale-sdk-ts/tsconfig.json
+          "$TSC" -p integrations/medscale-sdk-ts/tsconfig.json --noEmit
+          node --test integrations/medscale-sdk-ts/tests/sdk.test.mjs
+          node --test integrations/medscale-kit-web/tests/kit_web.test.mjs
+          "$TSC" -p integrations/medscale-kit-web/packages/kit-electron/tsconfig.json --noEmit --typeRoots "$RUNNER_TEMP/ts-tools/node_modules/@types"
+          "$TSC" -p integrations/medscale-kit-web/packages/kit-tauri/tsconfig.json --noEmit --typeRoots "$RUNNER_TEMP/ts-tools/node_modules/@types"
+          "$TSC" -p integrations/medscale-cross-platform/react-native/tsconfig.json --noEmit
+
+  go-sdk:
+    name: Go SDK unit & HTTP mock suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.22'
+          cache: false
+      - name: Run Go SDK tests
+        working-directory: integrations/medscale-sdk-go
+        run: go test -v ./...

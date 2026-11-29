@@ -6,7 +6,7 @@ calling MedScaleKit directly, on iOS and Android, with a real local model.
 On launch it replays the shared synthetic corpora twice per case and operation
 (`analyzeText`, `extractPii`, `deidentify`):
 
-1. through the public `@openmed/openmedkit-react-native` API, which crosses the
+1. through the public `@medscale/kit-react-native` API, which crosses the
    React Native boundary into the `MedScaleKitRN` native module;
 2. through `MedScaleKitParityProbe` (`probe/`), an example-only native module
    that calls MedScaleKit (Swift or Kotlin) directly, offline, on the same

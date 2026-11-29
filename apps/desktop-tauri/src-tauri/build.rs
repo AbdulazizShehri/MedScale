@@ -160,6 +160,8 @@ fn main() {
             "audio_transcript_latest",
             "audio_correct",
             "audio_draft_note",
+            "skills_v4_execute",
+            "python_worker_execute",
         ]));
     tauri_build::try_build(attributes).expect("failed to build the constrained Tauri manifest");
 }

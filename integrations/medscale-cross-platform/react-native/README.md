@@ -1,6 +1,6 @@
 # MedScaleKit React Native
 
-`@openmed/openmedkit-react-native` is a React Native bridge to MedScaleKit for
+`@medscale/kit-react-native` is a React Native bridge to MedScaleKit for
 on-device PII analysis and de-identification. JavaScript calls go to the native
 `MedScaleKitRN` module: MedScaleKit (Swift) on iOS and MedScaleKit Android on
 Android. Spans returned to JavaScript carry offsets, labels, scores and HMAC

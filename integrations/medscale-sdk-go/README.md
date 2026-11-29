@@ -28,13 +28,13 @@ intent; a transport failure may leave the commit result unknown. Dedicated
 governed clients add strict workflow parsing and bounded polling separately.
 
 ```bash
-go get github.com/maziyarpanahi/openmed/clients/go
+go get github.com/AbdulazizShehri/MedScale/integrations/medscale-sdk-go
 ```
 
 Import it as `medscale`:
 
 ```go
-import medscale "github.com/maziyarpanahi/openmed/clients/go"
+import medscale "github.com/AbdulazizShehri/MedScale/integrations/medscale-sdk-go"
 ```
 
 ## Usage
@@ -47,7 +47,7 @@ import (
 	"fmt"
 	"log"
 
-	medscale "github.com/maziyarpanahi/openmed/clients/go"
+	medscale "github.com/AbdulazizShehri/MedScale/integrations/medscale-sdk-go"
 )
 
 func main() {

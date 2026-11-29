@@ -865,6 +865,14 @@ pub fn default_mcp_tool_registry() -> Vec<McpToolDescriptor> {
             read_only: false,
             requires_consent_receipt: true,
         },
+        McpToolDescriptor {
+            name: "medscale.skills.discover".to_owned(),
+            description:
+                "Discover, verify, and execute governed local Clinical Skills & Skill Packs"
+                    .to_owned(),
+            read_only: true,
+            requires_consent_receipt: false,
+        },
     ]
 }
 
@@ -1511,7 +1519,10 @@ pub fn run_governed_clinical_workflow(
     ));
     let receipt_clean = reviewed_receipt_digest
         .map(str::trim)
-        .filter(|s| s.starts_with("sha256:") && s.len() >= 23)
+        .filter(|s| {
+            s.strip_prefix("sha256:")
+                .is_some_and(|hex| hex.len() == 64 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
+        })
         .map(str::to_owned);
     let (phase, committed_effect_count, outcome, receipt_digest, cancellation_requested) = if cancel
     {

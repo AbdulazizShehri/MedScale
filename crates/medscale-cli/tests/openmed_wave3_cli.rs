@@ -199,7 +199,7 @@ fn cli_wave3_multimodal_interop_eval_batch_mcp_and_serve_roundtrip() {
 fn cli_wave_e_mcp_consent_enforcement_and_hardened_sdk_serve() {
     let bin = env!("CARGO_BIN_EXE_medscale");
 
-    // 1. MCP stdio lists 15 tools, denies consent-gated tool without receipt, allows with issued receipt
+    // 1. MCP stdio lists 16 tools, denies consent-gated tool without receipt, allows with issued receipt
     use std::io::BufRead;
     let mut mcp = Command::new(bin)
         .args(["mcp", "--stdio", "--max-requests", "6", "--json"])
@@ -218,7 +218,7 @@ fn cli_wave_e_mcp_consent_enforcement_and_hardened_sdk_serve() {
     };
 
     let list_rep = rpc(serde_json::json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}));
-    assert_eq!(list_rep["result"]["tools"].as_array().unwrap().len(), 15);
+    assert_eq!(list_rep["result"]["tools"].as_array().unwrap().len(), 16);
 
     let deny_rep = rpc(serde_json::json!({
         "jsonrpc": "2.0",
@@ -302,12 +302,12 @@ fn cli_wave_e_mcp_consent_enforcement_and_hardened_sdk_serve() {
         resp
     };
 
-    let r1 = send_http("GET /healthz HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    let r1 = send_http("GET /healthz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
     assert!(r1.starts_with("HTTP/1.1 200 OK"));
 
     let r2_body = "{\"text\":\"Jane Example\"}";
     let r2 = send_http(&format!(
-        "POST /pii/deidentify HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
+        "POST /pii/deidentify HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
         r2_body.len(),
         r2_body
     ));
@@ -316,7 +316,7 @@ fn cli_wave_e_mcp_consent_enforcement_and_hardened_sdk_serve() {
     let r3_body =
         "{\"texts\":[\"Patient Jane Example SSN 123-45-6789\"],\"policy\":\"saudi_pdpl\"}";
     let r3 = send_http(&format!(
-        "POST /pii/deidentify/stream HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer wave-e-secret-token-16c\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
+        "POST /pii/deidentify/stream HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nAuthorization: Bearer wave-e-secret-token-16c\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
         r3_body.len(),
         r3_body
     ));
@@ -326,7 +326,7 @@ fn cli_wave_e_mcp_consent_enforcement_and_hardened_sdk_serve() {
 
     let r4_body = "{\"workflow_id\":\"wf-clinical-draft\",\"run_id\":\"run-srv-1\",\"text\":\"Synthetic note for review.\"}";
     let r4 = send_http(&format!(
-        "POST /v1/workflows/preflight HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer wave-e-secret-token-16c\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
+        "POST /v1/workflows/preflight HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nAuthorization: Bearer wave-e-secret-token-16c\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
         r4_body.len(),
         r4_body
     ));
@@ -341,10 +341,303 @@ fn cli_wave_e_mcp_consent_enforcement_and_hardened_sdk_serve() {
     assert_eq!(snap["committed_effect_count"], 0);
 
     let r5 = send_http(
-        "POST /pii/deidentify HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer wave-e-secret-token-16c\r\nContent-Length: 70000\r\n\r\n",
+        "POST /pii/deidentify HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nAuthorization: Bearer wave-e-secret-token-16c\r\nContent-Length: 70000\r\n\r\n",
     );
     assert!(r5.starts_with("HTTP/1.1 413 Payload Too Large"));
     assert!(r5.contains("payload_too_large"));
 
     assert!(srv.wait().expect("wait srv").success());
+}
+
+fn read_http_framed(reader: &mut std::io::BufReader<std::net::TcpStream>) -> (String, Value) {
+    use std::io::{BufRead, Read};
+    let mut head = String::new();
+    let mut content_len = 0usize;
+    loop {
+        let mut line = String::new();
+        let n = reader.read_line(&mut line).expect("read header line");
+        assert!(n > 0, "unexpected EOF while reading response headers");
+        if line == "\r\n" {
+            break;
+        }
+        if let Some((k, v)) = line.split_once(':')
+            && k.trim().eq_ignore_ascii_case("content-length")
+        {
+            content_len = v.trim().parse().expect("content-length");
+        }
+        head.push_str(&line);
+    }
+    let mut body = vec![0u8; content_len];
+    reader.read_exact(&mut body).expect("read exact body");
+    let parsed: Value = serde_json::from_slice(&body).expect("parse HTTP JSON body");
+    (head, parsed)
+}
+
+#[test]
+fn cli_wave_g_skills_python_worker_batch_and_keepalive_serve() {
+    let bin = env!("CARGO_BIN_EXE_medscale");
+    let repo_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let skills_root = repo_root.join("integrations").join("medscale-skills");
+
+    // 1. Governed skills CLI: packs, list (74), inspect, and run
+    let packs_out = Command::new(bin)
+        .args([
+            "skills",
+            "packs",
+            "--skills-root",
+            &skills_root.display().to_string(),
+            "--json",
+        ])
+        .output()
+        .expect("run skills packs");
+    assert!(packs_out.status.success());
+    let packs_json: Value = serde_json::from_slice(&packs_out.stdout).expect("packs json");
+    assert_eq!(packs_json["result"]["total_packs"], 5);
+    assert_eq!(packs_json["result"]["total_skills"], 74);
+
+    let skill_run = Command::new(bin)
+        .args([
+            "skills",
+            "run",
+            "--slug",
+            "structuring-radiology-reports",
+            "--skills-root",
+            &skills_root.display().to_string(),
+            "--json",
+        ])
+        .output()
+        .expect("run skills run");
+    assert!(skill_run.status.success());
+    let run_json: Value = serde_json::from_slice(&skill_run.stdout).expect("skill run json");
+    assert_eq!(run_json["result"]["proposal_only"], true);
+
+    // 1b. Standalone Bundled skills fallback works without repo cwd or MEDSCALE_SKILLS_ROOT
+    let bundled_list = Command::new(bin)
+        .args(["skills", "list", "--json"])
+        .current_dir(std::env::temp_dir())
+        .env_remove("MEDSCALE_SKILLS_ROOT")
+        .output()
+        .expect("run standalone bundled skills list");
+    assert!(
+        bundled_list.status.success(),
+        "stderr={}",
+        String::from_utf8_lossy(&bundled_list.stderr)
+    );
+    let bundled_json: Value =
+        serde_json::from_slice(&bundled_list.stdout).expect("bundled skills json");
+    assert_eq!(bundled_json["result"]["total"], 74);
+
+    // 2. Parallel JSONL batch ordering across >4 rows
+    let mut batch_in = String::new();
+    for i in 0..16 {
+        batch_in.push_str(&format!(
+            "{{\"text\":\"Row #{i} SSN 123-45-67{:02} email: jane{:02}@example.invalid\"}}\n",
+            i + 10,
+            i
+        ));
+    }
+    let mut batch_cmd = Command::new(bin)
+        .args(["batch", "--input", "-", "--max-lines", "32"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("spawn wave-g batch");
+    batch_cmd
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(batch_in.as_bytes())
+        .expect("write batch stdin");
+    let batch_out = batch_cmd.wait_with_output().expect("wait batch");
+    assert!(batch_out.status.success());
+    let rows: Vec<Value> = String::from_utf8_lossy(&batch_out.stdout)
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| serde_json::from_str(l).expect("batch line json"))
+        .collect();
+    assert_eq!(rows.len(), 16);
+    for (i, row) in rows.iter().enumerate() {
+        let red = row["redacted_text"].as_str().expect("redacted_text");
+        assert!(red.contains(&format!("Row #{i}")));
+        assert!(!red.contains(&format!("67{:02}", i + 10)));
+        assert!(!red.contains("@example.invalid"));
+    }
+
+    // 3. HTTP/1.1 Keep-Alive over a SINGLE TcpStream for multiple requests + /v1/skills
+    let mut srv = Command::new(bin)
+        .args([
+            "serve",
+            "--bind",
+            "127.0.0.1:0",
+            "--max-requests",
+            "3",
+            "--json",
+        ])
+        .env("MEDSCALE_SKILLS_ROOT", &skills_root)
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("spawn keepalive serve");
+    let mut stdout = srv.stdout.take().expect("srv stdout");
+    let mut first_line = Vec::new();
+    let mut byte = [0u8; 1];
+    while stdout.read_exact(&mut byte).is_ok() {
+        first_line.push(byte[0]);
+        if byte[0] == b'\n' {
+            break;
+        }
+    }
+    let listen: Value = serde_json::from_slice(&first_line).expect("listen json");
+    let addr = listen["listening"].as_str().expect("listening");
+    let stream = std::net::TcpStream::connect(addr).expect("connect keepalive serve");
+    let mut writer = stream.try_clone().expect("clone tcp writer");
+    let mut reader = std::io::BufReader::new(stream);
+
+    writer
+        .write_all(b"GET /healthz HTTP/1.1\r\nHost: localhost\r\nConnection: keep-alive\r\n\r\n")
+        .expect("write req 1");
+    writer.flush().unwrap();
+    let (h1, b1) = read_http_framed(&mut reader);
+    assert!(h1.to_ascii_lowercase().contains("connection: keep-alive"));
+    assert_eq!(b1["status"], "ok");
+
+    writer
+        .write_all(b"GET /v1/skills HTTP/1.1\r\nHost: localhost\r\nConnection: keep-alive\r\n\r\n")
+        .expect("write req 2");
+    writer.flush().unwrap();
+    let (h2, b2) = read_http_framed(&mut reader);
+    assert!(h2.to_ascii_lowercase().contains("connection: keep-alive"));
+    assert_eq!(b2["result"]["total"], 74);
+
+    let deid_body = "{\"text\":\"Synthetic SSN 123-45-6789\"}";
+    writer
+        .write_all(
+            format!(
+                "POST /v1/privacy/deidentify HTTP/1.1\r\nHost: localhost\r\nConnection: keep-alive\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
+                deid_body.len(),
+                deid_body
+            )
+            .as_bytes(),
+        )
+        .expect("write req 3");
+    writer.flush().unwrap();
+    let (h3, b3) = read_http_framed(&mut reader);
+    assert!(h3.to_ascii_lowercase().contains("connection: close"));
+    assert!(b3["receipt_verified"].as_bool().unwrap_or(false));
+    assert!(srv.wait().expect("wait keepalive srv").success());
+
+    // 3b. Hardened serve auth non-ASCII regression and Transfer-Encoding rejection
+    let mut hard_srv = Command::new(bin)
+        .args([
+            "serve",
+            "--bind",
+            "127.0.0.1:0",
+            "--max-requests",
+            "2",
+            "--auth-token",
+            "wave-g-auth-secret-16",
+            "--json",
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("spawn hardened wave-g serve");
+    let mut hard_stdout = hard_srv.stdout.take().expect("hard_srv stdout");
+    let mut hard_first_line = Vec::new();
+    while hard_stdout.read_exact(&mut byte).is_ok() {
+        hard_first_line.push(byte[0]);
+        if byte[0] == b'\n' {
+            break;
+        }
+    }
+    let hard_listen: Value =
+        serde_json::from_slice(&hard_first_line).expect("hard_srv listen json");
+    let hard_addr = hard_listen["listening"]
+        .as_str()
+        .expect("hard_srv listening");
+    let send_raw_http = |req: &[u8]| -> String {
+        let mut s = std::net::TcpStream::connect(hard_addr).expect("connect hard_srv");
+        s.write_all(req).expect("write req to hard_srv");
+        let mut resp = String::new();
+        s.read_to_string(&mut resp).expect("read hard_srv resp");
+        resp
+    };
+    let non_ascii_auth = send_raw_http(
+        "GET /v1/skills HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nAuthorization: Bearer aaaaaa\u{00E9}\r\n\r\n"
+            .as_bytes(),
+    );
+    assert!(
+        non_ascii_auth.starts_with("HTTP/1.1 401 Unauthorized"),
+        "resp={non_ascii_auth}"
+    );
+    let chunked_req = send_raw_http(
+        b"POST /pii/deidentify HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer wave-g-auth-secret-16\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    );
+    assert!(
+        chunked_req.starts_with("HTTP/1.1 400 Bad Request"),
+        "resp={chunked_req}"
+    );
+    assert!(
+        chunked_req
+            .to_ascii_lowercase()
+            .contains("connection: close")
+    );
+    assert!(hard_srv.wait().expect("wait hard_srv").success());
+
+    // 4. Supervised Python worker CLI (`medscale python-worker`) when Python is available
+    let py_src_root = repo_root
+        .join("integrations")
+        .join("clinical-evidence-python")
+        .join("src");
+    let py_src_arg = py_src_root.display().to_string();
+    let py_cfg =
+        medscale_core::python_bridge::discover_python_worker_config(None, Some(py_src_root));
+    if py_cfg.python_exe.is_some() && py_cfg.package_src_root.is_some() {
+        let ucum = Command::new(bin)
+            .args([
+                "python-worker",
+                "ucum",
+                "--src-root",
+                &py_src_arg,
+                "--value",
+                "120",
+                "--from",
+                "mg/dL",
+                "--to",
+                "g/L",
+                "--json",
+            ])
+            .output()
+            .expect("run python-worker ucum");
+        assert!(
+            ucum.status.success(),
+            "stderr={}",
+            String::from_utf8_lossy(&ucum.stderr)
+        );
+        let ucum_json: Value = serde_json::from_slice(&ucum.stdout).expect("ucum json");
+        assert_eq!(ucum_json["ok"], true);
+        assert_eq!(ucum_json["conversion_ok"], true);
+        assert_eq!(ucum_json["result"]["status"], "ok");
+
+        let spec = Command::new(bin)
+            .args([
+                "python-worker",
+                "extract",
+                "--src-root",
+                &py_src_arg,
+                "--specialty",
+                "pathology",
+                "--text",
+                "SPECIMEN: Core biopsy\nDIAGNOSIS: Adenocarcinoma",
+                "--json",
+            ])
+            .output()
+            .expect("run python-worker extract");
+        assert!(
+            spec.status.success(),
+            "stderr={}",
+            String::from_utf8_lossy(&spec.stderr)
+        );
+        let spec_json: Value = serde_json::from_slice(&spec.stdout).expect("extract json");
+        assert_eq!(spec_json["ok"], true);
+        assert_eq!(spec_json["specialty"], "pathology");
+    }
 }

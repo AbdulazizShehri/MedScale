@@ -1864,6 +1864,116 @@ pub fn eval_v4_run(host: tauri::State<'_, Host>, request: Value) -> CmdResult<Va
     Ok(json!(state.wave3()?.eval_v4_run(req)?))
 }
 
+#[tauri::command(async)]
+pub fn skills_v4_execute(host: tauri::State<'_, Host>, request: Value) -> CmdResult<Value> {
+    let mut req: medscale_contracts::openmed_wave3::SkillsV4Request = parse_wave3_req(request)?;
+    // Ignore arbitrary WebView path overrides; Core resolves the local skills bundle safely.
+    req.skills_root = None;
+    let mut state = lock(&host)?;
+    Ok(json!(state.wave3()?.skills_v4_execute(req)?))
+}
+
+#[tauri::command(async)]
+pub fn python_worker_execute(host: tauri::State<'_, Host>, request: Value) -> CmdResult<Value> {
+    {
+        let mut state = lock(&host)?;
+        let _ = state.wave3()?;
+    }
+    let op_name = request
+        .get("op")
+        .and_then(Value::as_str)
+        .ok_or_else(|| CmdError::invalid("Invalid: python worker op missing"))?;
+    let op = match op_name.trim() {
+        "ping" => medscale_core::python_bridge::PythonWorkerOp::Ping,
+        "capabilities" => medscale_core::python_bridge::PythonWorkerOp::Capabilities,
+        "deidentify" => {
+            let text = request
+                .get("text")
+                .and_then(Value::as_str)
+                .ok_or_else(|| CmdError::invalid("Invalid: text required"))?;
+            medscale_core::python_bridge::PythonWorkerOp::Deidentify {
+                text: host::bounded_text(text, 32 * 1024)?,
+            }
+        }
+        "ucum_normalize" => {
+            let raw_val = request
+                .get("value")
+                .cloned()
+                .ok_or_else(|| CmdError::invalid("Invalid: value required"))?;
+            let value = match &raw_val {
+                Value::Number(n) if n.as_f64().is_some_and(f64::is_finite) => raw_val,
+                Value::String(s) if s.len() <= 64 => raw_val,
+                _ => {
+                    return Err(CmdError::invalid(
+                        "Invalid: ucum value must be a finite number or short string",
+                    ));
+                }
+            };
+            let from_unit = host::bounded_text(
+                request
+                    .get("from_unit")
+                    .and_then(Value::as_str)
+                    .unwrap_or(""),
+                64,
+            )?;
+            let to_unit = host::bounded_text(
+                request.get("to_unit").and_then(Value::as_str).unwrap_or(""),
+                64,
+            )?;
+            medscale_core::python_bridge::PythonWorkerOp::UcumNormalize {
+                value,
+                from_unit,
+                to_unit,
+            }
+        }
+        "med_reconcile" => {
+            let mentions = request
+                .get("mentions")
+                .cloned()
+                .filter(|v| v.as_array().is_some_and(|a| a.len() <= 4096))
+                .ok_or_else(|| {
+                    CmdError::invalid("Invalid: mentions array (<= 4096 items) required")
+                })?;
+            medscale_core::python_bridge::PythonWorkerOp::MedReconcile { mentions }
+        }
+        "specialty_extract" => {
+            let specialty = host::bounded_text(
+                request
+                    .get("specialty")
+                    .and_then(Value::as_str)
+                    .unwrap_or("pathology"),
+                32,
+            )?;
+            let text = host::bounded_text(
+                request.get("text").and_then(Value::as_str).unwrap_or(""),
+                32 * 1024,
+            )?;
+            medscale_core::python_bridge::PythonWorkerOp::SpecialtyExtract { specialty, text }
+        }
+        _ => return Err(CmdError::invalid("Invalid: unsupported python worker op")),
+    };
+    let cfg = medscale_core::python_bridge::discover_python_worker_config(None, None);
+    let client = medscale_core::python_bridge::PythonWorkerClient::new(cfg);
+    let cancel = medscale_core::compute_supervisor::CancelHandle::new();
+    match client.execute(&op, &cancel) {
+        Ok(res) => Ok(res),
+        Err(
+            err @ (medscale_core::python_bridge::PythonBridgeError::NotConfigured(_)
+            | medscale_core::python_bridge::PythonBridgeError::InvalidPythonExe(_)
+            | medscale_core::python_bridge::PythonBridgeError::InvalidPackageRoot(_)),
+        ) => Ok(json!({
+            "ok": false,
+            "unavailable": true,
+            "offline": true,
+            "error": host::sanitize_error_message(&err.to_string()),
+        })),
+        Err(err) => Err(CmdError::invalid(format!(
+            "Python worker: {}",
+            host::sanitize_error_message(&err.to_string())
+        ))),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

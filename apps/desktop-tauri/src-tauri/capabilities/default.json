@@ -134,6 +134,8 @@
     "allow-audio-transcribe",
     "allow-audio-transcript-latest",
     "allow-audio-correct",
-    "allow-audio-draft-note"
+    "allow-audio-draft-note",
+    "allow-skills-v4-execute",
+    "allow-python-worker-execute"
   ]
 }

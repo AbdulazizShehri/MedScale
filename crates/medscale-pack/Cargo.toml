@@ -37,6 +37,10 @@ name = "whisper_arabic_external_106"
 path = "tests/whisper_arabic_external_106.rs"
 
 [[test]]
+name = "runtime_families_external_104"
+path = "tests/runtime_families_external_104.rs"
+
+[[test]]
 name = "whisper_external_106"
 path = "tests/whisper_external_106.rs"
 

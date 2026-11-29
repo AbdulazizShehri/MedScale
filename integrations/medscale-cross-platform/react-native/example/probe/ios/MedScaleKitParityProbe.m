@@ -1,6 +1,6 @@
 // Registers the Swift MedScaleKitParityProbe class with React Native.
 // The probe is example-only: it is linked into the parity test app, never
-// into apps that depend on @openmed/openmedkit-react-native.
+// into apps that depend on @medscale/kit-react-native.
 
 #import <React/RCTBridgeModule.h>
 

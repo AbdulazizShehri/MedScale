@@ -5,15 +5,22 @@ use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener};
 use std::path::PathBuf;
+use std::time::Duration;
 
 use clap::{Args, Subcommand};
 use medscale_contracts::envelopes::AuthorityError;
-use medscale_contracts::openmed_wave2::{ClinicalV4AnalyzeRequest, PrivacyV4DeidentifyRequest};
+use medscale_contracts::openmed_wave2::{
+    ClinicalV4AnalyzeRequest, PrivacyV4DeidentifyBatchRequest, PrivacyV4DeidentifyRequest,
+};
 use medscale_contracts::openmed_wave3::{
     AgentV4GovernRequest, DicomV4DeidentifyRequest, EvalV4RunRequest, InteropV4ProcessRequest,
-    McpV4PolicyCheckRequest, MultimodalV4ProcessRequest,
+    McpV4PolicyCheckRequest, MultimodalV4ProcessRequest, SkillsV4Request,
 };
 use medscale_core::CliSession;
+use medscale_core::compute_supervisor::CancelHandle;
+use medscale_core::python_bridge::{
+    PythonBridgeError, PythonWorkerClient, PythonWorkerOp, discover_python_worker_config,
+};
 use serde_json::{Value, json};
 
 use super::{fail_json, print_json_or_debug};
@@ -225,11 +232,349 @@ pub struct ServeArgs {
     /// Optional Bearer authentication token required on API routes.
     #[arg(long)]
     pub auth_token: Option<String>,
-    /// Opt-in allowance for non-loopback bind addresses (only accepted alongside a >=16 char `--auth-token`).
+    /// Environment variable holding a Bearer authentication token (preferred over CLI argv).
+    #[arg(long)]
+    pub auth_token_env: Option<String>,
+    /// Opt-in allowance for non-loopback bind addresses (only accepted alongside a >=16 char token).
     #[arg(long, default_value_t = false)]
     pub allow_non_loopback: bool,
     #[arg(long)]
     pub json: bool,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum SkillsCmd {
+    /// List curated Skill Packs from `packs/manifest.json` along with total skill count.
+    Packs {
+        #[arg(long)]
+        skills_root: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// List validated `SKILL.md` skills (all 74 local skills; filter optionally by `--pack`).
+    List {
+        #[arg(long)]
+        skills_root: Option<String>,
+        #[arg(long)]
+        pack: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Inspect metadata, SHA-256 digest, headings, and markdown body of a skill.
+    Inspect {
+        #[arg(long)]
+        slug: String,
+        #[arg(long)]
+        skills_root: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Verify a skill on disk and run its deterministic MedScale pipeline.
+    Run {
+        #[arg(long)]
+        slug: String,
+        #[arg(long)]
+        text: Option<String>,
+        #[arg(long)]
+        policy: Option<String>,
+        #[arg(long)]
+        skills_root: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum PythonWorkerCmd {
+    /// Ping the offline supervised Python worker.
+    Ping {
+        #[arg(long)]
+        python_exe: Option<PathBuf>,
+        #[arg(long)]
+        src_root: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Inspect offline Python worker module inventory and supported operations.
+    Capabilities {
+        #[arg(long)]
+        python_exe: Option<PathBuf>,
+        #[arg(long)]
+        src_root: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Run offline safety-sweep de-identification in the supervised Python worker.
+    Deidentify {
+        #[arg(long)]
+        text: Option<String>,
+        #[arg(long)]
+        file: Option<PathBuf>,
+        #[arg(long)]
+        python_exe: Option<PathBuf>,
+        #[arg(long)]
+        src_root: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Run clinical section, negation-scope, and sig analysis in the supervised Python worker.
+    Analyze {
+        #[arg(long)]
+        text: Option<String>,
+        #[arg(long)]
+        file: Option<PathBuf>,
+        #[arg(long)]
+        sig: Option<String>,
+        #[arg(long)]
+        python_exe: Option<PathBuf>,
+        #[arg(long)]
+        src_root: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Normalize or convert a clinical measurement using the Python UCUM reference engine.
+    Ucum {
+        #[arg(long)]
+        value: f64,
+        #[arg(long)]
+        from: String,
+        #[arg(long)]
+        to: String,
+        #[arg(long)]
+        python_exe: Option<PathBuf>,
+        #[arg(long)]
+        src_root: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Reconcile medication mentions using the Python `med_reconciliation` engine.
+    Reconcile {
+        #[arg(long)]
+        file: Option<PathBuf>,
+        #[arg(long)]
+        mentions_json: Option<String>,
+        #[arg(long)]
+        python_exe: Option<PathBuf>,
+        #[arg(long)]
+        src_root: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Extract specialty profile (`radiology` | `pathology` | `discharge`) in the supervised Python worker.
+    Extract {
+        #[arg(long)]
+        specialty: String,
+        #[arg(long)]
+        text: Option<String>,
+        #[arg(long)]
+        file: Option<PathBuf>,
+        #[arg(long)]
+        python_exe: Option<PathBuf>,
+        #[arg(long)]
+        src_root: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+pub fn run_skills(cmd: SkillsCmd) -> anyhow::Result<()> {
+    let mut session =
+        CliSession::connect_wave3_studio("ephemeral-skills").map_err(|e| cli_fail(&e, false))?;
+    match cmd {
+        SkillsCmd::Packs { skills_root, json } => {
+            let resp = session
+                .skills_v4_execute(SkillsV4Request {
+                    operation: "list_packs".to_owned(),
+                    skills_root,
+                    ..SkillsV4Request::default()
+                })
+                .map_err(|e| cli_fail(&e, json))?;
+            print_json_or_debug(&resp, json)
+        }
+        SkillsCmd::List {
+            skills_root,
+            pack,
+            json,
+        } => {
+            let resp = session
+                .skills_v4_execute(SkillsV4Request {
+                    operation: "list_skills".to_owned(),
+                    skills_root,
+                    pack,
+                    ..SkillsV4Request::default()
+                })
+                .map_err(|e| cli_fail(&e, json))?;
+            print_json_or_debug(&resp, json)
+        }
+        SkillsCmd::Inspect {
+            slug,
+            skills_root,
+            json,
+        } => {
+            let resp = session
+                .skills_v4_execute(SkillsV4Request {
+                    operation: "inspect_skill".to_owned(),
+                    skills_root,
+                    slug: Some(slug),
+                    ..SkillsV4Request::default()
+                })
+                .map_err(|e| cli_fail(&e, json))?;
+            print_json_or_debug(&resp, json)
+        }
+        SkillsCmd::Run {
+            slug,
+            text,
+            policy,
+            skills_root,
+            json,
+        } => {
+            let resp = session
+                .skills_v4_execute(SkillsV4Request {
+                    operation: "execute_skill".to_owned(),
+                    skills_root,
+                    slug: Some(slug),
+                    text,
+                    policy_name: policy,
+                    ..SkillsV4Request::default()
+                })
+                .map_err(|e| cli_fail(&e, json))?;
+            print_json_or_debug(&resp, json)
+        }
+    }
+}
+
+fn python_bridge_fail(err: &PythonBridgeError, json: bool) -> anyhow::Error {
+    let code = match err {
+        PythonBridgeError::NotConfigured(_) => "unavailable",
+        PythonBridgeError::Cancelled => "cancelled",
+        PythonBridgeError::TimedOut => "timed_out",
+        PythonBridgeError::InvalidPythonExe(_)
+        | PythonBridgeError::InvalidPackageRoot(_)
+        | PythonBridgeError::RequestTooLarge(_) => "invalid",
+        _ => "internal",
+    };
+    fail_json(code, err.to_string(), json)
+}
+
+pub fn run_python_worker(cmd: PythonWorkerCmd) -> anyhow::Result<()> {
+    let cancel = CancelHandle::new();
+    let run_op = |python_exe: Option<PathBuf>,
+                  src_root: Option<PathBuf>,
+                  op: PythonWorkerOp,
+                  json_out: bool| {
+        let cfg = discover_python_worker_config(python_exe, src_root);
+        let client = PythonWorkerClient::new(cfg);
+        let resp = client
+            .execute(&op, &cancel)
+            .map_err(|e| python_bridge_fail(&e, json_out))?;
+        print_json_or_debug(&resp, json_out)
+    };
+    match cmd {
+        PythonWorkerCmd::Ping {
+            python_exe,
+            src_root,
+            json,
+        } => run_op(python_exe, src_root, PythonWorkerOp::Ping, json),
+        PythonWorkerCmd::Capabilities {
+            python_exe,
+            src_root,
+            json,
+        } => run_op(python_exe, src_root, PythonWorkerOp::Capabilities, json),
+        PythonWorkerCmd::Deidentify {
+            text,
+            file,
+            python_exe,
+            src_root,
+            json,
+        } => {
+            let content = read_text_or_file(text, file, json)?;
+            run_op(
+                python_exe,
+                src_root,
+                PythonWorkerOp::Deidentify { text: content },
+                json,
+            )
+        }
+        PythonWorkerCmd::Analyze {
+            text,
+            file,
+            sig,
+            python_exe,
+            src_root,
+            json,
+        } => {
+            let content = read_text_or_file(text, file, json)?;
+            run_op(
+                python_exe,
+                src_root,
+                PythonWorkerOp::ClinicalAnalyze { text: content, sig },
+                json,
+            )
+        }
+        PythonWorkerCmd::Ucum {
+            value,
+            from,
+            to,
+            python_exe,
+            src_root,
+            json,
+        } => run_op(
+            python_exe,
+            src_root,
+            PythonWorkerOp::UcumNormalize {
+                value: json!(value),
+                from_unit: from,
+                to_unit: to,
+            },
+            json,
+        ),
+        PythonWorkerCmd::Reconcile {
+            file,
+            mentions_json,
+            python_exe,
+            src_root,
+            json,
+        } => {
+            let mentions: Value = match (file, mentions_json) {
+                (Some(p), None) => read_json_file(&p, "mentions", json)?,
+                (None, Some(raw)) => serde_json::from_str(&raw).map_err(|e| {
+                    fail_json("invalid", format!("invalid mentions JSON: {e}"), json)
+                })?,
+                _ => {
+                    return Err(fail_json(
+                        "invalid",
+                        "provide exactly one of --file or --mentions-json".to_owned(),
+                        json,
+                    ));
+                }
+            };
+            run_op(
+                python_exe,
+                src_root,
+                PythonWorkerOp::MedReconcile { mentions },
+                json,
+            )
+        }
+        PythonWorkerCmd::Extract {
+            specialty,
+            text,
+            file,
+            python_exe,
+            src_root,
+            json,
+        } => {
+            let content = read_text_or_file(text, file, json)?;
+            run_op(
+                python_exe,
+                src_root,
+                PythonWorkerOp::SpecialtyExtract {
+                    specialty,
+                    text: content,
+                },
+                json,
+            )
+        }
+    }
 }
 
 pub fn run_multimodal(cmd: MultimodalCmd) -> anyhow::Result<()> {
@@ -506,6 +851,28 @@ pub fn run_batch(args: BatchArgs) -> anyhow::Result<()> {
         Box::new(BufReader::new(f))
     };
     let mut stdout = std::io::stdout().lock();
+    let mut chunk: Vec<PrivacyV4DeidentifyRequest> = Vec::with_capacity(256);
+    let mut flush_chunk = |items: &mut Vec<PrivacyV4DeidentifyRequest>| -> anyhow::Result<()> {
+        if items.is_empty() {
+            return Ok(());
+        }
+        let batch = std::mem::take(items);
+        let resp = session
+            .privacy_v4_deidentify_batch(PrivacyV4DeidentifyBatchRequest { items: batch })
+            .map_err(|e| cli_fail(&e, true))?;
+        for res in resp.results {
+            let out_row = json!({
+                "redacted_text": res.redacted_text,
+                "policy_name": res.policy_name,
+                "base_direction": res.base_direction,
+                "span_count": res.detected_spans.len(),
+                "receipt_sha256": res.receipt.receipt_sha256,
+                "receipt_verified": res.receipt_verified,
+            });
+            writeln!(stdout, "{}", serde_json::to_string(&out_row)?)?;
+        }
+        Ok(())
+    };
     for (idx, line) in reader.lines().take(args.max_lines).enumerate() {
         let raw = line.map_err(|e| fail_json("invalid", e.to_string(), true))?;
         let trimmed = raw.trim();
@@ -524,30 +891,23 @@ pub fn run_batch(args: BatchArgs) -> anyhow::Result<()> {
             .and_then(Value::as_str)
             .map(str::to_owned)
             .unwrap_or_else(|| args.policy.clone());
-        let res = session
-            .privacy_v4_deidentify(PrivacyV4DeidentifyRequest {
-                text,
-                policy_name: Some(policy),
-                calendar: None,
-                date_shift_days: None,
-                patient_key: None,
-                shift_secret: None,
-                max_shift_days: None,
-                rtl_isolate: false,
-                clinical_protect: true,
-                safety_sweep: true,
-            })
-            .map_err(|e| cli_fail(&e, true))?;
-        let out_row = json!({
-            "redacted_text": res.redacted_text,
-            "policy_name": res.policy_name,
-            "base_direction": res.base_direction,
-            "span_count": res.detected_spans.len(),
-            "receipt_sha256": res.receipt.receipt_sha256,
-            "receipt_verified": res.receipt_verified,
+        chunk.push(PrivacyV4DeidentifyRequest {
+            text,
+            policy_name: Some(policy),
+            calendar: None,
+            date_shift_days: None,
+            patient_key: None,
+            shift_secret: None,
+            max_shift_days: None,
+            rtl_isolate: false,
+            clinical_protect: true,
+            safety_sweep: true,
         });
-        writeln!(stdout, "{}", serde_json::to_string(&out_row)?)?;
+        if chunk.len() >= 256 {
+            flush_chunk(&mut chunk)?;
+        }
     }
+    flush_chunk(&mut chunk)?;
     stdout.flush()?;
     Ok(())
 }
@@ -837,6 +1197,28 @@ pub fn run_mcp(args: McpArgs) -> anyhow::Result<()> {
                     Err(e) => json!({"error": {"code": "invalid", "message": format!("{e:?}")}}),
                 }
             }
+            "medscale.skills.discover" => {
+                let req = SkillsV4Request {
+                    operation: args
+                        .get("operation")
+                        .and_then(Value::as_str)
+                        .unwrap_or("list_skills")
+                        .to_owned(),
+                    skills_root: None,
+                    pack: args.get("pack").and_then(Value::as_str).map(str::to_owned),
+                    slug: args.get("slug").and_then(Value::as_str).map(str::to_owned),
+                    text: args.get("text").and_then(Value::as_str).map(str::to_owned),
+                    policy_name: args
+                        .get("policy_name")
+                        .or_else(|| args.get("policy"))
+                        .and_then(Value::as_str)
+                        .map(str::to_owned),
+                };
+                match session.skills_v4_execute(req) {
+                    Ok(r) => json!(r),
+                    Err(e) => json!({"error": {"code": "invalid", "message": format!("{e:?}")}}),
+                }
+            }
             other => {
                 json!({"error": {"code": "unknown_tool", "message": format!("unknown MCP tool `{other}`")}})
             }
@@ -1007,7 +1389,8 @@ fn error_envelope(code: &str, message: impl Into<String>) -> Value {
 
 fn constant_time_bearer_ok(header_val: &str, expected: &str) -> bool {
     let trimmed = header_val.trim();
-    if trimmed.len() < 7 || !trimmed[..7].eq_ignore_ascii_case("bearer ") {
+    let bytes = trimmed.as_bytes();
+    if bytes.len() < 7 || !bytes[..7].eq_ignore_ascii_case(b"bearer ") {
         return false;
     }
     let provided = trimmed[7..].trim();
@@ -1024,20 +1407,94 @@ fn constant_time_bearer_ok(header_val: &str, expected: &str) -> bool {
     diff == 0
 }
 
-type ParsedHttp = (String, String, BTreeMap<String, String>, Vec<u8>);
+fn is_valid_token_secret(tok: &str) -> bool {
+    if tok.len() < 16 {
+        return false;
+    }
+    if tok.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return false;
+    }
+    let distinct: std::collections::BTreeSet<u8> = tok.bytes().collect();
+    distinct.len() >= 4
+}
 
-fn read_http_request(stream: &mut std::net::TcpStream) -> Result<ParsedHttp, (u16, Value)> {
-    let mut raw = Vec::new();
-    let mut chunk = [0u8; 2048];
-    let header_end = loop {
-        let n = stream
-            .read(&mut chunk)
-            .map_err(|_| (400, error_envelope("bad_request", "socket read failed")))?;
-        if n == 0 {
-            return Err((400, error_envelope("bad_request", "empty HTTP request")));
+fn is_sha256_prefixed_hex(s: &str) -> bool {
+    s.strip_prefix("sha256:").is_some_and(|hex| {
+        hex.len() == 64 && hex.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    })
+}
+
+fn canonical_ascii_json(value: &Value) -> String {
+    match value {
+        Value::Null => "null".to_owned(),
+        Value::Bool(b) => if *b { "true" } else { "false" }.to_owned(),
+        Value::Number(n) => n.to_string(),
+        Value::String(s) => {
+            let mut out = String::with_capacity(s.len() + 2);
+            out.push('"');
+            for ch in s.chars() {
+                match ch {
+                    '"' => out.push_str("\\\""),
+                    '\\' => out.push_str("\\\\"),
+                    '\u{08}' => out.push_str("\\b"),
+                    '\u{0C}' => out.push_str("\\f"),
+                    '\n' => out.push_str("\\n"),
+                    '\r' => out.push_str("\\r"),
+                    '\t' => out.push_str("\\t"),
+                    c if (c as u32) < 0x20 || (c as u32) >= 0x7f => {
+                        let mut buf = [0u16; 2];
+                        for unit in c.encode_utf16(&mut buf) {
+                            out.push_str(&format!("\\u{unit:04x}"));
+                        }
+                    }
+                    c => out.push(c),
+                }
+            }
+            out.push('"');
+            out
         }
-        raw.extend_from_slice(&chunk[..n]);
+        Value::Array(arr) => {
+            let parts: Vec<String> = arr.iter().map(canonical_ascii_json).collect();
+            format!("[{}]", parts.join(","))
+        }
+        Value::Object(map) => {
+            let mut keys: Vec<&String> = map.keys().collect();
+            keys.sort();
+            let parts: Vec<String> = keys
+                .into_iter()
+                .map(|k| {
+                    let k_json = canonical_ascii_json(&Value::String(k.clone()));
+                    let v_json = canonical_ascii_json(&map[k]);
+                    format!("{k_json}:{v_json}")
+                })
+                .collect();
+            format!("{{{}}}", parts.join(","))
+        }
+    }
+}
+
+struct ParsedHttp {
+    method: String,
+    path: String,
+    version: String,
+    headers: BTreeMap<String, String>,
+    body: Vec<u8>,
+}
+
+fn read_http_request(
+    stream: &mut std::net::TcpStream,
+    carry: &mut Vec<u8>,
+) -> Result<Option<ParsedHttp>, (u16, Value)> {
+    let mut raw = std::mem::take(carry);
+    let mut chunk = [0u8; 4096];
+    let header_end = loop {
         if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+            if pos > MAX_HTTP_HEADER_BYTES {
+                return Err((
+                    431,
+                    error_envelope("headers_too_large", "request headers exceed 16384 bytes"),
+                ));
+            }
             break pos;
         }
         if raw.len() > MAX_HTTP_HEADER_BYTES {
@@ -1046,24 +1503,146 @@ fn read_http_request(stream: &mut std::net::TcpStream) -> Result<ParsedHttp, (u1
                 error_envelope("headers_too_large", "request headers exceed 16384 bytes"),
             ));
         }
-    };
-    let head_str = String::from_utf8_lossy(&raw[..header_end]);
-    let mut lines = head_str.lines();
-    let first_line = lines.next().unwrap_or("");
-    let mut first_parts = first_line.split_whitespace();
-    let method = first_parts.next().unwrap_or("").to_owned();
-    let raw_target = first_parts.next().unwrap_or("/");
-    let path = raw_target.split('?').next().unwrap_or("/").to_owned();
-    let mut headers = BTreeMap::new();
-    for line in lines {
-        if let Some((k, v)) = line.split_once(':') {
-            headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_owned());
+        match stream.read(&mut chunk) {
+            Ok(0) => {
+                if raw.is_empty() {
+                    return Ok(None);
+                }
+                return Err((400, error_envelope("bad_request", "truncated HTTP request")));
+            }
+            Ok(n) => raw.extend_from_slice(&chunk[..n]),
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) && raw.is_empty() =>
+            {
+                return Ok(None);
+            }
+            Err(_) => {
+                return Err((400, error_envelope("bad_request", "socket read failed")));
+            }
         }
+    };
+    let head_str = std::str::from_utf8(&raw[..header_end]).map_err(|_| {
+        (
+            400,
+            error_envelope("bad_request", "invalid UTF-8 in HTTP headers"),
+        )
+    })?;
+    let mut lines = head_str.split("\r\n");
+    let first_line = lines
+        .next()
+        .ok_or_else(|| (400, error_envelope("bad_request", "missing request line")))?;
+    if first_line.contains('\n') || first_line.contains('\r') {
+        return Err((400, error_envelope("bad_request", "malformed request line")));
     }
-    let content_length = headers
-        .get("content-length")
-        .and_then(|s| s.parse::<usize>().ok())
-        .unwrap_or(0);
+    let first_parts: Vec<&str> = first_line.split(' ').collect();
+    if first_parts.len() != 3 {
+        return Err((
+            400,
+            error_envelope(
+                "bad_request",
+                "request line must have method, target, and version",
+            ),
+        ));
+    }
+    let method = first_parts[0];
+    let raw_target = first_parts[1];
+    let version = first_parts[2];
+    if method.is_empty()
+        || !method.bytes().all(|b| b.is_ascii_uppercase())
+        || raw_target.is_empty()
+        || raw_target.bytes().any(|b| b <= 0x20 || b == 0x7f)
+        || !(version == "HTTP/1.1" || version == "HTTP/1.0")
+    {
+        return Err((
+            400,
+            error_envelope("bad_request", "unsupported HTTP method, target, or version"),
+        ));
+    }
+    let path = raw_target.split('?').next().unwrap_or("/").to_owned();
+    let method = method.to_owned();
+    let version = version.to_owned();
+
+    let mut headers = BTreeMap::new();
+    let mut seen_content_length: Option<usize> = None;
+    for line in lines {
+        if line.contains('\n') || line.contains('\r') {
+            return Err((
+                400,
+                error_envelope("bad_request", "bare newline in HTTP header"),
+            ));
+        }
+        let Some((k, v)) = line.split_once(':') else {
+            return Err((
+                400,
+                error_envelope("bad_request", "malformed HTTP header line"),
+            ));
+        };
+        let key = k.trim().to_ascii_lowercase();
+        let val = v.trim().to_owned();
+        if key.is_empty()
+            || !key
+                .bytes()
+                .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_'))
+            || val.bytes().any(|b| b == 0 || b == b'\r' || b == b'\n')
+        {
+            return Err((
+                400,
+                error_envelope("bad_request", "invalid HTTP header name or value"),
+            ));
+        }
+        if key == "transfer-encoding" {
+            return Err((
+                400,
+                error_envelope(
+                    "unsupported_transfer_encoding",
+                    "Transfer-Encoding is not supported; send explicit Content-Length",
+                ),
+            ));
+        }
+        if key == "content-length" {
+            if val.is_empty() || !val.bytes().all(|b| b.is_ascii_digit()) {
+                return Err((
+                    400,
+                    error_envelope("invalid_content_length", "invalid Content-Length header"),
+                ));
+            }
+            let parsed_len = val.parse::<usize>().map_err(|_| {
+                (
+                    400,
+                    error_envelope("invalid_content_length", "invalid Content-Length header"),
+                )
+            })?;
+            if let Some(prev) = seen_content_length
+                && prev != parsed_len
+            {
+                return Err((
+                    400,
+                    error_envelope(
+                        "invalid_content_length",
+                        "conflicting Content-Length headers",
+                    ),
+                ));
+            }
+            seen_content_length = Some(parsed_len);
+        }
+        if (key == "authorization" || key == "host") && headers.contains_key(&key) {
+            return Err((
+                400,
+                error_envelope("bad_request", format!("duplicate `{key}` header")),
+            ));
+        }
+        headers.insert(key, val);
+    }
+    if version == "HTTP/1.1" && !headers.contains_key("host") {
+        return Err((
+            400,
+            error_envelope("bad_request", "HTTP/1.1 request missing Host header"),
+        ));
+    }
+    let content_length = seen_content_length.unwrap_or(0);
     if content_length > MAX_HTTP_BODY_BYTES {
         return Err((
             413,
@@ -1071,14 +1650,9 @@ fn read_http_request(stream: &mut std::net::TcpStream) -> Result<ParsedHttp, (u1
         ));
     }
     let body_start = header_end + 4;
-    let mut body = Vec::with_capacity(content_length);
-    let already = raw.len().saturating_sub(body_start);
-    if already > 0 {
-        body.extend_from_slice(&raw[body_start..body_start + already.min(content_length)]);
-    }
-    while body.len() < content_length {
-        let remaining = content_length - body.len();
-        let to_read = remaining.min(chunk.len());
+    let body_end = body_start.saturating_add(content_length);
+    while raw.len() < body_end {
+        let to_read = (body_end - raw.len()).min(chunk.len());
         let n = stream.read(&mut chunk[..to_read]).map_err(|_| {
             (
                 400,
@@ -1088,9 +1662,19 @@ fn read_http_request(stream: &mut std::net::TcpStream) -> Result<ParsedHttp, (u1
         if n == 0 {
             return Err((400, error_envelope("bad_request", "truncated HTTP body")));
         }
-        body.extend_from_slice(&chunk[..n]);
+        raw.extend_from_slice(&chunk[..n]);
     }
-    Ok((method, path, headers, body))
+    let body = raw[body_start..body_end].to_vec();
+    if raw.len() > body_end {
+        *carry = raw[body_end..].to_vec();
+    }
+    Ok(Some(ParsedHttp {
+        method,
+        path,
+        version,
+        headers,
+        body,
+    }))
 }
 
 pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
@@ -1101,12 +1685,29 @@ pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
             args.json,
         )
     })?;
+    let effective_token = if let Some(tok) = args.auth_token.clone() {
+        Some(tok)
+    } else if let Some(var_name) = args.auth_token_env.as_deref() {
+        let val = std::env::var(var_name).map_err(|_| {
+            fail_json(
+                "invalid",
+                format!("environment variable `{var_name}` for --auth-token-env is not set"),
+                args.json,
+            )
+        })?;
+        Some(val)
+    } else {
+        None
+    };
     if !addr.ip().is_loopback()
-        && !(args.allow_non_loopback && args.auth_token.as_deref().is_some_and(|t| t.len() >= 16))
+        && !(args.allow_non_loopback
+            && effective_token
+                .as_deref()
+                .is_some_and(is_valid_token_secret))
     {
         return Err(fail_json(
             "denied",
-            "local-first serve refuses non-loopback bind unless --allow-non-loopback and a >=16-char --auth-token are provided".to_owned(),
+            "local-first serve refuses non-loopback bind unless --allow-non-loopback and a >=16-char high-entropy non-whitespace --auth-token / --auth-token-env are provided".to_owned(),
             args.json,
         ));
     }
@@ -1119,14 +1720,14 @@ pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
             json!({
                 "listening": local.to_string(),
                 "loopback_only": local.ip().is_loopback(),
-                "auth_required": args.auth_token.is_some(),
+                "auth_required": effective_token.is_some(),
             })
         );
     } else {
         println!(
             "MedScale service listening on http://{local} (max_requests={}, auth_required={})",
             args.max_requests,
-            args.auth_token.is_some()
+            effective_token.is_some()
         );
     }
     let _ = std::io::stdout().flush();
@@ -1134,6 +1735,8 @@ pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
     let mut session =
         CliSession::connect_wave3_studio("ephemeral-serve").map_err(|e| cli_fail(&e, args.json))?;
     let mut workflow_runs: BTreeMap<String, Value> = BTreeMap::new();
+    let mut used_workflow_tokens: std::collections::BTreeSet<String> =
+        std::collections::BTreeSet::new();
     let mut handled = 0usize;
 
     loop {
@@ -1143,63 +1746,120 @@ pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
         let Ok((mut stream, _)) = listener.accept() else {
             break;
         };
-        handled += 1;
+        let _ = stream.set_nodelay(true);
+        let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+        let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+        let mut carry = Vec::new();
 
-        let (status, content_type, body_bytes): (u16, &str, Vec<u8>) =
-            match read_http_request(&mut stream) {
-                Err((err_status, env)) => (
-                    err_status,
-                    "application/json",
-                    serde_json::to_vec(&env).unwrap_or_default(),
-                ),
-                Ok((method, path, headers, body)) => {
-                    let public_probe = method == "GET" && (path == "/healthz" || path == "/livez");
-                    let auth_ok = match args.auth_token.as_deref() {
-                        Some(expected) if !public_probe => headers
-                            .get("authorization")
-                            .is_some_and(|hv| constant_time_bearer_ok(hv, expected)),
-                        _ => true,
-                    };
-                    if !auth_ok {
+        while args.max_requests == 0 || handled < args.max_requests {
+            let parsed = read_http_request(&mut stream, &mut carry);
+            let (status, content_type, body_bytes, wants_close): (u16, &str, Vec<u8>, bool) =
+                match parsed {
+                    Ok(None) => break,
+                    Err((err_status, env)) => {
+                        if args.max_requests > 0 {
+                            handled += 1;
+                        }
                         (
-                            401,
+                            err_status,
                             "application/json",
-                            serde_json::to_vec(&error_envelope(
-                                "unauthorized",
-                                "missing or invalid bearer token",
-                            ))
-                            .unwrap_or_default(),
+                            serde_json::to_vec(&env).unwrap_or_default(),
+                            true,
                         )
-                    } else {
-                        let body_str = String::from_utf8_lossy(&body);
-                        let (st, ct, bytes) = serve_route(
-                            &mut session,
-                            &mut workflow_runs,
-                            &method,
-                            &path,
-                            &body_str,
-                            local.ip().is_loopback(),
-                        );
-                        (st, ct, bytes)
                     }
-                }
+                    Ok(Some(req)) => {
+                        let conn_hdr = req
+                            .headers
+                            .get("connection")
+                            .map(|s| s.to_ascii_lowercase())
+                            .unwrap_or_default();
+                        let has_conn_tok = |tok: &str| conn_hdr.split(',').any(|p| p.trim() == tok);
+                        let client_close = has_conn_tok("close")
+                            || (!req.version.eq_ignore_ascii_case("HTTP/1.1")
+                                && !has_conn_tok("keep-alive"));
+
+                        let public_probe =
+                            req.method == "GET" && (req.path == "/healthz" || req.path == "/livez");
+                        let auth_ok = match effective_token.as_deref() {
+                            Some(expected) if !public_probe => req
+                                .headers
+                                .get("authorization")
+                                .is_some_and(|hv| constant_time_bearer_ok(hv, expected)),
+                            _ => true,
+                        };
+                        if args.max_requests > 0 {
+                            handled += 1;
+                        }
+                        let limit_reached = args.max_requests > 0 && handled >= args.max_requests;
+                        let close_after = client_close || limit_reached;
+                        if !auth_ok {
+                            (
+                                401,
+                                "application/json",
+                                serde_json::to_vec(&error_envelope(
+                                    "unauthorized",
+                                    "missing or invalid bearer token",
+                                ))
+                                .unwrap_or_default(),
+                                close_after,
+                            )
+                        } else if let Ok(body_str) = std::str::from_utf8(&req.body) {
+                            let (st, ct, bytes) = serve_route(
+                                &mut session,
+                                &mut workflow_runs,
+                                &mut used_workflow_tokens,
+                                &req.method,
+                                &req.path,
+                                body_str,
+                                local.ip().is_loopback(),
+                            );
+                            (st, ct, bytes, close_after)
+                        } else {
+                            (
+                                400,
+                                "application/json",
+                                serde_json::to_vec(&error_envelope(
+                                    "invalid_utf8",
+                                    "request body must be valid UTF-8",
+                                ))
+                                .unwrap_or_default(),
+                                close_after,
+                            )
+                        }
+                    }
+                };
+            let reason = match status {
+                200 => "OK",
+                400 => "Bad Request",
+                401 => "Unauthorized",
+                403 => "Forbidden",
+                404 => "Not Found",
+                409 => "Conflict",
+                413 => "Payload Too Large",
+                422 => "Unprocessable Entity",
+                431 => "Request Header Fields Too Large",
+                503 => "Service Unavailable",
+                _ => "Error",
             };
-        let reason = match status {
-            200 => "OK",
-            400 => "Bad Request",
-            401 => "Unauthorized",
-            404 => "Not Found",
-            413 => "Payload Too Large",
-            431 => "Request Header Fields Too Large",
-            _ => "Error",
-        };
-        let header = format!(
-            "HTTP/1.1 {status} {reason}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-            body_bytes.len()
-        );
-        let _ = stream.write_all(header.as_bytes());
-        let _ = stream.write_all(&body_bytes);
-        let _ = stream.flush();
+            let conn_header = if wants_close {
+                "Connection: close\r\n"
+            } else {
+                "Connection: keep-alive\r\nKeep-Alive: timeout=5\r\n"
+            };
+            let header = format!(
+                "HTTP/1.1 {status} {reason}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n{conn_header}\r\n",
+                body_bytes.len()
+            );
+            if stream.write_all(header.as_bytes()).is_err()
+                || stream.write_all(&body_bytes).is_err()
+                || stream.flush().is_err()
+            {
+                break;
+            }
+            if wants_close {
+                break;
+            }
+        }
     }
     Ok(())
 }
@@ -1207,6 +1867,7 @@ pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
 fn serve_route(
     session: &mut CliSession,
     workflow_runs: &mut BTreeMap<String, Value>,
+    used_workflow_tokens: &mut std::collections::BTreeSet<String>,
     method: &str,
     path: &str,
     body_str: &str,
@@ -1237,6 +1898,39 @@ fn serve_route(
             json!({"status": "ready", "loopback_only": loopback, "evidence_only": true}),
         ),
         ("GET", "/models/loaded") => json_resp(200, json!({"models": [], "max_models": 4})),
+        ("GET", "/v1/skills") => match session.skills_v4_execute(SkillsV4Request {
+            operation: "list_skills".to_owned(),
+            ..SkillsV4Request::default()
+        }) {
+            Ok(res) => json_resp(200, json!(res)),
+            Err(e) => json_resp(400, error_envelope("invalid_argument", format!("{e:?}"))),
+        },
+        ("POST", "/v1/skills/execute") => {
+            let val = match parse_json() {
+                Ok(v) => v,
+                Err(e) => return e,
+            };
+            let req = SkillsV4Request {
+                operation: val
+                    .get("operation")
+                    .and_then(Value::as_str)
+                    .unwrap_or("execute_skill")
+                    .to_owned(),
+                skills_root: None,
+                pack: val.get("pack").and_then(Value::as_str).map(str::to_owned),
+                slug: val.get("slug").and_then(Value::as_str).map(str::to_owned),
+                text: val.get("text").and_then(Value::as_str).map(str::to_owned),
+                policy_name: val
+                    .get("policy_name")
+                    .or_else(|| val.get("policy"))
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+            };
+            match session.skills_v4_execute(req) {
+                Ok(res) => json_resp(200, json!(res)),
+                Err(e) => json_resp(400, error_envelope("invalid_argument", format!("{e:?}"))),
+            }
+        }
         ("POST", "/v1/privacy/deidentify" | "/pii/deidentify" | "/pii/extract") => {
             let val = match parse_json() {
                 Ok(v) => v,
@@ -1253,6 +1947,15 @@ fn serve_route(
                 Err(e) => return e,
             };
             let items: Vec<Value> = if let Some(arr) = val.get("texts").and_then(Value::as_array) {
+                if arr.len() > 10_000 {
+                    return json_resp(
+                        413,
+                        error_envelope(
+                            "payload_too_large",
+                            "stream texts array exceeds 10000 items",
+                        ),
+                    );
+                }
                 arr.iter()
                     .enumerate()
                     .map(|(i, item)| {
@@ -1329,6 +2032,342 @@ fn serve_route(
                 Ok(v) => v,
                 Err(e) => return e,
             };
+            let Some(obj) = val.as_object() else {
+                return json_resp(
+                    422,
+                    error_envelope(
+                        "workflow_invalid_input",
+                        "workflow payload must be a JSON object",
+                    ),
+                );
+            };
+            if obj.get("schema_version").and_then(Value::as_str)
+                == Some("medscale.service.workflow_request.v1")
+            {
+                use medscale_contracts::objects::DigestSha256;
+
+                let is_review = path == "/v1/workflows/review-receipts";
+                let is_cancel = path == "/v1/workflows/cancel";
+                let allowed_keys = if is_review {
+                    &[
+                        "schema_version",
+                        "run_id",
+                        "workflow_id",
+                        "action_digest",
+                        "expected_state_digest",
+                        "request_id",
+                        "receipt",
+                    ][..]
+                } else {
+                    &[
+                        "schema_version",
+                        "run_id",
+                        "workflow_id",
+                        "action_digest",
+                        "expected_state_digest",
+                        "request_id",
+                    ][..]
+                };
+                if obj.keys().any(|k| !allowed_keys.contains(&k.as_str())) {
+                    return json_resp(
+                        422,
+                        error_envelope(
+                            "workflow_invalid_input",
+                            "unexpected field in workflow request",
+                        ),
+                    );
+                }
+                let Some(run_id_str) = obj.get("run_id").and_then(Value::as_str) else {
+                    return json_resp(
+                        422,
+                        error_envelope("workflow_invalid_input", "missing run_id"),
+                    );
+                };
+                if !run_id_str.strip_prefix("run_").is_some_and(|h| {
+                    h.len() == 32 && h.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+                }) {
+                    return json_resp(
+                        422,
+                        error_envelope("workflow_invalid_input", "invalid run_id format"),
+                    );
+                }
+                let Some(wf_id) = obj
+                    .get("workflow_id")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                else {
+                    return json_resp(
+                        422,
+                        error_envelope("workflow_invalid_input", "missing workflow_id"),
+                    );
+                };
+                let Some(action_digest) = obj
+                    .get("action_digest")
+                    .and_then(Value::as_str)
+                    .filter(|s| is_sha256_prefixed_hex(s))
+                else {
+                    return json_resp(
+                        422,
+                        error_envelope("workflow_invalid_input", "invalid action_digest"),
+                    );
+                };
+                if (is_review || is_cancel)
+                    && !obj
+                        .get("request_id")
+                        .and_then(Value::as_str)
+                        .is_some_and(|s| !s.is_empty())
+                {
+                    return json_resp(
+                        422,
+                        error_envelope(
+                            "workflow_invalid_input",
+                            "expected_state_digest and request_id required for mutation",
+                        ),
+                    );
+                }
+
+                if let Some(existing) = workflow_runs.get(run_id_str) {
+                    if existing.get("workflow_id").and_then(Value::as_str) != Some(wf_id)
+                        || existing.get("action_digest").and_then(Value::as_str)
+                            != Some(action_digest)
+                    {
+                        return json_resp(
+                            409,
+                            error_envelope(
+                                "workflow_conflict",
+                                "workflow_id or action_digest mismatch for run_id",
+                            ),
+                        );
+                    }
+                    if path == "/v1/workflows/status" {
+                        return json_resp(200, existing.clone());
+                    }
+                    let cur_phase = existing.get("phase").and_then(Value::as_str).unwrap_or("");
+                    if (is_review
+                        || is_cancel
+                        || path == "/v1/workflows/preflight"
+                        || path == "/v1/workflows/preview")
+                        && (cur_phase == "completed" || cur_phase == "aborted")
+                    {
+                        return json_resp(
+                            409,
+                            error_envelope("workflow_terminal", "workflow run is already terminal"),
+                        );
+                    }
+                    if is_review || is_cancel {
+                        let exp_state = obj.get("expected_state_digest").and_then(Value::as_str);
+                        if exp_state.is_none()
+                            || exp_state != existing.get("state_digest").and_then(Value::as_str)
+                        {
+                            return json_resp(
+                                409,
+                                error_envelope(
+                                    "workflow_conflict",
+                                    "expected_state_digest mismatch or missing",
+                                ),
+                            );
+                        }
+                    }
+                } else if path == "/v1/workflows/status" {
+                    return json_resp(
+                        503,
+                        error_envelope("workflow_unavailable", "unknown workflow run_id"),
+                    );
+                } else if is_review || is_cancel {
+                    let exp_state = obj.get("expected_state_digest").and_then(Value::as_str);
+                    if exp_state.is_none_or(|s| !is_sha256_prefixed_hex(s)) {
+                        return json_resp(
+                            422,
+                            error_envelope(
+                                "workflow_invalid_input",
+                                "expected_state_digest and request_id required for mutation",
+                            ),
+                        );
+                    }
+                }
+
+                let act_hex = DigestSha256::of(format!("{wf_id}|{run_id_str}").as_bytes()).to_hex();
+                let action_id = format!("act_{}", &act_hex[..32]);
+                let tool_id = "tool:medscale.clinical/draft-proposal@1.0.0".to_owned();
+                let idem_canon = canonical_ascii_json(&json!({
+                    "action_id": action_id,
+                    "kind": "local_tool",
+                    "operation_digest": action_digest,
+                    "run_id": run_id_str,
+                    "tool_id": tool_id,
+                }));
+                let idempotency_key =
+                    format!("idem_{}", DigestSha256::of(idem_canon.as_bytes()).to_hex());
+
+                let (effect_state, commit_ev, phase, committed_count, outcome, rcpt_dig, cancelled) =
+                    if is_review {
+                        let Some(rcpt_val) = obj.get("receipt") else {
+                            return json_resp(
+                                422,
+                                error_envelope(
+                                    "workflow_invalid_input",
+                                    "missing approval receipt",
+                                ),
+                            );
+                        };
+                        let Some(rcpt_obj) = rcpt_val.as_object() else {
+                            return json_resp(
+                                422,
+                                error_envelope(
+                                    "workflow_invalid_input",
+                                    "receipt must be an object",
+                                ),
+                            );
+                        };
+                        let rcpt_keys = ["schema_version", "action_digest", "token_digest", "code"];
+                        if rcpt_obj.len() != 4
+                            || rcpt_keys.iter().any(|k| !rcpt_obj.contains_key(*k))
+                        {
+                            return json_resp(
+                                422,
+                                error_envelope(
+                                    "workflow_invalid_input",
+                                    "receipt fields must match approval_receipt.v2 schema",
+                                ),
+                            );
+                        }
+                        if rcpt_obj.get("schema_version").and_then(Value::as_str)
+                            != Some("medscale.agent.approval_receipt.v2")
+                            || rcpt_obj.get("code").and_then(Value::as_str) != Some("approved")
+                            || rcpt_obj.get("action_digest").and_then(Value::as_str)
+                                != Some(action_digest)
+                        {
+                            return json_resp(
+                                403,
+                                error_envelope(
+                                    "workflow_receipt_unverified",
+                                    "receipt version, code, or action_digest invalid",
+                                ),
+                            );
+                        }
+                        let Some(tok_dig) = rcpt_obj.get("token_digest").and_then(Value::as_str)
+                        else {
+                            return json_resp(
+                                403,
+                                error_envelope(
+                                    "workflow_receipt_unverified",
+                                    "missing token_digest",
+                                ),
+                            );
+                        };
+                        if !is_sha256_prefixed_hex(tok_dig) {
+                            return json_resp(
+                                403,
+                                error_envelope(
+                                    "workflow_receipt_unverified",
+                                    "invalid token_digest",
+                                ),
+                            );
+                        }
+                        if used_workflow_tokens.len() >= 4096 {
+                            used_workflow_tokens.clear();
+                        }
+                        if !used_workflow_tokens.insert(tok_dig.to_owned()) {
+                            return json_resp(
+                                403,
+                                error_envelope(
+                                    "workflow_receipt_unverified",
+                                    "approval receipt token already consumed",
+                                ),
+                            );
+                        }
+                        let receipt_canon = canonical_ascii_json(rcpt_val);
+                        let dig = format!(
+                            "sha256:{}",
+                            DigestSha256::of(receipt_canon.as_bytes()).to_hex()
+                        );
+                        (
+                            "committed",
+                            Value::String(dig.clone()),
+                            "completed",
+                            1usize,
+                            json!({
+                                "schema_version": "medscale.agent.outcome.v1",
+                                "outcome_class": "success",
+                                "reason_code": "completed",
+                            }),
+                            Value::String(dig),
+                            false,
+                        )
+                    } else if is_cancel {
+                        (
+                            "pending",
+                            Value::Null,
+                            "aborted",
+                            0usize,
+                            json!({
+                                "schema_version": "medscale.agent.outcome.v1",
+                                "outcome_class": "abstained",
+                                "reason_code": "out_of_scope",
+                            }),
+                            Value::Null,
+                            true,
+                        )
+                    } else {
+                        (
+                            "pending",
+                            Value::Null,
+                            "waiting-review",
+                            0usize,
+                            json!({
+                                "schema_version": "medscale.agent.outcome.v1",
+                                "outcome_class": "review_required",
+                                "reason_code": "human_gate",
+                            }),
+                            Value::Null,
+                            false,
+                        )
+                    };
+
+                let effects = json!([{
+                    "action_id": action_id,
+                    "approval_required": true,
+                    "commit_evidence_digest": commit_ev,
+                    "compensation_limit": "propose_only",
+                    "idempotency_key": idempotency_key,
+                    "kind": "local_tool",
+                    "operation_digest": action_digest,
+                    "ordinal": 0,
+                    "state": effect_state,
+                    "tool_id": tool_id,
+                }]);
+                let effects_canon = canonical_ascii_json(&effects);
+                let mut prev_in = b"medscale.service.workflow_preview.v1\0".to_vec();
+                prev_in.extend_from_slice(effects_canon.as_bytes());
+                let preview_digest = format!("sha256:{}", DigestSha256::of(&prev_in).to_hex());
+                let state_digest = format!(
+                    "sha256:{}",
+                    DigestSha256::of(format!("{run_id_str}|{phase}|{preview_digest}").as_bytes())
+                        .to_hex()
+                );
+                let snapshot = json!({
+                    "schema_version": "medscale.service.workflow_response.v1",
+                    "run_id": run_id_str,
+                    "workflow_id": wf_id,
+                    "action_digest": action_digest,
+                    "state_digest": state_digest,
+                    "phase": phase,
+                    "effects": effects,
+                    "preview_digest": preview_digest,
+                    "proposed_effect_count": 1,
+                    "committed_effect_count": committed_count,
+                    "outcome": outcome,
+                    "receipt_digest": rcpt_dig,
+                    "cancellation_requested": cancelled,
+                });
+                if workflow_runs.len() >= 256
+                    && let Some(first_key) = workflow_runs.keys().next().cloned()
+                {
+                    workflow_runs.remove(&first_key);
+                }
+                workflow_runs.insert(run_id_str.to_owned(), snapshot.clone());
+                return json_resp(200, snapshot);
+            }
             let run_id = val
                 .get("run_id")
                 .and_then(Value::as_str)
@@ -1350,14 +2389,13 @@ fn serve_route(
                 .unwrap_or("Synthetic clinical note pending clinician review.")
                 .to_owned();
             let receipt_digest = if path == "/v1/workflows/review-receipts" {
-                Some(
-                    val.get("receipt_digest")
-                        .and_then(Value::as_str)
-                        .unwrap_or(
-                            "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-                        )
-                        .to_owned(),
-                )
+                let Some(dig) = val.get("receipt_digest").and_then(Value::as_str) else {
+                    return json_resp(
+                        400,
+                        error_envelope("invalid_argument", "receipt_digest required"),
+                    );
+                };
+                Some(dig.to_owned())
             } else {
                 None
             };

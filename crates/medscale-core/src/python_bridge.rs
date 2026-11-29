@@ -102,7 +102,7 @@ impl Default for PythonWorkerConfig {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum PythonWorkerOp {
     Ping,
@@ -115,6 +115,18 @@ pub enum PythonWorkerOp {
         text: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         sig: Option<String>,
+    },
+    UcumNormalize {
+        value: Value,
+        from_unit: String,
+        to_unit: String,
+    },
+    MedReconcile {
+        mentions: Value,
+    },
+    SpecialtyExtract {
+        specialty: String,
+        text: String,
     },
 }
 
@@ -152,11 +164,35 @@ impl PythonWorkerClient {
             .ok_or(PythonBridgeError::NotConfigured(
                 "python_exe missing (opt-in required)",
             ))?;
-        let exe_lc = exe.to_string_lossy().to_ascii_lowercase();
-        let non_empty = std::fs::metadata(exe).is_ok_and(|m| m.len() > 0);
-        if !exe.is_file() || exe_lc.contains("windowsapps") || !non_empty {
+        if std::fs::symlink_metadata(exe).is_err() {
             return Err(PythonBridgeError::InvalidPythonExe(exe.clone()));
         }
+        let canon_exe = std::fs::canonicalize(exe)
+            .map_err(|_| PythonBridgeError::InvalidPythonExe(exe.clone()))?;
+        let canon_exe_meta = std::fs::metadata(&canon_exe)
+            .map_err(|_| PythonBridgeError::InvalidPythonExe(exe.clone()))?;
+        let exe_lc = exe.to_string_lossy().to_ascii_lowercase();
+        let canon_exe_lc = canon_exe.to_string_lossy().to_ascii_lowercase();
+        let forbidden_stub = |s: &str| s.contains("windowsapps") || s.contains("window~1");
+        if !canon_exe_meta.is_file()
+            || canon_exe_meta.len() == 0
+            || forbidden_stub(&exe_lc)
+            || forbidden_stub(&canon_exe_lc)
+        {
+            return Err(PythonBridgeError::InvalidPythonExe(exe.clone()));
+        }
+        // Preserve symlinked venv interpreter path (`argv[0]`) when `exe` lives inside an
+        // env bin/Scripts directory (`pyvenv.cfg` detection), otherwise use canonical path.
+        let run_exe = if exe
+            .parent()
+            .and_then(|p| p.parent())
+            .is_some_and(|root| root.join("pyvenv.cfg").is_file())
+        {
+            exe.clone()
+        } else {
+            canon_exe
+        };
+
         let src_root =
             self.config
                 .package_src_root
@@ -164,10 +200,41 @@ impl PythonWorkerClient {
                 .ok_or(PythonBridgeError::NotConfigured(
                     "package_src_root missing (opt-in required)",
                 ))?;
-        let worker_entry = src_root.join("medscale_clinical").join("worker_stdio.py");
-        if !worker_entry.is_file() {
+        let reject_pkg_symlink = |p: &std::path::Path| -> Result<(), PythonBridgeError> {
+            let meta = std::fs::symlink_metadata(p)
+                .map_err(|_| PythonBridgeError::InvalidPackageRoot(src_root.clone()))?;
+            if meta.file_type().is_symlink() {
+                return Err(PythonBridgeError::InvalidPackageRoot(src_root.clone()));
+            }
+            Ok(())
+        };
+        let pkg_dir = src_root.join("medscale_clinical");
+        let init_py = pkg_dir.join("__init__.py");
+        let worker_entry = pkg_dir.join("worker_stdio.py");
+        reject_pkg_symlink(src_root)?;
+        reject_pkg_symlink(&pkg_dir)?;
+        reject_pkg_symlink(&init_py)?;
+        reject_pkg_symlink(&worker_entry)?;
+        if let Ok(entries) = std::fs::read_dir(&pkg_dir) {
+            for entry in entries.flatten() {
+                if let Ok(meta) = std::fs::symlink_metadata(entry.path())
+                    && meta.file_type().is_symlink()
+                {
+                    return Err(PythonBridgeError::InvalidPackageRoot(src_root.clone()));
+                }
+            }
+        }
+        let canon_src_root = std::fs::canonicalize(src_root)
+            .map_err(|_| PythonBridgeError::InvalidPackageRoot(src_root.clone()))?;
+        let canon_worker_entry = std::fs::canonicalize(&worker_entry)
+            .map_err(|_| PythonBridgeError::InvalidPackageRoot(src_root.clone()))?;
+        if !canon_worker_entry.starts_with(&canon_src_root) || !canon_worker_entry.is_file() {
             return Err(PythonBridgeError::InvalidPackageRoot(src_root.clone()));
         }
+        let clean_src_root = {
+            let s = canon_src_root.to_string_lossy();
+            s.strip_prefix(r"\\?\").unwrap_or(&s).to_owned()
+        };
 
         let payload =
             serde_json::to_vec(op).map_err(|e| PythonBridgeError::Serialization(e.to_string()))?;
@@ -176,13 +243,13 @@ impl PythonWorkerClient {
         }
 
         let runtime = ComputeRuntime::with_worker(
-            exe.clone(),
+            run_exe,
             vec![
                 "-I".to_owned(),
                 "-B".to_owned(),
                 "-c".to_owned(),
                 BOOTSTRAP_SCRIPT.to_owned(),
-                src_root.to_string_lossy().into_owned(),
+                clean_src_root,
             ],
         );
         let limits = SupervisionLimits {
@@ -197,10 +264,17 @@ impl PythonWorkerClient {
             ProcessEnd::TimedOut => Err(PythonBridgeError::TimedOut),
             ProcessEnd::Cancelled => Err(PythonBridgeError::Cancelled),
             ProcessEnd::StdoutOverflow => Err(PythonBridgeError::StdoutOverflow),
-            ProcessEnd::Exited { success: false } => Err(PythonBridgeError::WorkerExitedNonZero {
-                stdout_bytes: supervised.stdout_bytes,
-                stderr_bytes: supervised.stderr_bytes,
-            }),
+            ProcessEnd::Exited { success: false } => {
+                if let Ok(parsed) = serde_json::from_slice::<Value>(&supervised.stdout)
+                    && let Some(msg) = parsed.get("error").and_then(Value::as_str)
+                {
+                    return Err(PythonBridgeError::InvalidResponse(msg.to_owned()));
+                }
+                Err(PythonBridgeError::WorkerExitedNonZero {
+                    stdout_bytes: supervised.stdout_bytes,
+                    stderr_bytes: supervised.stderr_bytes,
+                })
+            }
             ProcessEnd::Exited { success: true } => {
                 let parsed: Value = serde_json::from_slice(&supervised.stdout)
                     .map_err(|e| PythonBridgeError::InvalidResponse(e.to_string()))?;
@@ -217,31 +291,99 @@ impl PythonWorkerClient {
     }
 }
 
+/// Discovers a non-WindowsApps Python interpreter and local `integrations/clinical-evidence-python/src`
+/// root when callers omit explicit paths.
+#[must_use]
+pub fn discover_python_worker_config(
+    explicit_python: Option<PathBuf>,
+    explicit_src_root: Option<PathBuf>,
+) -> PythonWorkerConfig {
+    let python_exe = explicit_python
+        .or_else(|| {
+            std::env::var_os("MEDSCALE_PYTHON_EXE")
+                .filter(|v| !v.is_empty())
+                .map(PathBuf::from)
+        })
+        .or_else(find_default_python_exe);
+
+    let package_src_root = explicit_src_root
+        .or_else(|| {
+            std::env::var_os("MEDSCALE_PYTHON_SRC_ROOT")
+                .filter(|v| !v.is_empty())
+                .map(PathBuf::from)
+        })
+        .or_else(find_default_package_src_root);
+
+    PythonWorkerConfig {
+        python_exe,
+        package_src_root,
+        ..PythonWorkerConfig::default()
+    }
+}
+
+fn is_usable_python_exe(p: &std::path::Path) -> bool {
+    let lc = p.to_string_lossy().to_ascii_lowercase();
+    !lc.contains("windowsapps") && p.is_file() && std::fs::metadata(p).is_ok_and(|m| m.len() > 0)
+}
+
+fn find_default_python_exe() -> Option<PathBuf> {
+    let candidates = if cfg!(windows) {
+        &["python.exe", "python3.exe"][..]
+    } else {
+        &["python3", "python"][..]
+    };
+    if let Some(path_var) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path_var) {
+            for bin in candidates {
+                let p = dir.join(bin);
+                if is_usable_python_exe(&p) {
+                    return Some(p);
+                }
+            }
+        }
+    }
+    if cfg!(windows)
+        && let Some(local) = std::env::var_os("LOCALAPPDATA")
+    {
+        let py_base = PathBuf::from(local).join("Python");
+        if let Ok(entries) = std::fs::read_dir(py_base) {
+            for entry in entries.flatten() {
+                let p = entry.path().join("python.exe");
+                if is_usable_python_exe(&p) {
+                    return Some(p);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn find_default_package_src_root() -> Option<PathBuf> {
+    let exe_parent = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(PathBuf::from))?;
+    for ancestor in exe_parent.ancestors() {
+        let cand = ancestor
+            .join("integrations")
+            .join("clinical-evidence-python")
+            .join("src");
+        if cand
+            .join("medscale_clinical")
+            .join("worker_stdio.py")
+            .is_file()
+        {
+            return Some(cand);
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn find_python3_for_test() -> Option<PathBuf> {
-        let candidates = if cfg!(windows) {
-            &["python.exe", "python3.exe"][..]
-        } else {
-            &["python3", "python"][..]
-        };
-        if let Some(path_var) = std::env::var_os("PATH") {
-            for dir in std::env::split_paths(&path_var) {
-                for bin in candidates {
-                    let p = dir.join(bin);
-                    let lc = p.to_string_lossy().to_ascii_lowercase();
-                    if p.is_file()
-                        && !lc.contains("windowsapps")
-                        && std::fs::metadata(&p).is_ok_and(|m| m.len() > 0)
-                    {
-                        return Some(p);
-                    }
-                }
-            }
-        }
-        None
+        find_default_python_exe()
     }
 
     #[test]
@@ -311,6 +453,48 @@ mod tests {
             .expect("clinical_analyze");
         assert!(clin["negation_scope_count"].as_u64().unwrap_or(0) >= 1);
         assert!(clin["sig"].is_object());
+
+        let ucum = client
+            .execute(
+                &PythonWorkerOp::UcumNormalize {
+                    value: serde_json::json!(120),
+                    from_unit: "mg/dL".to_owned(),
+                    to_unit: "g/L".to_owned(),
+                },
+                &cancel,
+            )
+            .expect("ucum_normalize");
+        assert_eq!(ucum["proposal_only"], Value::Bool(true));
+        assert_eq!(ucum["result"]["status"], "ok");
+
+        let rec = client
+            .execute(
+                &PythonWorkerOp::MedReconcile {
+                    mentions: serde_json::json!([
+                        {"text": "metformin 500 mg", "ingredient": "metformin", "status": "continued", "offset": [0, 16]},
+                        {"text": "metformin 1000 mg", "ingredient": "metformin", "status": "changed", "offset": [20, 37]}
+                    ]),
+                },
+                &cancel,
+            )
+            .expect("med_reconcile");
+        assert_eq!(rec["reconciled_count"], 1);
+
+        let spec = client
+            .execute(
+                &PythonWorkerOp::SpecialtyExtract {
+                    specialty: "pathology".to_owned(),
+                    text: "SPECIMEN: Core biopsy\nDIAGNOSIS: Adenocarcinoma".to_owned(),
+                },
+                &cancel,
+            )
+            .expect("specialty_extract");
+        assert_eq!(spec["specialty"], "pathology");
+        assert!(
+            spec["profile"]["diagnosis"]
+                .as_array()
+                .is_some_and(|a| a.len() == 1)
+        );
 
         let pre_cancelled = CancelHandle::new();
         pre_cancelled.cancel();

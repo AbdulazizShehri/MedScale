@@ -836,6 +836,24 @@ impl CliSession {
         Ok(*response)
     }
 
+    /// Bounded, order-preserving parallel de-identification across CPU cores.
+    pub fn privacy_v4_deidentify_batch(
+        &mut self,
+        request: medscale_contracts::openmed_wave2::PrivacyV4DeidentifyBatchRequest,
+    ) -> Result<medscale_contracts::openmed_wave2::PrivacyV4DeidentifyBatchResponse, AuthorityError>
+    {
+        let resp = self.dispatch(
+            Capability::PrivacyRead,
+            RequestBody::PrivacyV4DeidentifyBatch {
+                request: Box::new(request),
+            },
+        )?;
+        let ResponseBody::PrivacyV4DeidentifyBatch { response } = resp else {
+            return Err(Self::unexpected("privacy v4 deidentify batch"));
+        };
+        Ok(*response)
+    }
+
     /// Compute k-anonymity, l-diversity, t-closeness & prosecutor/journalist/marketer risk.
     pub fn privacy_v4_risk(
         &mut self,
@@ -986,6 +1004,23 @@ impl CliSession {
         )?;
         let ResponseBody::EvalV4Run { response } = resp else {
             return Err(Self::unexpected("eval v4 run"));
+        };
+        Ok(*response)
+    }
+
+    /// Wave G governed `medscale-skills` discovery, inspection, and execution.
+    pub fn skills_v4_execute(
+        &mut self,
+        request: medscale_contracts::openmed_wave3::SkillsV4Request,
+    ) -> Result<medscale_contracts::openmed_wave3::SkillsV4Response, AuthorityError> {
+        let resp = self.dispatch(
+            Capability::EvalV4Read,
+            RequestBody::SkillsV4Execute {
+                request: Box::new(request),
+            },
+        )?;
+        let ResponseBody::SkillsV4Execute { response } = resp else {
+            return Err(Self::unexpected("skills v4 execute"));
         };
         Ok(*response)
     }

@@ -1,9 +1,12 @@
 use std::path::PathBuf;
 
 use medscale_contracts::envelopes::AuthorityError;
+use medscale_contracts::openmed_wave2::{
+    PrivacyV4DeidentifyBatchRequest, PrivacyV4DeidentifyRequest,
+};
 use medscale_contracts::openmed_wave3::{
     AgentV4GovernRequest, ArchiveMemberDto, DicomV4DeidentifyRequest, EvalV4RunRequest,
-    InteropV4ProcessRequest, McpV4PolicyCheckRequest, MultimodalV4ProcessRequest,
+    InteropV4ProcessRequest, McpV4PolicyCheckRequest, MultimodalV4ProcessRequest, SkillsV4Request,
 };
 use medscale_core::CliSession;
 use serde_json::json;
@@ -521,4 +524,48 @@ fn wave3_agent_governance_mcp_and_eval_session_roundtrip() {
         })
         .expect("openehr");
     assert_eq!(ehr.status, "scrubbed");
+
+    // 8. Wave G: governed skills discovery/execution & ordered parallel batch de-identification
+    let skills_list = session
+        .skills_v4_execute(SkillsV4Request {
+            operation: "list_skills".to_owned(),
+            ..Default::default()
+        })
+        .expect("skills list");
+    assert_eq!(skills_list.result["total"], 74);
+
+    let skill_run = session
+        .skills_v4_execute(SkillsV4Request {
+            operation: "execute_skill".to_owned(),
+            slug: Some("deidentifying-clinical-text".to_owned()),
+            text: Some("Synthetic SSN 123-45-6789.".to_owned()),
+            policy_name: Some("saudi_pdpl".to_owned()),
+            ..Default::default()
+        })
+        .expect("skill execute");
+    assert_eq!(skill_run.result["proposal_only"], true);
+
+    let batch_items: Vec<PrivacyV4DeidentifyRequest> = (0..12)
+        .map(|i| PrivacyV4DeidentifyRequest {
+            text: format!("Synthetic patient #{i} SSN 123-45-67{:02}", i + 10),
+            policy_name: Some("hipaa_safe_harbor".to_owned()),
+            calendar: None,
+            date_shift_days: None,
+            patient_key: None,
+            shift_secret: None,
+            max_shift_days: None,
+            rtl_isolate: false,
+            clinical_protect: true,
+            safety_sweep: true,
+        })
+        .collect();
+    let batch = session
+        .privacy_v4_deidentify_batch(PrivacyV4DeidentifyBatchRequest { items: batch_items })
+        .expect("parallel batch");
+    assert_eq!(batch.results.len(), 12);
+    for (i, row) in batch.results.iter().enumerate() {
+        assert!(row.redacted_text.contains(&format!("#{i}")));
+        assert!(!row.redacted_text.contains(&format!("67{:02}", i + 10)));
+        assert!(row.receipt_verified);
+    }
 }
