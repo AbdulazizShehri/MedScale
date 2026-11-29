@@ -38,7 +38,7 @@ from .portable_bundle import (
     canonical_json_bytes,
 )
 
-DEVICE_CAPABILITIES_SCHEMA = "medscale.device_capabilities"
+DEVICE_CAPABILITIES_SCHEMA = "medscale_clinical.device_capabilities"
 DEVICE_CAPABILITIES_SCHEMA_VERSION = 1
 
 PROVIDER_ACCELERATORS: Mapping[str, str] = {
@@ -503,7 +503,7 @@ def _build(**members: Any) -> DeviceCapabilityProfile:
 def profile_from_web_probe(probe: Mapping[str, Any]) -> DeviceCapabilityProfile:
     """Normalize an OpenMedKit web capability probe (reference mapping).
 
-    Mirrors ``webDeviceCapabilityProfile`` in the ``openmed`` npm package. The
+    Mirrors ``webDeviceCapabilityProfile`` in the ``medscale`` npm package. The
     probe carries the ``OrtWebCapabilityProfile`` fields plus caller options.
     Any other member, such as a user agent or GPU adapter description, is
     ignored and never reaches the profile.

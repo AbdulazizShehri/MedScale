@@ -23,7 +23,7 @@ from xml.etree import ElementTree
 
 from .exceptions import MissingDependencyError, UnsupportedDocumentError
 
-_METADATA_INSTALL_HINT = 'Install with: pip install "openmed[multimodal]".'
+_METADATA_INSTALL_HINT = 'Install with: pip install "medscale[multimodal]".'
 
 _IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp"}
 _PDF_EXTENSIONS = {".pdf"}

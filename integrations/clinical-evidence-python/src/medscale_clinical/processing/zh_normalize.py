@@ -321,7 +321,7 @@ def _notice_opencc_unavailable() -> None:
         return
     warnings.warn(
         "OpenCC is not installed; Chinese script conversion was skipped. "
-        "Install it with `pip install 'openmed[zh]'`.",
+        "Install it with `pip install 'medscale[zh]'`.",
         OpenCCUnavailableWarning,
         stacklevel=3,
     )

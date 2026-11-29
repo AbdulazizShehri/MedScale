@@ -56,8 +56,8 @@ _INDIAN_NAME_KEY_LANG = "india"
 _INDIAN_NAME_LABELS = frozenset({"PERSON", "FIRST_NAME", "LAST_NAME"})
 _CHINESE_NAME_KEY_LANG = "zh-pinyin"
 _CHINESE_NAME_LABELS = frozenset({"PERSON", "FIRST_NAME", "LAST_NAME"})
-_SUBJECT_SOURCE_PREFIX = "medscale.subject.v1\x00"
-_SUBJECT_SURROGATE_PREFIX = "medscale.subject.surrogate.v1\x00"
+_SUBJECT_SOURCE_PREFIX = "medscale_clinical.subject.v1\x00"
+_SUBJECT_SURROGATE_PREFIX = "medscale_clinical.subject.surrogate.v1\x00"
 _SCRIPT_NAME_PREFIXES = {
     "bengali": "BENGALI",
     "devanagari": "DEVANAGARI",

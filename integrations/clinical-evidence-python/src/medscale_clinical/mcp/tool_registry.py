@@ -637,9 +637,9 @@ def _iter_sdk_plugins(**policy: Any) -> tuple[Any, ...]:
     """Return SDK registrations without importing plugins at module import."""
 
     try:
-        plugin_registry = import_module("medscale.plugins.registry")
+        plugin_registry = import_module("medscale_clinical.plugins.registry")
     except ModuleNotFoundError as exc:
-        if exc.name in {"medscale.plugins.protocols", "medscale.plugins.registry"}:
+        if exc.name in {"medscale_clinical.plugins.protocols", "medscale_clinical.plugins.registry"}:
             return ()
         raise
     return tuple(plugin_registry.iter_plugins(None, **policy))
@@ -1382,7 +1382,7 @@ _CLINICAL_TRACE_OUTPUT = _object(
 )
 _GROUND_OUTPUT = _object(
     properties={
-        "schema_version": _schema("string", enum=["medscale.ground.v1"]),
+        "schema_version": _schema("string", enum=["medscale_clinical.ground.v1"]),
         "status": _schema(
             "string",
             enum=["completed", "failed", "unimplemented"],
@@ -1442,7 +1442,7 @@ _GROUNDING_CONCEPT_OUTPUT = _object(
 )
 _GROUNDING_FACADE_OUTPUT = _object(
     properties={
-        "schema_version": _schema("string", enum=["medscale.grounding.v1"]),
+        "schema_version": _schema("string", enum=["medscale_clinical.grounding.v1"]),
         "systems": _array(_schema("string")),
         "language": _schema("string"),
         "lang": _schema("string"),
@@ -1467,7 +1467,7 @@ _GROUNDING_FACADE_OUTPUT = _object(
 )
 _EXPORT_FHIR_OUTPUT = _object(
     properties={
-        "schema_version": _schema("string", enum=["medscale.export_fhir.v1"]),
+        "schema_version": _schema("string", enum=["medscale_clinical.export_fhir.v1"]),
         "status": _schema(
             "string",
             enum=["completed", "failed", "unimplemented"],
@@ -1489,7 +1489,7 @@ _EXPORT_FHIR_OUTPUT = _object(
 )
 _RISK_SCORE_OUTPUT = _object(
     properties={
-        "schema_version": _schema("string", enum=["medscale.risk_score.v1"]),
+        "schema_version": _schema("string", enum=["medscale_clinical.risk_score.v1"]),
         "status": _schema(
             "string",
             enum=["completed", "failed", "unimplemented"],
@@ -1505,7 +1505,7 @@ _CLINICAL_PIPELINE_OUTPUT = _object(
     properties={
         "schema_version": _schema(
             "string",
-            enum=["medscale.clinical_pipeline.v1"],
+            enum=["medscale_clinical.clinical_pipeline.v1"],
         ),
         "status": _schema(
             "string",
@@ -1532,7 +1532,7 @@ _DEIDENTIFIED_HANDOFF_OUTPUT = _object(
     properties={
         "schema_version": _schema(
             "string",
-            enum=["medscale.deidentified_handoff.v1"],
+            enum=["medscale_clinical.deidentified_handoff.v1"],
         ),
         "deidentified_text": _schema("string"),
         "source_text_hash": _schema("string"),
@@ -2440,49 +2440,49 @@ CLINICAL_WORKFLOW_SPEC = WorkflowSpec(
     artifacts=(
         WorkflowArtifactSpec(
             name="deidentify",
-            schema_id="medscale.deidentified_handoff.v1",
+            schema_id="medscale_clinical.deidentified_handoff.v1",
             schema=_DEIDENTIFIED_HANDOFF_OUTPUT,
             source_tool="medscale_deidentify",
         ),
         WorkflowArtifactSpec(
             name="detect",
-            schema_id="medscale.clinical_artifact.detect.v1",
+            schema_id="medscale_clinical.clinical_artifact.detect.v1",
             schema=_DETECT_ARTIFACT_OUTPUT,
             source_tool="medscale_clinical_pipeline",
         ),
         WorkflowArtifactSpec(
             name="context",
-            schema_id="medscale.clinical_artifact.context.v1",
+            schema_id="medscale_clinical.clinical_artifact.context.v1",
             schema=_CONTEXT_ARTIFACT_OUTPUT,
             source_tool="medscale_clinical_pipeline",
         ),
         WorkflowArtifactSpec(
             name="sections",
-            schema_id="medscale.clinical_artifact.sections.v1",
+            schema_id="medscale_clinical.clinical_artifact.sections.v1",
             schema=_SECTIONS_ARTIFACT_OUTPUT,
             source_tool="medscale_clinical_pipeline",
         ),
         WorkflowArtifactSpec(
             name="relations",
-            schema_id="medscale.clinical_artifact.relations.v1",
+            schema_id="medscale_clinical.clinical_artifact.relations.v1",
             schema=_RELATIONS_ARTIFACT_OUTPUT,
             source_tool="medscale_clinical_pipeline",
         ),
         WorkflowArtifactSpec(
             name="ground",
-            schema_id="medscale.ground.v1",
+            schema_id="medscale_clinical.ground.v1",
             schema=_GROUND_OUTPUT,
             source_tool="medscale_ground",
         ),
         WorkflowArtifactSpec(
             name="export",
-            schema_id="medscale.export_fhir.v1",
+            schema_id="medscale_clinical.export_fhir.v1",
             schema=_EXPORT_FHIR_OUTPUT,
             source_tool="medscale_export_fhir",
         ),
         WorkflowArtifactSpec(
             name="risk",
-            schema_id="medscale.risk_score.v1",
+            schema_id="medscale_clinical.risk_score.v1",
             schema=_RISK_SCORE_OUTPUT,
             source_tool="medscale_risk_score",
         ),

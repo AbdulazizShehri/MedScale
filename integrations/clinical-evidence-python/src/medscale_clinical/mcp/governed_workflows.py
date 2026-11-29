@@ -287,7 +287,7 @@ def default_governed_consent_policy() -> ConsentReceiptPolicy:
     return ConsentReceiptPolicy(
         verifier=ConsentReceiptVerifier(MappingConsentKeyProvider({})),
         client="medscale-governance",
-        resource="urn:openmed:governed-workflows",
+        resource="urn:medscale:governed-workflows",
         scope="mcp.governance.review",
         require_receipt=True,
     )

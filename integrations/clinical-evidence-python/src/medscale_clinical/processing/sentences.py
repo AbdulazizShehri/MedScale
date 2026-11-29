@@ -150,7 +150,7 @@ def _get_segmenter(
         except ImportError as exc:  # pragma: no cover - depends on optional dependency
             raise ImportError(
                 "yasbd-lib is required for sentence detection when `backend='yasbd'`. "
-                "Install the optional extra with `pip install 'openmed[yasbd]'`."
+                "Install the optional extra with `pip install 'medscale[yasbd]'`."
             ) from exc
         if clean:
             raise ValueError("char_span must be False if clean is True")

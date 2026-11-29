@@ -19,7 +19,7 @@ from .offline import env_flag_enabled
 logger = logging.getLogger(__name__)
 
 ARTIFACT_MANIFEST_FILENAME = ".medscale-integrity.json"
-ARTIFACT_MANIFEST_SCHEMA = "medscale.model_integrity.v1"
+ARTIFACT_MANIFEST_SCHEMA = "medscale_clinical.model_integrity.v1"
 INTEGRITY_CACHE_DIRNAME = "integrity"
 SKIP_MODEL_VERIFY_ENV_VAR = "MEDSCALE_SKIP_MODEL_VERIFY"
 STRICT_MODEL_VERIFY_ENV_VAR = "MEDSCALE_MODEL_VERIFY_STRICT"
@@ -88,7 +88,7 @@ class ModelIntegrityError(RuntimeError):
             f"Model integrity verification failed for {model_id}{location}: {detail}; "
             f"expected {expected_sha256}, actual {actual_sha256}. Remove the cached "
             f"artifact and run `hf download {model_id} --cache-dir "
-            "~/.cache/openmed --force-download`, then retry. "
+            "~/.cache/medscale --force-download`, then retry. "
             "Report suspected tampering at "
             "https://openmed.life/security/disclosure-policy/."
         )
@@ -480,7 +480,7 @@ def verify_manifest_signature(
             expected_sha256=expected_digest,
             actual_sha256=actual_digest,
             artifact=bundle,
-            reason="install openmed[integrity] to verify the local Sigstore bundle",
+            reason="install medscale[integrity] to verify the local Sigstore bundle",
         ) from exc
 
     try:

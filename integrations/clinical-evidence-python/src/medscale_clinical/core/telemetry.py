@@ -26,13 +26,13 @@ from typing import Any, Iterator, Mapping, Sequence
 from .labels import CANONICAL_LABELS
 
 TELEMETRY_ENABLED_ENV_VAR = "MEDSCALE_TELEMETRY_ENABLED"
-TRACER_NAME = "medscale.pipeline"
-METER_NAME = "medscale.pipeline"
-SPAN_NAME_PREFIX = "medscale.pipeline"
+TRACER_NAME = "medscale_clinical.pipeline"
+METER_NAME = "medscale_clinical.pipeline"
+SPAN_NAME_PREFIX = "medscale_clinical.pipeline"
 
-DURATION_METRIC_NAME = "medscale.pipeline.stage.duration"
-SPAN_COUNT_METRIC_NAME = "medscale.pipeline.stage.span_count"
-ENTITY_COUNT_METRIC_NAME = "medscale.pipeline.stage.entity_count"
+DURATION_METRIC_NAME = "medscale_clinical.pipeline.stage.duration"
+SPAN_COUNT_METRIC_NAME = "medscale_clinical.pipeline.stage.span_count"
+ENTITY_COUNT_METRIC_NAME = "medscale_clinical.pipeline.stage.entity_count"
 
 PIPELINE_STAGE_NAMES: tuple[str, ...] = (
     "normalize",
@@ -51,21 +51,21 @@ _ENABLED_VALUES = frozenset({"1", "true", "yes", "on", "enabled"})
 _DISABLED_VALUES = frozenset({"0", "false", "no", "off", "disabled"})
 _INTEGER_ATTRIBUTE_KEYS = frozenset(
     {
-        "medscale.stage.index",
-        "medscale.stage.span_count",
-        "medscale.stage.entity_count",
-        "medscale.stage.input_length",
-        "medscale.stage.redacted_length",
-        "medscale.stage.offset.start_min",
-        "medscale.stage.offset.end_max",
+        "medscale_clinical.stage.index",
+        "medscale_clinical.stage.span_count",
+        "medscale_clinical.stage.entity_count",
+        "medscale_clinical.stage.input_length",
+        "medscale_clinical.stage.redacted_length",
+        "medscale_clinical.stage.offset.start_min",
+        "medscale_clinical.stage.offset.end_max",
     }
 )
 _ALLOWED_ATTRIBUTE_KEYS = frozenset(
     {
-        "medscale.stage",
-        "medscale.stage.duration_ms",
-        "medscale.stage.failed",
-        "medscale.stage.labels",
+        "medscale_clinical.stage",
+        "medscale_clinical.stage.duration_ms",
+        "medscale_clinical.stage.failed",
+        "medscale_clinical.stage.labels",
         *_INTEGER_ATTRIBUTE_KEYS,
     }
 )
@@ -142,16 +142,16 @@ def safe_stage_attributes(attributes: Mapping[str, Any]) -> dict[str, Any]:
     for key, value in attributes.items():
         if key not in _ALLOWED_ATTRIBUTE_KEYS or value is None:
             continue
-        if key == "medscale.stage":
+        if key == "medscale_clinical.stage":
             if value in PIPELINE_STAGE_NAMES:
                 safe[key] = value
             continue
-        if key == "medscale.stage.labels":
+        if key == "medscale_clinical.stage.labels":
             labels = _safe_labels(value)
             if labels:
                 safe[key] = labels
             continue
-        if key == "medscale.stage.failed":
+        if key == "medscale_clinical.stage.failed":
             if isinstance(value, bool):
                 safe[key] = value
             continue
@@ -159,7 +159,7 @@ def safe_stage_attributes(attributes: Mapping[str, Any]) -> dict[str, Any]:
             if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
                 safe[key] = value
             continue
-        if key == "medscale.stage.duration_ms":
+        if key == "medscale_clinical.stage.duration_ms":
             if (
                 isinstance(value, (int, float))
                 and not isinstance(value, bool)
@@ -240,22 +240,22 @@ class StageTelemetry:
     def set_span_count(self, count: int) -> None:
         """Record how many canonical spans this stage produced."""
         self._span_count = _nonnegative_int(count, name="span count")
-        self._set_attributes({"medscale.stage.span_count": self._span_count})
+        self._set_attributes({"medscale_clinical.stage.span_count": self._span_count})
 
     def set_entity_count(self, count: int) -> None:
         """Record how many entities this stage produced."""
         self._entity_count = _nonnegative_int(count, name="entity count")
-        self._set_attributes({"medscale.stage.entity_count": self._entity_count})
+        self._set_attributes({"medscale_clinical.stage.entity_count": self._entity_count})
 
     def set_labels(self, labels: Sequence[str]) -> None:
         """Record a set of canonical category labels, never entity text."""
-        self._set_attributes({"medscale.stage.labels": labels})
+        self._set_attributes({"medscale_clinical.stage.labels": labels})
 
     def set_input_length(self, length: int) -> None:
         """Record a stage input character count."""
         self._set_attributes(
             {
-                "medscale.stage.input_length": _nonnegative_int(
+                "medscale_clinical.stage.input_length": _nonnegative_int(
                     length, name="input length"
                 )
             }
@@ -265,7 +265,7 @@ class StageTelemetry:
         """Record the emitted redacted character count."""
         self._set_attributes(
             {
-                "medscale.stage.redacted_length": _nonnegative_int(
+                "medscale_clinical.stage.redacted_length": _nonnegative_int(
                     length, name="redacted length"
                 )
             }
@@ -279,14 +279,14 @@ class StageTelemetry:
             raise ValueError("end offset must be greater than or equal to start")
         self._set_attributes(
             {
-                "medscale.stage.offset.start_min": start,
-                "medscale.stage.offset.end_max": end,
+                "medscale_clinical.stage.offset.start_min": start,
+                "medscale_clinical.stage.offset.end_max": end,
             }
         )
 
     def mark_failed(self) -> None:
         """Mark a failed stage without recording an exception or message."""
-        self._set_attributes({"medscale.stage.failed": True})
+        self._set_attributes({"medscale_clinical.stage.failed": True})
 
     def finish(self, duration_ms: float) -> None:
         """Finish the stage and record its duration and aggregate metrics."""
@@ -298,12 +298,12 @@ class StageTelemetry:
         duration = float(duration_ms)
         if not math.isfinite(duration) or duration < 0.0:
             raise ValueError("duration_ms must be a finite non-negative number")
-        self._set_attributes({"medscale.stage.duration_ms": duration})
+        self._set_attributes({"medscale_clinical.stage.duration_ms": duration})
 
         metric_attributes = safe_stage_attributes(
             {
-                "medscale.stage": self.name,
-                "medscale.stage.index": self.index,
+                "medscale_clinical.stage": self.name,
+                "medscale_clinical.stage.index": self.index,
             }
         )
         if self._duration_histogram is not None:
@@ -414,8 +414,8 @@ class PipelineTelemetry:
         if self.enabled and self.tracer is not None:
             attributes = safe_stage_attributes(
                 {
-                    "medscale.stage": name,
-                    "medscale.stage.index": index,
+                    "medscale_clinical.stage": name,
+                    "medscale_clinical.stage.index": index,
                 }
             )
             span_manager = self.tracer.start_as_current_span(

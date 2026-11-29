@@ -54,6 +54,7 @@ deterministic:
 """
 
 from __future__ import annotations
+from medscale_clinical._optional_deps import optional_symbol as _optional_symbol
 
 import hashlib
 import random
@@ -64,8 +65,7 @@ from typing import Sequence
 try:
     from faker.providers import BaseProvider
 except ImportError:
-    class BaseProvider:
-        pass
+    BaseProvider = _optional_symbol("faker.providers", "BaseProvider", extra="faker")
 
 from medscale_clinical.core.labels import id_subtype_for
 

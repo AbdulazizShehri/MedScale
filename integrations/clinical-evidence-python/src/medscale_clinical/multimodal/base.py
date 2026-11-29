@@ -5,7 +5,7 @@
 This module is the stable foundation every document/image/DICOM ingester builds
 on. It deliberately avoids importing heavy ingestion dependencies
 (pdfplumber/python-docx/python-pptx/Pillow) at module load time so that
-``import openmed`` and ``import medscale_clinical.multimodal`` stay lightweight; ingesters
+``import medscale`` and ``import medscale_clinical.multimodal`` stay lightweight; ingesters
 import their own dependencies lazily and surface a clear error when the
 ``multimodal`` extra is absent.
 """
@@ -33,7 +33,7 @@ _MULTIMODAL_DEPENDENCIES: tuple[tuple[str, str], ...] = (
     ("openpyxl", "openpyxl"),
 )
 
-_MULTIMODAL_INSTALL_HINT = 'Install with: pip install "openmed[multimodal]".'
+_MULTIMODAL_INSTALL_HINT = 'Install with: pip install "medscale[multimodal]".'
 
 
 def _missing_multimodal_dependencies() -> list[str]:

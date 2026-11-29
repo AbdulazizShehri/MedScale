@@ -16,7 +16,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any, Mapping
 
-SCHEMA_VERSION = "medscale.iso_control_evidence.v1"
+SCHEMA_VERSION = "medscale_clinical.iso_control_evidence.v1"
 PACK_ID = "medscale-iso-27701-27001-control-evidence"
 MANIFEST_FILENAME = "iso-27701-control-evidence.json"
 MARKDOWN_FILENAME = "iso-27701-control-evidence.md"

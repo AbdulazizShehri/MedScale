@@ -56,7 +56,7 @@ SUPPORTED_DECISION_SCHEMA_VERSIONS: Final = (
 )
 DECISION_POLICY_VERSION: Final = "1.0.0"
 DECISION_COMPATIBILITY_POLICY: Final = "same_major"
-DEFAULT_CALIBRATION_ID: Final = "medscale.synthetic.fixed_option.v1"
+DEFAULT_CALIBRATION_ID: Final = "medscale_clinical.synthetic.fixed_option.v1"
 DEFAULT_CALIBRATION_VERSION: Final = "1.0.0"
 DEFAULT_QUESTION_ID: Final = "decision"
 MAX_INPUT_CHARS: Final = 8192
@@ -900,7 +900,7 @@ class DeterministicDecisionBackend:
     """Conservative dependency-free fallback for explicit lexical choices."""
 
     identity = DecisionBackendIdentity(
-        backend_id="medscale.deterministic.fixed_option.v1",
+        backend_id="medscale_clinical.deterministic.fixed_option.v1",
         kind=DecisionBackendKind.DETERMINISTIC,
         runtime="python",
         model_id="openmed/deterministic-fixed-option",

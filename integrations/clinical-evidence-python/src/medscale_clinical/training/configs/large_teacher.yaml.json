@@ -1,0 +1,73 @@
+{
+  "backbone": {
+    "family": "encoder-token-classification",
+    "model_ref": "openmed/backbones/large-clinical-teacher",
+    "revision": "policy-spine-v1"
+  },
+  "clinical_family_targets": [
+    "relex_med",
+    "relex_ade",
+    "link"
+  ],
+  "dapt": {
+    "corpus_ref": "openmed.eval.datasets:load_clinical_phi_manifest@openmed-clinicalprivacy-tier0",
+    "sequence_length": 2048
+  },
+  "hard_negatives_required": true,
+  "head_contract": "openmed.training.clinical_privacy:CLINICAL_PRIVACY_TIER0_CONTRACT@v1",
+  "label_set_ref": "openmed.core.labels:CANONICAL_LABELS@policy-spine-v1",
+  "lora": {
+    "alpha": 64,
+    "dropout": 0.05,
+    "rank": 32,
+    "target_modules": [
+      "query",
+      "key",
+      "value",
+      "output",
+      "intermediate"
+    ],
+    "target_trainable_ratio": 0.014
+  },
+  "loss": {
+    "class_weighted": true,
+    "class_weighting": "inverse_frequency",
+    "critical_label_weight": 4.0,
+    "critical_labels": [
+      "PERSON",
+      "FIRST_NAME",
+      "LAST_NAME",
+      "MIDDLE_NAME",
+      "DATE",
+      "DATE_OF_BIRTH",
+      "AGE",
+      "LOCATION",
+      "STREET_ADDRESS",
+      "BUILDING_NUMBER",
+      "ZIPCODE",
+      "GPS_COORDINATES",
+      "ID_NUM",
+      "SSN",
+      "ACCOUNT_NUMBER",
+      "ORGANIZATION",
+      "EMAIL",
+      "PHONE",
+      "URL",
+      "API_KEY",
+      "CREDIT_CARD",
+      "IBAN",
+      "PASSWORD"
+    ],
+    "focal_gamma": 2.0,
+    "name": "focal_class_weighted"
+  },
+  "mode": "C",
+  "output_tier": "teacher",
+  "preset_name": "large_teacher",
+  "quantization": {
+    "allow_fp32_fallback": true,
+    "default": "bf16"
+  },
+  "schema_version": "openmed.training.recipe.v1",
+  "seed": 3803
+}

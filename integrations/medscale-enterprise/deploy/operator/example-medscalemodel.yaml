@@ -1,0 +1,19 @@
+apiVersion: medscale.ai/v1alpha1
+kind: MedScaleModel
+metadata:
+  name: medscale-service
+  namespace: medscale
+spec:
+  family: PII
+  version: OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1
+  tier: Small
+  replicas: 2
+  targetRef:
+    name: medscale-service
+    containerName: medscale-service
+  rolloutStrategy:
+    type: RollingUpdate
+    maxUnavailable: 0
+    maxSurge: 1
+    rollbackOnFailure: true
+    progressDeadlineSeconds: 600

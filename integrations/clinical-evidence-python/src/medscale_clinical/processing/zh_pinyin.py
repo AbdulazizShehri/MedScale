@@ -28,7 +28,7 @@ PINYIN_KEY_VERSION = "zh-pinyin-v1"
 _HAN_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 _MISSING_EXTRA_MESSAGE = (
     "Chinese Pinyin romanization requires the optional 'zh' extra. "
-    'Install it with `pip install "openmed[zh]"`.'
+    'Install it with `pip install "medscale[zh]"`.'
 )
 _PINYIN_NOTICE_EMITTED = False
 
@@ -46,7 +46,7 @@ class PinyinStyle(str, Enum):
 
 
 class PinyinUnavailableError(ImportError):
-    """Raised when a caller requests romanization without ``openmed[zh]``."""
+    """Raised when a caller requests romanization without ``medscale[zh]``."""
 
 
 class PinyinUnavailableWarning(UserWarning):

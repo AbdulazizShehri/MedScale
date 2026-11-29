@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "module": "MedScaleActionExtension",
+  "generator": "swift-api-digester -dump-sdk",
+  "symbols": {
+    "MedScaleActionExtension.RedactionActionRequestHandler": [
+      "class MedScaleActionExtension.RedactionActionRequestHandler",
+      "conformance MedScaleActionExtension.RedactionActionRequestHandler: CVarArg",
+      "conformance MedScaleActionExtension.RedactionActionRequestHandler: CustomDebugStringConvertible",
+      "conformance MedScaleActionExtension.RedactionActionRequestHandler: CustomStringConvertible",
+      "conformance MedScaleActionExtension.RedactionActionRequestHandler: Equatable",
+      "conformance MedScaleActionExtension.RedactionActionRequestHandler: Hashable",
+      "conformance MedScaleActionExtension.RedactionActionRequestHandler: NSExtensionRequestHandling",
+      "conformance MedScaleActionExtension.RedactionActionRequestHandler: NSObjectProtocol"
+    ],
+    "MedScaleActionExtension.RedactionActionRequestHandler.beginRequest": [
+      "func MedScaleActionExtension.RedactionActionRequestHandler.beginRequest(with: Foundation.NSExtensionContext) -> ()"
+    ],
+    "MedScaleActionExtension.RedactionActionRequestHandler.policyProfileUserInfoKey": [
+      "static var MedScaleActionExtension.RedactionActionRequestHandler.policyProfileUserInfoKey: Swift.String { get }"
+    ]
+  }
+}

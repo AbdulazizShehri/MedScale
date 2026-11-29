@@ -21,7 +21,7 @@ from typing import Any
 from .base import ExtractedDocument, SourceSpan, register_handler
 from .exceptions import MissingDependencyError
 
-_MULTIMODAL_INSTALL_HINT = 'Install with: pip install "openmed[multimodal]".'
+_MULTIMODAL_INSTALL_HINT = 'Install with: pip install "medscale[multimodal]".'
 
 _MARKUP_DEPENDENCIES = {
     "markdown": ("markdown_it", "markdown-it-py"),

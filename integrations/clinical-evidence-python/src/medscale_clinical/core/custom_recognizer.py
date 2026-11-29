@@ -683,7 +683,7 @@ def _load_config(config: Mapping[str, Any] | str | Path) -> Mapping[str, Any]:
         if suffix == ".json":
             payload = json.loads(config_text)
         elif suffix in {".yaml", ".yml"}:
-            import yaml
+            from medscale_clinical import _yaml_compat as yaml
 
             payload = yaml.safe_load(config_text)
         else:

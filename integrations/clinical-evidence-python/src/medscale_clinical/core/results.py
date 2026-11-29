@@ -31,7 +31,7 @@ def _to_float(value: Any) -> Optional[float]:
 
 @dataclass(frozen=True)
 class AnalyzeResult(Mapping[str, Any]):
-    """Typed result returned by :func:`medscale.analyze_text`.
+    """Typed result returned by :func:`medscale_clinical.analyze_text`.
 
     ``to_dict()`` intentionally preserves the historical ``PredictionResult``
     payload used by the REST service: ``text``, ``entities``, ``model_name``,

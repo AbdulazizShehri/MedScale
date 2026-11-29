@@ -374,7 +374,7 @@ class VocabularyIndex:
             from rapidfuzz import fuzz, process
         except ImportError as exc:  # pragma: no cover - exercised without extra
             raise VocabLoaderError(
-                "Install openmed[grounding] to use fuzzy vocabulary lookup."
+                "Install medscale[grounding] to use fuzzy vocabulary lookup."
             ) from exc
 
         normalized = normalize_alias(alias)

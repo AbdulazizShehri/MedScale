@@ -1,0 +1,295 @@
+# Local-first Journey deployment profile. Set MEDSCALE_POSTGRES_PASSWORD and
+# MEDSCALE_JOURNEY_POSTGRES_DSN in the shell that runs Compose. Compose copies
+# them into owner-only secret files under /run/secrets; the containers never
+# receive them as environment variables, and health tools never emit them.
+# The DSN must target host "postgres" with sslmode=verify-full. Set
+# MEDSCALE_POSTGRES_TLS_DIR to an operator directory holding ca.crt plus a
+# server.crt/server.key pair issued for the host name "postgres". The Journey
+# store verifies the server certificate and host name and refuses plaintext in
+# the production profile.
+
+x-medscale-image: &medscale-image
+  image: "${MEDSCALE_IMAGE:-medscale:distroless}"
+  pull_policy: never
+  build:
+    context: ..
+    dockerfile: deploy/docker/Dockerfile.distroless
+
+x-medscale-security: &medscale-security
+  user: "65532:65532"
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=128m
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 512
+
+x-postgres-ca-bundle: &postgres-ca-bundle >-
+  ${MEDSCALE_POSTGRES_TLS_DIR:?set MEDSCALE_POSTGRES_TLS_DIR}/ca.crt:/run/openmed/postgres-tls/ca.crt:ro
+
+x-medscale-environment: &medscale-environment
+  MEDSCALE_PROFILE: "${MEDSCALE_PROFILE:-prod}"
+  MEDSCALE_OFFLINE: "1"
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+  HF_DATASETS_OFFLINE: "1"
+  HF_HUB_DISABLE_TELEMETRY: "1"
+  DISABLE_TELEMETRY: "1"
+  DO_NOT_TRACK: "1"
+  HF_HOME: /cache/huggingface
+  HF_HUB_CACHE: /cache/huggingface/hub
+  TRANSFORMERS_CACHE: /cache/huggingface/transformers
+  MEDSCALE_CACHE_DIR: /cache/medscale
+  MEDSCALE_JOURNEY_ARTIFACT_ROOT: /cache/artifacts
+  MEDSCALE_JOURNEY_POSTGRES_SSLROOTCERT: /run/openmed/postgres-tls/ca.crt
+  MEDSCALE_JOURNEY_SCHEMA: "${MEDSCALE_JOURNEY_SCHEMA:-medscale_journey}"
+
+x-medscale-journey-environment: &medscale-journey-environment
+  <<: *medscale-environment
+  MEDSCALE_JOURNEY_POSTGRES_DSN_FILE: /run/secrets/medscale_journey_postgres_dsn
+
+# Compose writes environment-sourced secrets inside the container with this
+# owner and mode. Some Compose releases warn that uid/gid/mode only apply to
+# Swarm; the prod profile refuses a world-readable secret file either way.
+x-medscale-journey-secrets: &medscale-journey-secrets
+  secrets:
+    - source: medscale_journey_postgres_dsn
+      uid: "65532"
+      gid: "65532"
+      mode: 0400
+
+services:
+  postgres:
+    image: "${MEDSCALE_POSTGRES_IMAGE:-postgres:17-alpine}"
+    pull_policy: "${MEDSCALE_POSTGRES_PULL_POLICY:-missing}"
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_min_protocol_version=TLSv1.2
+      - -c
+      - ssl_cert_file=/run/openmed/postgres-tls/server.crt
+      - -c
+      - ssl_key_file=/run/openmed/postgres-tls/server.key
+    environment:
+      POSTGRES_DB: medscale
+      POSTGRES_USER: medscale
+      POSTGRES_PASSWORD_FILE: /run/secrets/medscale_postgres_password
+    # The image entrypoint reads the file as root before dropping privileges.
+    secrets:
+      - source: medscale_postgres_password
+        mode: 0400
+    volumes:
+      - medscale-postgres:/var/lib/postgresql/data
+      - >-
+        ${MEDSCALE_POSTGRES_TLS_DIR:?set MEDSCALE_POSTGRES_TLS_DIR}/server.crt:/run/openmed/postgres-tls/server.crt:ro
+      - >-
+        ${MEDSCALE_POSTGRES_TLS_DIR:?set MEDSCALE_POSTGRES_TLS_DIR}/server.key:/run/openmed/postgres-tls/server.key:ro
+    networks:
+      - medscale-internal
+    restart: unless-stopped
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medscale -d medscale"]
+      interval: 5s
+      timeout: 3s
+      start_period: 10s
+      retries: 12
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  journey-migrate:
+    <<: [*medscale-image, *medscale-security, *medscale-journey-secrets]
+    cpus: "0.5"
+    mem_limit: 512m
+    entrypoint: ["/usr/bin/tini", "--", "/usr/bin/python3", "-m", "medscale.deploy.journey"]
+    command: ["migrate"]
+    environment:
+      <<: *medscale-journey-environment
+    volumes:
+      - *postgres-ca-bundle
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - medscale-internal
+    restart: "no"
+
+  journey-worker:
+    <<: [*medscale-image, *medscale-security, *medscale-journey-secrets]
+    cpus: "1"
+    mem_limit: 1g
+    entrypoint: ["/usr/bin/tini", "--", "/usr/bin/python3", "-m", "medscale.deploy.journey"]
+    command: ["worker", "--host", "0.0.0.0", "--port", "8091"]
+    environment:
+      <<: *medscale-journey-environment
+    volumes:
+      - medscale-cache:/cache
+      - *postgres-ca-bundle
+    depends_on:
+      journey-migrate:
+        condition: service_completed_successfully
+    networks:
+      - medscale-internal
+    restart: unless-stopped
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        - CMD
+        - /usr/bin/python3
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen("http://127.0.0.1:8091/readyz", timeout=3).read()
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 6
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  medscale:
+    <<: [*medscale-image, *medscale-security, *medscale-journey-secrets]
+    cpus: "${MEDSCALE_CPU_LIMIT:-2}"
+    mem_limit: "${MEDSCALE_MEMORY_LIMIT:-4g}"
+    ports:
+      - "${MEDSCALE_BIND_ADDRESS:-127.0.0.1}:${MEDSCALE_PORT:-8080}:8080"
+    environment:
+      <<: *medscale-journey-environment
+      MEDSCALE_SERVICE_PRELOAD_MODELS: "${MEDSCALE_SERVICE_PRELOAD_MODELS:-}"
+      MEDSCALE_SERVICE_KEEP_ALIVE: "${MEDSCALE_SERVICE_KEEP_ALIVE:-10m}"
+      MEDSCALE_SERVICE_MAX_RESIDENT_MODELS: "${MEDSCALE_SERVICE_MAX_RESIDENT_MODELS:-}"
+      MEDSCALE_SERVICE_TRUSTED_HOSTS: "${MEDSCALE_SERVICE_TRUSTED_HOSTS:-localhost,127.0.0.1}"
+      MEDSCALE_SERVICE_REPLICA_MODE: "single"
+      MEDSCALE_SERVICE_PRIVACY_GATEWAY_ENDPOINT: ""
+      MEDSCALE_SERVICE_METRICS_ENABLED: "false"
+      MEDSCALE_SERVICE_TRACING_ENABLED: "false"
+      MEDSCALE_SERVICE_OTLP_ENDPOINT: ""
+      MEDSCALE_OPENHIM_MEDIATOR_ENABLED: "false"
+      MEDSCALE_SERVICE_LIMIT_CONCURRENCY: "${MEDSCALE_SERVICE_LIMIT_CONCURRENCY:-128}"
+      MEDSCALE_SERVICE_TIMEOUT_KEEP_ALIVE: "${MEDSCALE_SERVICE_TIMEOUT_KEEP_ALIVE:-5}"
+      MEDSCALE_SERVICE_TIMEOUT_GRACEFUL_SHUTDOWN: "${MEDSCALE_SERVICE_TIMEOUT_GRACEFUL_SHUTDOWN:-30}"
+      MEDSCALE_SERVICE_REQUEST_BODY_TIMEOUT_SECONDS: "${MEDSCALE_SERVICE_REQUEST_BODY_TIMEOUT_SECONDS:-60}"
+      MEDSCALE_SERVICE_REQUEST_BODY_GRACE_SECONDS: "${MEDSCALE_SERVICE_REQUEST_BODY_GRACE_SECONDS:-10}"
+      MEDSCALE_SERVICE_REQUEST_BODY_MIN_BYTES_PER_SECOND: "${MEDSCALE_SERVICE_REQUEST_BODY_MIN_BYTES_PER_SECOND:-1024}"
+    volumes:
+      - medscale-cache:/cache
+      - medscale-models:/models:ro
+      - *postgres-ca-bundle
+    depends_on:
+      journey-migrate:
+        condition: service_completed_successfully
+      journey-worker:
+        condition: service_healthy
+    stop_grace_period: 45s
+    networks:
+      - medscale-internal
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - /usr/bin/python3
+        - -m
+        - medscale.deploy.journey
+        - probe
+        - --worker-url
+        - http://journey-worker:8091/readyz
+        - --model-url
+        - http://127.0.0.1:8080/readyz
+      interval: 30s
+      timeout: 10s
+      start_period: 45s
+      retries: 3
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  journey-golden:
+    <<: [*medscale-image, *medscale-security, *medscale-journey-secrets]
+    cpus: "0.5"
+    mem_limit: 512m
+    profiles: ["smoke"]
+    entrypoint: ["/usr/bin/tini", "--", "/usr/bin/python3", "-m", "medscale.deploy.journey"]
+    command: ["golden"]
+    environment:
+      <<: *medscale-journey-environment
+    volumes:
+      - medscale-cache:/cache
+      - *postgres-ca-bundle
+    depends_on:
+      medscale:
+        condition: service_healthy
+    networks:
+      - medscale-internal
+    restart: "no"
+
+  mcp:
+    <<: [*medscale-image, *medscale-security]
+    cpus: "${MEDSCALE_MCP_CPU_LIMIT:-2}"
+    mem_limit: "${MEDSCALE_MCP_MEMORY_LIMIT:-4g}"
+    profiles: ["mcp"]
+    entrypoint: ["/usr/bin/tini", "--", "/usr/bin/python3", "-m", "medscale.mcp.server"]
+    command: ["--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8081"]
+    environment:
+      <<: *medscale-environment
+    volumes:
+      - medscale-cache:/cache
+      - medscale-models:/models:ro
+    depends_on:
+      medscale:
+        condition: service_healthy
+    networks:
+      - medscale-internal
+    restart: unless-stopped
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        - CMD
+        - /usr/bin/python3
+        - -c
+        - >-
+          import socket;
+          s=socket.create_connection(("127.0.0.1",8081),3);s.close()
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  medscale-cache:
+    name: "${MEDSCALE_CACHE_VOLUME_NAME:-medscale-cache}"
+  medscale-models:
+    name: "${MEDSCALE_MODEL_VOLUME_NAME:-medscale-models}"
+  medscale-postgres:
+    name: "${MEDSCALE_POSTGRES_VOLUME_NAME:-medscale-postgres}"
+
+networks:
+  medscale-internal:
+    internal: true
+
+secrets:
+  medscale_postgres_password:
+    environment: MEDSCALE_POSTGRES_PASSWORD
+  medscale_journey_postgres_dsn:
+    environment: MEDSCALE_JOURNEY_POSTGRES_DSN

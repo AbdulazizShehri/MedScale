@@ -14,6 +14,7 @@ pub mod ipc;
 pub mod model_acquisition;
 pub mod model_catalog;
 pub mod process;
+pub mod python_bridge;
 pub mod r_workspace_host;
 pub mod release_sbom;
 pub mod text;

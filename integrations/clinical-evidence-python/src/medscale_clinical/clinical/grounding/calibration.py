@@ -14,8 +14,8 @@ from typing import Any
 from medscale_clinical.eval.metrics import expected_calibration_error, reliability_bins
 
 SCHEMA_VERSION = 1
-GROUNDING_CALIBRATION_ARTIFACT = "medscale.grounding.calibration.report"
-GROUNDING_CALIBRATION_CONFIG = "medscale.grounding.calibrator"
+GROUNDING_CALIBRATION_ARTIFACT = "medscale_clinical.grounding.calibration.report"
+GROUNDING_CALIBRATION_CONFIG = "medscale_clinical.grounding.calibrator"
 DEFAULT_GROUNDING_LABEL = "*"
 DEFAULT_GROUNDING_REVIEW_THRESHOLD = 0.50
 DEFAULT_MIN_GROUNDING_ACCURACY = 0.85

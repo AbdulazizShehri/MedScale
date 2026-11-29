@@ -224,7 +224,7 @@ class TransferMatrixReport:
         languages = tuple(self.languages)
         return {
             "schema_version": TRANSFER_MATRIX_SCHEMA_VERSION,
-            "artifact_type": "medscale.cross_lingual_transfer_matrix",
+            "artifact_type": "medscale_clinical.cross_lingual_transfer_matrix",
             "suite": self.suite,
             "model_name": self.model_name,
             "device": self.device,
@@ -385,7 +385,7 @@ class TransferMatrixReport:
     def model_card_evidence(self) -> dict[str, Any]:
         """Return compact aggregate evidence suitable for model cards."""
         return {
-            "artifact_type": "medscale.cross_lingual_transfer_matrix",
+            "artifact_type": "medscale_clinical.cross_lingual_transfer_matrix",
             "schema_version": TRANSFER_MATRIX_SCHEMA_VERSION,
             "languages": list(self.languages),
             "deficiency_count": len(self.deficiencies),
@@ -1057,7 +1057,7 @@ class ExtractionFairnessReport:
         """Return a deterministic, PHI-free report payload."""
         return {
             "schema_version": EXTRACTION_FAIRNESS_SCHEMA_VERSION,
-            "artifact_type": "medscale.extraction_fairness_audit",
+            "artifact_type": "medscale_clinical.extraction_fairness_audit",
             "suite": self.suite,
             "model_name": self.model_name,
             "fixture_count": self.fixture_count,
@@ -1112,7 +1112,7 @@ class ExtractionFairnessReport:
     def model_card_evidence(self) -> dict[str, Any]:
         """Return compact aggregate evidence suitable for scorecards/cards."""
         return {
-            "artifact_type": "medscale.extraction_fairness_audit",
+            "artifact_type": "medscale_clinical.extraction_fairness_audit",
             "schema_version": EXTRACTION_FAIRNESS_SCHEMA_VERSION,
             "axes": list(self.axes),
             "extraction_f1_gap": self.extraction_f1_gap,

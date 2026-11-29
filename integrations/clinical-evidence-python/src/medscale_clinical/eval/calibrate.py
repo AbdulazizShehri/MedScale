@@ -24,10 +24,10 @@ from medscale_clinical.eval.metrics import (
 )
 
 SCHEMA_VERSION = 1
-THRESHOLDS_ARTIFACT = "medscale.calibration.thresholds"
-REPORT_ARTIFACT = "medscale.calibration.report"
-UNDER_SHIFT_REPORT_ARTIFACT = "medscale.calibration.under_shift"
-RELATION_REPORT_ARTIFACT = "medscale.calibration.relation_report"
+THRESHOLDS_ARTIFACT = "medscale_clinical.calibration.thresholds"
+REPORT_ARTIFACT = "medscale_clinical.calibration.report"
+UNDER_SHIFT_REPORT_ARTIFACT = "medscale_clinical.calibration.under_shift"
+RELATION_REPORT_ARTIFACT = "medscale_clinical.calibration.relation_report"
 RELATION_REPORT_SCHEMA_VERSION = 1
 WILDCARD_LANGUAGE = "*"
 DEFAULT_CONFORMAL_ALPHA = 0.05

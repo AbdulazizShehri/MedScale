@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import pathlib
 from typing import Any
 
 
@@ -83,6 +82,9 @@ def safe_load(stream: Any) -> Any:
         mapping: dict[str, Any] = {}
         cur_indent = lines[idx][0]
         while idx < len(lines) and lines[idx][0] == cur_indent and not lines[idx][1].startswith("- "):
+            if ":" not in lines[idx][1]:
+                idx += 1
+                continue
             k, v = lines[idx][1].split(":", 1)
             key = k.strip().strip('"').strip("'")
             idx += 1
@@ -96,3 +98,47 @@ def safe_load(stream: Any) -> Any:
 
     result, _ = parse_block(0, 0)
     return result
+
+
+class YAMLError(ValueError):
+    pass
+
+
+class MappingNode:
+    pass
+
+
+class SafeDumper:
+    pass
+
+
+class _BaseResolver:
+    DEFAULT_MAPPING_TAG = "tag:yaml.org,2002:map"
+
+
+class _ResolverNS:
+    BaseResolver = _BaseResolver
+
+
+resolver = _ResolverNS()
+
+
+class SafeLoader:
+    @classmethod
+    def add_constructor(cls, _tag: Any, _ctor: Any) -> None:
+        return None
+
+    def construct_object(self, node: Any, deep: bool = False) -> Any:
+        return node
+
+
+def load(stream: Any, Loader: Any = None) -> Any:
+    return safe_load(stream)
+
+
+def safe_dump(data: Any, stream: Any = None, **_kw: Any) -> str | None:
+    out = json.dumps(data, indent=2, default=str)
+    if stream is not None:
+        stream.write(out)
+        return None
+    return out

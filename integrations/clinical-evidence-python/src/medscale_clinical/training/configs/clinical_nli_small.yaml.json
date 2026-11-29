@@ -1,0 +1,67 @@
+{
+  "base_model": {
+    "license": "apache-2.0",
+    "local_files_only": true,
+    "model_ref": "OpenMed/OpenMed-PII-ClinicalE5-Small-33M-v1",
+    "original_task": "token_classification",
+    "replace_head_with": "sequence_classification",
+    "revision": "2ea947130eb28d610ceb96472af0b694fce9c344"
+  },
+  "data": {
+    "mednli": "eval_only_user_supplied",
+    "mednli_download_allowed": false,
+    "patient_data_allowed": false,
+    "public_license_audit_required": true,
+    "public_training_manifest": null,
+    "synthetic_training_manifest": null
+  },
+  "exports": [
+    "pytorch",
+    "onnx_int8",
+    "mlx"
+  ],
+  "labels": [
+    "contradiction",
+    "neutral",
+    "entailment"
+  ],
+  "preset_name": "clinical_nli_small",
+  "publication": {
+    "enabled": false,
+    "model_registry_alias": null,
+    "required_owner_approval": true
+  },
+  "required_evidence": [
+    "public_and_synthetic_accuracy",
+    "clinical_error_slices",
+    "threshold_calibration",
+    "synthetic_negation_challenge",
+    "offline_resolution",
+    "format_parity",
+    "license_and_provenance",
+    "published_immutable_revision"
+  ],
+  "schema_version": "openmed.training.clinical_nli.v1",
+  "seed": 3236,
+  "splits": {
+    "deduplicate_before_split": true,
+    "method": "source_grouped",
+    "test": 0.1,
+    "train": 0.8,
+    "validation": 0.1
+  },
+  "status": "preparation_only",
+  "training": {
+    "batch_size": 16,
+    "deterministic": true,
+    "early_stopping_metric": "macro_f1",
+    "epochs": 3,
+    "gradient_accumulation_steps": 2,
+    "learning_rate": 2e-05,
+    "mixed_precision": false,
+    "paid_compute_authorized": false,
+    "sequence_length": 512,
+    "validation_interval_steps": 250,
+    "weight_decay": 0.01
+  }
+}

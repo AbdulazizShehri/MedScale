@@ -2,7 +2,7 @@
 # Modified from maziyarpanahi/openmed@5b79cae5 (openmed/clinical/experiencer.py): renamed package/symbols to medscale_clinical / MedScale.
 # Third-party attribution: Assertion, negation, temporality, and experiencer rules
 # include patterns adapted from medspaCy ConText (https://github.com/medspacy/medspacy,
-# Apache-2.0), retrieved via OpenMed@5b79cae5 and ported on 2026-11-28.
+# Apache-2.0), retrieved via OpenMed@5b79cae5 and ported on 2026-11-29.
 # Local modifications: namespace renamed to medscale_clinical and offline stdlib loader binding.
 """Cue-based experiencer refinement for clinical spans (roadmap v1.9).
 

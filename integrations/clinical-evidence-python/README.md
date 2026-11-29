@@ -1,23 +1,26 @@
-# MedScale Clinical Evidence (Python)
+# MedScale Clinical & Privacy Ecosystem (Python `v1.0.0`)
 
-An optional, **offline-capable** MedScale Python package containing an Apache-2.0
-source port of selected OpenMed clinical evidence validators. Its public import
-namespace is `medscale_clinical`, not `openmed`.
+An optional, **offline-capable** MedScale Python package containing the full
+eligible Apache-2.0 source port of the OpenMed v4.0.0 Python package tree under
+both `medscale_clinical` and its compatibility alias namespace `medscale`.
 
 ## Included capabilities
 
-- Evidence span overlap audit (metadata only; no original text in reports).
-- Numeric NLI precheck (magnitudes, units, reference intervals).
-- Claim conflict and evidence recency review.
-- Citation ordering, minimality, and summary citation consistency.
-- Claim packet integrity verification.
+- Full clinical NLP, assertion/ConText, entity extraction, de-identification,
+  i18n calendars, RTL rendering, disclosure risk (`k`-anonymity/`l`-diversity/DP),
+  compliance (Safe Harbor, Part 11, ISO-27701, DSAR), multimodal/DICOM helpers,
+  FHIR/HL7v2/C-CDA/X12/OMOP interop, agent governance, MCP policy, evaluation, and
+  clinical evidence validators (`v1.0.0`, zero mandatory runtime dependencies).
+- Supervised stdio entrypoint (`python -m medscale_clinical.worker_stdio`)
+  used optionally by `medscale-core::python_bridge` under `compute_supervisor`
+  with cleared environment and bounded I/O (zero `pyo3` FFI).
+- Quarantined copyleft/non-OSI bridges (`medcat` Elastic-2.0, `sdcmicro` GPL-2.0,
+  and `extract-msg` GPL-3.0) fail closed with `QuarantinedBridgeError` (`BLOCKED_EXTERNAL_RIGHTS`).
 
-The 14 source files and eight transplanted upstream test modules are pinned to
-one immutable OpenMed commit. See [UPSTREAM.md](UPSTREAM.md) and the preserved
-upstream [LICENSE](third_party/openmed/LICENSE) and
-[NOTICE](third_party/openmed/NOTICE).
+See [UPSTREAM.md](UPSTREAM.md) and the preserved upstream [LICENSE](third_party/openmed/LICENSE)
+and [NOTICE](third_party/openmed/NOTICE).
 
-## Additional audit and safety validators (tranche 2)
+## Additional audit and safety validators (preserved curated layer)
 
 A second, source-pinned port contributes 26 further modules including guarded
 clinical-decision-support envelopes, explicit uncertainty disclosures,

@@ -35,7 +35,7 @@ __all__ = [
     "reference_integrity_report",
 ]
 
-REFERENCE_INTEGRITY_SCHEMA_VERSION: Final = "medscale.fhir_reference_integrity.v1"
+REFERENCE_INTEGRITY_SCHEMA_VERSION: Final = "medscale_clinical.fhir_reference_integrity.v1"
 
 _FINDING_ORDER: Final[tuple[str, ...]] = (
     "ambiguous_reference",
