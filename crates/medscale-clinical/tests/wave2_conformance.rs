@@ -1,17 +1,21 @@
 use std::collections::BTreeMap;
 
 use medscale_clinical::clinical_nlp_v4::{
-    ClaimInput, DoseCheckInput, DoseRangeSpec, MedicationMentionInput, SpanInput,
-    assert_context_axes, check_dose_ranges, count_claim_conflicts, detect_negation_scopes,
-    detect_sections, evaluate_nli_gate, extract_discharge_summary, extract_pathology_profile,
-    extract_relations_and_events, extract_sdoh, parse_radiology_report, parse_sig,
-    reconcile_medications, refine_experiencer,
+    ClaimInput, CorefEntityInput, DoseCheckInput, DoseRangeSpec, MedicationMentionInput, SpanInput,
+    assert_context_axes, check_dose_ranges, compile_circe_cohort_json, count_claim_conflicts,
+    detect_negation_scopes, detect_sections, evaluate_nli_gate, extract_discharge_summary,
+    extract_hgvs_and_pgx, extract_pathology_profile, extract_relations_and_events, extract_sdoh,
+    extract_timex3, extract_tnm_staging, extract_vitals_ucum, ground_clinical_term_offline,
+    parse_radiology_report, parse_sig, reconcile_medications, refine_experiencer,
+    resolve_clinical_coreference, verify_generated_clinical_text,
 };
 use medscale_clinical::privacy_v4::{
-    CalendarCode, DetectedSpanV4, build_compliance_receipt, calendar_to_ordinal,
+    CalendarCode, CascadeSpanCandidate, CascadeStage, DetectedSpanV4, DpMechanismKind,
+    StreamingDeidentifier, TransformStrategy, apply_anonymizer_strategy, build_compliance_receipt,
+    calendar_to_ordinal, compute_calibrated_dp_scale, evaluate_regulatory_compliance,
     evaluate_table_risk, filter_clinical_protected_spans, get_policy_preset, list_policy_presets,
-    normalize_arabic_indic_digits, ordinal_to_calendar, render_redacted_rtl, run_safety_sweep,
-    shift_calendar_date, stable_date_shift_from_seed, stable_date_shift_offset,
+    normalize_arabic_indic_digits, ordinal_to_calendar, render_redacted_rtl, route_privacy_cascade,
+    run_safety_sweep, shift_calendar_date, stable_date_shift_from_seed, stable_date_shift_offset,
     strip_bidi_controls, verify_compliance_receipt,
 };
 use serde_json::{Value, json};
@@ -374,4 +378,183 @@ fn wave2_clinical_nlp_matches_python_vectors() {
         },
     ]);
     assert_eq!(c_count, 1);
+}
+
+#[test]
+fn wave_d_privacy_and_clinical_nlp_superiority() {
+    // 1. Cascade routing: R0 high-confidence accepted; ambiguous / disabled R3 escalated to R4
+    let routing = route_privacy_cascade(
+        &[
+            CascadeSpanCandidate {
+                label: "SSN".into(),
+                start: 0,
+                end: 11,
+                confidence: 0.99,
+                stage: CascadeStage::R0Deterministic,
+                ambiguous: false,
+            },
+            CascadeSpanCandidate {
+                label: "PERSON".into(),
+                start: 15,
+                end: 25,
+                confidence: 0.72,
+                stage: CascadeStage::R2LocalNeural,
+                ambiguous: true,
+            },
+            CascadeSpanCandidate {
+                label: "CUSTOM".into(),
+                start: 30,
+                end: 36,
+                confidence: 0.90,
+                stage: CascadeStage::R3ZeroShotGliner,
+                ambiguous: false,
+            },
+        ],
+        0.80,
+        50,
+        false,
+    );
+    assert_eq!(routing.accepted_spans.len(), 1);
+    assert_eq!(routing.escalated_spans.len(), 2);
+    assert!(routing.escalated_to_human);
+    assert_eq!(
+        routing.highest_stage_executed,
+        CascadeStage::R4HumanEscalation
+    );
+
+    // 2. Streaming de-identifier across chunk boundary
+    let mut streamer = StreamingDeidentifier::new(16);
+    let scrub = |s: &str| s.replace("Jane Example", "[PERSON]");
+    let c1 = streamer.push_chunk("Clinical note for Jane ", &scrub);
+    let c2 = streamer.push_chunk("Example with follow-up labs tomorrow.", &scrub);
+    let tail = streamer.finish(&scrub);
+    let joined = format!("{c1}{c2}{tail}");
+    assert!(!joined.contains("Jane Example"), "{joined}");
+    assert!(joined.contains("[PERSON]"), "{joined}");
+
+    // 3. Format-preserving surrogates + multi-framework compliance + DP accounting
+    let ffp1 = apply_anonymizer_strategy(
+        TransformStrategy::DeterministicSurrogate,
+        "SSN",
+        "123-45-6789",
+        b"test-secret",
+        None,
+        0,
+    );
+    let ffp2 = apply_anonymizer_strategy(
+        TransformStrategy::DeterministicSurrogate,
+        "SSN",
+        "123-45-6789",
+        b"test-secret",
+        None,
+        0,
+    );
+    assert_eq!(ffp1, ffp2);
+    assert_ne!(ffp1, "123-45-6789");
+    assert_eq!(ffp1.chars().nth(3), Some('-'));
+    assert_eq!(ffp1.chars().nth(6), Some('-'));
+    assert_eq!(
+        apply_anonymizer_strategy(TransformStrategy::AgeCap89, "AGE", "94", b"", None, 0),
+        "90+"
+    );
+
+    assert!(
+        evaluate_regulatory_compliance("hipaa_safe_harbor", 5, 0.05, 0, true, true, true).compliant
+    );
+    assert!(
+        !evaluate_regulatory_compliance("fda_21_cfr_part_11", 5, 0.05, 0, true, false, true)
+            .compliant
+    );
+    assert!(!evaluate_regulatory_compliance("saudi_pdpl", 5, 0.05, 0, true, true, false).compliant);
+
+    let dp_ok = compute_calibrated_dp_scale(DpMechanismKind::Laplace, 1.0, 0.5, 0.0, 0.2, 1.0);
+    assert!(dp_ok.admitted);
+    assert!((dp_ok.noise_scale - 2.0).abs() < 1e-6);
+    let dp_over =
+        compute_calibrated_dp_scale(DpMechanismKind::GaussianAnalytic, 1.0, 0.5, 1e-5, 0.8, 1.0);
+    assert!(!dp_over.admitted);
+
+    // 4. Coref, TNM, HGVS+PGx, Vitals UCUM, TIMEX3, Offline Vocab, CIRCE, GeneratedTextGuard
+    let note = "History:\nMs. Example was evaluated for diabetes; she takes metformin 500 mg.\nAssessment:\nStaging cT2N1M0, BRCA1 c.5266dupC, CYP2C19 *2/*2.\nBP 130/82 HR 76 Temp: 98.6 F SpO2 98% on 2026-05-01 for 7 days.";
+    let coref = resolve_clinical_coreference(
+        note,
+        &[CorefEntityInput {
+            entity_id: "ent-1".into(),
+            text: "Ms. Example".into(),
+            kind: "PATIENT".into(),
+            start: 9,
+            end: 20,
+            gender_hint: Some("female".into()),
+        }],
+    );
+    assert!(
+        coref
+            .iter()
+            .any(|c| c.anaphor == "she" && c.antecedent_entity_id == "ent-1")
+    );
+
+    let tnm = extract_tnm_staging(note);
+    assert_eq!(tnm.len(), 1);
+    assert_eq!(tnm[0].prognostic_stage_group, "Stage II");
+
+    let pgx = extract_hgvs_and_pgx(note);
+    assert_eq!(pgx.variants.len(), 1);
+    assert_eq!(pgx.pgx_findings[0].predicted_phenotype, "poor_metabolizer");
+
+    let vitals = extract_vitals_ucum(note);
+    assert!(
+        vitals
+            .iter()
+            .any(|v| v.name == "systolic_bp" && v.ucum_unit == "mm[Hg]")
+    );
+    assert!(
+        vitals
+            .iter()
+            .any(|v| v.name == "body_temperature" && v.normalized_ucum_unit == "Cel")
+    );
+
+    let timex = extract_timex3(note);
+    assert!(
+        timex
+            .iter()
+            .any(|t| t.timex_type == "DATE" && t.value == "2026-05-01")
+    );
+    assert!(
+        timex
+            .iter()
+            .any(|t| t.timex_type == "DURATION" && t.value == "P7D")
+    );
+
+    let rx = ground_clinical_term_offline("metformin", Some("RxNorm"));
+    assert_eq!(rx.code.as_deref(), Some("6809"));
+    let snomed = ground_clinical_term_offline("diabetes", Some("SNOMEDCT"));
+    assert_eq!(snomed.status, "restricted_terminology_refused");
+
+    let circe = compile_circe_cohort_json("T2DM Cohort", &["E11.9".into()], &["E10.9".into()], 365);
+    assert_eq!(circe["cdmVersionRange"], ">=5.4.0");
+
+    let guard_fail = verify_generated_clinical_text(
+        "Patient denies chest pain. Started metformin 500 mg.",
+        "Patient reports chest pain and started metformin 1000 mg.",
+        true,
+    );
+    assert!(!guard_fail.passed);
+    assert!(
+        guard_fail
+            .violations
+            .iter()
+            .any(|v| v.code == "negation_reversal")
+    );
+    assert!(
+        guard_fail
+            .violations
+            .iter()
+            .any(|v| v.code == "ungrounded_numeric_claim")
+    );
+    assert!(
+        guard_fail
+            .violations
+            .iter()
+            .any(|v| v.code == "missing_evidence_citation")
+    );
 }

@@ -599,6 +599,855 @@ pub fn validate_isbn(text: &str) -> bool {
     false
 }
 
+/// French NIR / INSEE number (13 digits with 2A/2B Corsica handling + 2-digit mod-97 key).
+#[must_use]
+pub fn validate_french_nir(text: &str) -> bool {
+    let s = compact(text, true);
+    if s.len() != 15 {
+        return false;
+    }
+    let bytes = s.as_bytes();
+    if !matches!(bytes[0], b'1' | b'2' | b'3' | b'4' | b'7' | b'8') {
+        return false;
+    }
+    let month: u32 = match s[3..5].parse() {
+        Ok(v) => v,
+        Err(_) => return false,
+    };
+    if !((1..=12).contains(&month) || (20..=42).contains(&month) || (50..=99).contains(&month)) {
+        return false;
+    }
+    let body = &s[..13];
+    let key: u64 = match s[13..15].parse() {
+        Ok(v) if (1..=97).contains(&v) => v,
+        _ => return false,
+    };
+    let mut adjust: u64 = 0;
+    let normalized_body: String = if &s[5..7] == "2A" {
+        adjust = 1_000_000;
+        format!("{}20{}", &s[..5], &s[7..13])
+    } else if &s[5..7] == "2B" {
+        adjust = 2_000_000;
+        format!("{}20{}", &s[..5], &s[7..13])
+    } else {
+        body.to_owned()
+    };
+    let Ok(num) = normalized_body.parse::<u64>() else {
+        return false;
+    };
+    if num < adjust {
+        return false;
+    }
+    key == 97 - ((num - adjust) % 97)
+}
+
+/// Spanish DNI (8 digits + check letter) or NIE (X/Y/Z + 7 digits + check letter).
+#[must_use]
+pub fn validate_spanish_dni_nie(text: &str) -> bool {
+    const TABLE: &[u8; 23] = b"TRWAGMYFPDXBNJZSQVHLCKE";
+    let s = compact(text, true);
+    let b = s.as_bytes();
+    if b.len() != 9 {
+        return false;
+    }
+    let prefix_digit = match b[0] {
+        b'X' => Some('0'),
+        b'Y' => Some('1'),
+        b'Z' => Some('2'),
+        c if c.is_ascii_digit() => Some(c as char),
+        _ => None,
+    };
+    let Some(first) = prefix_digit else {
+        return false;
+    };
+    if !b[1..8].iter().all(u8::is_ascii_digit) {
+        return false;
+    }
+    let mut num_str = String::with_capacity(8);
+    num_str.push(first);
+    num_str.push_str(&s[1..8]);
+    let Ok(num) = num_str.parse::<usize>() else {
+        return false;
+    };
+    b[8] == TABLE[num % 23]
+}
+
+/// Italian Codice Fiscale (16 characters with odd/even mod-26 check character).
+#[must_use]
+pub fn validate_italian_codice_fiscale(text: &str) -> bool {
+    let s = compact(text, true);
+    let b = s.as_bytes();
+    if b.len() != 16 || !b.iter().all(u8::is_ascii_alphanumeric) {
+        return false;
+    }
+    if !b[0..6].iter().all(u8::is_ascii_uppercase)
+        || !b[6..8].iter().all(u8::is_ascii_digit)
+        || !b[8].is_ascii_uppercase()
+        || !b[9..11].iter().all(u8::is_ascii_digit)
+        || !b[11].is_ascii_uppercase()
+        || !b[12..15].iter().all(u8::is_ascii_digit)
+        || !b[15].is_ascii_uppercase()
+    {
+        return false;
+    }
+    let odd_val = |c: u8| -> Option<u32> {
+        Some(match c {
+            b'0' | b'A' => 1,
+            b'1' | b'B' => 0,
+            b'2' | b'C' => 5,
+            b'3' | b'D' => 7,
+            b'4' | b'E' => 9,
+            b'5' | b'F' => 13,
+            b'6' | b'G' => 15,
+            b'7' | b'H' => 17,
+            b'8' | b'I' => 19,
+            b'9' | b'J' => 21,
+            b'K' => 2,
+            b'L' => 4,
+            b'M' => 18,
+            b'N' => 20,
+            b'O' => 11,
+            b'P' => 3,
+            b'Q' => 6,
+            b'R' => 8,
+            b'S' => 12,
+            b'T' => 14,
+            b'U' => 16,
+            b'V' => 10,
+            b'W' => 22,
+            b'X' => 25,
+            b'Y' => 24,
+            b'Z' => 23,
+            _ => return None,
+        })
+    };
+    let even_val = |c: u8| -> Option<u32> {
+        if c.is_ascii_digit() {
+            Some(u32::from(c - b'0'))
+        } else if c.is_ascii_uppercase() {
+            Some(u32::from(c - b'A'))
+        } else {
+            None
+        }
+    };
+    let mut sum = 0u32;
+    for (idx, &ch) in b[..15].iter().enumerate() {
+        let v = if idx.is_multiple_of(2) {
+            odd_val(ch)
+        } else {
+            even_val(ch)
+        };
+        let Some(val) = v else {
+            return false;
+        };
+        sum += val;
+    }
+    b[15] == b'A' + (sum % 26) as u8
+}
+
+/// German Steuer-ID (11 digits, ISO 7064 Mod 11, 10 check digit).
+#[must_use]
+pub fn validate_german_steuer_id(text: &str) -> bool {
+    let d = digits_only(text);
+    if d.len() != 11 || d[0] == 0 {
+        return false;
+    }
+    let mut counts = [0u8; 10];
+    for &x in &d[..10] {
+        counts[x as usize] += 1;
+    }
+    let distinct = counts.iter().filter(|&&c| c > 0).count();
+    let max_rep = counts.iter().copied().max().unwrap_or(0);
+    if !((distinct == 9 && max_rep == 2) || (distinct == 8 && max_rep == 3)) {
+        return false;
+    }
+    let mut product = 10u32;
+    for &x in &d[..10] {
+        let mut sum = (x + product) % 10;
+        if sum == 0 {
+            sum = 10;
+        }
+        product = (sum * 2) % 11;
+    }
+    let expected = (11 - product) % 10;
+    d[10] == expected
+}
+
+/// German Krankenversichertennummer (eGK: 1 letter + 9 digits with Luhn check digit).
+#[must_use]
+pub fn validate_german_kvnummer(text: &str) -> bool {
+    let s = compact(text, true);
+    let b = s.as_bytes();
+    if b.len() != 10 || !b[0].is_ascii_uppercase() || !b[1..].iter().all(u8::is_ascii_digit) {
+        return false;
+    }
+    let letter_pos = u32::from(b[0] - b'A') + 1;
+    let mut luhn_digits = Vec::with_capacity(10);
+    luhn_digits.push(letter_pos / 10);
+    luhn_digits.push(letter_pos % 10);
+    for &ch in &b[1..9] {
+        luhn_digits.push(u32::from(ch - b'0'));
+    }
+    let check = u32::from(b[9] - b'0');
+    check == luhn_check_digit(&luhn_digits)
+}
+
+/// Dutch BSN (9 digits passing the weighted `11-proef`).
+#[must_use]
+pub fn validate_dutch_bsn(text: &str) -> bool {
+    let d = digits_only(text);
+    if d.len() != 9 || d.iter().all(|&x| x == 0) {
+        return false;
+    }
+    let weights = [9i32, 8, 7, 6, 5, 4, 3, 2, -1];
+    let sum: i32 = d.iter().zip(weights).map(|(&x, w)| x as i32 * w).sum();
+    sum > 0 && sum % 11 == 0
+}
+
+/// Polish PESEL (11 digits with date encoding & `[1,3,7,9]` mod-10 check digit).
+#[must_use]
+pub fn validate_polish_pesel(text: &str) -> bool {
+    let d = digits_only(text);
+    if d.len() != 11 {
+        return false;
+    }
+    let month = (d[2] * 10 + d[3]) % 20;
+    let day = d[4] * 10 + d[5];
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return false;
+    }
+    let weights = [1, 3, 7, 9, 1, 3, 7, 9, 1, 3];
+    let sum: u32 = d[..10].iter().zip(weights).map(|(&x, w)| x * w).sum();
+    let check = (10 - (sum % 10)) % 10;
+    check == d[10]
+}
+
+/// Swedish Personnummer (10 or 12 digits with Luhn check on trailing 10 digits).
+#[must_use]
+pub fn validate_swedish_personnummer(text: &str) -> bool {
+    let d = digits_only(text);
+    let tail = match d.len() {
+        10 => &d[..],
+        12 => &d[2..],
+        _ => return false,
+    };
+    let month = tail[2] * 10 + tail[3];
+    let day = tail[4] * 10 + tail[5];
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return false;
+    }
+    tail[9] == luhn_check_digit(&tail[..9])
+}
+
+/// Norwegian Fodselsnummer (11 digits with dual mod-11 check digits).
+#[must_use]
+pub fn validate_norwegian_fodselsnummer(text: &str) -> bool {
+    let d = digits_only(text);
+    if d.len() != 11 {
+        return false;
+    }
+    let day = d[0] * 10 + d[1];
+    let month = d[2] * 10 + d[3];
+    if !(1..=31).contains(&day) || !(1..=12).contains(&month) {
+        return false;
+    }
+    let w1 = [3u32, 7, 6, 1, 8, 9, 4, 5, 2, 1];
+    let w2 = [5u32, 4, 3, 2, 7, 6, 5, 4, 3, 2, 1];
+    let s1: u32 = d[..10].iter().zip(w1).map(|(&x, w)| x * w).sum();
+    let s2: u32 = d.iter().zip(w2).map(|(&x, w)| x * w).sum();
+    s1.is_multiple_of(11) && s2.is_multiple_of(11)
+}
+
+/// Danish CPR number (10 digits `DDMMYYSSSS` with calendar date bounds).
+#[must_use]
+pub fn validate_danish_cpr(text: &str) -> bool {
+    let d = digits_only(text);
+    if d.len() != 10 {
+        return false;
+    }
+    let day = d[0] * 10 + d[1];
+    let month = d[2] * 10 + d[3];
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return false;
+    }
+    let max_day = match month {
+        2 => 29,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    day <= max_day && d[6..].iter().any(|&x| x != 0)
+}
+
+/// Finnish HETU (`DDMMYY[+-A..]NNNC` with mod-31 check character).
+#[must_use]
+pub fn validate_finnish_hetu(text: &str) -> bool {
+    const CHECK_CHARS: &[u8; 31] = b"0123456789ABCDEFHJKLMNPRSTUVWXY";
+    let s = text.trim().to_ascii_uppercase();
+    let b = s.as_bytes();
+    if b.len() != 11
+        || !b[..6].iter().all(u8::is_ascii_digit)
+        || !matches!(
+            b[6],
+            b'+' | b'-'
+                | b'Y'
+                | b'X'
+                | b'W'
+                | b'V'
+                | b'U'
+                | b'A'
+                | b'B'
+                | b'C'
+                | b'D'
+                | b'E'
+                | b'F'
+        )
+        || !b[7..10].iter().all(u8::is_ascii_digit)
+    {
+        return false;
+    }
+    let mut num_str = String::with_capacity(9);
+    num_str.push_str(&s[..6]);
+    num_str.push_str(&s[7..10]);
+    let Ok(val) = num_str.parse::<usize>() else {
+        return false;
+    };
+    b[10] == CHECK_CHARS[val % 31]
+}
+
+/// Swiss AHV/AVS 13-digit identifier (`756` prefix + EAN-13 check digit).
+#[must_use]
+pub fn validate_swiss_ahv(text: &str) -> bool {
+    let cleaned: String = text
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '.')
+        .collect();
+    let d = digits_only(&cleaned);
+    if cleaned.len() != 13 || d.len() != 13 || d[..3] != [7, 5, 6] {
+        return false;
+    }
+    let sum: u32 = d[..12]
+        .iter()
+        .enumerate()
+        .map(|(i, &x)| if i.is_multiple_of(2) { x } else { x * 3 })
+        .sum();
+    (10 - (sum % 10)) % 10 == d[12]
+}
+
+/// Brazilian CPF (11 digits with dual mod-11 check digits).
+#[must_use]
+pub fn validate_brazilian_cpf(text: &str) -> bool {
+    let d = digits_only(text);
+    if d.len() != 11 || d.windows(2).all(|w| w[0] == w[1]) {
+        return false;
+    }
+    let s1: u32 = d[..9]
+        .iter()
+        .enumerate()
+        .map(|(i, &x)| x * (10 - i as u32))
+        .sum();
+    let c1 = match (s1 * 10) % 11 {
+        10 => 0,
+        v => v,
+    };
+    if d[9] != c1 {
+        return false;
+    }
+    let s2: u32 = d[..10]
+        .iter()
+        .enumerate()
+        .map(|(i, &x)| x * (11 - i as u32))
+        .sum();
+    let c2 = match (s2 * 10) % 11 {
+        10 => 0,
+        v => v,
+    };
+    d[10] == c2
+}
+
+/// Brazilian CNS (15-digit Cartao Nacional de Saude).
+#[must_use]
+pub fn validate_brazilian_cns(text: &str) -> bool {
+    let d = digits_only(text);
+    if d.len() != 15 {
+        return false;
+    }
+    if matches!(d[0], 1 | 2) {
+        let sum: u32 = d[..11]
+            .iter()
+            .enumerate()
+            .map(|(i, &x)| x * (15 - i as u32))
+            .sum();
+        let dv_raw = 11 - (sum % 11);
+        let dv = if dv_raw == 11 { 0 } else { dv_raw };
+        if dv == 10 {
+            let sum2 = sum + 2;
+            let dv2_raw = 11 - (sum2 % 11);
+            let dv2 = if dv2_raw == 11 { 0 } else { dv2_raw };
+            d[11..15] == [0, 0, 1, dv2]
+        } else {
+            d[11..15] == [0, 0, 0, dv]
+        }
+    } else if matches!(d[0], 7..=9) {
+        let sum: u32 = d
+            .iter()
+            .enumerate()
+            .map(|(i, &x)| x * (15 - i as u32))
+            .sum();
+        sum.is_multiple_of(11)
+    } else {
+        false
+    }
+}
+
+/// Mexican CURP (18 characters with Renapo mod-10 check digit).
+#[must_use]
+pub fn validate_mexican_curp(text: &str) -> bool {
+    const DICT: &str = "0123456789ABCDEFGHIJKLMN\u{00D1}OPQRSTUVWXYZ";
+    let s = compact(text, false);
+    let chars: Vec<char> = s.chars().collect();
+    if chars.len() != 18 {
+        return false;
+    }
+    if !chars[..4].iter().all(|c| c.is_ascii_uppercase())
+        || !chars[4..10].iter().all(|c| c.is_ascii_digit())
+        || !matches!(chars[10], 'H' | 'M' | 'X')
+        || !chars[11..16].iter().all(|c| c.is_ascii_uppercase())
+        || !chars[16].is_ascii_alphanumeric()
+        || !chars[17].is_ascii_digit()
+    {
+        return false;
+    }
+    let sum: usize = chars[..17]
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &ch)| DICT.chars().position(|d| d == ch).map(|v| v * (18 - i)))
+        .sum();
+    let expected = (10 - (sum % 10)) % 10;
+    chars[17].to_digit(10) == Some(expected as u32)
+}
+
+/// Argentine CUIT/CUIL (11 digits with mod-11 check digit).
+#[must_use]
+pub fn validate_argentine_cuit(text: &str) -> bool {
+    let d = digits_only(text);
+    if d.len() != 11 {
+        return false;
+    }
+    let prefix = d[0] * 10 + d[1];
+    if !matches!(prefix, 20 | 23 | 24 | 27 | 30 | 33 | 34) {
+        return false;
+    }
+    let weights = [5u32, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+    let sum: u32 = d[..10].iter().zip(weights).map(|(&x, w)| x * w).sum();
+    let rem = 11 - (sum % 11);
+    let expected = match rem {
+        11 => 0,
+        10 => 9,
+        v => v,
+    };
+    d[10] == expected
+}
+
+/// Chilean RUT/RUN (body digits + mod-11 check digit or `K`).
+#[must_use]
+pub fn validate_chilean_rut(text: &str) -> bool {
+    let cleaned: String = text
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '-' && *c != '.')
+        .map(|c| c.to_ascii_uppercase())
+        .collect();
+    let b = cleaned.as_bytes();
+    if !(8..=9).contains(&b.len()) || !b[..b.len() - 1].iter().all(u8::is_ascii_digit) {
+        return false;
+    }
+    let mut sum = 0u32;
+    let mut mul = 2u32;
+    for &ch in b[..b.len() - 1].iter().rev() {
+        sum += u32::from(ch - b'0') * mul;
+        mul = if mul == 7 { 2 } else { mul + 1 };
+    }
+    let expected = match 11 - (sum % 11) {
+        11 => b'0',
+        10 => b'K',
+        v => b'0' + v as u8,
+    };
+    b[b.len() - 1] == expected
+}
+
+/// Turkish T.C. Kimlik No (11 digits with dual checksum rules).
+#[must_use]
+pub fn validate_turkish_tckn(text: &str) -> bool {
+    let d = digits_only(text);
+    if d.len() != 11 || d[0] == 0 {
+        return false;
+    }
+    let odd_sum: i32 = (d[0] + d[2] + d[4] + d[6] + d[8]) as i32;
+    let even_sum: i32 = (d[1] + d[3] + d[5] + d[7]) as i32;
+    let d9 = (odd_sum * 7 - even_sum).rem_euclid(10) as u32;
+    let d10 = (d[..10].iter().sum::<u32>()) % 10;
+    d[9] == d9 && d[10] == d10
+}
+
+/// Israeli Teudat Zehut (5-9 digits, zero-padded to 9 digits, Luhn mod-10 == 0).
+#[must_use]
+pub fn validate_israeli_teudat_zehut(text: &str) -> bool {
+    let d = digits_only(text);
+    if !(5..=9).contains(&d.len()) || d.iter().all(|&x| x == 0) {
+        return false;
+    }
+    let mut padded = [0u32; 9];
+    let offset = 9 - d.len();
+    padded[offset..].copy_from_slice(&d);
+    padded[8] == luhn_check_digit(&padded[..8])
+}
+
+/// UAE Emirates ID (`784-YYYY-NNNNNNN-C` 15 digits with Luhn check digit).
+#[must_use]
+pub fn validate_uae_emirates_id(text: &str) -> bool {
+    let d = digits_only(text);
+    d.len() == 15 && d[..3] == [7, 8, 4] && d[14] == luhn_check_digit(&d[..14])
+}
+
+/// Singapore NRIC/FIN (`[STFGM]` + 7 digits + weighted mod-11 letter).
+#[must_use]
+pub fn validate_singapore_nric(text: &str) -> bool {
+    let s = compact(text, true);
+    let b = s.as_bytes();
+    if b.len() != 9 || !b[1..8].iter().all(u8::is_ascii_digit) {
+        return false;
+    }
+    let weights = [2u32, 7, 6, 5, 4, 3, 2];
+    let base: u32 = b[1..8]
+        .iter()
+        .zip(weights)
+        .map(|(&ch, w)| u32::from(ch - b'0') * w)
+        .sum();
+    let offset = match b[0] {
+        b'T' | b'G' => 4,
+        b'M' => 3,
+        b'S' | b'F' => 0,
+        _ => return false,
+    };
+    let idx = ((base + offset) % 11) as usize;
+    let table: &[u8; 11] = match b[0] {
+        b'S' | b'T' => b"JZIHGFEDCBA",
+        b'F' | b'G' | b'M' => b"XWUTRQPNMLK",
+        _ => return false,
+    };
+    b[8] == table[idx]
+}
+
+/// Hong Kong HKID (`[A-Z]{1,2}[0-9]{6}([0-9A])` weighted mod-11).
+#[must_use]
+pub fn validate_hong_kong_hkid(text: &str) -> bool {
+    let cleaned: String = text
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '(' && *c != ')')
+        .map(|c| c.to_ascii_uppercase())
+        .collect();
+    let b = cleaned.as_bytes();
+    let (prefix_vals, rest) = match b.len() {
+        8 if b[0].is_ascii_uppercase() => ([36u32, u32::from(b[0] - b'A') + 10], &b[1..]),
+        9 if b[0].is_ascii_uppercase() && b[1].is_ascii_uppercase() => (
+            [u32::from(b[0] - b'A') + 10, u32::from(b[1] - b'A') + 10],
+            &b[2..],
+        ),
+        _ => return false,
+    };
+    if rest.len() != 7 || !rest[..6].iter().all(u8::is_ascii_digit) {
+        return false;
+    }
+    let check_val = match rest[6] {
+        b'A' => 10u32,
+        c if c.is_ascii_digit() => u32::from(c - b'0'),
+        _ => return false,
+    };
+    let mut sum = prefix_vals[0] * 9 + prefix_vals[1] * 8;
+    for (i, &ch) in rest[..6].iter().enumerate() {
+        sum += u32::from(ch - b'0') * (7 - i as u32);
+    }
+    (sum + check_val).is_multiple_of(11)
+}
+
+/// Japanese Individual Number / My Number (12 digits with mod-11 check digit).
+#[must_use]
+pub fn validate_japanese_my_number(text: &str) -> bool {
+    let d = digits_only(text);
+    if d.len() != 12 {
+        return false;
+    }
+    let mut sum = 0u32;
+    for n in 1..=11u32 {
+        let p = d[11 - n as usize];
+        let q = if n <= 6 { n + 1 } else { n - 5 };
+        sum += p * q;
+    }
+    let rem = sum % 11;
+    let check = if rem <= 1 { 0 } else { 11 - rem };
+    d[11] == check
+}
+
+/// South Korean Resident Registration Number (13 digits with weighted mod-11 check).
+#[must_use]
+pub fn validate_korean_rrn(text: &str) -> bool {
+    let d = digits_only(text);
+    if d.len() != 13 || !(1..=12).contains(&(d[2] * 10 + d[3])) || !(1..=8).contains(&d[6]) {
+        return false;
+    }
+    let weights = [2u32, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5];
+    let sum: u32 = d[..12].iter().zip(weights).map(|(&x, w)| x * w).sum();
+    (11 - (sum % 11)) % 10 == d[12]
+}
+
+/// Chinese Resident Identity Card number (18 chars, ISO 7064 Mod 11-2 check).
+#[must_use]
+pub fn validate_chinese_resident_id(text: &str) -> bool {
+    const TABLE: &[u8; 11] = b"10X98765432";
+    let s = compact(text, false);
+    let b = s.as_bytes();
+    if b.len() != 18 || !b[..17].iter().all(u8::is_ascii_digit) {
+        return false;
+    }
+    let weights = [7u32, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+    let sum: u32 = b[..17]
+        .iter()
+        .zip(weights)
+        .map(|(&ch, w)| u32::from(ch - b'0') * w)
+        .sum();
+    b[17] == TABLE[(sum % 11) as usize]
+}
+
+/// South African 13-digit ID number (`YYMMDDSSSSCAZ` with Luhn check digit).
+#[must_use]
+pub fn validate_south_african_id(text: &str) -> bool {
+    let d = digits_only(text);
+    if d.len() != 13 {
+        return false;
+    }
+    let month = d[2] * 10 + d[3];
+    let day = d[4] * 10 + d[5];
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) || d[10] > 1 {
+        return false;
+    }
+    d[12] == luhn_check_digit(&d[..12])
+}
+
+/// New Zealand NHI (National Health Index, legacy 3L+4D or 2026 3L+2D+2L format).
+#[must_use]
+pub fn validate_new_zealand_nhi(text: &str) -> bool {
+    let s = compact(text, true);
+    let b = s.as_bytes();
+    if b.len() != 7 || b.iter().any(|&c| matches!(c, b'I' | b'O')) {
+        return false;
+    }
+    if !b[..3].iter().all(u8::is_ascii_uppercase)
+        || !b[3].is_ascii_digit()
+        || !b[4].is_ascii_digit()
+    {
+        return false;
+    }
+    let alpha_code = |c: u8| -> Option<u32> {
+        if !c.is_ascii_uppercase() || matches!(c, b'I' | b'O') {
+            return None;
+        }
+        let mut idx = u32::from(c - b'A') + 1;
+        if c > b'O' {
+            idx -= 2;
+        } else if c > b'I' {
+            idx -= 1;
+        }
+        Some(idx)
+    };
+    let mut base = 0u32;
+    for (i, &ch) in b.iter().enumerate().take(3) {
+        let Some(v) = alpha_code(ch) else {
+            return false;
+        };
+        base += v * (7 - i as u32);
+    }
+    base += u32::from(b[3] - b'0') * 4 + u32::from(b[4] - b'0') * 3;
+    if b[5].is_ascii_digit() && b[6].is_ascii_digit() {
+        let total = base + u32::from(b[5] - b'0') * 2;
+        let rem = total % 11;
+        if rem == 0 {
+            return false;
+        }
+        let expected = (11 - rem) % 10;
+        u32::from(b[6] - b'0') == expected
+    } else if b[5].is_ascii_uppercase() && b[6].is_ascii_uppercase() {
+        let Some(v5) = alpha_code(b[5]) else {
+            return false;
+        };
+        let Some(v6) = alpha_code(b[6]) else {
+            return false;
+        };
+        let total = base + v5 * 2;
+        let expected = 24 - (total % 24);
+        v6 == expected
+    } else {
+        false
+    }
+}
+
+/// ORCID researcher identifier (ISO 7064 Mod 11-2 over 16 characters).
+#[must_use]
+pub fn validate_orcid(text: &str) -> bool {
+    let s = compact(text, true);
+    let b = s.as_bytes();
+    if b.len() != 16 || !b[..15].iter().all(u8::is_ascii_digit) {
+        return false;
+    }
+    let mut total = 0u32;
+    for &ch in &b[..15] {
+        total = (total + u32::from(ch - b'0')) * 2;
+    }
+    let rem = total % 11;
+    let check = (12 - rem) % 11;
+    let expected = if check == 10 {
+        b'X'
+    } else {
+        b'0' + check as u8
+    };
+    b[15] == expected
+}
+
+/// US Medicare Beneficiary Identifier (CMS MBI, 11 characters excluding S/L/O/I/B/Z).
+#[must_use]
+pub fn validate_cms_mbi(text: &str) -> bool {
+    let s = compact(text, true);
+    let b = s.as_bytes();
+    if b.len() != 11 {
+        return false;
+    }
+    let is_alpha =
+        |c: u8| c.is_ascii_uppercase() && !matches!(c, b'S' | b'L' | b'O' | b'I' | b'B' | b'Z');
+    let is_alnum = |c: u8| c.is_ascii_digit() || is_alpha(c);
+    matches!(b[0], b'1'..=b'9')
+        && is_alpha(b[1])
+        && is_alnum(b[2])
+        && b[3].is_ascii_digit()
+        && is_alpha(b[4])
+        && is_alnum(b[5])
+        && b[6].is_ascii_digit()
+        && is_alpha(b[7])
+        && is_alpha(b[8])
+        && b[9].is_ascii_digit()
+        && b[10].is_ascii_digit()
+}
+
+/// ISO 3779 US Vehicle Identification Number (17 chars excluding I/O/Q, mod-11 check digit at index 8).
+#[must_use]
+pub fn validate_us_vin(text: &str) -> bool {
+    let s = compact(text, true);
+    let b = s.as_bytes();
+    if b.len() != 17 || b.iter().any(|&c| matches!(c, b'I' | b'O' | b'Q')) {
+        return false;
+    }
+    let translit = |c: u8| -> Option<u32> {
+        Some(match c {
+            b'0'..=b'9' => u32::from(c - b'0'),
+            b'A' | b'J' => 1,
+            b'B' | b'K' | b'S' => 2,
+            b'C' | b'L' | b'T' => 3,
+            b'D' | b'M' | b'U' => 4,
+            b'E' | b'N' | b'V' => 5,
+            b'F' | b'W' => 6,
+            b'G' | b'P' | b'X' => 7,
+            b'H' | b'Y' => 8,
+            b'R' | b'Z' => 9,
+            _ => return None,
+        })
+    };
+    let weights = [8u32, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+    let mut sum = 0u32;
+    for (&ch, w) in b.iter().zip(weights) {
+        let Some(v) = translit(ch) else {
+            return false;
+        };
+        sum += v * w;
+    }
+    let expected = match sum % 11 {
+        10 => b'X',
+        v => b'0' + v as u8,
+    };
+    b[8] == expected
+}
+
+/// IMEI device identifier (15 digits with Luhn check digit).
+#[must_use]
+pub fn validate_imei(text: &str) -> bool {
+    validate_luhn(text) && digits_only(text).len() == 15
+}
+
+/// Predicate signature for deterministic identifier validators.
+pub type ValidatorFn = fn(&str) -> bool;
+
+/// Canonical registry of all built-in deterministic identifier validators (53 validators).
+pub const ALL_VALIDATORS: &[(&str, ValidatorFn)] = &[
+    ("ssn", validate_ssn),
+    ("phone_us", validate_phone_us),
+    ("luhn", validate_luhn),
+    ("npi", validate_npi),
+    ("iban", validate_iban),
+    ("bic", validate_bic),
+    ("uk_nhs_number", validate_uk_nhs_number),
+    ("uk_nino", validate_uk_nino),
+    ("canadian_sin", validate_canadian_sin),
+    ("australian_medicare", validate_australian_medicare),
+    ("australian_tfn", validate_australian_tfn),
+    ("verhoeff", validate_verhoeff),
+    ("aadhaar", validate_aadhaar),
+    ("saudi_id", validate_saudi_id),
+    ("dea", validate_dea),
+    ("mrn", validate_mrn),
+    ("abha_number", validate_abha_number),
+    ("ontario_health_card", validate_ontario_health_card),
+    ("bc_phn", validate_bc_phn),
+    ("pan", validate_pan),
+    ("gstin", validate_gstin),
+    ("isbn", validate_isbn),
+    ("french_nir", validate_french_nir),
+    ("spanish_dni_nie", validate_spanish_dni_nie),
+    ("italian_codice_fiscale", validate_italian_codice_fiscale),
+    ("german_steuer_id", validate_german_steuer_id),
+    ("german_kvnummer", validate_german_kvnummer),
+    ("dutch_bsn", validate_dutch_bsn),
+    ("polish_pesel", validate_polish_pesel),
+    ("swedish_personnummer", validate_swedish_personnummer),
+    ("norwegian_fodselsnummer", validate_norwegian_fodselsnummer),
+    ("danish_cpr", validate_danish_cpr),
+    ("finnish_hetu", validate_finnish_hetu),
+    ("swiss_ahv", validate_swiss_ahv),
+    ("brazilian_cpf", validate_brazilian_cpf),
+    ("brazilian_cns", validate_brazilian_cns),
+    ("mexican_curp", validate_mexican_curp),
+    ("argentine_cuit", validate_argentine_cuit),
+    ("chilean_rut", validate_chilean_rut),
+    ("turkish_tckn", validate_turkish_tckn),
+    ("israeli_teudat_zehut", validate_israeli_teudat_zehut),
+    ("uae_emirates_id", validate_uae_emirates_id),
+    ("singapore_nric", validate_singapore_nric),
+    ("hong_kong_hkid", validate_hong_kong_hkid),
+    ("japanese_my_number", validate_japanese_my_number),
+    ("korean_rrn", validate_korean_rrn),
+    ("chinese_resident_id", validate_chinese_resident_id),
+    ("south_african_id", validate_south_african_id),
+    ("new_zealand_nhi", validate_new_zealand_nhi),
+    ("orcid", validate_orcid),
+    ("cms_mbi", validate_cms_mbi),
+    ("us_vin", validate_us_vin),
+    ("imei", validate_imei),
+];
+
+/// Runs a named validator from [`ALL_VALIDATORS`].
+#[must_use]
+pub fn run_validator(name: &str, text: &str) -> Option<bool> {
+    ALL_VALIDATORS
+        .iter()
+        .find(|&&(id, _)| id.eq_ignore_ascii_case(name.trim()))
+        .map(|&(_, f)| f(text))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -800,5 +1649,76 @@ mod tests {
         assert!(validate_isbn("0-306-40615-2"));
         assert!(validate_isbn("978-0-306-40615-7"));
         assert!(!validate_isbn("978-0-306-40615-8"));
+    }
+
+    #[test]
+    fn extended_international_and_clinical_validators_match_spec() {
+        assert!(ALL_VALIDATORS.len() >= 53);
+        assert!(validate_french_nir("185057512345673"));
+        assert!(validate_french_nir("185052A12345633"));
+        assert!(!validate_french_nir("185057512345600"));
+        assert!(validate_spanish_dni_nie("12345678Z"));
+        assert!(validate_spanish_dni_nie("X1234567L"));
+        assert!(!validate_spanish_dni_nie("12345678A"));
+        assert!(validate_italian_codice_fiscale("RSSMRA85M01H501Q"));
+        assert!(!validate_italian_codice_fiscale("RSSMRA85M01H501A"));
+        assert!(validate_german_steuer_id("12345678911"));
+        assert!(!validate_german_steuer_id("12345678910"));
+        assert!(validate_german_kvnummer("A123456780"));
+        assert!(!validate_german_kvnummer("A123456781"));
+        assert!(validate_dutch_bsn("111222333"));
+        assert!(!validate_dutch_bsn("111222334"));
+        assert!(validate_polish_pesel("90010212346"));
+        assert!(!validate_polish_pesel("90010212345"));
+        assert!(validate_swedish_personnummer("19900102-1238"));
+        assert!(!validate_swedish_personnummer("19900102-1237"));
+        assert!(validate_norwegian_fodselsnummer("01019012480"));
+        assert!(!validate_norwegian_fodselsnummer("01019012481"));
+        assert!(validate_danish_cpr("010190-1234"));
+        assert!(!validate_danish_cpr("310290-1234"));
+        assert!(validate_finnish_hetu("010190-123M"));
+        assert!(!validate_finnish_hetu("010190-123A"));
+        assert!(validate_swiss_ahv("756.1234.5678.97"));
+        assert!(!validate_swiss_ahv("756.1234.5678.90"));
+        assert!(validate_brazilian_cpf("52998224725"));
+        assert!(!validate_brazilian_cpf("11111111111"));
+        assert!(validate_brazilian_cns("123456789010000"));
+        assert!(!validate_brazilian_cns("123456789010001"));
+        assert!(validate_mexican_curp("ABCD900102HDFXYZ06"));
+        assert!(!validate_mexican_curp("ABCD900102HDFXYZ07"));
+        assert!(validate_argentine_cuit("20123456786"));
+        assert!(!validate_argentine_cuit("20123456785"));
+        assert!(validate_chilean_rut("12345678-5"));
+        assert!(!validate_chilean_rut("12345678-4"));
+        assert!(validate_turkish_tckn("12345678950"));
+        assert!(!validate_turkish_tckn("12345678951"));
+        assert!(validate_israeli_teudat_zehut("123456782"));
+        assert!(!validate_israeli_teudat_zehut("123456783"));
+        assert!(validate_uae_emirates_id("784-1990-1234567-6"));
+        assert!(!validate_uae_emirates_id("784-1990-1234567-5"));
+        assert!(validate_singapore_nric("S1234567D"));
+        assert!(!validate_singapore_nric("S1234567A"));
+        assert!(validate_hong_kong_hkid("A1234563"));
+        assert!(!validate_hong_kong_hkid("A1234564"));
+        assert!(validate_japanese_my_number("123456789018"));
+        assert!(!validate_japanese_my_number("123456789017"));
+        assert!(validate_korean_rrn("9001021234561"));
+        assert!(!validate_korean_rrn("9001021234562"));
+        assert!(validate_chinese_resident_id("110105199001021238"));
+        assert!(!validate_chinese_resident_id("110105199001021237"));
+        assert!(validate_south_african_id("9001025001081"));
+        assert!(!validate_south_african_id("9001025001082"));
+        assert!(validate_new_zealand_nhi("ABC4579"));
+        assert!(!validate_new_zealand_nhi("ABC4578"));
+        assert!(validate_orcid("0000-0002-1825-0097"));
+        assert!(!validate_orcid("0000-0002-1825-0098"));
+        assert!(validate_cms_mbi("1EG4TE5MK72"));
+        assert!(!validate_cms_mbi("1SL4TE5MK72"));
+        assert!(validate_us_vin("1M8GDM9AXKP042788"));
+        assert!(!validate_us_vin("1M8GDM9A0KP042788"));
+        assert!(validate_imei("356938035643809"));
+        assert!(!validate_imei("356938035643808"));
+        assert_eq!(run_validator("orcid", "0000-0002-1825-0097"), Some(true));
+        assert_eq!(run_validator("unknown_id", "123"), None);
     }
 }

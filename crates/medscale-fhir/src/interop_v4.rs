@@ -1453,3 +1453,267 @@ pub fn project_fhir_bundle_to_omop_v54(
         note_nlp,
     })
 }
+
+/// De-identifies FHIR R5 resources (`Encounter.actualPeriod`, `MedicationStatement.medication.concept`,
+/// `Condition.participant`, `Observation.triggeredBy`) alongside shared Safe Harbor rules.
+pub fn fhir_r5_deidentify_resource(
+    payload: &Value,
+    date_shift_days: i64,
+    scrubber: &dyn Fn(&str) -> String,
+) -> Result<FhirDeidentifyReport, InteropError> {
+    let mut rep = fhir_deidentify_resource(payload, date_shift_days, scrubber)?;
+    let mut modified = rep.modified_paths;
+
+    fn scrub_r5_node(node: &mut Value, modified: &mut usize) {
+        match node {
+            Value::Object(map) => {
+                if let Some(participants) = map.get_mut("participant").and_then(Value::as_array_mut)
+                {
+                    for p in participants {
+                        if let Some(actor) = p.get_mut("actor").and_then(Value::as_object_mut)
+                            && let Some(disp) = actor.get_mut("display")
+                        {
+                            *disp = Value::String("[REDACTED:ACTOR]".to_owned());
+                            *modified += 1;
+                        }
+                    }
+                }
+                for child in map.values_mut() {
+                    scrub_r5_node(child, modified);
+                }
+            }
+            Value::Array(arr) => {
+                for item in arr {
+                    scrub_r5_node(item, modified);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    scrub_r5_node(&mut rep.resource, &mut modified);
+    rep.modified_paths = modified;
+    Ok(rep)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BulkNdjsonReport {
+    pub lines_processed: usize,
+    pub modified_paths: usize,
+    pub resource_counts: BTreeMap<String, usize>,
+    pub scrubbed_ndjson: String,
+}
+
+/// Scrubs FHIR Bulk Data `$export` NDJSON line by line, rejecting empty payloads or invalid JSON lines.
+pub fn scrub_fhir_bulk_ndjson(
+    raw_ndjson: &str,
+    date_shift_days: i64,
+    scrubber: &dyn Fn(&str) -> String,
+) -> Result<BulkNdjsonReport, InteropError> {
+    let mut lines_out = Vec::new();
+    let mut modified_paths = 0usize;
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for (idx, raw_line) in raw_ndjson.lines().enumerate() {
+        let trimmed = raw_line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let parsed: Value = serde_json::from_str(trimmed).map_err(|e| {
+            InteropError::new(
+                InteropErrorKind::InvalidInput,
+                format!("invalid NDJSON line {}: {e}", idx + 1),
+            )
+        })?;
+        let rtype = parsed
+            .get("resourceType")
+            .and_then(Value::as_str)
+            .unwrap_or("Unknown")
+            .to_owned();
+        let rep = fhir_r5_deidentify_resource(&parsed, date_shift_days, scrubber)?;
+        modified_paths += rep.modified_paths;
+        *counts.entry(rtype).or_insert(0) += 1;
+        lines_out.push(
+            serde_json::to_string(&rep.resource)
+                .map_err(|e| InteropError::new(InteropErrorKind::InvalidInput, e.to_string()))?,
+        );
+    }
+    if lines_out.is_empty() {
+        return Err(InteropError::new(
+            InteropErrorKind::InvalidInput,
+            "bulk NDJSON input contained no records",
+        ));
+    }
+    Ok(BulkNdjsonReport {
+        lines_processed: lines_out.len(),
+        modified_paths,
+        resource_counts: counts,
+        scrubbed_ndjson: lines_out.join("\n"),
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Dhis2ProjectionReport {
+    pub values_retained: usize,
+    pub cells_suppressed: usize,
+    pub payload: Value,
+}
+
+/// De-identifies DHIS2 `dataValueSets` / aggregate event payloads, suppressing small cell counts `< 5`
+/// and redacting tracker free-text attributes.
+pub fn project_dhis2_payload(
+    payload: &Value,
+    date_shift_days: i64,
+    scrubber: &dyn Fn(&str) -> String,
+) -> Result<Dhis2ProjectionReport, InteropError> {
+    let mut out = payload.clone();
+    let mut values_retained = 0usize;
+    let mut cells_suppressed = 0usize;
+
+    if let Some(dvs) = out.get_mut("dataValues").and_then(Value::as_array_mut) {
+        for dv in dvs {
+            if let Some(obj) = dv.as_object_mut() {
+                if let Some(cmt) = obj.get_mut("comment")
+                    && let Some(raw) = cmt.as_str()
+                {
+                    *cmt = Value::String(scrubber(raw));
+                }
+                if let Some(stored_by) = obj.get_mut("storedBy") {
+                    *stored_by = Value::String("[REDACTED:USER]".to_owned());
+                }
+                if let Some(last_upd) = obj.get_mut("lastUpdated")
+                    && let Some(raw) = last_upd.as_str()
+                {
+                    *last_upd = Value::String(shift_iso_date(raw, date_shift_days));
+                }
+                let small_cell = obj
+                    .get("value")
+                    .and_then(|v| {
+                        v.as_u64()
+                            .or_else(|| v.as_str().and_then(|s| s.trim().parse::<u64>().ok()))
+                    })
+                    .is_some_and(|n| n > 0 && n < 5);
+                if small_cell {
+                    obj.insert("value".to_owned(), Value::String("<5".to_owned()));
+                    obj.insert("suppressed".to_owned(), Value::Bool(true));
+                    cells_suppressed += 1;
+                } else {
+                    values_retained += 1;
+                }
+            }
+        }
+    } else if let Some(events) = out.get_mut("events").and_then(Value::as_array_mut) {
+        for ev in events {
+            if let Some(obj) = ev.as_object_mut() {
+                if let Some(tei) = obj.get_mut("trackedEntityInstance")
+                    && let Some(raw) = tei.as_str()
+                {
+                    *tei = Value::String(format!("DHIS2_{}", &sha256_hex(raw.as_bytes())[..12]));
+                }
+                if let Some(dt) = obj.get_mut("eventDate")
+                    && let Some(raw) = dt.as_str()
+                {
+                    *dt = Value::String(shift_iso_date(raw, date_shift_days));
+                }
+                values_retained += 1;
+            }
+        }
+    } else {
+        return Err(InteropError::new(
+            InteropErrorKind::InvalidInput,
+            "DHIS2 payload must contain `dataValues` or `events` array",
+        ));
+    }
+
+    Ok(Dhis2ProjectionReport {
+        values_retained,
+        cells_suppressed,
+        payload: out,
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OpenEhrScrubReport {
+    pub scrubbed_nodes: usize,
+    pub composition: Value,
+}
+
+/// Scrubs openEHR canonical JSON `COMPOSITION` composer/facility metadata, `feeder_audit`,
+/// timestamps, and free-text `DV_TEXT` narrative values.
+pub fn scrub_openehr_composition(
+    payload: &Value,
+    date_shift_days: i64,
+    scrubber: &dyn Fn(&str) -> String,
+) -> Result<OpenEhrScrubReport, InteropError> {
+    if payload.get("_type").and_then(Value::as_str) != Some("COMPOSITION") {
+        return Err(InteropError::new(
+            InteropErrorKind::InvalidInput,
+            "expected openEHR `_type: \"COMPOSITION\"` object",
+        ));
+    }
+    let mut comp = payload.clone();
+    let mut scrubbed_nodes = 0usize;
+
+    fn walk(
+        node: &mut Value,
+        date_shift_days: i64,
+        scrubber: &dyn Fn(&str) -> String,
+        scrubbed_nodes: &mut usize,
+    ) {
+        match node {
+            Value::Object(map) => {
+                if map.contains_key("composer") {
+                    map.insert(
+                        "composer".to_owned(),
+                        json!({"_type": "PARTY_IDENTIFIED", "name": "[REDACTED:COMPOSER]"}),
+                    );
+                    *scrubbed_nodes += 1;
+                }
+                if let Some(fa) = map.get_mut("feeder_audit")
+                    && !fa.is_null()
+                {
+                    *fa = Value::Null;
+                    *scrubbed_nodes += 1;
+                }
+                if let Some(uid) = map.get_mut("uid").and_then(Value::as_object_mut)
+                    && let Some(val) = uid.get_mut("value")
+                    && let Some(raw) = val.as_str()
+                {
+                    *val = Value::String(format!("eHR_{}", &sha256_hex(raw.as_bytes())[..16]));
+                    *scrubbed_nodes += 1;
+                }
+                if map.get("_type").and_then(Value::as_str) == Some("DV_TEXT")
+                    && let Some(val) = map.get_mut("value")
+                    && let Some(raw) = val.as_str()
+                {
+                    let scrubbed = scrubber(raw);
+                    if scrubbed != raw {
+                        *val = Value::String(scrubbed);
+                        *scrubbed_nodes += 1;
+                    }
+                }
+                if map.get("_type").and_then(Value::as_str) == Some("DV_DATE_TIME")
+                    && let Some(val) = map.get_mut("value")
+                    && let Some(raw) = val.as_str()
+                {
+                    *val = Value::String(shift_iso_date(raw, date_shift_days));
+                    *scrubbed_nodes += 1;
+                }
+                for child in map.values_mut() {
+                    walk(child, date_shift_days, scrubber, scrubbed_nodes);
+                }
+            }
+            Value::Array(arr) => {
+                for item in arr {
+                    walk(item, date_shift_days, scrubber, scrubbed_nodes);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    walk(&mut comp, date_shift_days, scrubber, &mut scrubbed_nodes);
+    Ok(OpenEhrScrubReport {
+        scrubbed_nodes,
+        composition: comp,
+    })
+}

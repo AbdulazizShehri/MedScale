@@ -11,9 +11,9 @@ use medscale_pack::multimodal_v4::{
     MultimodalErrorKind, evaluate_archive_members, extract_html_text, extract_markdown_text,
     extract_rtf_text, preflight_and_scrub_pdf, read_zip_entries_checked, refuse_outlook_msg_gpl3,
     run_sanitized_local_tesseract, scrub_chatlog_jsonl, scrub_edf_ecg_header, scrub_eml,
-    scrub_ical, scrub_jpeg_metadata, scrub_mp3_tags, scrub_ooxml_zip, scrub_png_metadata,
-    scrub_rtf_info_and_text, scrub_subtitles_vtt_srt, scrub_tabular_csv, scrub_vcard,
-    scrub_wav_metadata, write_stored_zip,
+    scrub_hl7_aecg_xml, scrub_ical, scrub_jpeg_metadata, scrub_mp3_tags, scrub_ooxml_zip,
+    scrub_png_metadata, scrub_rtf_info_and_text, scrub_subtitles_vtt_srt, scrub_tabular_csv,
+    scrub_vcard, scrub_wav_metadata, scrub_wfdb_header, write_stored_zip,
 };
 use serde_json::Value;
 
@@ -297,6 +297,7 @@ fn native_dicom_part10_ps315_uid_sr_and_pixel_blackout() {
             width: 2,
             height: 2,
         }],
+        ..Default::default()
     };
     let rep = deidentify_dicom_part10(&dcm, &opts, &synth_scrub).expect("dicom scrub");
     assert!(rep.residual_clean);
@@ -419,4 +420,92 @@ fn wave3_multimodal_and_dicom_security_hardening_regressions() {
             .expect("deflated + encapsulated dicom scrub");
     assert!(defl_rep.residual_clean);
     assert!(defl_rep.tags_scrubbed.iter().any(|t| t == "(0009,0010)"));
+}
+
+fn push_evr(buf: &mut Vec<u8>, g: u16, e: u16, vr: &[u8; 2], val: &[u8]) {
+    push_evr_short(buf, g, e, vr, val.to_vec());
+}
+
+#[test]
+fn wave_d_aecg_wfdb_safe_private_burned_in_and_implicit_vr_dicom() {
+    // 1. HL7 aECG XML & PhysioNet WFDB .hea scrubbing
+    let aecg = "<AnnotatedECG><componentOf><timepointEvent><componentOf><subjectAssignment><subject><trialSubject><subjectDemographicPerson><name>Jane Example</name><birthTime>1980-01-02</birthTime></subjectDemographicPerson></trialSubject></subject></subjectAssignment></componentOf></timepointEvent></componentOf><sequence><value><digits>10 20 30</digits></value></sequence></AnnotatedECG>";
+    let (aecg_clean, aecg_n) = scrub_hl7_aecg_xml(aecg, &synth_scrub).expect("aecg scrub");
+    assert_eq!(aecg_n, 2);
+    assert!(!aecg_clean.contains("Jane Example"));
+    assert!(aecg_clean.contains("<digits>10 20 30</digits>"));
+
+    let wfdb = "rec01 2 250 1000\n# Patient Name: Jane Example DOB 1980-01-02\nrec01.dat 16 200 16 0 10 0 0 ECG I\n";
+    let (wfdb_clean, wfdb_n) = scrub_wfdb_header(wfdb, &synth_scrub);
+    assert!(wfdb_n >= 1);
+    assert!(!wfdb_clean.contains("Jane Example"));
+    assert!(wfdb_clean.contains("rec01 2 250 1000"));
+
+    // 2. DICOM Safe Private retention + BurnedInAnnotation (0028,0301) -> "NO"
+    let mut sp_dcm = vec![0u8; 128];
+    sp_dcm.extend_from_slice(b"DICM");
+    push_evr(&mut sp_dcm, 0x0002, 0x0010, b"UI", b"1.2.840.10008.1.2.1");
+    push_evr(&mut sp_dcm, 0x0009, 0x0010, b"LO", b"MEDSCALE SAFE");
+    push_evr(&mut sp_dcm, 0x0009, 0x1001, b"LO", b"SafeProtocol=1");
+    push_evr(&mut sp_dcm, 0x0011, 0x0010, b"LO", b"UNSAFE PRIV");
+    push_evr(&mut sp_dcm, 0x0011, 0x1001, b"LO", b"VendorSecretPHI");
+    push_evr(&mut sp_dcm, 0x0010, 0x0010, b"PN", b"Example^Jane");
+    push_evr(&mut sp_dcm, 0x0028, 0x0002, b"US", &1u16.to_le_bytes());
+    push_evr(&mut sp_dcm, 0x0028, 0x0010, b"US", &2u16.to_le_bytes());
+    push_evr(&mut sp_dcm, 0x0028, 0x0011, b"US", &2u16.to_le_bytes());
+    push_evr(&mut sp_dcm, 0x0028, 0x0100, b"US", &8u16.to_le_bytes());
+    push_evr(&mut sp_dcm, 0x0028, 0x0301, b"CS", b"YES ");
+    sp_dcm.extend_from_slice(&0x7FE0u16.to_le_bytes());
+    sp_dcm.extend_from_slice(&0x0010u16.to_le_bytes());
+    sp_dcm.extend_from_slice(b"OB\x00\x00");
+    sp_dcm.extend_from_slice(&4u32.to_le_bytes());
+    sp_dcm.extend_from_slice(&[0xBBu8; 4]);
+
+    let sp_rep = deidentify_dicom_part10(
+        &sp_dcm,
+        &DicomDeidentifyOptions {
+            uid_hmac_secret: "sp-secret".into(),
+            date_shift_days: 0,
+            blackout_rects: vec![PixelBlackoutRect {
+                x: 0,
+                y: 0,
+                width: 1,
+                height: 1,
+            }],
+            retain_safe_private_creators: vec!["MEDSCALE SAFE".to_owned()],
+        },
+        &synth_scrub,
+    )
+    .expect("safe private + blackout");
+    assert!(sp_rep.residual_clean);
+    assert_eq!(sp_rep.safe_private_tags_retained, 2);
+    assert!(sp_rep.burned_in_annotation_cleared);
+    assert_eq!(sp_rep.blackout_regions_applied, 1);
+    let out_txt = String::from_utf8_lossy(&sp_rep.scrubbed_bytes);
+    assert!(out_txt.contains("SafeProtocol=1"));
+    assert!(!out_txt.contains("VendorSecretPHI"));
+
+    // 3. Implicit VR Little Endian (1.2.840.10008.1.2)
+    let mut ivr_dcm = vec![0u8; 128];
+    ivr_dcm.extend_from_slice(b"DICM");
+    push_evr(&mut ivr_dcm, 0x0002, 0x0010, b"UI", b"1.2.840.10008.1.2");
+    let mut push_ivr = |g: u16, e: u16, val: &[u8]| {
+        let mut v = val.to_vec();
+        if v.len() % 2 == 1 {
+            v.push(b' ');
+        }
+        ivr_dcm.extend_from_slice(&g.to_le_bytes());
+        ivr_dcm.extend_from_slice(&e.to_le_bytes());
+        ivr_dcm.extend_from_slice(&(v.len() as u32).to_le_bytes());
+        ivr_dcm.extend_from_slice(&v);
+    };
+    push_ivr(0x0008, 0x0080, b"General Hospital");
+    push_ivr(0x0010, 0x0010, b"Example^Jane");
+    push_ivr(0x0010, 0x0020, b"MRN-444");
+    let ivr_rep =
+        deidentify_dicom_part10(&ivr_dcm, &DicomDeidentifyOptions::default(), &synth_scrub)
+            .expect("implicit vr le");
+    assert!(!ivr_rep.explicit_vr_dataset);
+    assert!(ivr_rep.residual_clean);
+    assert!(!String::from_utf8_lossy(&ivr_rep.scrubbed_bytes).contains("Example^Jane"));
 }

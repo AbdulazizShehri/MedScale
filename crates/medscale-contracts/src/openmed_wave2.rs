@@ -301,6 +301,14 @@ pub struct ClinicalV4AnalyzeResponse {
     pub specialty_result: Option<Value>,
     pub nli_decision: Option<NliDecisionDto>,
     pub claim_conflict_count: usize,
+    #[serde(default)]
+    pub tnm_staging: Vec<Value>,
+    #[serde(default)]
+    pub genomics_pgx: Option<Value>,
+    #[serde(default)]
+    pub vitals_ucum: Vec<Value>,
+    #[serde(default)]
+    pub timex3_spans: Vec<Value>,
 }
 
 /// Request for compositional UCUM v4 parsing and normalization / analyte conversion.

@@ -86,7 +86,7 @@ fn encode_b64(data: &[u8]) -> String {
 
 #[derive(Debug, Subcommand)]
 pub enum MultimodalCmd {
-    /// Extract, scrub & verify metadata residuals for HTML/MD/RTF/EML/CSV/ChatLog/OOXML/PDF/PNG/JPEG/WAV/MP3/EDF.
+    /// Extract, scrub & verify metadata residuals for HTML/MD/RTF/EML/CSV/ChatLog/OOXML/PDF/PNG/JPEG/WAV/MP3/EDF/HL7-aECG/WFDB.
     Process {
         #[arg(long)]
         format: String,
@@ -112,7 +112,7 @@ pub enum MultimodalCmd {
 
 #[derive(Debug, Subcommand)]
 pub enum DicomCmd {
-    /// Native DICOM Part 10 + PS3.15 tag scrub, 2.25.<u128> UID remap, SR redaction & pixel blackout.
+    /// Native DICOM Part 10 + PS3.15 tag scrub, Safe Private creator retention, 2.25.<u128> UID remap, SR redaction & pixel blackout.
     Deidentify {
         #[arg(long)]
         file: PathBuf,
@@ -120,6 +120,8 @@ pub enum DicomCmd {
         secret: Option<String>,
         #[arg(long, default_value_t = 0)]
         date_shift_days: i64,
+        #[arg(long)]
+        retain_safe_private: Vec<String>,
         #[arg(long)]
         policy: Option<String>,
         #[arg(long)]
@@ -129,7 +131,7 @@ pub enum DicomCmd {
 
 #[derive(Debug, Subcommand)]
 pub enum InteropCmd {
-    /// Run a Wave 3 interop pipeline (`fhir_deidentify`, `fhir_integrity`, `smart_audit`, `hl7v2_redact`, `cda_redact`, `x12_redact`, `omop_project`, `bridge_check`).
+    /// Run a Wave 3/4 interop pipeline (`fhir_deidentify`, `fhir_r5_deidentify`, `fhir_bulk_ndjson`, `fhir_integrity`, `smart_audit`, `hl7v2_redact`, `cda_redact`, `x12_redact`, `omop_project`, `dhis2_project`, `openehr_scrub`, `bridge_check`).
     Run {
         #[arg(long)]
         operation: String,
@@ -316,6 +318,7 @@ pub fn run_dicom(cmd: DicomCmd) -> anyhow::Result<()> {
             file,
             secret,
             date_shift_days,
+            retain_safe_private,
             policy,
             json,
         } => {
@@ -328,6 +331,7 @@ pub fn run_dicom(cmd: DicomCmd) -> anyhow::Result<()> {
                     uid_hmac_secret: secret,
                     date_shift_days,
                     blackout_rects: Vec::new(),
+                    retain_safe_private_creators: retain_safe_private,
                     policy_name: policy,
                 })
                 .map_err(|e| cli_fail(&e, json))?;

@@ -552,6 +552,12 @@ impl SqliteMetaStore {
             self.conn.execute_batch(crate::audio::V21_DDL)?;
             self.finish_migration(21)?;
         }
+        let journal = self.migration_journal()?;
+        if journal.finished_version < 22 {
+            self.begin_migration(22)?;
+            self.conn.execute_batch(crate::privacy_gate::V22_DDL)?;
+            self.finish_migration(22)?;
+        }
         self.conn.execute_batch(AUDIT_CHAIN_DDL)?;
         Ok(())
     }
@@ -984,6 +990,9 @@ impl SqliteMetaStore {
         }
         // Spec 091: federation rows (identity secret never exported).
         for (key, value) in self.federation_backup_families()? {
+            payload[key] = value;
+        }
+        for (key, value) in self.v22_privacy_backup_families()? {
             payload[key] = value;
         }
         // Id sequences: without them a restored vault would hand out ids

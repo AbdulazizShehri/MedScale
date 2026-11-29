@@ -1192,3 +1192,465 @@ pub fn verify_compliance_receipt(receipt: &PrivacyComplianceReceipt) -> bool {
     });
     fingerprint(&body) == receipt.receipt_sha256
 }
+
+// ---------------------------------------------------------------------------
+// Wave D Superiority: R0-R4 Cascade Routing, Streaming Scrubber,
+// Format-Preserving Surrogates, Multi-Framework Compliance & DP Accounting
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CascadeStage {
+    R0Deterministic,
+    R1LexicalClinical,
+    R2LocalNeural,
+    R3ZeroShotGliner,
+    R4HumanEscalation,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CascadeSpanCandidate {
+    pub label: String,
+    pub start: usize,
+    pub end: usize,
+    pub confidence: f64,
+    pub stage: CascadeStage,
+    pub ambiguous: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CascadeRoutingDecision {
+    pub highest_stage_executed: CascadeStage,
+    pub escalated_to_human: bool,
+    pub escalation_reasons: Vec<String>,
+    pub accepted_spans: Vec<CascadeSpanCandidate>,
+    pub escalated_spans: Vec<CascadeSpanCandidate>,
+    pub remaining_latency_budget_ms: u64,
+}
+
+/// Deterministic R0->R4 cascade router: admits high-confidence non-ambiguous spans early,
+/// routes ambiguous/low-confidence spans within budget, and escalates unresolved spans to `R4HumanEscalation`.
+#[must_use]
+pub fn route_privacy_cascade(
+    candidates: &[CascadeSpanCandidate],
+    confidence_threshold: f64,
+    latency_budget_ms: u64,
+    allow_r3_gliner: bool,
+) -> CascadeRoutingDecision {
+    let thresh = confidence_threshold.clamp(0.05, 0.99);
+    let mut accepted_spans = Vec::new();
+    let mut escalated_spans = Vec::new();
+    let mut escalation_reasons = BTreeSet::new();
+    let mut highest = CascadeStage::R0Deterministic;
+    let mut spent_ms = 0u64;
+
+    for cand in candidates {
+        let stage_cost = match cand.stage {
+            CascadeStage::R0Deterministic => 1,
+            CascadeStage::R1LexicalClinical => 3,
+            CascadeStage::R2LocalNeural => 15,
+            CascadeStage::R3ZeroShotGliner => 35,
+            CascadeStage::R4HumanEscalation => 0,
+        };
+        if cand.stage == CascadeStage::R3ZeroShotGliner && !allow_r3_gliner {
+            escalation_reasons.insert("r3_gliner_disabled".to_owned());
+            escalated_spans.push(cand.clone());
+            highest = CascadeStage::R4HumanEscalation;
+            continue;
+        }
+        if spent_ms + stage_cost > latency_budget_ms && cand.stage > CascadeStage::R1LexicalClinical
+        {
+            escalation_reasons.insert("latency_budget_exhausted".to_owned());
+            escalated_spans.push(cand.clone());
+            highest = CascadeStage::R4HumanEscalation;
+            continue;
+        }
+        spent_ms += stage_cost;
+        if cand.stage > highest {
+            highest = cand.stage;
+        }
+        if cand.stage == CascadeStage::R4HumanEscalation
+            || cand.ambiguous
+            || cand.confidence < thresh
+        {
+            if cand.ambiguous {
+                escalation_reasons.insert("ambiguous_clinical_overlap".to_owned());
+            }
+            if cand.confidence < thresh {
+                escalation_reasons.insert("below_confidence_threshold".to_owned());
+            }
+            escalated_spans.push(cand.clone());
+            highest = CascadeStage::R4HumanEscalation;
+        } else {
+            accepted_spans.push(cand.clone());
+        }
+    }
+
+    CascadeRoutingDecision {
+        highest_stage_executed: highest,
+        escalated_to_human: !escalated_spans.is_empty(),
+        escalation_reasons: escalation_reasons.into_iter().collect(),
+        accepted_spans,
+        escalated_spans,
+        remaining_latency_budget_ms: latency_budget_ms.saturating_sub(spent_ms),
+    }
+}
+
+/// Streaming de-identifier holding back a configurable trailing character boundary window
+/// so cross-chunk identifiers are scrubbed coherently before emission.
+#[derive(Debug, Clone)]
+pub struct StreamingDeidentifier {
+    holdback_chars: usize,
+    buffer: String,
+    emitted_chunks: usize,
+}
+
+impl StreamingDeidentifier {
+    #[must_use]
+    pub fn new(holdback_chars: usize) -> Self {
+        Self {
+            holdback_chars: holdback_chars.clamp(16, 4096),
+            buffer: String::new(),
+            emitted_chunks: 0,
+        }
+    }
+
+    /// Appends a UTF-8 delta chunk and flushes any safely scrubbed prefix strictly before the holdback tail.
+    pub fn push_chunk(&mut self, delta: &str, scrubber: &dyn Fn(&str) -> String) -> String {
+        self.buffer.push_str(delta);
+        let char_count = self.buffer.chars().count();
+        if char_count <= self.holdback_chars * 2 {
+            return String::new();
+        }
+        let target_chars = char_count - self.holdback_chars;
+        let raw_byte_split = self
+            .buffer
+            .char_indices()
+            .nth(target_chars)
+            .map_or(self.buffer.len(), |(idx, _)| idx);
+        let split_byte = self.buffer[..raw_byte_split]
+            .rfind(|c: char| c.is_whitespace())
+            .map_or(raw_byte_split, |pos| {
+                let mut end = pos;
+                while end < raw_byte_split && !self.buffer.is_char_boundary(end) {
+                    end += 1;
+                }
+                end + self.buffer[end..].chars().next().map_or(0, char::len_utf8)
+            });
+        if split_byte == 0 || split_byte >= self.buffer.len() {
+            return String::new();
+        }
+        let prefix = self.buffer[..split_byte].to_owned();
+        let tail = self.buffer[split_byte..].to_owned();
+        self.buffer = tail;
+        self.emitted_chunks += 1;
+        scrubber(&prefix)
+    }
+
+    /// Flushes and scrubs all remaining buffered text at end of stream.
+    pub fn finish(&mut self, scrubber: &dyn Fn(&str) -> String) -> String {
+        if self.buffer.is_empty() {
+            return String::new();
+        }
+        let rest = std::mem::take(&mut self.buffer);
+        self.emitted_chunks += 1;
+        scrubber(&rest)
+    }
+
+    #[must_use]
+    pub const fn emitted_chunks(&self) -> usize {
+        self.emitted_chunks
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TransformStrategy {
+    Redact,
+    Mask,
+    HmacHash,
+    DeterministicSurrogate,
+    AgeCap89,
+    CalendarShift,
+}
+
+/// Deterministic format-preserving surrogate generator keyed by HMAC-SHA256.
+pub struct FormatPreserver;
+
+impl FormatPreserver {
+    #[must_use]
+    pub fn preserve_shape(secret: &[u8], label: &str, original: &str) -> String {
+        let mut h = Sha256::new();
+        h.update(b"medscale.ffp.v1:");
+        h.update(secret);
+        h.update(b":");
+        h.update(label.as_bytes());
+        h.update(b":");
+        h.update(original.as_bytes());
+        let mut digest = h.finalize();
+        let mut byte_idx = 0usize;
+        let mut block = 1u32;
+        let mut next_byte = || -> u8 {
+            if byte_idx >= digest.len() {
+                let mut re = Sha256::new();
+                re.update(digest);
+                re.update(block.to_le_bytes());
+                digest = re.finalize();
+                byte_idx = 0;
+                block += 1;
+            }
+            let b = digest[byte_idx];
+            byte_idx += 1;
+            b
+        };
+        original
+            .chars()
+            .map(|c| {
+                if c.is_ascii_digit() {
+                    let b = next_byte();
+                    char::from(b'0' + (b % 10))
+                } else if c.is_ascii_uppercase() {
+                    let b = next_byte();
+                    char::from(b'A' + (b % 26))
+                } else if c.is_ascii_lowercase() {
+                    let b = next_byte();
+                    char::from(b'a' + (b % 26))
+                } else {
+                    c
+                }
+            })
+            .collect()
+    }
+}
+
+/// Applies an explicit anonymization transform (`Redact`, `Mask`, `HmacHash`, `DeterministicSurrogate`, `AgeCap89`, `CalendarShift`).
+#[must_use]
+pub fn apply_anonymizer_strategy(
+    strategy: TransformStrategy,
+    label: &str,
+    value: &str,
+    secret: &[u8],
+    calendar_code: Option<CalendarCode>,
+    date_shift_days: i64,
+) -> String {
+    match strategy {
+        TransformStrategy::Redact => format!("[{}]", label.trim().to_uppercase()),
+        TransformStrategy::Mask => value
+            .chars()
+            .map(|c| if c.is_alphanumeric() { '*' } else { c })
+            .collect(),
+        TransformStrategy::HmacHash => {
+            let mut h = Sha256::new();
+            h.update(b"medscale.hmac.v1:");
+            h.update(secret);
+            h.update(b":");
+            h.update(value.as_bytes());
+            let dig = h.finalize();
+            let short: String = dig[..6].iter().map(|b| format!("{b:02x}")).collect();
+            format!("HMAC_{}_{short}", label.trim().to_uppercase())
+        }
+        TransformStrategy::DeterministicSurrogate => {
+            FormatPreserver::preserve_shape(secret, label, value)
+        }
+        TransformStrategy::AgeCap89 => value.trim().parse::<u32>().map_or_else(
+            |_| "90+".to_owned(),
+            |age| {
+                if age >= 90 {
+                    "90+".to_owned()
+                } else {
+                    age.to_string()
+                }
+            },
+        ),
+        TransformStrategy::CalendarShift => {
+            let cal = calendar_code.unwrap_or(CalendarCode::Gregorian);
+            let norm = normalize_arabic_indic_digits(value.trim());
+            let mut parts = norm.split('-');
+            if let (Some(ys), Some(ms), Some(ds), None) =
+                (parts.next(), parts.next(), parts.next(), parts.next())
+                && let (Ok(y), Ok(m), Ok(d)) =
+                    (ys.parse::<i32>(), ms.parse::<u8>(), ds.parse::<u8>())
+                && let Ok((sy, sm, sd)) = shift_calendar_date(cal, y, m, d, date_shift_days)
+            {
+                return format!("{sy:04}-{sm:02}-{sd:02}");
+            }
+            "[DATE]".to_owned()
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ComplianceFrameworkReport {
+    pub framework: String,
+    pub compliant: bool,
+    pub failed_controls: Vec<String>,
+    pub checked_controls: Vec<String>,
+    pub evidence_digest: String,
+}
+
+/// Evaluates regulatory compliance readiness against deterministic policy controls
+/// (`hipaa_safe_harbor`, `gdpr_art9_32`, `saudi_pdpl`, `fda_21_cfr_part_11`, `iso_27701`).
+#[must_use]
+pub fn evaluate_regulatory_compliance(
+    framework: &str,
+    min_k_anonymity: usize,
+    max_reid_risk: f64,
+    residual_pii_count: usize,
+    audit_chain_intact: bool,
+    signed_electronic_record: bool,
+    cross_border_blocked: bool,
+) -> ComplianceFrameworkReport {
+    let fw = framework.trim().to_lowercase();
+    let mut checked = Vec::new();
+    let mut failed = Vec::new();
+
+    checked.push("zero_residual_direct_identifiers".to_owned());
+    if residual_pii_count > 0 {
+        failed.push("zero_residual_direct_identifiers".to_owned());
+    }
+
+    match fw.as_str() {
+        "hipaa_safe_harbor" | "hipaa" => {
+            checked.push("safe_harbor_k_anonymity_gte_5".to_owned());
+            if min_k_anonymity < 5 {
+                failed.push("safe_harbor_k_anonymity_gte_5".to_owned());
+            }
+            checked.push("safe_harbor_reid_risk_lte_0_09".to_owned());
+            if max_reid_risk > 0.09 {
+                failed.push("safe_harbor_reid_risk_lte_0_09".to_owned());
+            }
+        }
+        "gdpr_art9_32" | "gdpr" => {
+            checked.push("pseudonymization_and_tamper_audit".to_owned());
+            if !audit_chain_intact {
+                failed.push("pseudonymization_and_tamper_audit".to_owned());
+            }
+            checked.push("gdpr_k_anonymity_gte_11".to_owned());
+            if min_k_anonymity < 11 {
+                failed.push("gdpr_k_anonymity_gte_11".to_owned());
+            }
+        }
+        "saudi_pdpl" | "pdpl" => {
+            checked.push("pdpl_residency_cross_border_block".to_owned());
+            if !cross_border_blocked {
+                failed.push("pdpl_residency_cross_border_block".to_owned());
+            }
+            checked.push("pdpl_audit_trail_intact".to_owned());
+            if !audit_chain_intact {
+                failed.push("pdpl_audit_trail_intact".to_owned());
+            }
+        }
+        "fda_21_cfr_part_11" | "part11" => {
+            checked.push("part11_immutable_audit_trail".to_owned());
+            if !audit_chain_intact {
+                failed.push("part11_immutable_audit_trail".to_owned());
+            }
+            checked.push("part11_electronic_signature".to_owned());
+            if !signed_electronic_record {
+                failed.push("part11_electronic_signature".to_owned());
+            }
+        }
+        "iso_27701" | "iso27701" => {
+            checked.push("iso27701_privacy_by_default".to_owned());
+            if min_k_anonymity < 5 || !audit_chain_intact {
+                failed.push("iso27701_privacy_by_default".to_owned());
+            }
+        }
+        _ => {
+            checked.push("known_regulatory_framework".to_owned());
+            failed.push("known_regulatory_framework".to_owned());
+        }
+    }
+
+    let evidence_digest = fingerprint(&json!({
+        "framework": fw,
+        "failed": failed,
+        "checked": checked,
+        "min_k": min_k_anonymity,
+    }));
+    ComplianceFrameworkReport {
+        framework: fw,
+        compliant: failed.is_empty(),
+        failed_controls: failed,
+        checked_controls: checked,
+        evidence_digest,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DpMechanismKind {
+    Laplace,
+    GaussianAnalytic,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DpBudgetCheck {
+    pub mechanism: DpMechanismKind,
+    pub noise_scale: f64,
+    pub next_cumulative_epsilon: f64,
+    pub max_epsilon: f64,
+    pub admitted: bool,
+    pub reason: String,
+}
+
+/// Computes calibrated Laplace (`sensitivity / epsilon`) or analytic Gaussian (`sigma`) scale
+/// and checks sequential composition budget exhaustion fail-closed.
+#[must_use]
+pub fn compute_calibrated_dp_scale(
+    mechanism: DpMechanismKind,
+    sensitivity: f64,
+    epsilon: f64,
+    delta: f64,
+    spent_epsilon: f64,
+    max_epsilon: f64,
+) -> DpBudgetCheck {
+    if !sensitivity.is_finite()
+        || sensitivity <= 0.0
+        || !epsilon.is_finite()
+        || epsilon <= 0.0
+        || !spent_epsilon.is_finite()
+        || spent_epsilon < 0.0
+        || !max_epsilon.is_finite()
+        || max_epsilon <= 0.0
+    {
+        return DpBudgetCheck {
+            mechanism,
+            noise_scale: 0.0,
+            next_cumulative_epsilon: spent_epsilon,
+            max_epsilon,
+            admitted: false,
+            reason: "invalid_dp_parameters".to_owned(),
+        };
+    }
+    let noise_scale = match mechanism {
+        DpMechanismKind::Laplace => sensitivity / epsilon,
+        DpMechanismKind::GaussianAnalytic => {
+            if !delta.is_finite() || delta <= 0.0 || delta >= 1.0 {
+                return DpBudgetCheck {
+                    mechanism,
+                    noise_scale: 0.0,
+                    next_cumulative_epsilon: spent_epsilon,
+                    max_epsilon,
+                    admitted: false,
+                    reason: "invalid_gaussian_delta".to_owned(),
+                };
+            }
+            sensitivity * (2.0 * (1.25 / delta).ln()).sqrt() / epsilon
+        }
+    };
+    let next_cumulative_epsilon = spent_epsilon + epsilon;
+    let admitted = next_cumulative_epsilon <= max_epsilon + 1e-12;
+    DpBudgetCheck {
+        mechanism,
+        noise_scale,
+        next_cumulative_epsilon,
+        max_epsilon,
+        admitted,
+        reason: if admitted {
+            "budget_admitted".to_owned()
+        } else {
+            "dp_budget_exhausted".to_owned()
+        },
+    }
+}

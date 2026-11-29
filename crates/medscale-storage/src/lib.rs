@@ -57,7 +57,9 @@ pub use institutional::{AdapterChange, INSTITUTIONAL_TABLES, effect_state_name};
 pub use journal_settle::{SettleJournalError, settle_meta_journal};
 pub use knowledge::IndexVersionRow;
 pub use migrate::MigrationJournal;
-pub use privacy_gate::{DeidTransformCommit, PseudonymEntryRow};
+pub use privacy_gate::{
+    DeidTransformCommit, DpBudgetLedgerEntry, PseudonymEntryRow, SurrogateVaultRow,
+};
 pub use privacy_probes::{
     ClassifiedResidualSurface, OsFileProbeResult, PrivacyProbeReport, ProbeHonestyClass,
     crash_sidecar_leftovers_present, probe_os_privacy_surfaces, residual_risk_classes_open,
@@ -73,7 +75,7 @@ pub use sqlite_meta::{
 pub use vault::{SyntheticVault, VaultError};
 pub use writer_lock::{WriterLock, WriterLockError};
 
-/// Top metadata schema version written by this build (Audio retention: v21). Tests of
+/// Top metadata schema version written by this build (Surrogate vault & DP ledger: v22). Tests of
 /// earlier specs assert against this constant so a later additive migration
 /// does not require editing them.
-pub const CURRENT_META_SCHEMA_VERSION: u32 = 21;
+pub const CURRENT_META_SCHEMA_VERSION: u32 = 22;

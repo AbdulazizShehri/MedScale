@@ -51,6 +51,8 @@ pub struct DicomDeidentifyOptions {
     pub date_shift_days: i64,
     #[serde(default)]
     pub blackout_rects: Vec<PixelBlackoutRect>,
+    #[serde(default)]
+    pub retain_safe_private_creators: Vec<String>,
 }
 
 impl Default for DicomDeidentifyOptions {
@@ -59,6 +61,7 @@ impl Default for DicomDeidentifyOptions {
             uid_hmac_secret: "medscale-local-dicom-uid-v1".to_owned(),
             date_shift_days: 0,
             blackout_rects: Vec::new(),
+            retain_safe_private_creators: Vec::new(),
         }
     }
 }
@@ -71,6 +74,10 @@ pub struct DicomDeidentifyReport {
     pub uids_remapped: usize,
     pub sr_items_scrubbed: usize,
     pub blackout_regions_applied: usize,
+    #[serde(default)]
+    pub safe_private_tags_retained: usize,
+    #[serde(default)]
+    pub burned_in_annotation_cleared: bool,
     pub residual_clean: bool,
     pub input_sha256: String,
     pub output_sha256: String,
@@ -686,12 +693,47 @@ pub fn deidentify_dicom_part10(
         }
     }
 
-    // Remove PS3.15 direct-drop tags and all odd-group private tags (Group % 2 == 1, > 0007).
+    // Collect allowed PS3.15 Safe Private blocks `(odd_group, creator_block_u8)` whose creator
+    // string (element 0010..=00FF) matches `options.retain_safe_private_creators`.
+    let allowed_creators_norm: BTreeSet<String> = options
+        .retain_safe_private_creators
+        .iter()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let mut allowed_private_blocks: BTreeSet<(u16, u8)> = BTreeSet::new();
+    if !allowed_creators_norm.is_empty() {
+        for el in &ds_elems {
+            if is_odd_private_tag(el.tag)
+                && (0x0010..=0x00FF).contains(&el.tag.element)
+                && let ElementValue::Bytes(b) = &el.value
+            {
+                let creator = String::from_utf8_lossy(b)
+                    .trim_matches(|c: char| c.is_whitespace() || c == '\0')
+                    .to_ascii_lowercase();
+                if allowed_creators_norm.contains(&creator) {
+                    allowed_private_blocks.insert((el.tag.group, el.tag.element as u8));
+                }
+            }
+        }
+    }
+    let mut safe_private_tags_retained = 0usize;
+
+    // Remove PS3.15 direct-drop tags and unwhitelisted odd-group private tags (Group % 2 == 1, > 0007).
     ds_elems.retain(|el| {
-        if is_ps315_remove_tag(el.tag) || is_odd_private_tag(el.tag) {
+        let is_allowed_private = is_odd_private_tag(el.tag)
+            && (((0x0010..=0x00FF).contains(&el.tag.element)
+                && allowed_private_blocks.contains(&(el.tag.group, el.tag.element as u8)))
+                || (el.tag.element >= 0x1000
+                    && allowed_private_blocks
+                        .contains(&(el.tag.group, (el.tag.element >> 8) as u8))));
+        if is_ps315_remove_tag(el.tag) || (is_odd_private_tag(el.tag) && !is_allowed_private) {
             tags_scrubbed.insert(el.tag.code());
             false
         } else {
+            if is_allowed_private {
+                safe_private_tags_retained += 1;
+            }
             true
         }
     });
@@ -770,6 +812,30 @@ pub fn deidentify_dicom_part10(
         }
     }
 
+    // After pixel blackout, explicitly clear BurnedInAnnotation (0028,0301) -> "NO".
+    let mut burned_in_annotation_cleared = false;
+    if blackout_regions_applied > 0 {
+        let tag = DicomTag::new(0x0028, 0x0301);
+        if let Some(existing) = ds_elems.iter_mut().find(|e| e.tag == tag) {
+            existing.vr = Some(*b"CS");
+            existing.value = ElementValue::Bytes(b"NO".to_vec());
+        } else {
+            let pos = ds_elems
+                .iter()
+                .position(|e| (e.tag.group, e.tag.element) > (0x0028, 0x0301))
+                .unwrap_or(ds_elems.len());
+            ds_elems.insert(
+                pos,
+                Element {
+                    tag,
+                    vr: Some(*b"CS"),
+                    value: ElementValue::Bytes(b"NO".to_vec()),
+                },
+            );
+        }
+        burned_in_annotation_cleared = true;
+    }
+
     // Recompute GroupLength (0002,0000) cleanly if present.
     let meta_body = {
         let non_len: Vec<Element> = meta_elems
@@ -816,7 +882,13 @@ pub fn deidentify_dicom_part10(
     }
 
     let output_sha256 = sha256_prefixed(&out);
-    let residual_clean = verify_dicom_residual(&out, explicit_vr_dataset, big_endian, is_deflated);
+    let residual_clean = verify_dicom_residual(
+        &out,
+        explicit_vr_dataset,
+        big_endian,
+        is_deflated,
+        &allowed_creators_norm,
+    );
 
     Ok(DicomDeidentifyReport {
         transfer_syntax_uid,
@@ -825,6 +897,8 @@ pub fn deidentify_dicom_part10(
         uids_remapped,
         sr_items_scrubbed,
         blackout_regions_applied,
+        safe_private_tags_retained,
+        burned_in_annotation_cleared,
         residual_clean,
         input_sha256,
         output_sha256,
@@ -877,6 +951,7 @@ fn verify_dicom_residual(
     explicit_vr: bool,
     big_endian: bool,
     is_deflated: bool,
+    allowed_safe_private_creators: &BTreeSet<String>,
 ) -> bool {
     if out_bytes.len() < 136 || &out_bytes[128..132] != b"DICM" {
         return false;
@@ -919,8 +994,29 @@ fn verify_dicom_residual(
     let Ok((elems, _)) = parse_elements(ds_bytes, explicit_vr, big_endian, 0, &mut seen) else {
         return false;
     };
+    let mut allowed_blocks: BTreeSet<(u16, u8)> = BTreeSet::new();
+    if !allowed_safe_private_creators.is_empty() {
+        for el in &elems {
+            if is_odd_private_tag(el.tag)
+                && (0x0010..=0x00FF).contains(&el.tag.element)
+                && let ElementValue::Bytes(b) = &el.value
+            {
+                let creator = String::from_utf8_lossy(b)
+                    .trim_matches(|c: char| c.is_whitespace() || c == '\0')
+                    .to_ascii_lowercase();
+                if allowed_safe_private_creators.contains(&creator) {
+                    allowed_blocks.insert((el.tag.group, el.tag.element as u8));
+                }
+            }
+        }
+    }
     for el in &elems {
-        if is_ps315_remove_tag(el.tag) || is_odd_private_tag(el.tag) {
+        let is_allowed_private = is_odd_private_tag(el.tag)
+            && (((0x0010..=0x00FF).contains(&el.tag.element)
+                && allowed_blocks.contains(&(el.tag.group, el.tag.element as u8)))
+                || (el.tag.element >= 0x1000
+                    && allowed_blocks.contains(&(el.tag.group, (el.tag.element >> 8) as u8))));
+        if is_ps315_remove_tag(el.tag) || (is_odd_private_tag(el.tag) && !is_allowed_private) {
             return false;
         }
         if matches!(

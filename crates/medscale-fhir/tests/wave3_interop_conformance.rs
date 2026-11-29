@@ -2,9 +2,10 @@
 
 use medscale_fhir::interop_v4::{
     InteropErrorKind, audit_smart_scopes, check_external_bridge_license,
-    check_us_core_and_bundle_integrity, fhir_deidentify_resource, is_cda_document,
-    parse_smart_scope, project_fhir_bundle_to_omop_v54, redact_cda_xml, redact_hl7v2,
-    redact_x12_edi,
+    check_us_core_and_bundle_integrity, fhir_deidentify_resource, fhir_r5_deidentify_resource,
+    is_cda_document, parse_smart_scope, project_dhis2_payload, project_fhir_bundle_to_omop_v54,
+    redact_cda_xml, redact_hl7v2, redact_x12_edi, scrub_fhir_bulk_ndjson,
+    scrub_openehr_composition,
 };
 use serde_json::{Value, json};
 
@@ -260,4 +261,60 @@ fn wave3_interop_security_and_fidelity_hardening_regressions() {
     let x12_r = redact_x12_edi(x12_payer).expect("x12 payer loop");
     assert!(x12_r.deidentified_text.contains("100 Payer Blvd"));
     assert!(!x12_r.deidentified_text.contains("456 Patient Rd"));
+}
+
+#[test]
+fn wave_d_fhir_r5_bulk_ndjson_dhis2_and_openehr() {
+    let r5 = json!({
+        "resourceType": "Encounter",
+        "id": "enc-1",
+        "actualPeriod": { "start": "2026-01-10", "end": "2026-01-12" },
+        "participant": [{"actor": {"display": "Dr. Jane Example"}}],
+        "text": {"status": "generated", "div": "<div>Seen by Jane Example</div>"}
+    });
+    let r5_rep = fhir_r5_deidentify_resource(&r5, 5, &synth_scrub).expect("r5");
+    assert_eq!(r5_rep.resource["actualPeriod"]["start"], "2026-01-15");
+    assert_eq!(
+        r5_rep.resource["participant"][0]["actor"]["display"],
+        "[REDACTED:ACTOR]"
+    );
+
+    let ndjson = "{\"resourceType\":\"Patient\",\"id\":\"p1\",\"name\":[{\"text\":\"Jane Example\"}]}\n\
+                  {\"resourceType\":\"Observation\",\"id\":\"o1\",\"effectiveDateTime\":\"2026-02-01\"}\n";
+    let bulk = scrub_fhir_bulk_ndjson(ndjson, 3, &synth_scrub).expect("bulk ndjson");
+    assert_eq!(bulk.lines_processed, 2);
+    assert_eq!(bulk.resource_counts.get("Patient"), Some(&1));
+    assert_eq!(bulk.resource_counts.get("Observation"), Some(&1));
+    assert!(!bulk.scrubbed_ndjson.contains("Jane Example"));
+
+    let dhis2 = project_dhis2_payload(
+        &json!({
+            "dataValues": [
+                {"dataElement": "de1", "value": "3", "storedBy": "nurse1", "comment": "Jane Example", "lastUpdated": "2026-03-01"},
+                {"dataElement": "de2", "value": "42", "storedBy": "nurse1"}
+            ]
+        }),
+        4,
+        &synth_scrub,
+    )
+    .expect("dhis2");
+    assert_eq!(dhis2.cells_suppressed, 1);
+    assert_eq!(dhis2.values_retained, 1);
+    assert_eq!(dhis2.payload["dataValues"][0]["value"], "<5");
+
+    let ehr = scrub_openehr_composition(
+        &json!({
+            "_type": "COMPOSITION",
+            "uid": {"_type": "OBJECT_VERSION_ID", "value": "comp-123"},
+            "composer": {"_type": "PARTY_IDENTIFIED", "name": "Jane Example"},
+            "feeder_audit": {"originating_system_item_ids": ["MRN9"]},
+            "content": [{"_type": "DV_TEXT", "value": "Jane Example reported cough"}],
+            "context": {"start_time": {"_type": "DV_DATE_TIME", "value": "2026-04-10"}}
+        }),
+        2,
+        &synth_scrub,
+    )
+    .expect("openehr");
+    assert!(ehr.scrubbed_nodes >= 4);
+    assert!(!ehr.composition.to_string().contains("Jane Example"));
 }
