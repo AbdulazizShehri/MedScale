@@ -573,33 +573,72 @@ function InteropMcpWorkbench() {
                 "MSH|^~\\&|EHR|CLINIC|LAB|MED|20260101||ADT^A01|1|P|2.5\rPID|1||MRN123||Example^Jane||19800102|F|||123 Main St^^Riyadh||555-0199",
               date_shift_days: 7,
             }
-          : op === "smart_audit"
-            ? {
-                operation: op,
-                workflow_id: "patient_summary",
-                required_scopes: ["patient/Patient.r"],
-                declared_scopes: ["patient/Patient.r", "system/*.cruds"],
-              }
-            : {
-                operation: op,
-                reference_year: 2026,
-                date_shift_days: 7,
-                payload: {
-                  resourceType: "Bundle",
-                  type: "collection",
-                  entry: [
-                    {
-                      resource: {
-                        resourceType: "Patient",
-                        id: "pat-synth",
-                        name: [{ text: "Jane Example" }],
-                        birthDate: "1920-05-01",
-                        gender: "female",
+            : op === "smart_audit"
+              ? {
+                  operation: op,
+                  workflow_id: "patient_summary",
+                  required_scopes: ["patient/Patient.r"],
+                  declared_scopes: ["patient/Patient.r", "system/*.cruds"],
+                }
+              : op === "fhir_bulk_ndjson"
+                ? {
+                    operation: op,
+                    date_shift_days: 7,
+                    raw_text: "{\"resourceType\":\"Patient\",\"id\":\"pat-1\",\"name\":[{\"text\":\"Jane Example\"}]}\n",
+                  }
+                : op === "dhis2_project"
+                  ? {
+                      operation: op,
+                      date_shift_days: 7,
+                      payload: {
+                        dataValues: [
+                          { dataElement: "de1", value: "3", storedBy: "nurse1", comment: "Jane Example", lastUpdated: "2026-03-01" },
+                          { dataElement: "de2", value: "42", storedBy: "nurse1" },
+                        ],
                       },
-                    },
-                  ],
-                },
-              };
+                    }
+                  : op === "openehr_scrub"
+                    ? {
+                        operation: op,
+                        date_shift_days: 7,
+                        payload: {
+                          _type: "COMPOSITION",
+                          uid: { _type: "OBJECT_VERSION_ID", value: "comp-123" },
+                          composer: { _type: "PARTY_IDENTIFIED", name: "Jane Example" },
+                          content: [{ _type: "DV_TEXT", value: "Synthetic openEHR note for Jane Example" }],
+                        },
+                      }
+                    : op === "fhir_r5_deidentify"
+                      ? {
+                          operation: op,
+                          date_shift_days: 7,
+                          payload: {
+                            resourceType: "Encounter",
+                            id: "enc-synth",
+                            actualPeriod: { start: "2026-01-10", end: "2026-01-12" },
+                            participant: [{ actor: { display: "Dr. Jane Example" } }],
+                          },
+                        }
+                      : {
+                          operation: op,
+                          reference_year: 2026,
+                          date_shift_days: 7,
+                          payload: {
+                            resourceType: "Bundle",
+                            type: "collection",
+                            entry: [
+                              {
+                                resource: {
+                                  resourceType: "Patient",
+                                  id: "pat-synth",
+                                  name: [{ text: "Jane Example" }],
+                                  birthDate: "1920-05-01",
+                                  gender: "female",
+                                },
+                              },
+                            ],
+                          },
+                        };
       const out = await call<InteropVm>("interop_v4_process", { request });
       setRes(out);
     } catch (x) {
@@ -631,18 +670,38 @@ function InteropMcpWorkbench() {
     }
   }
 
+  async function listMcpTools() {
+    if (busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const out = await call<McpPolicyVm>("mcp_v4_policy_check", {
+        request: { operation: "list_tools" },
+      });
+      setMcpRes(out);
+    } catch (x) {
+      setErr(x as CmdError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Section title="Healthcare interchange & endpoint guard">
       <div className="stack" style={{ gap: 12 }}>
         <form onSubmit={runInterop} className="viz-frame stack" style={{ gap: 10 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "220px minmax(0, 1fr)", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "240px minmax(0, 1fr)", gap: 10 }}>
             <div>
               <label className="lbl" htmlFor="io-op">Interchange operation</label>
               <select id="io-op" value={op} onChange={(e) => setOp(e.target.value)} style={{ width: "100%" }}>
                 <option value="fhir_deidentify">FHIR $de-identify (R4)</option>
+                <option value="fhir_r5_deidentify">FHIR $de-identify (R5)</option>
+                <option value="fhir_bulk_ndjson">FHIR Bulk NDJSON scrub</option>
                 <option value="fhir_integrity">FHIR bundle integrity</option>
                 <option value="smart_audit">SMART least-privilege audit</option>
                 <option value="hl7v2_redact">HL7v2 pipe-segment redaction</option>
+                <option value="dhis2_project">DHIS2 small-cell projection (&lt;5)</option>
+                <option value="openehr_scrub">openEHR composition scrub</option>
                 <option value="omop_project">OMOP CDM v5.4 Safe Harbor projection</option>
               </select>
             </div>
@@ -654,6 +713,7 @@ function InteropMcpWorkbench() {
           <div className="row-gap" style={{ gap: 10, flexWrap: "wrap" }}>
             <button type="submit" className="btn btn-s" disabled={busy}>{busy ? <><Glyph kind="running" />Running</> : "Run interop gate"}</button>
             <button type="button" className="btn btn-g" disabled={busy} onClick={() => void verifyEndpoint()}>Check SSRF policy</button>
+            <button type="button" className="btn btn-g" disabled={busy} onClick={() => void listMcpTools()}>List 15 MCP tools</button>
           </div>
           {err && <ErrorState error={err} />}
           {res && (
@@ -673,7 +733,8 @@ function InteropMcpWorkbench() {
                 { k: "endpoint_policy", v: <Status kind={mcpRes.allowed ? "available" : "blocked"} weight="strong">{mcpRes.allowed ? "Allowed" : "Blocked"}</Status> },
                 { k: "operation", v: mcpRes.operation, mono: true },
               ]} />
-              <p className="t-sm i3">{String(mcpRes.result.reason ?? "Endpoint satisfies HTTPS allowlist and non-private DNS check.")}</p>
+                <p className="t-sm i3">{String(mcpRes.result.reason ?? (Array.isArray(mcpRes.result.tools) ? `${mcpRes.result.tools.length} governed MCP tools registered locally.` : "Endpoint satisfies HTTPS allowlist and non-private DNS check."))}</p>
+                {Array.isArray(mcpRes.result.tools) && <Disclosure summary="MCP tool registry & consent posture"><pre className="pre">{JSON.stringify(mcpRes.result.tools, null, 2)}</pre></Disclosure>}
             </div>
           )}
         </form>

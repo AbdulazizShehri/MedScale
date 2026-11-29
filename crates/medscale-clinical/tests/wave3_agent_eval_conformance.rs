@@ -6,10 +6,11 @@ use std::path::Path;
 
 use medscale_clinical::agent_eval_v4::{
     ActionNodeInput, ActionPhase, AgentEvalErrorKind, CalibrationPoint, EvalRelationItem,
-    EvalSpanItem, PriorAuthEvidenceItem, PriorAuthRequirementSpec, TrialCriterionEval,
-    build_trial_eligibility_review, check_restricted_terminology_bundle,
-    check_split_overlap_leakage, compute_expected_calibration_error, default_mcp_tool_registry,
-    evaluate_relation_f1, evaluate_span_f1, issue_approval_token, issue_consent_receipt,
+    EvalSpanItem, PriorAuthEvidenceItem, PriorAuthRequirementSpec, SubgroupMetricsInput,
+    TrialCriterionEval, build_trial_eligibility_review, check_restricted_terminology_bundle,
+    check_split_overlap_leakage, compute_bootstrap_ci, compute_expected_calibration_error,
+    default_mcp_tool_registry, evaluate_relation_f1, evaluate_span_f1, evaluate_subgroup_fairness,
+    issue_approval_token, issue_consent_receipt, run_governed_clinical_workflow,
     scan_prompt_injection, score_prior_auth_completeness, validate_action_graph,
     validate_action_transition, validate_dua_dataset_path, validate_upstream_endpoint,
     verify_and_consume_approval_token, verify_consent_receipt,
@@ -389,4 +390,103 @@ fn wave3_security_privacy_and_nlp_hardening_regressions() {
     let sig = parse_sig("İ take 500 mg tablet po bid prn pain İ");
     assert_eq!(sig.dose, Some(500.0));
     assert!(sig.as_needed);
+}
+
+#[test]
+fn wave_e_mcp_15_tools_workflow_snapshot_bootstrap_ci_and_subgroup_fairness() {
+    let reg = default_mcp_tool_registry();
+    assert_eq!(reg.len(), 15);
+    assert_eq!(
+        reg.iter().filter(|t| !t.requires_consent_receipt).count(),
+        10
+    );
+    assert_eq!(reg.iter().filter(|t| t.requires_consent_receipt).count(), 5);
+
+    let pending = run_governed_clinical_workflow(
+        "wf-clinical-draft",
+        "run-e2e-1",
+        "Synthetic note with no PHI.",
+        None,
+        false,
+    )
+    .expect("pending snapshot");
+    assert_eq!(
+        pending.schema_version,
+        "medscale.service.workflow_response.v1"
+    );
+    assert_eq!(pending.phase, "waiting-review");
+    assert_eq!(pending.committed_effect_count, 0);
+    assert_eq!(pending.proposed_effect_count, 1);
+
+    let completed = run_governed_clinical_workflow(
+        "wf-clinical-draft",
+        "run-e2e-1",
+        "Synthetic note with no PHI.",
+        Some("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
+        false,
+    )
+    .expect("completed snapshot");
+    assert_eq!(completed.phase, "completed");
+    assert_eq!(completed.committed_effect_count, 1);
+
+    let aborted = run_governed_clinical_workflow(
+        "wf-clinical-draft",
+        "run-e2e-1",
+        "Synthetic note with no PHI.",
+        None,
+        true,
+    )
+    .expect("aborted snapshot");
+    assert_eq!(aborted.phase, "aborted");
+    assert!(aborted.cancellation_requested);
+    assert_eq!(aborted.committed_effect_count, 0);
+
+    let ci_a = compute_bootstrap_ci(&[0.82, 0.85, 0.89, 0.91, 0.88], 250, 99).expect("ci a");
+    let ci_b = compute_bootstrap_ci(&[0.82, 0.85, 0.89, 0.91, 0.88], 250, 99).expect("ci b");
+    assert_eq!(ci_a, ci_b);
+    assert!(ci_a.lower_95 <= ci_a.mean && ci_a.mean <= ci_a.upper_95);
+
+    let pass_fair = evaluate_subgroup_fairness(
+        &[
+            SubgroupMetricsInput {
+                subgroup: "cohort_a".to_owned(),
+                tp: 45,
+                fp: 5,
+                fn_count: 5,
+                tn: 45,
+            },
+            SubgroupMetricsInput {
+                subgroup: "cohort_b".to_owned(),
+                tp: 44,
+                fp: 5,
+                fn_count: 6,
+                tn: 45,
+            },
+        ],
+        0.10,
+    )
+    .expect("fairness pass");
+    assert!(pass_fair.passes_threshold);
+
+    let fail_fair = evaluate_subgroup_fairness(
+        &[
+            SubgroupMetricsInput {
+                subgroup: "cohort_a".to_owned(),
+                tp: 48,
+                fp: 2,
+                fn_count: 2,
+                tn: 48,
+            },
+            SubgroupMetricsInput {
+                subgroup: "cohort_b".to_owned(),
+                tp: 20,
+                fp: 15,
+                fn_count: 25,
+                tn: 40,
+            },
+        ],
+        0.10,
+    )
+    .expect("fairness fail");
+    assert!(!fail_fair.passes_threshold);
 }
