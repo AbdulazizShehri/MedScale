@@ -1,7 +1,7 @@
 # MedScale Product Truth
 
 ## Product
-MedScale is a local-first **Clinical Intelligence OS** for clinicians, care teams, operators, and technical builders. Desktop and CLI are the primary launch surfaces, backed by one trusted Rust Core, an optional local HTTP service (`medscale serve`), stdio MCP (`medscale mcp`), and multi-language client SDKs/kits (`integrations/`). Mobile applications come only after Desktop + CLI launch quality is established.
+MedScale is a local-first **Clinical Intelligence OS** for clinicians, care teams, operators, and technical builders. Desktop and CLI are the launch surfaces, backed by one trusted Rust Core, an optional local HTTP service (`medscale serve`), stdio MCP (`medscale mcp`), and multi-language client SDKs/kits (`integrations/`). Mobile applications come only after Desktop + CLI launch quality is established.
 
 ## Core promise
 **Evidence first. Action second.** MedScale turns trusted longitudinal health data into understandable, source-aware workflows without weakening authority, privacy, or evidence boundaries.

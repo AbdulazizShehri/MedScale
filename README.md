@@ -14,7 +14,7 @@
 MedScale is an open-source Rust-first platform built around one governing principle: **Evidence first. Action second.** The trusted Rust Core owns encrypted records, privacy gates, provenance, policy checks, and hash-chained audit logs. The Desktop app, CLI, local loopback HTTP service, and MCP stdio server all present that single Core's verified decisions without cloud lock-in or mandatory accounts.
 
 > [!NOTE]
-> **Engineering Beta (`0.1.0-beta.1`) qualification is active in private QA.** Public download links on `medscale.si` remain inactive (`"release": null`) until explicit founder artifact approval and release publication. Synthetic workspaces and licensed non-patient audio only; real patient data (`REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`) and clinical use (`CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`) are not authorized.
+> **Beta 0.1.0 is in final product QA (`0.1.0-beta.1` candidate).** Public download links on `medscale.si` remain inactive (`"release": null`; the updated Beta installer candidate is **not newly published**) until explicit founder artifact approval and release publication. Synthetic workspaces and opted-in, licensed nonpatient speech only; **patient records and live clinical deployment are not qualified** (`REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`, `CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`).
 
 ## Core capabilities
 
@@ -61,7 +61,9 @@ For Desktop development and bundling instructions, see [`apps/desktop-tauri/READ
 
 MedScale first-party code is licensed under the **[Apache License 2.0](LICENSE)**. Bundled third-party components, model catalog metadata, typography (`Inter` / `JetBrains Mono` OFL-1.1), and datasets preserve their own original licenses and notices (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)).
 
-## Working on MedScale
+## Maintainer and contributor guidance
+
+The [contribution guide](CONTRIBUTING.md), [engineering guide](docs/engineering/CONTRIBUTING.md), [public qualification evidence](docs/qualification/), and GitHub Issues provide the shared context needed to contribute. Internal execution plans and editor-specific agent instructions are not part of the public project API.
 
 - Ecosystem provenance, capability matrix, and reproducible benchmarks: [`docs/openmed/`](docs/openmed/)
 - Final engineering status & release candidate readiness: [`docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md`](docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md)
