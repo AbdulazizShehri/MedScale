@@ -65,6 +65,8 @@ MedScale first-party code is licensed under the **[Apache License 2.0](LICENSE)*
 
 The [contribution guide](CONTRIBUTING.md), [engineering guide](docs/engineering/CONTRIBUTING.md), [public qualification evidence](docs/qualification/), and GitHub Issues provide the shared context needed to contribute. Internal execution plans and editor-specific agent instructions are not part of the public project API.
 
+## Working on MedScale
+
 - Ecosystem provenance, capability matrix, and reproducible benchmarks: [`docs/openmed/`](docs/openmed/)
 - Final engineering status & release candidate readiness: [`docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md`](docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md)
 - Distribution & zero-cost signing notes: [`docs/release/ZERO_COST_DISTRIBUTION.md`](docs/release/ZERO_COST_DISTRIBUTION.md)
