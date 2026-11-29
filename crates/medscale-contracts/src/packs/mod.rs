@@ -25,6 +25,8 @@ pub enum PackArtifactKind {
     OnnxModel,
     /// Data-only safetensors weights (Spec 104). No executable content.
     SafetensorsModel,
+    /// Data-only GGUF quantized weights (Wave C). No executable content.
+    GgufModel,
     /// Forbidden by default.
     Pickle,
     /// Forbidden by default (code-bearing).

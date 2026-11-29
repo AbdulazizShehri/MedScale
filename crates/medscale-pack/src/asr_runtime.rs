@@ -410,7 +410,7 @@ impl PreparedWhisperAsr {
             let seconds = (content_frames - seek).min(whisper::N_FRAMES) * whisper::HOP_LENGTH
                 / whisper::SAMPLE_RATE;
             let budget = TOKEN_MARGIN + TOKENS_PER_SECOND * (seconds + 1);
-            let piece = self.decode_window(&mut model, &window, budget, language_id)?;
+            let piece = self.decode_window(&mut model, &window, budget, language_id, cancel)?;
             if !piece.is_empty() {
                 if !text.is_empty() {
                     text.push(' ');
@@ -445,6 +445,7 @@ impl PreparedWhisperAsr {
         mel: &Tensor,
         audio_budget: usize,
         language_id: Option<u32>,
+        cancel: &std::sync::atomic::AtomicBool,
     ) -> Result<String, AsrRuntimeError> {
         let features = model.encoder.forward(mel, true).map_err(exec)?;
         let mut tokens = vec![self.tokens.sot];
@@ -466,6 +467,10 @@ impl PreparedWhisperAsr {
             .min(self.config.max_target_positions / 2)
             .min(audio_budget);
         for i in 0..budget {
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                model.decoder.reset_kv_cache();
+                return Err(AsrRuntimeError::Cancelled);
+            }
             let input = Tensor::new(tokens.as_slice(), &self.device)
                 .and_then(|t| t.unsqueeze(0))
                 .map_err(exec)?;
@@ -574,7 +579,7 @@ pub mod fixtures {
         let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
         let blob = |b: &[u8]| {
             let mut h = Sha1::new();
-            h.update(format!("blob {} ", b.len()).as_bytes());
+            h.update(format!("blob {}\0", b.len()).as_bytes());
             h.update(b);
             hex(&h.finalize())
         };

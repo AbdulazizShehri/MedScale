@@ -241,6 +241,40 @@ fn build(
     num_labels: usize,
     device: &Device,
 ) -> Result<(String, usize, Encoder, Linear), CandleRuntimeError> {
+    let (model_type, window, encoder, _pooler, classifier) =
+        build_internal(config, weights, num_labels, device, false)?;
+    Ok((model_type, window, encoder, classifier))
+}
+
+/// Optional CLS pooling projection used by standard Hugging Face sequence-classification checkpoints.
+enum SequencePoolingHead {
+    Direct,
+    BertPooler(Linear),
+    RobertaOutProj(Linear),
+    DistilBertPreClassifier(Linear),
+    DebertaPooler(Linear),
+}
+
+impl fmt::Debug for SequencePoolingHead {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let kind = match self {
+            Self::Direct => "Direct",
+            Self::BertPooler(_) => "BertPooler",
+            Self::RobertaOutProj(_) => "RobertaOutProj",
+            Self::DistilBertPreClassifier(_) => "DistilBertPreClassifier",
+            Self::DebertaPooler(_) => "DebertaPooler",
+        };
+        f.write_str(kind)
+    }
+}
+
+fn build_internal(
+    config: &Value,
+    weights: Vec<u8>,
+    num_labels: usize,
+    device: &Device,
+    detect_sequence_pooler: bool,
+) -> Result<(String, usize, Encoder, SequencePoolingHead, Linear), CandleRuntimeError> {
     let config = &normalize_transformers_config(config)?;
     let model_type = candle_model_type(config)?;
     if crate::gliner_runtime::is_gliner_span_export(config) {
@@ -355,9 +389,45 @@ fn build(
             ));
         }
     };
-    let classifier =
-        candle_nn::linear(hidden, num_labels, vb.pp("classifier")).map_err(prepare_err)?;
-    Ok((model_type, window.clamp(8, MAX_WINDOW), encoder, classifier))
+    let (pooler, classifier) = if detect_sequence_pooler
+        && vb.contains_tensor("classifier.out_proj.weight")
+        && vb.contains_tensor("classifier.dense.weight")
+    {
+        let dense =
+            candle_nn::linear(hidden, hidden, vb.pp("classifier.dense")).map_err(prepare_err)?;
+        let out_proj = candle_nn::linear(hidden, num_labels, vb.pp("classifier.out_proj"))
+            .map_err(prepare_err)?;
+        (SequencePoolingHead::RobertaOutProj(dense), out_proj)
+    } else {
+        let classifier =
+            candle_nn::linear(hidden, num_labels, vb.pp("classifier")).map_err(prepare_err)?;
+        let pooler = if !detect_sequence_pooler {
+            SequencePoolingHead::Direct
+        } else if vb.contains_tensor("bert.pooler.dense.weight") {
+            SequencePoolingHead::BertPooler(
+                candle_nn::linear(hidden, hidden, vb.pp("bert.pooler.dense"))
+                    .map_err(prepare_err)?,
+            )
+        } else if vb.contains_tensor("pre_classifier.weight") {
+            SequencePoolingHead::DistilBertPreClassifier(
+                candle_nn::linear(hidden, hidden, vb.pp("pre_classifier")).map_err(prepare_err)?,
+            )
+        } else if vb.contains_tensor("pooler.dense.weight") {
+            SequencePoolingHead::DebertaPooler(
+                candle_nn::linear(hidden, hidden, vb.pp("pooler.dense")).map_err(prepare_err)?,
+            )
+        } else {
+            SequencePoolingHead::Direct
+        };
+        (pooler, classifier)
+    };
+    Ok((
+        model_type,
+        window.clamp(8, MAX_WINDOW),
+        encoder,
+        pooler,
+        classifier,
+    ))
 }
 
 /// Restores fields that Transformers 5 no longer writes to `config.json`,
@@ -608,15 +678,15 @@ impl PreparedCandleTokenClassifier {
         &self.provenance
     }
 
-    /// Logits `[len * labels]` for one window (no padding: dynamic length).
-    fn infer(&self, ids: &[u32], type_ids: &[u32]) -> Result<Vec<f32>, CandleRuntimeError> {
+    /// Encodes one window into hidden states `[1, len, hidden_size]`.
+    fn encode_hidden(&self, ids: &[u32], type_ids: &[u32]) -> Result<Tensor, CandleRuntimeError> {
         let exec = |_| CandleRuntimeError::ModelExecution;
         let len = ids.len();
         let device = &self.device;
         let input = Tensor::from_slice(ids, (1, len), device).map_err(exec)?;
         let types = Tensor::from_slice(type_ids, (1, len), device).map_err(exec)?;
         let ones = Tensor::ones((1, len), DType::U32, device).map_err(exec)?;
-        let hidden = match &self.encoder {
+        match &self.encoder {
             Encoder::Bert(m) => m.forward(&input, &types, Some(&ones)),
             Encoder::DistilBert(m) => {
                 // DistilBERT masks where the mask is nonzero: nothing is masked here.
@@ -624,13 +694,20 @@ impl PreparedCandleTokenClassifier {
                 m.forward(&input, &none)
             }
             Encoder::Roberta(m) => m.forward(&input, &ones, &types, None, None, None),
-            Encoder::DebertaV2(m) => m.forward(&input, Some(types.clone()), Some(ones.clone())),
+            Encoder::DebertaV2(m) => m.forward(&input, Some(types), Some(ones)),
             Encoder::ModernBert(m) => m
                 .model
                 .forward(&input, &ones)
                 .and_then(|h| h.apply(&m.head_dense)?.gelu_erf()?.apply(&m.head_norm)),
         }
-        .map_err(exec)?;
+        .map_err(exec)
+    }
+
+    /// Logits `[len * labels]` for one window (no padding: dynamic length).
+    fn infer(&self, ids: &[u32], type_ids: &[u32]) -> Result<Vec<f32>, CandleRuntimeError> {
+        let exec = |_| CandleRuntimeError::ModelExecution;
+        let len = ids.len();
+        let hidden = self.encode_hidden(ids, type_ids)?;
         let logits = self.classifier.forward(&hidden).map_err(exec)?;
         if logits.dims() != [1, len, self.labels.len()] {
             return Err(CandleRuntimeError::OutputShape);
@@ -785,12 +862,14 @@ pub const CANDLE_SEQUENCE_CLASSIFIER_RUNTIME_ID: &str = "candle_sequence_classif
 /// token pooling).
 pub struct PreparedCandleSequenceClassifier {
     inner: PreparedCandleTokenClassifier,
+    pooler: SequencePoolingHead,
 }
 
 impl fmt::Debug for PreparedCandleSequenceClassifier {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("PreparedCandleSequenceClassifier")
             .field("inner", &self.inner)
+            .field("pooler", &self.pooler)
             .finish()
     }
 }
@@ -868,16 +947,39 @@ pub(crate) fn prepare_sequence_from_bytes(
     labels_bytes: &[u8],
     preference: CandleDevicePreference,
 ) -> Result<PreparedCandleSequenceClassifier, CandleRuntimeError> {
-    let inner = prepare_from_bytes(
-        content_digest,
-        provenance,
-        config_bytes,
-        weights,
-        tokenizer_bytes,
-        labels_bytes,
-        preference,
-    )?;
-    Ok(PreparedCandleSequenceClassifier { inner })
+    let config: Value = serde_json::from_slice(config_bytes)
+        .map_err(|e| CandleRuntimeError::InvalidConfig(e.to_string()))?;
+    candle_model_type(&config)?;
+    let labels: Vec<String> =
+        serde_json::from_slice(labels_bytes).map_err(|_| CandleRuntimeError::InvalidLabels)?;
+    if labels.is_empty() || labels.len() > MAX_LABELS {
+        return Err(CandleRuntimeError::InvalidLabels);
+    }
+    let mut tokenizer =
+        Tokenizer::from_bytes(tokenizer_bytes).map_err(|_| CandleRuntimeError::Tokenizer)?;
+    tokenizer.with_padding(None);
+    tokenizer
+        .with_truncation(None)
+        .map_err(|_| CandleRuntimeError::Tokenizer)?;
+    let (device, device_name, device_fallback) = select_device(preference);
+    let (model_type, window, encoder, pooler, classifier) =
+        build_internal(&config, weights, labels.len(), &device, true)?;
+    Ok(PreparedCandleSequenceClassifier {
+        inner: PreparedCandleTokenClassifier {
+            content_digest,
+            provenance,
+            model_type,
+            tokenizer,
+            labels,
+            window,
+            encoder,
+            classifier,
+            device,
+            device_name,
+            device_fallback,
+        },
+        pooler,
+    })
 }
 
 impl PreparedCandleSequenceClassifier {
@@ -917,13 +1019,34 @@ impl PreparedCandleSequenceClassifier {
             return Err(CandleRuntimeError::EmptyInput);
         }
         let keep = ids.len().min(self.inner.window);
-        let flat = self.inner.infer(&ids[..keep], &type_ids[..keep])?;
+        let exec = |_| CandleRuntimeError::ModelExecution;
+        let hidden = self.inner.encode_hidden(&ids[..keep], &type_ids[..keep])?;
+        let cls = hidden
+            .narrow(1, 0, 1)
+            .and_then(|t| t.squeeze(1))
+            .map_err(exec)?;
+        let pooled = match &self.pooler {
+            SequencePoolingHead::Direct => cls,
+            SequencePoolingHead::BertPooler(dense) | SequencePoolingHead::RobertaOutProj(dense) => {
+                cls.apply(dense).and_then(|t| t.tanh()).map_err(exec)?
+            }
+            SequencePoolingHead::DistilBertPreClassifier(dense) => {
+                cls.apply(dense).and_then(|t| t.relu()).map_err(exec)?
+            }
+            SequencePoolingHead::DebertaPooler(dense) => {
+                cls.apply(dense).and_then(|t| t.gelu()).map_err(exec)?
+            }
+        };
+        let logits_t = self.inner.classifier.forward(&pooled).map_err(exec)?;
+        let cls_logits: Vec<f32> = logits_t
+            .flatten_all()
+            .and_then(|t| t.to_vec1())
+            .map_err(exec)?;
         let width = self.inner.labels.len();
-        if flat.len() < width {
+        if cls_logits.len() != width {
             return Err(CandleRuntimeError::OutputShape);
         }
-        let cls_logits = &flat[..width];
-        let scores = crate::softmax_label_scores(cls_logits, &self.inner.labels)
+        let scores = crate::softmax_label_scores(&cls_logits, &self.inner.labels)
             .ok_or(CandleRuntimeError::NonFiniteLogit)?;
         let predicted = scores.first().map(|s| s.label.clone()).unwrap_or_default();
         let top_score = scores.first().map(|s| s.probability).unwrap_or(0.0);
@@ -1435,5 +1558,66 @@ mod tests {
             .run_batch_cancellable(&pid, &batch_inputs, &AtomicBool::new(true))
             .unwrap_err();
         assert!(matches!(err, CandleRuntimeError::Cancelled));
+    }
+
+    #[test]
+    fn sequence_classification_supports_bert_pooler_and_roberta_out_proj() {
+        let bert_cfg = tiny_bert_config();
+        let varmap = VarMap::new();
+        let vb = VarBuilder::from_varmap(&varmap, DType::F32, &Device::Cpu);
+        let cfg: bert::Config = serde_json::from_value(bert_cfg.clone()).unwrap();
+        bert::BertModel::load(vb.pp("bert"), &cfg).unwrap();
+        candle_nn::linear(8, 8, vb.pp("bert.pooler.dense")).unwrap();
+        candle_nn::linear(8, 2, vb.pp("classifier")).unwrap();
+        let tmp = std::env::temp_dir().join(format!(
+            "medscale-seq-pool-{}.safetensors",
+            std::process::id()
+        ));
+        varmap.save(&tmp).unwrap();
+        let weights = std::fs::read(&tmp).unwrap();
+        let _ = std::fs::remove_file(&tmp);
+        let prepared = prepare_sequence_from_bytes(
+            DigestSha256::of(b"tiny-bert-pooler"),
+            provenance(),
+            bert_cfg.to_string().as_bytes(),
+            weights,
+            TOKENIZER.as_bytes(),
+            br#"["negative","positive"]"#,
+            CandleDevicePreference::Cpu,
+        )
+        .unwrap();
+        assert!(matches!(
+            prepared.pooler,
+            SequencePoolingHead::BertPooler(_)
+        ));
+        let out = prepared.run(&OpaqueId::new("seq-b"), "alice").unwrap();
+        assert_eq!(out.proposal_payload["scores"].as_array().unwrap().len(), 2);
+
+        let roberta_cfg = tiny_roberta_config("roberta");
+        let rvarmap = VarMap::new();
+        let rvb = VarBuilder::from_varmap(&rvarmap, DType::F32, &Device::Cpu);
+        let rcfg: xlm_roberta::Config = serde_json::from_value(roberta_cfg.clone()).unwrap();
+        xlm_roberta::XLMRobertaModel::new(&rcfg, rvb.pp("roberta")).unwrap();
+        candle_nn::linear(8, 8, rvb.pp("classifier.dense")).unwrap();
+        candle_nn::linear(8, 3, rvb.pp("classifier.out_proj")).unwrap();
+        rvarmap.save(&tmp).unwrap();
+        let rweights = std::fs::read(&tmp).unwrap();
+        let _ = std::fs::remove_file(&tmp);
+        let r_prepared = prepare_sequence_from_bytes(
+            DigestSha256::of(b"tiny-roberta-seq"),
+            provenance(),
+            roberta_cfg.to_string().as_bytes(),
+            rweights,
+            TOKENIZER.as_bytes(),
+            br#"["a","b","c"]"#,
+            CandleDevicePreference::Cpu,
+        )
+        .unwrap();
+        assert!(matches!(
+            r_prepared.pooler,
+            SequencePoolingHead::RobertaOutProj(_)
+        ));
+        let rout = r_prepared.run(&OpaqueId::new("seq-r"), "bob").unwrap();
+        assert_eq!(rout.proposal_payload["scores"].as_array().unwrap().len(), 3);
     }
 }

@@ -304,12 +304,17 @@ pub fn labels_from_config(config: &[u8]) -> Result<Vec<String>, SnapshotError> {
 }
 
 /// Licenses that may be admitted from the row claim alone; anything else needs
-/// a recorded card-level review first (Spec 103 R05).
+/// a recorded card-level review first (Spec 103 R05 + Wave C permissive SPDX allowlist).
 fn spdx_for(claim: Option<&str>) -> Result<&'static str, SnapshotError> {
-    match claim {
+    let normalized = claim.map(|c| c.trim().to_ascii_lowercase());
+    match normalized.as_deref() {
         Some("apache-2.0") => Ok("Apache-2.0"),
         Some("mit") => Ok("MIT"),
-        other => Err(SnapshotError::RightsPending(other.map(ToString::to_string))),
+        Some("bsd-2-clause") => Ok("BSD-2-Clause"),
+        Some("bsd-3-clause") => Ok("BSD-3-Clause"),
+        Some("cc-by-4.0") => Ok("CC-BY-4.0"),
+        Some("cc0-1.0") => Ok("CC0-1.0"),
+        _ => Err(SnapshotError::RightsPending(claim.map(ToString::to_string))),
     }
 }
 
@@ -976,6 +981,16 @@ mod tests {
         };
         assert!(matches!(
             build_token_classifier_pack(&input, Path::new("unused")),
+            Err(SnapshotError::RightsPending(_))
+        ));
+        assert_eq!(spdx_for(Some("apache-2.0")).unwrap(), "Apache-2.0");
+        assert_eq!(spdx_for(Some(" MIT ")).unwrap(), "MIT");
+        assert_eq!(spdx_for(Some("bsd-2-clause")).unwrap(), "BSD-2-Clause");
+        assert_eq!(spdx_for(Some("BSD-3-Clause")).unwrap(), "BSD-3-Clause");
+        assert_eq!(spdx_for(Some("cc-by-4.0")).unwrap(), "CC-BY-4.0");
+        assert_eq!(spdx_for(Some("CC0-1.0")).unwrap(), "CC0-1.0");
+        assert!(matches!(
+            spdx_for(Some("cc-by-nc-4.0")),
             Err(SnapshotError::RightsPending(_))
         ));
     }

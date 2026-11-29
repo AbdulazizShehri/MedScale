@@ -13,13 +13,15 @@
 //! decides on the bound.
 
 use std::fmt;
+use std::io::Cursor;
 use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use candle_core::quantized::gguf_file;
 use candle_core::{D, DType, Device, Tensor};
 use candle_nn::VarBuilder;
-use candle_transformers::models::{llama, mistral, qwen2};
+use candle_transformers::models::{llama, mistral, quantized_llama, qwen2};
 use medscale_contracts::objects::{DigestSha256, OpaqueId};
 use medscale_contracts::packs::{ModelSourceProvenance, PackArtifactKind, PackManifestV0};
 use serde_json::{Value, json};
@@ -31,6 +33,8 @@ use crate::onnx_runtime::{OnnxRuntimeError, select_artifact};
 
 /// Runtime id declared by generation Packs.
 pub const CANDLE_TEXT_GENERATION_RUNTIME_ID: &str = "candle_text_generation_v1";
+/// Runtime id declared by quantized GGUF causal-generation Packs (Wave C).
+pub const CANDLE_GGUF_GENERATION_RUNTIME_ID: &str = "candle_gguf_generation_v1";
 /// Architectures this runtime builds (`config.json` `model_type`).
 pub const GENERATION_ARCHITECTURES: &[&str] = &["qwen2", "mistral", "llama"];
 const MAX_PROMPT_BYTES: usize = 16_384;
@@ -81,6 +85,12 @@ enum Decoder {
         cache: Box<llama::Cache>,
         fresh: Box<llama::Cache>,
     },
+    /// Quantized GGUF Llama causal model (`candle_gguf_generation_v1`); `fresh`
+    /// keeps unpopulated layer KV caches so `clone_from(fresh)` resets per call.
+    QuantizedLlama {
+        model: Box<quantized_llama::ModelWeights>,
+        fresh: Box<quantized_llama::ModelWeights>,
+    },
 }
 
 impl Decoder {
@@ -90,6 +100,7 @@ impl Decoder {
             Self::Qwen2(m) => m.forward(ids, offset),
             Self::Mistral(m) => m.forward(ids, offset),
             Self::Llama { model, cache, .. } => model.forward(ids, offset, cache),
+            Self::QuantizedLlama { model, .. } => model.forward(ids, offset),
         }?;
         logits.flatten_all()
     }
@@ -99,6 +110,7 @@ impl Decoder {
             Self::Qwen2(m) => m.clear_kv_cache(),
             Self::Mistral(m) => m.clear_kv_cache(),
             Self::Llama { cache, fresh, .. } => cache.clone_from(fresh),
+            Self::QuantizedLlama { model, fresh } => model.clone_from(fresh),
         }
     }
 }
@@ -342,6 +354,124 @@ pub fn prepare_text_generator(
         &tokenizer,
         Device::Cpu,
     )
+}
+
+/// Prepares an admitted quantized GGUF text-generation Pack (CPU).
+pub fn prepare_gguf_text_generator(
+    pack_dir: &Path,
+    pack: &PackManifestV0,
+) -> Result<PreparedTextGenerator, GenerationRuntimeError> {
+    if !pack
+        .runtime_requirements
+        .split(';')
+        .any(|r| r == CANDLE_GGUF_GENERATION_RUNTIME_ID)
+    {
+        return Err(GenerationRuntimeError::RuntimeNotAdmitted);
+    }
+    let gguf_bytes = select_artifact(pack_dir, pack, PackArtifactKind::GgufModel, None)?;
+    let config = select_artifact(
+        pack_dir,
+        pack,
+        PackArtifactKind::ModelMetadata,
+        Some("config.json"),
+    )?;
+    let tokenizer = select_artifact(
+        pack_dir,
+        pack,
+        PackArtifactKind::TokenizerMeta,
+        Some("tokenizer.json"),
+    )?;
+    let provenance_bytes = select_artifact(
+        pack_dir,
+        pack,
+        PackArtifactKind::ModelMetadata,
+        Some("model.meta.json"),
+    )?;
+    let provenance: ModelSourceProvenance = serde_json::from_slice(&provenance_bytes)
+        .map_err(|_| GenerationRuntimeError::InvalidProvenance)?;
+    if provenance.runtime_family != CANDLE_GGUF_GENERATION_RUNTIME_ID {
+        return Err(GenerationRuntimeError::RuntimeNotAdmitted);
+    }
+    prepare_gguf_from_bytes(
+        pack.content_digest.clone(),
+        provenance,
+        &config,
+        gguf_bytes,
+        &tokenizer,
+        Device::Cpu,
+    )
+}
+
+/// Prepares a quantized GGUF Llama generator from verified bytes.
+pub(crate) fn prepare_gguf_from_bytes(
+    content_digest: DigestSha256,
+    provenance: ModelSourceProvenance,
+    config_bytes: &[u8],
+    gguf_bytes: Vec<u8>,
+    tokenizer_bytes: &[u8],
+    device: Device,
+) -> Result<PreparedTextGenerator, GenerationRuntimeError> {
+    let config: Value = serde_json::from_slice(config_bytes)
+        .map_err(|e| GenerationRuntimeError::InvalidConfig(e.to_string()))?;
+    let model_type = config["model_type"]
+        .as_str()
+        .unwrap_or("llama")
+        .to_ascii_lowercase();
+    if model_type != "llama" {
+        return Err(GenerationRuntimeError::UnsupportedArchitecture(model_type));
+    }
+    let max_positions = config["max_position_embeddings"]
+        .as_u64()
+        .and_then(|v| usize::try_from(v).ok())
+        .unwrap_or(512)
+        .clamp(8, MAX_CONTEXT);
+    let mut tokenizer =
+        Tokenizer::from_bytes(tokenizer_bytes).map_err(|_| GenerationRuntimeError::Tokenizer)?;
+    tokenizer.with_padding(None);
+    tokenizer
+        .with_truncation(None)
+        .map_err(|_| GenerationRuntimeError::Tokenizer)?;
+    let eos = eos_ids(&config);
+    let fresh = std::panic::catch_unwind(std::panic::AssertUnwindSafe(
+        || -> Result<quantized_llama::ModelWeights, GenerationRuntimeError> {
+            let mut cursor = Cursor::new(&gguf_bytes);
+            let ct = gguf_file::Content::read(&mut cursor).map_err(prep)?;
+            let heads = ct
+                .metadata
+                .get("llama.attention.head_count")
+                .and_then(|v| v.to_u32().ok())
+                .ok_or_else(|| {
+                    GenerationRuntimeError::InvalidConfig("GGUF head_count missing".into())
+                })?;
+            let blocks = ct
+                .metadata
+                .get("llama.block_count")
+                .and_then(|v| v.to_u32().ok())
+                .ok_or_else(|| {
+                    GenerationRuntimeError::InvalidConfig("GGUF block_count missing".into())
+                })?;
+            if heads == 0 || heads > 256 || blocks == 0 || blocks > 256 {
+                return Err(GenerationRuntimeError::InvalidConfig(
+                    "GGUF layer/head count out of bounds".into(),
+                ));
+            }
+            quantized_llama::ModelWeights::from_gguf(ct, &mut cursor, &device).map_err(prep)
+        },
+    ))
+    .map_err(|_| GenerationRuntimeError::Prepare("GGUF preparation panicked".into()))??;
+    Ok(PreparedTextGenerator {
+        content_digest,
+        provenance,
+        model_type: "llama_gguf".to_owned(),
+        tokenizer,
+        decoder: Mutex::new(Decoder::QuantizedLlama {
+            model: Box::new(fresh.clone()),
+            fresh: Box::new(fresh),
+        }),
+        eos,
+        context: max_positions.min(MAX_CONTEXT),
+        device,
+    })
 }
 
 impl PreparedTextGenerator {
@@ -668,5 +798,75 @@ mod tests {
         ));
         assert_eq!(eos_ids(&json!({"eos_token_id": [2, 7]})), [2, 7]);
         assert!(eos_ids(&json!({})).is_empty());
+    }
+
+    #[test]
+    fn gguf_quantized_generation_runs_deterministically_and_cancels() {
+        use candle_core::quantized::{GgmlDType, QTensor, gguf_file};
+        let vocab = 12usize;
+        let emb = 32usize;
+        let inter = 32usize;
+        let heads = 2u32;
+        let head_dim = emb / heads as usize;
+        let dev = Device::Cpu;
+        let zeros = |r: usize, c: usize, dt: GgmlDType| -> QTensor {
+            let t = Tensor::zeros((r, c), DType::F32, &dev).unwrap();
+            QTensor::quantize(&t, dt).unwrap()
+        };
+        let ones1d = Tensor::ones(emb, DType::F32, &dev).unwrap();
+        let q_norm = QTensor::quantize(&ones1d, GgmlDType::F32).unwrap();
+        let q_embd = zeros(vocab, emb, GgmlDType::Q8_0);
+        let q_proj = zeros(emb, emb, GgmlDType::Q8_0);
+        let q_mlp = zeros(inter, emb, GgmlDType::Q8_0);
+        let q_down = zeros(emb, inter, GgmlDType::Q8_0);
+
+        let v_heads = gguf_file::Value::U32(heads);
+        let v_kv = gguf_file::Value::U32(heads);
+        let v_blocks = gguf_file::Value::U32(1);
+        let v_emb = gguf_file::Value::U32(emb as u32);
+        let v_rope = gguf_file::Value::U32(head_dim as u32);
+        let v_eps = gguf_file::Value::F32(1e-5);
+        let metadata: [(&str, &gguf_file::Value); 6] = [
+            ("llama.attention.head_count", &v_heads),
+            ("llama.attention.head_count_kv", &v_kv),
+            ("llama.block_count", &v_blocks),
+            ("llama.embedding_length", &v_emb),
+            ("llama.rope.dimension_count", &v_rope),
+            ("llama.attention.layer_norm_rms_epsilon", &v_eps),
+        ];
+        let tensors: [(&str, &QTensor); 11] = [
+            ("token_embd.weight", &q_embd),
+            ("output_norm.weight", &q_norm),
+            ("blk.0.attn_q.weight", &q_proj),
+            ("blk.0.attn_k.weight", &q_proj),
+            ("blk.0.attn_v.weight", &q_proj),
+            ("blk.0.attn_output.weight", &q_proj),
+            ("blk.0.ffn_gate.weight", &q_mlp),
+            ("blk.0.ffn_down.weight", &q_down),
+            ("blk.0.ffn_up.weight", &q_mlp),
+            ("blk.0.attn_norm.weight", &q_norm),
+            ("blk.0.ffn_norm.weight", &q_norm),
+        ];
+        let mut cursor = Cursor::new(Vec::<u8>::new());
+        gguf_file::write(&mut cursor, &metadata, &tensors).unwrap();
+        let gguf_bytes = cursor.into_inner();
+
+        let g = prepare_gguf_from_bytes(
+            DigestSha256::of(b"tiny-gguf"),
+            provenance(),
+            tiny_config("llama").to_string().as_bytes(),
+            gguf_bytes,
+            tiny_tokenizer().as_bytes(),
+            Device::Cpu,
+        )
+        .unwrap();
+        let pid = OpaqueId::new("gguf-pack");
+        let first = g.generate(&pid, "patient has fever", 4).unwrap();
+        assert!(first.evidence_only);
+        assert_eq!(first, g.generate(&pid, "patient has fever", 4).unwrap());
+        let err = g
+            .generate_cancellable(&pid, "patient has fever", 4, &AtomicBool::new(true))
+            .unwrap_err();
+        assert!(matches!(err, GenerationRuntimeError::Cancelled));
     }
 }

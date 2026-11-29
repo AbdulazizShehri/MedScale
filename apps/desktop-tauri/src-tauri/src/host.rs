@@ -1576,19 +1576,22 @@ pub fn save_asr_pack_for(ws: &mut Workspace, dir: Option<&str>) -> CmdResult<()>
 /// models it downloaded and verified against pinned digests.
 pub const EXTERNAL_PACKS_ALLOWED: bool = cfg!(any(test, feature = "external-packs"));
 
-/// Whether a Pack folder may be admitted: inside MedScale's own model folder,
-/// after resolving links, unless external Packs are allowed.
+/// Whether a Pack folder may be admitted: inside MedScale's own `audio-models` or
+/// `catalog-models` folder under `data_dir`, after resolving links, unless external
+/// Packs are allowed.
 pub fn pack_dir_allowed(dir: &Path, data_dir: &Path, allow_external: bool) -> bool {
     if allow_external {
         return true;
     }
-    match (
-        dir.canonicalize(),
-        data_dir.join("audio-models").canonicalize(),
-    ) {
-        (Ok(dir), Ok(models)) => dir != models && dir.starts_with(models),
-        _ => false,
-    }
+    let Ok(canonical_dir) = dir.canonicalize() else {
+        return false;
+    };
+    ["audio-models", "catalog-models"].iter().any(|subdir| {
+        data_dir
+            .join(subdir)
+            .canonicalize()
+            .is_ok_and(|models| canonical_dir != models && canonical_dir.starts_with(models))
+    })
 }
 
 /// Reinstalls the remembered Audio Pack engine after the vault opens, so
