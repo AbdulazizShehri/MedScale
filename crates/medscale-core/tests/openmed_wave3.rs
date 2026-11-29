@@ -450,4 +450,75 @@ fn wave3_agent_governance_mcp_and_eval_session_roundtrip() {
         })
         .expect("terminology guard");
     assert!(!term.passed);
+
+    // 7. Wave D: HL7 aECG XML, WFDB .hea, FHIR R5, Bulk NDJSON, DHIS2 & openEHR via Core CliSession
+    let aecg = session
+        .multimodal_v4_process(MultimodalV4ProcessRequest {
+            format: "hl7_aecg".to_owned(),
+            text: Some(
+                "<AnnotatedECG><name>Jane Example</name><digits>1 2 3</digits></AnnotatedECG>"
+                    .to_owned(),
+            ),
+            scrub: true,
+            ..Default::default()
+        })
+        .expect("hl7_aecg");
+    assert!(!aecg.scrubbed_text.contains("Jane Example"));
+    assert!(aecg.scrubbed_text.contains("<digits>1 2 3</digits>"));
+
+    let wfdb = session
+        .multimodal_v4_process(MultimodalV4ProcessRequest {
+            format: "wfdb".to_owned(),
+            text: Some("rec1 1 250 100\n# Patient: Jane Example\n".to_owned()),
+            scrub: true,
+            ..Default::default()
+        })
+        .expect("wfdb");
+    assert!(!wfdb.scrubbed_text.contains("Jane Example"));
+
+    let r5 = session
+        .interop_v4_process(InteropV4ProcessRequest {
+            operation: "fhir_r5_deidentify".to_owned(),
+            payload: json!({
+                "resourceType": "Encounter",
+                "id": "e1",
+                "actualPeriod": {"start": "2026-01-01", "end": "2026-01-03"},
+                "participant": [{"actor": {"display": "Dr. Jane Example"}}]
+            }),
+            date_shift_days: 5,
+            ..Default::default()
+        })
+        .expect("fhir r5");
+    assert_eq!(r5.status, "deidentified");
+    assert_eq!(r5.result["resource"]["actualPeriod"]["start"], "2026-01-06");
+
+    let bulk = session
+        .interop_v4_process(InteropV4ProcessRequest {
+            operation: "fhir_bulk_ndjson".to_owned(),
+            raw_text: Some("{\"resourceType\":\"Patient\",\"id\":\"p1\",\"name\":[{\"text\":\"Jane Example\"}]}\n".to_owned()),
+            ..Default::default()
+        })
+        .expect("fhir bulk ndjson");
+    assert_eq!(bulk.result["lines_processed"], 1);
+
+    let dhis2 = session
+        .interop_v4_process(InteropV4ProcessRequest {
+            operation: "dhis2_project".to_owned(),
+            payload: json!({"dataValues": [{"dataElement": "d1", "value": "2"}]}),
+            ..Default::default()
+        })
+        .expect("dhis2");
+    assert_eq!(dhis2.redaction_count, 1);
+
+    let ehr = session
+        .interop_v4_process(InteropV4ProcessRequest {
+            operation: "openehr_scrub".to_owned(),
+            payload: json!({
+                "_type": "COMPOSITION",
+                "composer": {"_type": "PARTY_IDENTIFIED", "name": "Jane Example"}
+            }),
+            ..Default::default()
+        })
+        .expect("openehr");
+    assert_eq!(ehr.status, "scrubbed");
 }

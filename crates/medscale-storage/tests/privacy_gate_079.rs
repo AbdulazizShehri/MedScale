@@ -25,8 +25,9 @@ use medscale_contracts::privacy_gate::{
 use medscale_contracts::project_graph::Project;
 use medscale_keys::WrappedBlob;
 use medscale_storage::{
-    CURRENT_META_SCHEMA_VERSION, DeidTransformCommit, MetaError, PseudonymEntryRow, SourceMeta,
-    SqliteMetaStore, SyntheticVault, backup_vault, restore_vault,
+    CURRENT_META_SCHEMA_VERSION, DeidTransformCommit, DpBudgetLedgerEntry, MetaError,
+    PseudonymEntryRow, SourceMeta, SqliteMetaStore, SurrogateVaultRow, SyntheticVault,
+    backup_vault, restore_vault,
 };
 
 const SOURCE_BYTES: &[u8] = b"synthetic source bytes";
@@ -792,4 +793,131 @@ fn no_079_table_declares_a_foreign_key() {
             .unwrap();
         assert_eq!(count, 0, "{table} must not declare foreign keys");
     }
+}
+
+#[test]
+fn v22_surrogate_vault_and_dp_budget_ledger_sqlcipher_backup_roundtrip() {
+    let root = temp_root("v22-sqlcipher");
+    let db = root.join("sealed_v22.sqlite3");
+    let key = [0x42u8; 32];
+    {
+        let meta = SqliteMetaStore::open_at_sqlcipher(&db, &key).unwrap();
+        assert_eq!(
+            meta.migration_journal().unwrap().finished_version,
+            CURRENT_META_SCHEMA_VERSION
+        );
+        // Must start completely empty on initial vault seed.
+        assert!(meta.list_all_surrogate_vault_rows().unwrap().is_empty());
+        assert!(meta.list_all_dp_budget_entries().unwrap().is_empty());
+
+        let bad_sur = SurrogateVaultRow {
+            vault_scope_id: id("scope-1"),
+            token_id: "Jane Example Plaintext".to_owned(),
+            category: "PERSON".to_owned(),
+            sealed: WrappedBlob {
+                nonce: vec![1u8; 12],
+                ciphertext: vec![9, 8, 7],
+            },
+        };
+        assert!(matches!(
+            meta.insert_surrogate_vault_row(&bad_sur),
+            Err(MetaError::Conflict(_))
+        ));
+
+        let valid_sur = SurrogateVaultRow {
+            vault_scope_id: id("scope-1"),
+            token_id: "SUR_SSN_8A4F10".to_owned(),
+            category: "SSN".to_owned(),
+            sealed: WrappedBlob {
+                nonce: vec![2u8; 12],
+                ciphertext: vec![10, 20, 30, 40],
+            },
+        };
+        meta.insert_surrogate_vault_row(&valid_sur).unwrap();
+        assert_eq!(
+            meta.get_surrogate_vault_row(&id("scope-1"), "SUR_SSN_8A4F10")
+                .unwrap()
+                .as_ref(),
+            Some(&valid_sur)
+        );
+
+        let e1 = DpBudgetLedgerEntry {
+            entry_id: id("dp-1"),
+            dataset_id: id("ds-1"),
+            seq: 1,
+            epsilon_micros: 400_000,
+            delta_picos: 1_000,
+            cumulative_epsilon_micros: 400_000,
+            max_epsilon_micros: 1_000_000,
+            query_digest: DigestSha256::of(b"q1"),
+        };
+        meta.append_dp_budget_entry(&e1).unwrap();
+
+        // Exhaustion exceeds max_epsilon_micros and fails closed.
+        let e_over = DpBudgetLedgerEntry {
+            entry_id: id("dp-2"),
+            dataset_id: id("ds-1"),
+            seq: 2,
+            epsilon_micros: 700_000,
+            delta_picos: 1_000,
+            cumulative_epsilon_micros: 1_100_000,
+            max_epsilon_micros: 1_000_000,
+            query_digest: DigestSha256::of(b"q2"),
+        };
+        assert!(matches!(
+            meta.append_dp_budget_entry(&e_over),
+            Err(MetaError::Conflict(_))
+        ));
+        assert_eq!(meta.list_dp_budget_entries(&id("ds-1")).unwrap().len(), 1);
+    }
+
+    // Re-open encrypted vault with same key and verify persistence.
+    let reopened = SqliteMetaStore::open_at_sqlcipher(&db, &key).unwrap();
+    assert_eq!(reopened.list_all_surrogate_vault_rows().unwrap().len(), 1);
+    assert_eq!(reopened.list_all_dp_budget_entries().unwrap().len(), 1);
+    drop(reopened);
+
+    // Backup & restore roundtrip on SyntheticVault v22.
+    let vault_dir = root.join("v22_vault");
+    let backup_dir = root.join("v22_backup");
+    let restored_dir = root.join("v22_restored");
+    {
+        let v = SyntheticVault::open("v22-bkp", &vault_dir).unwrap();
+        v.meta
+            .insert_surrogate_vault_row(&SurrogateVaultRow {
+                vault_scope_id: id("scope-bkp"),
+                token_id: "TOK_MRN_991".to_owned(),
+                category: "MRN".to_owned(),
+                sealed: WrappedBlob {
+                    nonce: vec![3u8; 12],
+                    ciphertext: vec![1, 2, 3, 4],
+                },
+            })
+            .unwrap();
+        v.meta
+            .append_dp_budget_entry(&DpBudgetLedgerEntry {
+                entry_id: id("dp-b1"),
+                dataset_id: id("ds-bkp"),
+                seq: 1,
+                epsilon_micros: 250_000,
+                delta_picos: 0,
+                cumulative_epsilon_micros: 250_000,
+                max_epsilon_micros: 1_000_000,
+                query_digest: DigestSha256::of(b"bkp-q1"),
+            })
+            .unwrap();
+        let manifest = backup_vault(&v, &backup_dir).unwrap();
+        assert_eq!(manifest.schema_version, CURRENT_META_SCHEMA_VERSION);
+    }
+    restore_vault(&backup_dir, &restored_dir).unwrap();
+    let restored = SyntheticVault::open("v22-bkp", &restored_dir).unwrap();
+    assert_eq!(
+        restored.meta.list_all_surrogate_vault_rows().unwrap().len(),
+        1
+    );
+    assert_eq!(restored.meta.list_all_dp_budget_entries().unwrap().len(), 1);
+    restored
+        .meta
+        .verify_v22_privacy_ledger_consistency()
+        .unwrap();
 }

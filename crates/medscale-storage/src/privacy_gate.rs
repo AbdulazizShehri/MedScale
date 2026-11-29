@@ -15,7 +15,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use medscale_contracts::objects::OpaqueId;
+use medscale_contracts::objects::{DigestSha256, OpaqueId};
 use medscale_contracts::privacy_gate::{
     ArtifactClassification, DeidReceipt, DeidReceiptStatus, EgressDecision, PrivacyPolicyProfile,
     PrivacyProfileStatus, PseudonymMapRef, PseudonymMapStatus, ReidentificationAudit, is_pseudonym,
@@ -26,6 +26,90 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::sqlite_meta::{MetaError, SqliteMetaStore};
+
+/// Additive schema v22 DDL (surrogate vault + differential privacy budget ledger),
+/// executed inside `begin/finish_migration(22)`. Empty on initial vault seed.
+pub(crate) const V22_DDL: &str = r"
+CREATE TABLE IF NOT EXISTS surrogate_vault (
+  vault_scope_id TEXT NOT NULL,
+  token_id TEXT NOT NULL,
+  body_json TEXT NOT NULL,
+  PRIMARY KEY (vault_scope_id, token_id)
+);
+CREATE TABLE IF NOT EXISTS dp_budget_ledger (
+  entry_id TEXT PRIMARY KEY,
+  dataset_id TEXT NOT NULL,
+  seq INTEGER NOT NULL,
+  body_json TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_dp_budget_ledger_dataset_seq
+  ON dp_budget_ledger(dataset_id, seq);
+";
+
+/// Sealed format-preserving surrogate vault row (schema v22).
+/// Never stores plaintext PHI; `sealed` holds an AEAD `WrappedBlob`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SurrogateVaultRow {
+    pub vault_scope_id: OpaqueId,
+    pub token_id: String,
+    pub category: String,
+    pub sealed: WrappedBlob,
+}
+
+impl SurrogateVaultRow {
+    fn validate(&self) -> Result<(), MetaError> {
+        let tok_ok = (self.token_id.starts_with("SUR_")
+            || self.token_id.starts_with("TOK_")
+            || is_pseudonym(&self.token_id))
+            && self.token_id.len() <= 128
+            && self
+                .token_id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b':'));
+        if !tok_ok
+            || self.category.trim().is_empty()
+            || self.category.len() > 64
+            || self.sealed.ciphertext.is_empty()
+        {
+            return Err(MetaError::Conflict(
+                "surrogate_vault row requires SUR_/TOK_ token_id, category, and non-empty sealed ciphertext"
+                    .to_owned(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Fail-closed differential privacy budget ledger entry (schema v22).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DpBudgetLedgerEntry {
+    pub entry_id: OpaqueId,
+    pub dataset_id: OpaqueId,
+    pub seq: u64,
+    pub epsilon_micros: u64,
+    pub delta_picos: u64,
+    pub cumulative_epsilon_micros: u64,
+    pub max_epsilon_micros: u64,
+    pub query_digest: DigestSha256,
+}
+
+impl DpBudgetLedgerEntry {
+    fn validate(&self) -> Result<(), MetaError> {
+        if self.seq == 0
+            || self.epsilon_micros == 0
+            || self.max_epsilon_micros == 0
+            || self.cumulative_epsilon_micros < self.epsilon_micros
+            || self.cumulative_epsilon_micros > self.max_epsilon_micros
+        {
+            return Err(MetaError::Conflict(
+                "DP budget exhausted or invalid sequential accounting entry".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+}
 
 /// Additive schema v8 DDL, executed inside `begin/finish_migration(8)`.
 pub(crate) const V8_DDL: &str = r"
@@ -1085,4 +1169,178 @@ impl SqliteMetaStore {
     pub fn restore_egress_decision_row(&self, value: &EgressDecision) -> Result<(), MetaError> {
         restore_conflict_is_corrupt(self.insert_egress_decision(value))
     }
+
+    // -----------------------------------------------------------------------
+    // Schema v22: surrogate_vault + dp_budget_ledger (empty on initial seed)
+    // -----------------------------------------------------------------------
+
+    pub fn insert_surrogate_vault_row(&self, row: &SurrogateVaultRow) -> Result<(), MetaError> {
+        row.validate()?;
+        map_insert(
+            self.conn().execute(
+                "INSERT INTO surrogate_vault(vault_scope_id, token_id, body_json) VALUES (?1, ?2, ?3)",
+                params![row.vault_scope_id.as_str(), row.token_id, to_json(row)?],
+            ),
+            "surrogate vault entry",
+            &row.token_id,
+        )
+    }
+
+    pub fn get_surrogate_vault_row(
+        &self,
+        vault_scope_id: &OpaqueId,
+        token_id: &str,
+    ) -> Result<Option<SurrogateVaultRow>, MetaError> {
+        self.query_one(
+            "SELECT vault_scope_id, token_id, body_json FROM surrogate_vault WHERE vault_scope_id = ?1 AND token_id = ?2",
+            &[&vault_scope_id.as_str(), &token_id],
+            decode_surrogate_vault_row,
+        )
+    }
+
+    pub fn list_all_surrogate_vault_rows(&self) -> Result<Vec<SurrogateVaultRow>, MetaError> {
+        self.query_rows(
+            "SELECT vault_scope_id, token_id, body_json FROM surrogate_vault ORDER BY vault_scope_id, token_id",
+            &[],
+            decode_surrogate_vault_row,
+        )
+    }
+
+    pub fn restore_surrogate_vault_row(&self, row: &SurrogateVaultRow) -> Result<(), MetaError> {
+        restore_conflict_is_corrupt(self.insert_surrogate_vault_row(row))
+    }
+
+    pub fn append_dp_budget_entry(&self, entry: &DpBudgetLedgerEntry) -> Result<(), MetaError> {
+        entry.validate()?;
+        let existing = self.list_dp_budget_entries(&entry.dataset_id)?;
+        let (expected_seq, prev_cum) = match existing.last() {
+            None => (1u64, 0u64),
+            Some(prev) => (prev.seq + 1, prev.cumulative_epsilon_micros),
+        };
+        if entry.seq != expected_seq
+            || entry.cumulative_epsilon_micros != prev_cum.saturating_add(entry.epsilon_micros)
+            || entry.cumulative_epsilon_micros > entry.max_epsilon_micros
+        {
+            return Err(MetaError::Conflict(
+                "DP budget ledger sequence mismatch or budget exhausted".to_owned(),
+            ));
+        }
+        map_insert(
+            self.conn().execute(
+                "INSERT INTO dp_budget_ledger(entry_id, dataset_id, seq, body_json) VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    entry.entry_id.as_str(),
+                    entry.dataset_id.as_str(),
+                    revision_to_i64(entry.seq),
+                    to_json(entry)?,
+                ],
+            ),
+            "dp budget entry",
+            entry.entry_id.as_str(),
+        )
+    }
+
+    pub fn list_dp_budget_entries(
+        &self,
+        dataset_id: &OpaqueId,
+    ) -> Result<Vec<DpBudgetLedgerEntry>, MetaError> {
+        self.query_rows(
+            "SELECT entry_id, dataset_id, seq, body_json FROM dp_budget_ledger WHERE dataset_id = ?1 ORDER BY seq",
+            &[&dataset_id.as_str()],
+            decode_dp_budget_entry,
+        )
+    }
+
+    pub fn list_all_dp_budget_entries(&self) -> Result<Vec<DpBudgetLedgerEntry>, MetaError> {
+        self.query_rows(
+            "SELECT entry_id, dataset_id, seq, body_json FROM dp_budget_ledger ORDER BY dataset_id, seq",
+            &[],
+            decode_dp_budget_entry,
+        )
+    }
+
+    pub fn restore_dp_budget_entry_row(
+        &self,
+        entry: &DpBudgetLedgerEntry,
+    ) -> Result<(), MetaError> {
+        restore_conflict_is_corrupt(self.append_dp_budget_entry(entry))
+    }
+
+    pub fn verify_v22_privacy_ledger_consistency(&self) -> Result<(), MetaError> {
+        let _ = self.list_all_surrogate_vault_rows()?;
+        let mut by_ds: HashMap<String, Vec<DpBudgetLedgerEntry>> = HashMap::new();
+        for e in self.list_all_dp_budget_entries()? {
+            e.validate()
+                .map_err(|err| corrupt(format!("dp_budget_ledger: {err}")))?;
+            by_ds
+                .entry(e.dataset_id.as_str().to_owned())
+                .or_default()
+                .push(e);
+        }
+        for entries in by_ds.values_mut() {
+            entries.sort_by_key(|e| e.seq);
+            let mut cum = 0u64;
+            for (idx, e) in entries.iter().enumerate() {
+                if e.seq != (idx as u64) + 1 {
+                    return Err(corrupt("dp_budget_ledger sequence gap".to_owned()));
+                }
+                cum = cum.saturating_add(e.epsilon_micros);
+                if e.cumulative_epsilon_micros != cum || cum > e.max_epsilon_micros {
+                    return Err(corrupt(
+                        "dp_budget_ledger cumulative epsilon mismatch or exceeded".to_owned(),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn v22_privacy_backup_families(
+        &self,
+    ) -> Result<Vec<(&'static str, serde_json::Value)>, MetaError> {
+        Ok(vec![
+            (
+                "surrogate_vault",
+                serde_json::to_value(self.list_all_surrogate_vault_rows()?)
+                    .map_err(|e| corrupt(e.to_string()))?,
+            ),
+            (
+                "dp_budget_ledger",
+                serde_json::to_value(self.list_all_dp_budget_entries()?)
+                    .map_err(|e| corrupt(e.to_string()))?,
+            ),
+        ])
+    }
+}
+
+fn decode_surrogate_vault_row(row: &rusqlite::Row<'_>) -> Result<SurrogateVaultRow, MetaError> {
+    let vault_scope_id: String = row.get(0)?;
+    let token_id: String = row.get(1)?;
+    let body: String = row.get(2)?;
+    let value: SurrogateVaultRow = from_json(&body, "surrogate vault entry")?;
+    check_column(
+        &vault_scope_id,
+        value.vault_scope_id.as_str(),
+        "surrogate vault entry",
+    )?;
+    check_column(&token_id, &value.token_id, "surrogate vault entry")?;
+    value
+        .validate()
+        .map_err(|e| corrupt(format!("surrogate vault entry: {e}")))?;
+    Ok(value)
+}
+
+fn decode_dp_budget_entry(row: &rusqlite::Row<'_>) -> Result<DpBudgetLedgerEntry, MetaError> {
+    let entry_id: String = row.get(0)?;
+    let dataset_id: String = row.get(1)?;
+    let seq: i64 = row.get(2)?;
+    let body: String = row.get(3)?;
+    let value: DpBudgetLedgerEntry = from_json(&body, "dp budget entry")?;
+    check_column(&entry_id, value.entry_id.as_str(), "dp budget entry")?;
+    check_column(&dataset_id, value.dataset_id.as_str(), "dp budget entry")?;
+    check_revision_column(seq, value.seq, "dp budget entry")?;
+    value
+        .validate()
+        .map_err(|e| corrupt(format!("dp budget entry: {e}")))?;
+    Ok(value)
 }

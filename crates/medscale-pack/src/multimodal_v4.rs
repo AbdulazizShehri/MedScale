@@ -2010,3 +2010,111 @@ pub fn run_sanitized_local_tesseract(
         },
     }
 }
+
+/// Scrubs HL7 aECG annotated ECG XML metadata (subject demographics, author, investigator)
+/// while preserving numeric waveform `<digits>`, `<increment>`, and `<origin>` elements.
+pub fn scrub_hl7_aecg_xml(
+    xml: &str,
+    scrubber: &dyn Fn(&str) -> String,
+) -> Result<(String, usize), MultimodalError> {
+    roxmltree::Document::parse(xml).map_err(|e| {
+        MultimodalError::new(
+            MultimodalErrorKind::MalformedDocument,
+            format!("invalid HL7 aECG XML: {e}"),
+        )
+    })?;
+    let mut scrubbed_count = 0usize;
+    let mut out = String::with_capacity(xml.len());
+    let mut rest = xml;
+    let phi_tags = [
+        "name",
+        "given",
+        "family",
+        "birthTime",
+        "subjectDemographicPerson",
+        "assignedPerson",
+        "representedOrganization",
+        "streetAddressLine",
+        "telecom",
+    ];
+    while let Some(lt) = rest.find('<') {
+        out.push_str(&rest[..lt]);
+        let after = &rest[lt..];
+        let Some(gt) = after.find('>') else {
+            out.push_str(after);
+            rest = "";
+            break;
+        };
+        let open_tag = &after[..=gt];
+        let inner_name = open_tag
+            .trim_start_matches('<')
+            .split(|c: char| c.is_whitespace() || c == '>' || c == '/')
+            .next()
+            .unwrap_or("");
+        let local_name = inner_name.rsplit(':').next().unwrap_or(inner_name);
+        if !open_tag.starts_with("</")
+            && !open_tag.ends_with("/>")
+            && phi_tags.iter().any(|t| t.eq_ignore_ascii_case(local_name))
+        {
+            let close_pat = format!("</{inner_name}>");
+            if let Some(close_rel) = after[gt + 1..].find(&close_pat) {
+                let text_body = &after[gt + 1..gt + 1 + close_rel];
+                if !text_body.contains('<') {
+                    let replacement = if local_name.eq_ignore_ascii_case("birthTime") {
+                        "[REDACTED:DATE]".to_owned()
+                    } else {
+                        let s = scrubber(text_body);
+                        if s == text_body {
+                            format!("[REDACTED:{}]", local_name.to_ascii_uppercase())
+                        } else {
+                            s
+                        }
+                    };
+                    out.push_str(open_tag);
+                    out.push_str(&replacement);
+                    out.push_str(&close_pat);
+                    scrubbed_count += 1;
+                    rest = &after[gt + 1 + close_rel + close_pat.len()..];
+                    continue;
+                }
+            }
+        }
+        out.push_str(open_tag);
+        rest = &after[gt + 1..];
+    }
+    out.push_str(rest);
+    Ok((out, scrubbed_count))
+}
+
+/// Scrubs PhysioNet WFDB `.hea` header comment lines (`# <free-text metadata>`) while
+/// preserving record and signal geometry specifications.
+#[must_use]
+pub fn scrub_wfdb_header(raw: &str, scrubber: &dyn Fn(&str) -> String) -> (String, usize) {
+    let mut scrubbed_lines = 0usize;
+    let mut out_lines = Vec::new();
+    for line in raw.lines() {
+        let trimmed = line.trim_start();
+        if let Some(comment) = trimmed.strip_prefix('#') {
+            let cleaned = scrubber(comment.trim());
+            let low = comment.to_ascii_lowercase();
+            let final_comment = if cleaned == comment.trim()
+                && (low.contains("name")
+                    || low.contains("patient")
+                    || low.contains("dob")
+                    || low.contains("mrn"))
+            {
+                scrubbed_lines += 1;
+                "[REDACTED:WFDB_METADATA]".to_owned()
+            } else {
+                if cleaned != comment.trim() {
+                    scrubbed_lines += 1;
+                }
+                cleaned
+            };
+            out_lines.push(format!("# {final_comment}"));
+        } else {
+            out_lines.push(line.to_owned());
+        }
+    }
+    (out_lines.join("\n"), scrubbed_lines)
+}

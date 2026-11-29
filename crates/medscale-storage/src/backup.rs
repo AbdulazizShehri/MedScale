@@ -111,7 +111,9 @@ pub fn restore_vault(src: &Path, dest_vault_root: &Path) -> Result<(u64, u64), S
     let snapshot_schema = snapshot_value
         .get("schema_version")
         .and_then(|v| v.as_u64());
-    if snapshot_schema == Some(21) {
+    if snapshot_schema == Some(22) {
+        restore_v22(&vault, &snapshot_value, &mut sources)?;
+    } else if snapshot_schema == Some(21) {
         restore_v21(&vault, &snapshot_value, &mut sources)?;
     } else if snapshot_schema == Some(20) {
         restore_v20(&vault, &snapshot_value, &mut sources)?;
@@ -661,6 +663,25 @@ fn restore_required_rows<T: serde::de::DeserializeOwned>(
         return Err(format!("tampered metadata snapshot: {key} is missing"));
     }
     restore_rows(snapshot, key, restore)
+}
+
+fn restore_v22(
+    vault: &SyntheticVault,
+    snapshot: &serde_json::Value,
+    sources: &mut u64,
+) -> Result<(), String> {
+    restore_v21(vault, snapshot, sources)?;
+    restore_required_rows(snapshot, "surrogate_vault", |row| {
+        vault.meta.restore_surrogate_vault_row(row)
+    })?;
+    restore_required_rows(snapshot, "dp_budget_ledger", |row| {
+        vault.meta.restore_dp_budget_entry_row(row)
+    })?;
+    vault
+        .meta
+        .verify_v22_privacy_ledger_consistency()
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 fn restore_v21(

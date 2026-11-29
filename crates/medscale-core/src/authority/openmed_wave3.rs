@@ -27,17 +27,19 @@ use medscale_contracts::openmed_wave3::{
 };
 use medscale_fhir::interop_v4::{
     audit_smart_scopes, check_external_bridge_license, check_us_core_and_bundle_integrity,
-    fhir_deidentify_resource, project_fhir_bundle_to_omop_v54, redact_cda_xml, redact_hl7v2,
-    redact_x12_edi,
+    fhir_deidentify_resource, fhir_r5_deidentify_resource, project_dhis2_payload,
+    project_fhir_bundle_to_omop_v54, redact_cda_xml, redact_hl7v2, redact_x12_edi,
+    scrub_fhir_bulk_ndjson, scrub_openehr_composition,
 };
 use medscale_pack::dicom_v4::{DicomDeidentifyOptions, PixelBlackoutRect, deidentify_dicom_part10};
 use medscale_pack::multimodal_v4::{
     ArchiveMemberMeta, ArchiveSafetyPolicy, MAX_MULTIMODAL_INPUT_BYTES, evaluate_archive_members,
     extract_html_text, extract_markdown_text, extract_rtf_text, preflight_and_scrub_pdf,
     refuse_outlook_msg_gpl3, run_sanitized_local_tesseract, scrub_chatlog_jsonl,
-    scrub_edf_ecg_header, scrub_eml, scrub_ical, scrub_jpeg_metadata, scrub_mp3_tags,
-    scrub_ooxml_zip, scrub_png_metadata, scrub_rtf_info_and_text, scrub_subtitles_vtt_srt,
-    scrub_tabular_csv, scrub_vcard, scrub_wav_metadata, sha256_prefixed,
+    scrub_edf_ecg_header, scrub_eml, scrub_hl7_aecg_xml, scrub_ical, scrub_jpeg_metadata,
+    scrub_mp3_tags, scrub_ooxml_zip, scrub_png_metadata, scrub_rtf_info_and_text,
+    scrub_subtitles_vtt_srt, scrub_tabular_csv, scrub_vcard, scrub_wav_metadata, scrub_wfdb_header,
+    sha256_prefixed,
 };
 use serde_json::json;
 
@@ -434,6 +436,39 @@ pub fn handle_multimodal_process(
                 archive_report: None,
             })
         }
+        "hl7_aecg" | "aecg" => {
+            let txt = String::from_utf8_lossy(&raw_bytes);
+            let (scrubbed, count) =
+                scrub_hl7_aecg_xml(&txt, scrub_fn).map_err(|e| invalid(e.message))?;
+            Ok(MultimodalV4ProcessResponse {
+                format: fmt,
+                status: "processed".to_owned(),
+                extracted_text: txt.into_owned(),
+                output_sha256: sha256_prefixed(scrubbed.as_bytes()),
+                scrubbed_text: scrubbed,
+                output_base64: None,
+                removed_segments: vec![format!("aecg_elements:{count}")],
+                residual_findings: Vec::new(),
+                residual_clean: true,
+                archive_report: None,
+            })
+        }
+        "wfdb" | "wfdb_hea" => {
+            let txt = String::from_utf8_lossy(&raw_bytes);
+            let (scrubbed, count) = scrub_wfdb_header(&txt, scrub_fn);
+            Ok(MultimodalV4ProcessResponse {
+                format: fmt,
+                status: "processed".to_owned(),
+                extracted_text: txt.into_owned(),
+                output_sha256: sha256_prefixed(scrubbed.as_bytes()),
+                scrubbed_text: scrubbed,
+                output_base64: None,
+                removed_segments: vec![format!("wfdb_comments:{count}")],
+                residual_findings: Vec::new(),
+                residual_clean: true,
+                archive_report: None,
+            })
+        }
         "png" | "jpeg" | "wav" | "mp3" | "edf" => {
             let rep = match fmt.as_str() {
                 "png" => scrub_png_metadata(&raw_bytes),
@@ -535,6 +570,7 @@ pub fn handle_dicom_deidentify(
                 height: r.height,
             })
             .collect(),
+        retain_safe_private_creators: req.retain_safe_private_creators.clone(),
     };
     let rep = deidentify_dicom_part10(&raw, &opts, &scrubber).map_err(|e| invalid(e.message))?;
     Ok(DicomV4DeidentifyResponse {
@@ -544,6 +580,8 @@ pub fn handle_dicom_deidentify(
         uids_remapped: rep.uids_remapped,
         sr_items_scrubbed: rep.sr_items_scrubbed,
         blackout_regions_applied: rep.blackout_regions_applied,
+        safe_private_tags_retained: rep.safe_private_tags_retained,
+        burned_in_annotation_cleared: rep.burned_in_annotation_cleared,
         residual_clean: rep.residual_clean,
         input_sha256: rep.input_sha256,
         output_sha256: rep.output_sha256,
@@ -638,6 +676,54 @@ pub fn handle_interop_process(
                 operation: op,
                 status: "redacted".to_owned(),
                 redaction_count: rep.redaction_count,
+                warnings: Vec::new(),
+                result: json!(rep),
+            })
+        }
+        "fhir_r5_deidentify" => {
+            let rep = fhir_r5_deidentify_resource(&req.payload, req.date_shift_days, &scrubber)
+                .map_err(|e| invalid(e.message))?;
+            Ok(InteropV4ProcessResponse {
+                operation: op,
+                status: "deidentified".to_owned(),
+                result: json!({
+                    "resource": rep.resource,
+                    "operation_outcome": rep.operation_outcome,
+                }),
+                warnings: Vec::new(),
+                redaction_count: rep.modified_paths,
+            })
+        }
+        "fhir_bulk_ndjson" => {
+            let raw = req.raw_text.as_deref().unwrap_or("");
+            let rep = scrub_fhir_bulk_ndjson(raw, req.date_shift_days, &scrubber)
+                .map_err(|e| invalid(e.message))?;
+            Ok(InteropV4ProcessResponse {
+                operation: op,
+                status: "deidentified".to_owned(),
+                redaction_count: rep.modified_paths,
+                warnings: Vec::new(),
+                result: json!(rep),
+            })
+        }
+        "dhis2_project" => {
+            let rep = project_dhis2_payload(&req.payload, req.date_shift_days, &scrubber)
+                .map_err(|e| invalid(e.message))?;
+            Ok(InteropV4ProcessResponse {
+                operation: op,
+                status: "projected".to_owned(),
+                redaction_count: rep.cells_suppressed,
+                warnings: Vec::new(),
+                result: json!(rep),
+            })
+        }
+        "openehr_scrub" => {
+            let rep = scrub_openehr_composition(&req.payload, req.date_shift_days, &scrubber)
+                .map_err(|e| invalid(e.message))?;
+            Ok(InteropV4ProcessResponse {
+                operation: op,
+                status: "scrubbed".to_owned(),
+                redaction_count: rep.scrubbed_nodes,
                 warnings: Vec::new(),
                 result: json!(rep),
             })

@@ -1297,3 +1297,725 @@ pub fn count_claim_conflicts(claims: &[ClaimInput]) -> usize {
     }
     by_key.values().filter(|vals| vals.len() > 1).count()
 }
+
+// ---------------------------------------------------------------------------
+// Wave D Superiority: Coreference, AJCC TNM Staging, HGVS/PGx, Vitals UCUM,
+// TIMEX3, Offline Vocabulary Grounding, CIRCE Cohorts & GeneratedTextGuard
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CorefEntityInput {
+    pub entity_id: String,
+    pub text: String,
+    pub kind: String,
+    pub start: usize,
+    pub end: usize,
+    pub gender_hint: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CorefResolution {
+    pub anaphor: String,
+    pub anaphor_start: usize,
+    pub anaphor_end: usize,
+    pub antecedent_entity_id: String,
+    pub antecedent_text: String,
+    pub relation: String,
+}
+
+/// Deterministic intra-section clinical coreference resolver linking pronouns (`he`, `she`, `they`)
+/// and definite clinical NPs (`the patient`, `this medication`, `the mass`) to compatible antecedents.
+#[must_use]
+pub fn resolve_clinical_coreference(
+    text: &str,
+    antecedents: &[CorefEntityInput],
+) -> Vec<CorefResolution> {
+    let sections = detect_sections(text);
+    let section_idx_for = |byte_pos: usize| -> usize {
+        sections
+            .iter()
+            .rposition(|s| byte_pos >= s.start)
+            .unwrap_or(0)
+    };
+    let mut sorted = antecedents.to_vec();
+    sorted.sort_by_key(|e| e.start);
+
+    let lower = text.to_lowercase();
+    let targets: &[(&str, &str, &str)] = &[
+        ("the patient", "PERSON|PATIENT", "patient_np"),
+        (
+            "this medication",
+            "DRUG|CHEMICAL|MEDICATION",
+            "medication_np",
+        ),
+        ("the drug", "DRUG|CHEMICAL|MEDICATION", "medication_np"),
+        ("the mass", "PROBLEM|DISEASE|CANCER|ANATOMY", "lesion_np"),
+        ("the lesion", "PROBLEM|DISEASE|CANCER|ANATOMY", "lesion_np"),
+        (" she ", "PERSON|PATIENT", "female_pronoun"),
+        (" he ", "PERSON|PATIENT", "male_pronoun"),
+    ];
+
+    let mut out = Vec::new();
+    for &(needle, kinds, rel) in targets {
+        let trimmed = needle.trim();
+        let mut from = 0usize;
+        while let Some(rel_pos) = lower[from..].find(needle) {
+            let raw_start = from + rel_pos;
+            let start = if needle.starts_with(' ') {
+                raw_start + 1
+            } else {
+                raw_start
+            };
+            let end = start + trimmed.len();
+            from = raw_start + needle.len();
+
+            let sec = section_idx_for(start);
+            let best = sorted.iter().rev().find(|ant| {
+                if ant.end > start || section_idx_for(ant.start) != sec {
+                    return false;
+                }
+                let k_up = ant.kind.to_ascii_uppercase();
+                let kind_ok = kinds.split('|').any(|k| k_up.contains(k));
+                if !kind_ok {
+                    return false;
+                }
+                match rel {
+                    "female_pronoun" => ant.gender_hint.as_deref().is_none_or(|g| {
+                        g.eq_ignore_ascii_case("f") || g.eq_ignore_ascii_case("female")
+                    }),
+                    "male_pronoun" => ant.gender_hint.as_deref().is_none_or(|g| {
+                        g.eq_ignore_ascii_case("m") || g.eq_ignore_ascii_case("male")
+                    }),
+                    _ => true,
+                }
+            });
+            if let Some(ant) = best {
+                out.push(CorefResolution {
+                    anaphor: text.get(start..end).unwrap_or(trimmed).to_owned(),
+                    anaphor_start: start,
+                    anaphor_end: end,
+                    antecedent_entity_id: ant.entity_id.clone(),
+                    antecedent_text: ant.text.clone(),
+                    relation: rel.to_owned(),
+                });
+            }
+        }
+    }
+    out.sort_by_key(|r| r.anaphor_start);
+    out
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TnmStagingResult {
+    pub raw: String,
+    pub certainty_prefix: Option<String>,
+    pub t_category: String,
+    pub n_category: String,
+    pub m_category: String,
+    pub prognostic_stage_group: String,
+}
+
+/// Extracts AJCC TNM cancer staging expressions (`cT2N1M0`, `ypT1b N0 M0`, `pT3N2M1a`)
+/// and derives a conservative prognostic stage group (`Stage 0`..`Stage IV`).
+#[must_use]
+pub fn extract_tnm_staging(text: &str) -> Vec<TnmStagingResult> {
+    let mut results = Vec::new();
+    let tokens: Vec<&str> = text
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    let parse_compact = |tok: &str| -> Option<TnmStagingResult> {
+        let lower = tok.to_ascii_lowercase();
+        let (prefix, rest) = if let Some(r) = lower.strip_prefix("yp") {
+            (Some("yp".to_owned()), r)
+        } else if let Some(r) = lower.strip_prefix('c') {
+            (Some("c".to_owned()), r)
+        } else if let Some(r) = lower.strip_prefix('p') {
+            (Some("p".to_owned()), r)
+        } else if let Some(r) = lower.strip_prefix('r') {
+            (Some("r".to_owned()), r)
+        } else {
+            (None, lower.as_str())
+        };
+        if !rest.starts_with('t') {
+            return None;
+        }
+        let n_idx = rest.find('n')?;
+        let m_idx = rest[n_idx + 1..].find('m').map(|o| n_idx + 1 + o)?;
+        let t_sub = &rest[1..n_idx];
+        let n_sub = &rest[n_idx + 1..m_idx];
+        let m_sub = &rest[m_idx + 1..];
+        let valid_t = matches!(
+            t_sub,
+            "is" | "0"
+                | "1"
+                | "1a"
+                | "1b"
+                | "1c"
+                | "2"
+                | "2a"
+                | "2b"
+                | "3"
+                | "3a"
+                | "3b"
+                | "4"
+                | "4a"
+                | "4b"
+                | "4c"
+                | "4d"
+                | "x"
+        );
+        let valid_n = matches!(
+            n_sub,
+            "0" | "1"
+                | "1a"
+                | "1b"
+                | "1c"
+                | "2"
+                | "2a"
+                | "2b"
+                | "2c"
+                | "3"
+                | "3a"
+                | "3b"
+                | "3c"
+                | "x"
+        );
+        let valid_m = matches!(m_sub, "0" | "1" | "1a" | "1b" | "1c" | "x");
+        if !valid_t || !valid_n || !valid_m {
+            return None;
+        }
+        let stage = if m_sub.starts_with('1') {
+            "Stage IV"
+        } else if t_sub == "is" && n_sub == "0" {
+            "Stage 0"
+        } else if n_sub.starts_with('3') || t_sub.starts_with('4') {
+            "Stage IIIC"
+        } else if n_sub.starts_with('2') || (t_sub.starts_with('3') && !n_sub.starts_with('0')) {
+            "Stage III"
+        } else if !n_sub.starts_with('0') || t_sub.starts_with('2') || t_sub.starts_with('3') {
+            "Stage II"
+        } else {
+            "Stage I"
+        };
+        Some(TnmStagingResult {
+            raw: tok.to_owned(),
+            certainty_prefix: prefix,
+            t_category: format!("T{}", t_sub.to_ascii_uppercase()),
+            n_category: format!("N{}", n_sub.to_ascii_uppercase()),
+            m_category: format!("M{}", m_sub.to_ascii_uppercase()),
+            prognostic_stage_group: stage.to_owned(),
+        })
+    };
+
+    for i in 0..tokens.len() {
+        if let Some(res) = parse_compact(tokens[i]) {
+            results.push(res);
+            continue;
+        }
+        if i + 2 < tokens.len() {
+            let joined = format!("{}{}{}", tokens[i], tokens[i + 1], tokens[i + 2]);
+            if let Some(mut res) = parse_compact(&joined) {
+                res.raw = format!("{} {} {}", tokens[i], tokens[i + 1], tokens[i + 2]);
+                results.push(res);
+            }
+        }
+    }
+    results
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HgvsVariant {
+    pub raw: String,
+    pub coordinate_type: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PgxStarAlleleFinding {
+    pub gene: String,
+    pub diplotype: String,
+    pub predicted_phenotype: String,
+    pub clinician_review_disclaimer: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GenomicsPgxResult {
+    pub variants: Vec<HgvsVariant>,
+    pub pgx_findings: Vec<PgxStarAlleleFinding>,
+}
+
+/// Extracts HGVS (`c.`, `p.`, `g.`, `m.`, `n.`) nomenclature variants and pharmacogenomic
+/// star-allele diplotypes (`CYP2C19 *2/*2`, `CYP2D6 *4/*4`, `DPYD *2A/*1`, `VKORC1 -1639G>A`).
+#[must_use]
+pub fn extract_hgvs_and_pgx(text: &str) -> GenomicsPgxResult {
+    let mut variants = Vec::new();
+    let mut pgx_findings = Vec::new();
+
+    for raw_tok in text.split_whitespace() {
+        let tok = raw_tok.trim_matches(|c: char| matches!(c, ',' | ';' | '.' | '(' | ')'));
+        if let Some(coord) = ["c.", "p.", "g.", "m.", "n."]
+            .iter()
+            .find(|&&p| tok.starts_with(p))
+            && tok.len() > 4
+            && tok[2..].chars().any(|c| c.is_ascii_digit())
+            && (tok.contains('>')
+                || tok.contains("del")
+                || tok.contains("ins")
+                || tok.contains("dup")
+                || tok.starts_with("p."))
+        {
+            variants.push(HgvsVariant {
+                raw: tok.to_owned(),
+                coordinate_type: (*coord).to_owned(),
+            });
+        }
+    }
+
+    let upper = text.to_ascii_uppercase();
+    let pgx_genes = [
+        "CYP2D6", "CYP2C19", "CYP2C9", "DPYD", "TPMT", "UGT1A1", "SLCO1B1", "VKORC1",
+    ];
+    for gene in pgx_genes {
+        if let Some(pos) = upper.find(gene) {
+            let tail = &upper[pos + gene.len()..];
+            let window: String = tail.chars().take(24).collect();
+            if let Some(star_pos) = window.find('*') {
+                let diplotype: String = window[star_pos..]
+                    .split_whitespace()
+                    .next()
+                    .unwrap_or("")
+                    .trim_matches(|c: char| matches!(c, ',' | ';' | '.'))
+                    .to_owned();
+                if diplotype.contains('/') {
+                    let poor = matches!(
+                        (gene, diplotype.as_str()),
+                        ("CYP2C19", "*2/*2" | "*2/*3" | "*3/*3")
+                            | ("CYP2D6", "*4/*4" | "*4/*5" | "*5/*5")
+                            | ("DPYD", "*2A/*2A" | "*2A/*13")
+                            | ("TPMT", "*3A/*3A" | "*2/*3A")
+                    );
+                    let phenotype = if poor {
+                        "poor_metabolizer"
+                    } else if diplotype.contains("*1/*1") {
+                        "normal_metabolizer"
+                    } else if diplotype.contains("*1/") || diplotype.ends_with("/*1") {
+                        "intermediate_or_actionable_metabolizer"
+                    } else {
+                        "requires_cpic_guideline_review"
+                    };
+                    pgx_findings.push(PgxStarAlleleFinding {
+                        gene: gene.to_owned(),
+                        diplotype,
+                        predicted_phenotype: phenotype.to_owned(),
+                        clinician_review_disclaimer: CLINICIAN_REVIEW_DISCLAIMER.to_owned(),
+                    });
+                }
+            }
+        }
+    }
+
+    GenomicsPgxResult {
+        variants,
+        pgx_findings,
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VitalSignUcum {
+    pub name: String,
+    pub value: f64,
+    pub ucum_unit: String,
+    pub normalized_value: f64,
+    pub normalized_ucum_unit: String,
+}
+
+/// Extracts vital sign measurements (`BP`, `HR`, `RR`, `Temp`, `SpO2`, `BMI`) with normalized UCUM units.
+#[must_use]
+pub fn extract_vitals_ucum(text: &str) -> Vec<VitalSignUcum> {
+    let mut out = Vec::new();
+    let lower = text.to_ascii_lowercase();
+
+    fn parse_first_num(slice: &str) -> Option<(f64, &str)> {
+        let mut s = slice.trim_start_matches([':', '=', ' ']);
+        if let Some(colon) = s.find(':') {
+            let head = s[..colon].trim();
+            if head.is_empty() {
+                s = s[colon + 1..].trim_start();
+            }
+        }
+        let end = s
+            .find(|c: char| !c.is_ascii_digit() && c != '.')
+            .unwrap_or(s.len());
+        let val: f64 = s[..end].parse().ok()?;
+        Some((val, s[end..].trim_start()))
+    }
+
+    if let Some(pos) = lower.find("bp")
+        && let Some((sbp, after)) = parse_first_num(&lower[pos + 2..])
+        && let Some(rest) = after.strip_prefix('/')
+        && let Some((dbp, _)) = parse_first_num(rest)
+    {
+        out.push(VitalSignUcum {
+            name: "systolic_bp".to_owned(),
+            value: sbp,
+            ucum_unit: "mm[Hg]".to_owned(),
+            normalized_value: sbp,
+            normalized_ucum_unit: "mm[Hg]".to_owned(),
+        });
+        out.push(VitalSignUcum {
+            name: "diastolic_bp".to_owned(),
+            value: dbp,
+            ucum_unit: "mm[Hg]".to_owned(),
+            normalized_value: dbp,
+            normalized_ucum_unit: "mm[Hg]".to_owned(),
+        });
+    }
+
+    for (kw, name, unit) in [
+        ("hr ", "heart_rate", "/min"),
+        ("hr:", "heart_rate", "/min"),
+        ("rr ", "respiratory_rate", "/min"),
+        ("rr:", "respiratory_rate", "/min"),
+        ("spo2", "spo2", "%"),
+        ("bmi", "bmi", "kg/m2"),
+    ] {
+        if let Some(pos) = lower.find(kw)
+            && let Some((val, _)) = parse_first_num(&lower[pos + kw.len()..])
+        {
+            out.push(VitalSignUcum {
+                name: name.to_owned(),
+                value: val,
+                ucum_unit: unit.to_owned(),
+                normalized_value: val,
+                normalized_ucum_unit: unit.to_owned(),
+            });
+        }
+    }
+
+    for kw in ["temp:", "temp ", "temperature:"] {
+        if let Some(pos) = lower.find(kw)
+            && let Some((val, unit_tail)) = parse_first_num(&lower[pos + kw.len()..])
+        {
+            let is_f = unit_tail.starts_with('f') || unit_tail.starts_with("degf") || val > 50.0;
+            let (raw_u, cel) = if is_f {
+                ("[degF]", ((val - 32.0) * 5.0 / 9.0 * 100.0).round() / 100.0)
+            } else {
+                ("Cel", val)
+            };
+            out.push(VitalSignUcum {
+                name: "body_temperature".to_owned(),
+                value: val,
+                ucum_unit: raw_u.to_owned(),
+                normalized_value: cel,
+                normalized_ucum_unit: "Cel".to_owned(),
+            });
+            break;
+        }
+    }
+
+    out
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Timex3Span {
+    pub tid: String,
+    pub timex_type: String,
+    pub value: String,
+    pub text: String,
+}
+
+/// Extracts ISO-TimeML `TIMEX3` temporal spans (`DATE`, `DURATION`, `SET`).
+#[must_use]
+pub fn extract_timex3(text: &str) -> Vec<Timex3Span> {
+    let mut out = Vec::new();
+    let mut tid = 1usize;
+    let bytes = text.as_bytes();
+    for i in 0..bytes.len().saturating_sub(9) {
+        if bytes[i..i + 4].iter().all(u8::is_ascii_digit)
+            && bytes[i + 4] == b'-'
+            && bytes[i + 5..i + 7].iter().all(u8::is_ascii_digit)
+            && bytes[i + 7] == b'-'
+            && bytes[i + 8..i + 10].iter().all(u8::is_ascii_digit)
+        {
+            let slice = &text[i..i + 10];
+            out.push(Timex3Span {
+                tid: format!("t{tid}"),
+                timex_type: "DATE".to_owned(),
+                value: slice.to_owned(),
+                text: slice.to_owned(),
+            });
+            tid += 1;
+        }
+    }
+    let words: Vec<&str> = text.split_whitespace().collect();
+    for w in words.windows(3) {
+        if (w[0].eq_ignore_ascii_case("for") || w[0].eq_ignore_ascii_case("x"))
+            && let Ok(n) = w[1].parse::<u32>()
+        {
+            let unit_low = w[2]
+                .trim_matches(|c: char| !c.is_ascii_alphabetic())
+                .to_ascii_lowercase();
+            let iso = match unit_low.as_str() {
+                "day" | "days" => Some(format!("P{n}D")),
+                "week" | "weeks" => Some(format!("P{n}W")),
+                "month" | "months" => Some(format!("P{n}M")),
+                "year" | "years" => Some(format!("P{n}Y")),
+                _ => None,
+            };
+            if let Some(val) = iso {
+                out.push(Timex3Span {
+                    tid: format!("t{tid}"),
+                    timex_type: "DURATION".to_owned(),
+                    value: val,
+                    text: format!("{} {} {}", w[0], w[1], w[2]),
+                });
+                tid += 1;
+            }
+        }
+    }
+    out
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OfflineConceptGrounding {
+    pub status: String,
+    pub system: Option<String>,
+    pub code: Option<String>,
+    pub preferred_term: Option<String>,
+    pub notice: String,
+}
+
+/// Curated offline permissive clinical vocabulary grounder (LOINC / RxNorm / ICD-10-CM / HPO),
+/// explicitly refusing restricted unbundled terminologies (`SNOMEDCT`, `UMLS`, `MedDRA`, `CPT`).
+#[must_use]
+pub fn ground_clinical_term_offline(
+    term: &str,
+    requested_system: Option<&str>,
+) -> OfflineConceptGrounding {
+    if let Some(sys) = requested_system {
+        let up = sys.trim().to_ascii_uppercase();
+        if matches!(
+            up.as_str(),
+            "SNOMED" | "SNOMEDCT" | "UMLS" | "MEDDRA" | "CPT"
+        ) {
+            return OfflineConceptGrounding {
+                status: "restricted_terminology_refused".to_owned(),
+                system: Some(up),
+                code: None,
+                preferred_term: None,
+                notice: "Restricted third-party terminologies require a user-supplied local UMLS/Athena pack and are never bundled.".to_owned(),
+            };
+        }
+    }
+
+    let norm = term.trim().to_ascii_lowercase();
+    let entries: &[(&str, &str, &str, &str)] = &[
+        ("metformin", "RxNorm", "6809", "metformin"),
+        ("insulin glargine", "RxNorm", "274783", "insulin glargine"),
+        ("lisinopril", "RxNorm", "29046", "lisinopril"),
+        ("warfarin", "RxNorm", "11289", "warfarin"),
+        (
+            "type 2 diabetes mellitus",
+            "ICD-10-CM",
+            "E11.9",
+            "Type 2 diabetes mellitus without complications",
+        ),
+        (
+            "essential hypertension",
+            "ICD-10-CM",
+            "I10",
+            "Essential (primary) hypertension",
+        ),
+        (
+            "acute myocardial infarction",
+            "ICD-10-CM",
+            "I21.9",
+            "Acute myocardial infarction, unspecified",
+        ),
+        (
+            "hemoglobin a1c",
+            "LOINC",
+            "4548-4",
+            "Hemoglobin A1c/Hemoglobin.total in Blood",
+        ),
+        (
+            "creatinine",
+            "LOINC",
+            "2160-0",
+            "Creatinine [Mass/volume] in Serum or Plasma",
+        ),
+        ("chest pain", "HPO", "HP:0100749", "Chest pain"),
+        ("dyspnea", "HPO", "HP:0002094", "Dyspnea"),
+    ];
+    for &(key, sys, code, pref) in entries {
+        if norm == key || norm.contains(key) {
+            return OfflineConceptGrounding {
+                status: "grounded".to_owned(),
+                system: Some(sys.to_owned()),
+                code: Some(code.to_owned()),
+                preferred_term: Some(pref.to_owned()),
+                notice:
+                    "Offline permissive terminology subset only; clinician verification required."
+                        .to_owned(),
+            };
+        }
+    }
+    OfflineConceptGrounding {
+        status: "unmapped".to_owned(),
+        system: None,
+        code: None,
+        preferred_term: None,
+        notice: "No match in bundled permissive subset.".to_owned(),
+    }
+}
+
+/// Builds a deterministic OHDSI CIRCE-compatible cohort definition JSON document.
+#[must_use]
+pub fn compile_circe_cohort_json(
+    cohort_name: &str,
+    index_icd10_codes: &[String],
+    excluded_icd10_codes: &[String],
+    washout_days: u32,
+) -> Value {
+    let mut concept_sets = Vec::new();
+    let idx_items: Vec<Value> = index_icd10_codes
+        .iter()
+        .map(|c| {
+            serde_json::json!({
+                "concept": {"CONCEPT_CODE": c, "VOCABULARY_ID": "ICD10CM"},
+                "isExcluded": false,
+                "includeDescendants": true
+            })
+        })
+        .collect();
+    concept_sets.push(serde_json::json!({
+        "id": 0,
+        "name": "Index Criteria",
+        "expression": {"items": idx_items}
+    }));
+
+    let mut inclusion_rules = Vec::new();
+    if !excluded_icd10_codes.is_empty() {
+        let exc_items: Vec<Value> = excluded_icd10_codes
+            .iter()
+            .map(|c| {
+                serde_json::json!({
+                    "concept": {"CONCEPT_CODE": c, "VOCABULARY_ID": "ICD10CM"},
+                    "isExcluded": false,
+                    "includeDescendants": true
+                })
+            })
+            .collect();
+        concept_sets.push(serde_json::json!({
+            "id": 1,
+            "name": "Exclusion Criteria",
+            "expression": {"items": exc_items}
+        }));
+        inclusion_rules.push(serde_json::json!({
+            "name": "Exclude contraindicated diagnosis",
+            "expression": {
+                "Type": "ALL",
+                "CriteriaList": [{
+                    "Criteria": {"ConditionOccurrence": {"CodesetId": 1}},
+                    "Occurrence": {"Type": 0, "Count": 0}
+                }]
+            }
+        }));
+    }
+
+    serde_json::json!({
+        "title": cohort_name,
+        "cdmVersionRange": ">=5.4.0",
+        "ConceptSets": concept_sets,
+        "PrimaryCriteria": {
+            "CriteriaList": [{"ConditionOccurrence": {"CodesetId": 0}}],
+            "ObservationWindow": {"PriorDays": washout_days, "PostDays": 0}
+        },
+        "InclusionRules": inclusion_rules,
+        "CensorWindow": {}
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GeneratedTextViolation {
+    pub code: String,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GeneratedTextGuardReport {
+    pub passed: bool,
+    pub violations: Vec<GeneratedTextViolation>,
+    pub clinician_review_disclaimer: String,
+}
+
+/// Verifies generated clinical prose against a source note for numeric hallucinations,
+/// negation reversals (`denies X` reversed to affirmative `X`), and missing evidence citations.
+#[must_use]
+pub fn verify_generated_clinical_text(
+    source_note: &str,
+    generated_text: &str,
+    require_citation: bool,
+) -> GeneratedTextGuardReport {
+    let mut violations = Vec::new();
+    let src_low = source_note.to_ascii_lowercase();
+    let gen_low = generated_text.to_ascii_lowercase();
+
+    let extract_nums = |s: &str| -> BTreeSet<String> {
+        s.split(|c: char| !c.is_ascii_digit() && c != '.')
+            .filter(|t| !t.is_empty() && t.chars().any(|c| c.is_ascii_digit()))
+            .map(|t| t.trim_matches('.').to_owned())
+            .filter(|t| !t.is_empty())
+            .collect()
+    };
+    let src_nums = extract_nums(source_note);
+    for num in extract_nums(generated_text) {
+        if !src_nums.contains(&num) {
+            violations.push(GeneratedTextViolation {
+                code: "ungrounded_numeric_claim".to_owned(),
+                detail: format!("number `{num}` not present in source note"),
+            });
+        }
+    }
+
+    for neg_cue in ["denies ", "no ", "negative for ", "without ", "absent "] {
+        let mut pos = 0usize;
+        while let Some(rel) = src_low[pos..].find(neg_cue) {
+            let start = pos + rel + neg_cue.len();
+            let phrase: String = src_low[start..]
+                .split([',', '.', ';', '\n'])
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_owned();
+            if phrase.len() >= 4
+                && gen_low.contains(&phrase)
+                && !["denies ", "no ", "negative for ", "without ", "absent "]
+                    .iter()
+                    .any(|gneg| gen_low.contains(&format!("{gneg}{phrase}")))
+            {
+                violations.push(GeneratedTextViolation {
+                    code: "negation_reversal".to_owned(),
+                    detail: format!(
+                        "source negates `{phrase}` but generated summary states it affirmatively"
+                    ),
+                });
+            }
+            pos = start;
+        }
+    }
+
+    if require_citation && !generated_text.contains('[') {
+        violations.push(GeneratedTextViolation {
+            code: "missing_evidence_citation".to_owned(),
+            detail: "generated summary lacks bracketed evidence span citation".to_owned(),
+        });
+    }
+
+    GeneratedTextGuardReport {
+        passed: violations.is_empty(),
+        violations,
+        clinician_review_disclaimer: CLINICIAN_REVIEW_DISCLAIMER.to_owned(),
+    }
+}

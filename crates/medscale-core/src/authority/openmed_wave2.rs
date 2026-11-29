@@ -7,8 +7,9 @@ use medscale_clinical::clinical_nlp_v4::{
     CLINICIAN_REVIEW_DISCLAIMER, ClaimInput, DoseCheckInput, DoseRangeSpec, MedicationMentionInput,
     SHAC_NON_BUNDLING_NOTICE, SpanInput, assert_context_axes, check_dose_ranges,
     count_claim_conflicts, detect_negation_scopes, detect_sections, evaluate_nli_gate,
-    extract_discharge_summary, extract_pathology_profile, extract_relations_and_events,
-    extract_sdoh, parse_radiology_report, parse_sig, reconcile_medications,
+    extract_discharge_summary, extract_hgvs_and_pgx, extract_pathology_profile,
+    extract_relations_and_events, extract_sdoh, extract_timex3, extract_tnm_staging,
+    extract_vitals_ucum, parse_radiology_report, parse_sig, reconcile_medications,
 };
 use medscale_clinical::privacy_v4::{
     CalendarCode, DetectedSpanV4, base_direction, build_compliance_receipt, evaluate_table_risk,
@@ -600,6 +601,20 @@ pub fn handle_clinical_analyze(
         .collect();
     let claim_conflict_count = count_claim_conflicts(&claim_inputs);
 
+    let tnm_staging: Vec<serde_json::Value> = extract_tnm_staging(&req.text)
+        .into_iter()
+        .map(|v| json!(v))
+        .collect();
+    let genomics_pgx = Some(json!(extract_hgvs_and_pgx(&req.text)));
+    let vitals_ucum: Vec<serde_json::Value> = extract_vitals_ucum(&req.text)
+        .into_iter()
+        .map(|v| json!(v))
+        .collect();
+    let timex3_spans: Vec<serde_json::Value> = extract_timex3(&req.text)
+        .into_iter()
+        .map(|v| json!(v))
+        .collect();
+
     Ok(ClinicalV4AnalyzeResponse {
         disclaimer: CLINICIAN_REVIEW_DISCLAIMER.to_owned(),
         shac_notice: SHAC_NON_BUNDLING_NOTICE.to_owned(),
@@ -667,6 +682,10 @@ pub fn handle_clinical_analyze(
         specialty_result,
         nli_decision,
         claim_conflict_count,
+        tnm_staging,
+        genomics_pgx,
+        vitals_ucum,
+        timex3_spans,
     })
 }
 

@@ -75,6 +75,8 @@ pub struct DicomV4DeidentifyRequest {
     #[serde(default)]
     pub blackout_rects: Vec<BlackoutRectDto>,
     #[serde(default)]
+    pub retain_safe_private_creators: Vec<String>,
+    #[serde(default)]
     pub policy_name: Option<String>,
 }
 
@@ -86,6 +88,10 @@ pub struct DicomV4DeidentifyResponse {
     pub uids_remapped: usize,
     pub sr_items_scrubbed: usize,
     pub blackout_regions_applied: usize,
+    #[serde(default)]
+    pub safe_private_tags_retained: usize,
+    #[serde(default)]
+    pub burned_in_annotation_cleared: bool,
     pub residual_clean: bool,
     pub input_sha256: String,
     pub output_sha256: String,

@@ -179,7 +179,7 @@ pub fn run_clinical(cmd: ClinicalCmd) -> anyhow::Result<()> {
                 return print_json_or_debug(&resp, true);
             }
             println!(
-                "sections={} negation_scopes={} assertions={} sigs={} relations={} events={} sdoh={} conflicts={}",
+                "sections={} negation_scopes={} assertions={} sigs={} relations={} events={} sdoh={} conflicts={} tnm={} vitals={} timex3={}",
                 resp.sections.len(),
                 resp.negation_scopes.len(),
                 resp.context_assertions.len(),
@@ -187,7 +187,10 @@ pub fn run_clinical(cmd: ClinicalCmd) -> anyhow::Result<()> {
                 resp.relations.len(),
                 resp.events.len(),
                 resp.sdoh.len(),
-                resp.claim_conflict_count
+                resp.claim_conflict_count,
+                resp.tnm_staging.len(),
+                resp.vitals_ucum.len(),
+                resp.timex3_spans.len()
             );
             println!("disclaimer: {}", resp.disclaimer);
             Ok(())
