@@ -248,23 +248,48 @@ fn wave3_agent_governance_mcp_and_eval_session_roundtrip() {
         .expect("check_phase reviewed");
     assert!(reviewed.allowed);
 
-    // 3. Single-use HMAC approval token + replay rejection
+    // 3. Single-use HMAC approval token + replay + mismatched action_digest rejection
+    let expected_digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    let wrong_digest = "sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
     let issued = session
         .agent_v4_govern(AgentV4GovernRequest {
             operation: "issue_token".to_owned(),
-            action_digest: Some(
-                "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-                    .to_owned(),
-            ),
+            action_digest: Some(expected_digest.to_owned()),
             nonce: Some("nonce_core_wave3_unique_01234567".to_owned()),
             ..Default::default()
         })
         .expect("issue token");
     assert!(issued.allowed);
 
+    let missing_digest = session.agent_v4_govern(AgentV4GovernRequest {
+        operation: "verify_token".to_owned(),
+        token: Some(issued.result.clone()),
+        ..Default::default()
+    });
+    assert!(missing_digest.is_err());
+
+    let wrong_digest_token = session
+        .agent_v4_govern(AgentV4GovernRequest {
+            operation: "issue_token".to_owned(),
+            action_digest: Some(expected_digest.to_owned()),
+            nonce: Some("nonce_core_wave3_wrong_digest_01".to_owned()),
+            ..Default::default()
+        })
+        .expect("issue second token");
+    let mismatched = session
+        .agent_v4_govern(AgentV4GovernRequest {
+            operation: "verify_token".to_owned(),
+            action_digest: Some(wrong_digest.to_owned()),
+            token: Some(wrong_digest_token.result),
+            ..Default::default()
+        })
+        .expect("verify token wrong digest");
+    assert!(!mismatched.allowed);
+
     let first_use = session
         .agent_v4_govern(AgentV4GovernRequest {
             operation: "verify_token".to_owned(),
+            action_digest: Some(expected_digest.to_owned()),
             token: Some(issued.result.clone()),
             ..Default::default()
         })
@@ -274,6 +299,7 @@ fn wave3_agent_governance_mcp_and_eval_session_roundtrip() {
     let replay = session
         .agent_v4_govern(AgentV4GovernRequest {
             operation: "verify_token".to_owned(),
+            action_digest: Some(expected_digest.to_owned()),
             token: Some(issued.result),
             ..Default::default()
         })

@@ -73,6 +73,8 @@ tract-onnx = { version = "=0.22.4", default-features = false }
 tract-nnef = { version = "=0.22.4", default-features = false }
 unicode-normalization = "=0.1.25"
 fancy-regex = "=0.17.0"
+flate2 = "=1.1.10"
+roxmltree = "=0.21.1"
 # Spec 104: CPU-only native safetensors runtime (no tokenizer, no GPU, no C++).
 candle-core = { version = "=0.9.1", default-features = false }
 candle-nn = { version = "=0.9.1", default-features = false }
@@ -96,8 +98,114 @@ opt-level = 3
 opt-level = 3
 
 # Strip debug symbols in workspace test/dev builds to shrink target/ artifacts and cut MSVC link time.
+[profile.dev]
+debug = 0
+
 [profile.test]
 debug = 0
+
+# Optimize CPU-intensive crypto, SQLCipher, parser, and tensor crates in dev/test builds.
+[profile.dev.package.aes]
+opt-level = 2
+
+[profile.dev.package.aes-gcm]
+opt-level = 2
+
+[profile.dev.package.candle-core]
+opt-level = 2
+
+[profile.dev.package.candle-nn]
+opt-level = 2
+
+[profile.dev.package.candle-transformers]
+opt-level = 2
+
+[profile.dev.package.cipher]
+opt-level = 2
+
+[profile.dev.package.crypto-common]
+opt-level = 2
+
+[profile.dev.package.ctr]
+opt-level = 2
+
+[profile.dev.package.curve25519-dalek]
+opt-level = 2
+
+[profile.dev.package.digest]
+opt-level = 2
+
+[profile.dev.package.ed25519-dalek]
+opt-level = 2
+
+[profile.dev.package.fancy-regex]
+opt-level = 2
+
+[profile.dev.package.flate2]
+opt-level = 2
+
+[profile.dev.package.ghash]
+opt-level = 2
+
+[profile.dev.package.libsqlite3-sys]
+opt-level = 2
+
+[profile.dev.package.memchr]
+opt-level = 2
+
+[profile.dev.package.miniz_oxide]
+opt-level = 2
+
+[profile.dev.package.png]
+opt-level = 2
+
+[profile.dev.package.polyval]
+opt-level = 2
+
+[profile.dev.package.rusqlite]
+opt-level = 2
+
+[profile.dev.package.sha1]
+opt-level = 2
+
+[profile.dev.package.sha2]
+opt-level = 2
+
+[profile.dev.package.tokenizers]
+opt-level = 2
+
+[profile.dev.package.tract-core]
+opt-level = 2
+
+[profile.dev.package.tract-data]
+opt-level = 2
+
+[profile.dev.package.tract-hir]
+opt-level = 2
+
+[profile.dev.package.tract-linalg]
+opt-level = 2
+
+[profile.dev.package.tract-nnef]
+opt-level = 2
+
+[profile.dev.package.tract-onnx]
+opt-level = 2
+
+[profile.dev.package.tract-onnx-opl]
+opt-level = 2
+
+[profile.dev.package.universal-hash]
+opt-level = 2
+
+[profile.dev.package.zlib-rs]
+opt-level = 2
+
+[profile.dev.package.zune-inflate]
+opt-level = 2
+
+[profile.dev.package.zune-jpeg]
+opt-level = 2
 
 # Security backport (RUSTSEC-2026-0367/0368/0369): candle-core 0.9.1 exactly
 # as published, with only its ZIP dependency moved to 9.0.3 and the ZIP 9 API

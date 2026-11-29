@@ -6,6 +6,39 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 rust-version.workspace = true
+autotests = false
+
+[[test]]
+name = "pack_integration_suite"
+path = "tests/pack_integration_suite.rs"
+
+[[test]]
+name = "gliner_external_104"
+path = "tests/gliner_external_104.rs"
+
+[[test]]
+name = "hf_runtime_external_069"
+path = "tests/hf_runtime_external_069.rs"
+
+[[test]]
+name = "reference_python_external_103"
+path = "tests/reference_python_external_103.rs"
+
+[[test]]
+name = "reference_snapshot_external_103"
+path = "tests/reference_snapshot_external_103.rs"
+
+[[test]]
+name = "safetensors_external_104"
+path = "tests/safetensors_external_104.rs"
+
+[[test]]
+name = "whisper_arabic_external_106"
+path = "tests/whisper_arabic_external_106.rs"
+
+[[test]]
+name = "whisper_external_106"
+path = "tests/whisper_external_106.rs"
 
 [features]
 # Deterministic synthetic GLiNER weights for downstream tests (never real models).
@@ -14,6 +47,8 @@ synthetic-fixtures = []
 [dependencies]
 medscale-contracts = { workspace = true }
 medscale-keys = { workspace = true }
+flate2 = { workspace = true }
+roxmltree = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha1 = { workspace = true }

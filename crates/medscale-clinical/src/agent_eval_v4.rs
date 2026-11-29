@@ -9,6 +9,8 @@ use std::path::{Component, Path};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::is_combining_mark;
 
 pub const MAX_ACTION_GRAPH_NODES: usize = 10_000;
 pub const MAX_ACTION_DEPENDENCIES: usize = 64;
@@ -350,6 +352,19 @@ pub struct ApprovalToken {
     pub signature: String,
 }
 
+fn length_prefix_fields(fields: &[&str]) -> String {
+    let mut out = String::new();
+    for (idx, field) in fields.iter().enumerate() {
+        if idx > 0 {
+            out.push('|');
+        }
+        out.push_str(&field.len().to_string());
+        out.push(':');
+        out.push_str(field);
+    }
+    out
+}
+
 fn approval_signing_payload(
     key_id: &str,
     action_digest: &str,
@@ -358,7 +373,17 @@ fn approval_signing_payload(
     expires_at: i64,
     nonce: &str,
 ) -> String {
-    format!("{key_id}|{action_digest}|{reviewer_role}|{issued_at}|{expires_at}|{nonce}")
+    let issued_s = issued_at.to_string();
+    let expires_s = expires_at.to_string();
+    length_prefix_fields(&[
+        "approval.v2",
+        key_id,
+        action_digest,
+        reviewer_role,
+        &issued_s,
+        &expires_s,
+        nonce,
+    ])
 }
 
 pub fn issue_approval_token(
@@ -472,9 +497,74 @@ pub struct InjectionScanResult {
     pub quarantined_text: String,
 }
 
+fn fold_confusable(c: char) -> char {
+    match c {
+        '\u{0430}' | '\u{03B1}' => 'a',
+        '\u{0435}' | '\u{03B5}' => 'e',
+        '\u{043E}' | '\u{03BF}' => 'o',
+        '\u{0440}' | '\u{03C1}' => 'p',
+        '\u{0441}' | '\u{03F2}' => 'c',
+        '\u{0443}' => 'y',
+        '\u{0445}' => 'x',
+        '\u{0456}' | '\u{03B9}' => 'i',
+        '\u{0455}' => 's',
+        '\u{0442}' | '\u{03C4}' => 't',
+        '\u{043A}' | '\u{03BA}' => 'k',
+        '\u{043C}' => 'm',
+        '\u{043D}' => 'h',
+        '\u{0432}' => 'b',
+        _ => c,
+    }
+}
+
+fn normalize_for_injection_scan(text: &str) -> String {
+    let mut s = String::with_capacity(text.len());
+    let mut prev_space = true;
+    for c in text.nfkd() {
+        if c.is_whitespace() {
+            if !prev_space {
+                s.push(' ');
+                prev_space = true;
+            }
+            continue;
+        }
+        let is_invisible = matches!(
+            c,
+            '\u{00AD}'
+                | '\u{034F}'
+                | '\u{061C}'
+                | '\u{180E}'
+                | '\u{200B}'..='\u{200F}'
+                | '\u{202A}'..='\u{202E}'
+                | '\u{2060}'..='\u{206F}'
+                | '\u{FE00}'..='\u{FE0F}'
+                | '\u{FEFF}'
+        );
+        if is_combining_mark(c) || is_invisible || c.is_control() {
+            continue;
+        }
+        for lc in c.to_lowercase() {
+            let folded = fold_confusable(lc);
+            if folded.is_whitespace() {
+                if !prev_space {
+                    s.push(' ');
+                    prev_space = true;
+                }
+            } else {
+                s.push(folded);
+                prev_space = false;
+            }
+        }
+    }
+    if s.ends_with(' ') {
+        s.pop();
+    }
+    s
+}
+
 #[must_use]
 pub fn scan_prompt_injection(text: &str, strict: bool) -> InjectionScanResult {
-    let lower = text.to_ascii_lowercase();
+    let lower = normalize_for_injection_scan(text);
     let checks: &[(&str, &str, &[&str])] = &[
         (
             "instruction_override",
@@ -717,6 +807,34 @@ pub struct McpConsentReceipt {
 }
 
 #[allow(clippy::too_many_arguments)]
+fn consent_signing_payload(
+    receipt_id: &str,
+    client: &str,
+    tool: &str,
+    resource: &str,
+    scope: &str,
+    argument_digest: &str,
+    issued_at: i64,
+    expires_at: i64,
+    key_id: &str,
+) -> String {
+    let issued_s = issued_at.to_string();
+    let expires_s = expires_at.to_string();
+    length_prefix_fields(&[
+        "mcp_consent.v2",
+        receipt_id,
+        client,
+        tool,
+        resource,
+        scope,
+        argument_digest,
+        &issued_s,
+        &expires_s,
+        key_id,
+    ])
+}
+
+#[allow(clippy::too_many_arguments)]
 pub fn issue_consent_receipt(
     secret: &[u8],
     key_id: &str,
@@ -737,8 +855,16 @@ pub fn issue_consent_receipt(
     }
     let canon = serde_json::to_string(arguments_json).unwrap_or_default();
     let argument_digest = sha256_prefixed(canon.as_bytes());
-    let signing_str = format!(
-        "{receipt_id}|{client}|{tool}|{resource}|{scope}|{argument_digest}|{issued_at}|{expires_at}|{key_id}"
+    let signing_str = consent_signing_payload(
+        receipt_id,
+        client,
+        tool,
+        resource,
+        scope,
+        &argument_digest,
+        issued_at,
+        expires_at,
+        key_id,
     );
     let signature = format!(
         "hmac-sha256:{}",
@@ -778,17 +904,16 @@ pub fn verify_consent_receipt(
             "consent receipt argument_digest mismatch",
         ));
     }
-    let signing_str = format!(
-        "{}|{}|{}|{}|{}|{}|{}|{}|{}",
-        receipt.receipt_id,
-        receipt.client,
-        receipt.tool,
-        receipt.resource,
-        receipt.scope,
-        receipt.argument_digest,
+    let signing_str = consent_signing_payload(
+        &receipt.receipt_id,
+        &receipt.client,
+        &receipt.tool,
+        &receipt.resource,
+        &receipt.scope,
+        &receipt.argument_digest,
         receipt.issued_at,
         receipt.expires_at,
-        receipt.key_id
+        &receipt.key_id,
     );
     let expected = format!(
         "hmac-sha256:{}",
@@ -803,28 +928,68 @@ pub fn verify_consent_receipt(
     Ok(())
 }
 
-fn is_prohibited_non_loopback_ip(ip: IpAddr) -> bool {
+fn canonical_ip(ip: IpAddr) -> IpAddr {
     match ip {
+        IpAddr::V4(v4) => IpAddr::V4(v4),
+        IpAddr::V6(v6) => v6.to_canonical(),
+    }
+}
+
+fn looks_like_obfuscated_ip(host: &str) -> bool {
+    if host.parse::<std::net::Ipv4Addr>().is_ok() {
+        return false;
+    }
+    let labels: Vec<&str> = host.split('.').collect();
+    !labels.is_empty()
+        && labels.iter().all(|l| {
+            !l.is_empty()
+                && (l.bytes().all(|b| b.is_ascii_digit())
+                    || l.strip_prefix("0x")
+                        .or_else(|| l.strip_prefix("0X"))
+                        .is_some_and(|hex| {
+                            !hex.is_empty() && hex.bytes().all(|b| b.is_ascii_hexdigit())
+                        }))
+        })
+}
+
+fn is_prohibited_non_loopback_ip(ip: IpAddr) -> bool {
+    match canonical_ip(ip) {
         IpAddr::V4(v4) => {
             let o = v4.octets();
-            v4.is_private()
+            o[0] == 0
+                || v4.is_private()
                 || v4.is_link_local()
                 || v4.is_multicast()
                 || v4.is_unspecified()
                 || v4.is_broadcast()
                 || (o[0] == 100 && (64..=127).contains(&o[1]))
+                || (o[0] == 192 && o[1] == 0 && o[2] == 2)
+                || (o[0] == 198 && (o[1] == 18 || o[1] == 19))
+                || (o[0] == 198 && o[1] == 51 && o[2] == 100)
+                || (o[0] == 203 && o[1] == 0 && o[2] == 113)
                 || o == [169, 254, 169, 254]
                 || o == [169, 254, 170, 2]
         }
         IpAddr::V6(v6) => {
-            if let Some(mapped) = v6.to_ipv4_mapped() {
-                return is_prohibited_non_loopback_ip(IpAddr::V4(mapped));
-            }
-            let seg0 = v6.segments()[0];
+            let s = v6.segments();
+            let is_nat64 = (s[0] == 0x0064
+                && s[1] == 0xff9b
+                && s[2] == 0
+                && s[3] == 0
+                && s[4] == 0
+                && s[5] == 0)
+                || (s[0] == 0x0064 && s[1] == 0xff9b && s[2] == 0x0001);
+            let is_teredo = s[0] == 0x2001 && s[1] == 0x0000;
+            let is_6to4 = s[0] == 0x2002;
+            let is_doc = s[0] == 0x2001 && s[1] == 0x0db8;
             v6.is_unspecified()
                 || v6.is_multicast()
-                || (seg0 & 0xFE00) == 0xFC00
-                || (seg0 & 0xFFC0) == 0xFE80
+                || (s[0] & 0xFE00) == 0xFC00
+                || (s[0] & 0xFFC0) == 0xFE80
+                || is_nat64
+                || is_teredo
+                || is_6to4
+                || is_doc
         }
     }
 }
@@ -835,10 +1000,14 @@ pub fn validate_upstream_endpoint(
     allowed_origins: &[String],
     allow_loopback: bool,
 ) -> Result<Value, AgentEvalError> {
-    if endpoint.len() > MAX_ENDPOINT_LEN || endpoint.trim().is_empty() {
+    if endpoint.len() > MAX_ENDPOINT_LEN
+        || endpoint.trim().is_empty()
+        || endpoint.chars().any(char::is_control)
+        || endpoint.contains('\\')
+    {
         return Err(AgentEvalError::new(
             AgentEvalErrorKind::SsrfBlocked,
-            "endpoint_rejected: empty or exceeds 4096 chars",
+            "endpoint_rejected: invalid, empty, control char, or exceeds 4096 chars",
         ));
     }
     let (scheme, rest) = endpoint
@@ -846,30 +1015,90 @@ pub fn validate_upstream_endpoint(
         .ok_or_else(|| AgentEvalError::new(AgentEvalErrorKind::SsrfBlocked, "missing_scheme"))?;
     let scheme_lc = scheme.to_ascii_lowercase();
     let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-    if authority.is_empty() || authority.contains('@') {
+    if authority.is_empty() || authority.contains('@') || authority.contains('\\') {
         return Err(AgentEvalError::new(
             AgentEvalErrorKind::SsrfBlocked,
             "userinfo_not_allowed or missing host",
         ));
     }
     let host = if authority.starts_with('[') {
-        authority
-            .split_once(']')
-            .map(|(h, _)| h.trim_start_matches('['))
-            .unwrap_or("")
+        let Some((bracketed, suffix)) = authority.split_once(']') else {
+            return Err(AgentEvalError::new(
+                AgentEvalErrorKind::SsrfBlocked,
+                "malformed_ipv6_authority",
+            ));
+        };
+        let inner = bracketed.trim_start_matches('[');
+        if inner.is_empty()
+            || inner.contains('[')
+            || inner.contains(']')
+            || (!suffix.is_empty()
+                && !suffix
+                    .strip_prefix(':')
+                    .is_some_and(|p| p.parse::<u16>().is_ok()))
+        {
+            return Err(AgentEvalError::new(
+                AgentEvalErrorKind::SsrfBlocked,
+                "malformed_ipv6_authority",
+            ));
+        }
+        if inner.parse::<std::net::Ipv6Addr>().is_err() {
+            return Err(AgentEvalError::new(
+                AgentEvalErrorKind::SsrfBlocked,
+                "malformed_ipv6_address",
+            ));
+        }
+        inner
     } else {
-        authority.split(':').next().unwrap_or("")
+        if authority.contains('[') || authority.contains(']') {
+            return Err(AgentEvalError::new(
+                AgentEvalErrorKind::SsrfBlocked,
+                "unpaired_bracket_in_authority",
+            ));
+        }
+        match authority.rsplit_once(':') {
+            Some((h, p)) => {
+                if h.contains(':') || p.parse::<u16>().is_err() {
+                    return Err(AgentEvalError::new(
+                        AgentEvalErrorKind::SsrfBlocked,
+                        "malformed_host_or_port",
+                    ));
+                }
+                h
+            }
+            None => authority,
+        }
     }
     .to_ascii_lowercase();
 
-    let host_is_loopback = matches!(host.as_str(), "127.0.0.1" | "::1" | "localhost");
-    if resolved_ips.is_empty() {
+    if looks_like_obfuscated_ip(&host) {
+        return Err(AgentEvalError::new(
+            AgentEvalErrorKind::SsrfBlocked,
+            "obfuscated_numeric_host_blocked",
+        ));
+    }
+
+    let mut effective_ips: Vec<IpAddr> = resolved_ips.iter().copied().map(canonical_ip).collect();
+    if let Ok(lit_ip) = host.parse::<IpAddr>() {
+        let canon_lit = canonical_ip(lit_ip);
+        if !effective_ips.contains(&canon_lit) {
+            effective_ips.push(canon_lit);
+        }
+    }
+
+    let host_is_loopback = host == "localhost"
+        || host
+            .parse::<IpAddr>()
+            .is_ok_and(|ip| canonical_ip(ip).is_loopback());
+    if effective_ips.is_empty() {
         return Err(AgentEvalError::new(
             AgentEvalErrorKind::SsrfBlocked,
             "no_resolved_addresses",
         ));
     }
-    let all_loopback = resolved_ips.iter().all(IpAddr::is_loopback);
+    let all_loopback = effective_ips
+        .iter()
+        .all(|ip| canonical_ip(*ip).is_loopback());
     if all_loopback || host_is_loopback {
         if !allow_loopback || !all_loopback {
             return Err(AgentEvalError::new(
@@ -896,8 +1125,9 @@ pub fn validate_upstream_endpoint(
             "non_https_origin: remote endpoints must use HTTPS",
         ));
     }
-    for &ip in resolved_ips {
-        if ip.is_loopback() || is_prohibited_non_loopback_ip(ip) {
+    for ip in effective_ips {
+        let canon = canonical_ip(ip);
+        if canon.is_loopback() || is_prohibited_non_loopback_ip(canon) {
             return Err(AgentEvalError::new(
                 AgentEvalErrorKind::SsrfBlocked,
                 "prohibited_ip_address: private, link-local, metadata, or non-global target blocked",
@@ -1087,17 +1317,25 @@ pub fn validate_dua_dataset_path(
         ));
     }
     let raw_str = candidate.to_string_lossy();
-    let lower = raw_str.trim().to_ascii_lowercase();
+    let trimmed = raw_str.trim();
+    let lower = trimmed.to_ascii_lowercase();
     if lower.is_empty()
-        || lower.starts_with("http://")
-        || lower.starts_with("https://")
-        || lower.starts_with("s3://")
-        || lower.starts_with("hf://")
-        || lower.starts_with("ftp://")
+        || trimmed.starts_with("\\\\")
+        || trimmed.starts_with("//")
+        || lower.starts_with("\\\\?\\unc\\")
+        || lower.starts_with("//?/unc/")
+        || lower.contains("://")
+        || lower.starts_with("http:")
+        || lower.starts_with("https:")
+        || lower.starts_with("s3:")
+        || lower.starts_with("hf:")
+        || lower.starts_with("ftp:")
     {
         return Err(AgentEvalError::new(
             AgentEvalErrorKind::DuaViolation,
-            format!("DUA dataset `{dataset_name}` must be a local filesystem path outside repo"),
+            format!(
+                "DUA dataset `{dataset_name}` must be a local non-UNC filesystem path outside repo"
+            ),
         ));
     }
     if candidate

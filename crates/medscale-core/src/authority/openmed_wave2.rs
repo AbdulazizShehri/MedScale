@@ -80,7 +80,7 @@ fn format_date_shift(
     Some((
         formatted.clone(),
         ShiftedDateDto {
-            original: raw.to_owned(),
+            original: "[REDACTED:DATE]".to_owned(),
             shifted: formatted,
             calendar: cal.as_str().to_owned(),
             offset_days,
@@ -320,10 +320,10 @@ pub fn handle_deidentify(
         detected_spans: non_overlapping
             .into_iter()
             .map(|s| PrivacySpanDto {
+                text: format!("[REDACTED:{}]", s.label),
                 label: s.label,
                 start: s.start,
                 end: s.end,
-                text: s.text,
                 source: s.source,
             })
             .collect(),

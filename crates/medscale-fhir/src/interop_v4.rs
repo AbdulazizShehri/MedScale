@@ -7,11 +7,25 @@
 //! - OMOP CDM v5.4 Safe Harbor projection (<=89 age cap & date-shift)
 //! - Quarantine refusal for GPL-2.0 (`sdcMicro`) & Elastic-2.0 (`MedCAT`)
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
+use roxmltree::Document;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
+
+static FHIR_SALT_SEQ: AtomicU64 = AtomicU64::new(1);
+
+fn next_fhir_run_salt() -> String {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let seq = FHIR_SALT_SEQ.fetch_add(1, Ordering::Relaxed);
+    sha256_hex(format!("{nanos}:{seq}").as_bytes())[..16].to_owned()
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -187,11 +201,19 @@ fn is_fhir_temporal_key(key: &str) -> bool {
 
 fn deidentify_fhir_node(
     node: &Value,
+    path: &[&str],
     parent_key: &str,
+    run_salt: &str,
     date_shift_days: i64,
     scrubber: &dyn Fn(&str) -> String,
     modified_paths: &mut usize,
 ) -> Value {
+    let parent_container = path.last().copied().unwrap_or("");
+    let in_name = path.contains(&"name");
+    let in_address = path.contains(&"address");
+    let in_attachment = path.contains(&"attachment") || path.contains(&"photo");
+    let in_identifier_or_telecom = matches!(parent_container, "identifier" | "telecom");
+
     match node {
         Value::Object(map) => {
             let mut out = Map::with_capacity(map.len());
@@ -200,12 +222,27 @@ fn deidentify_fhir_node(
                     out.insert(k.clone(), v.clone());
                     continue;
                 }
+                if in_attachment && matches!(k.as_str(), "data" | "title" | "url") {
+                    let red = if k == "data" {
+                        "[REDACTED:ATTACHMENT_B64]"
+                    } else {
+                        "[REDACTED:ATTACHMENT]"
+                    };
+                    *modified_paths += 1;
+                    out.insert(k.clone(), Value::String(red.to_owned()));
+                    continue;
+                }
                 if is_fhir_skip_key(k) {
                     out.insert(k.clone(), v.clone());
                     continue;
                 }
-                if (k == "family" || k == "given")
-                    && matches!(v, Value::String(_) | Value::Array(_))
+                if (in_name
+                    && matches!(
+                        k.as_str(),
+                        "family" | "given" | "prefix" | "suffix" | "text"
+                    ))
+                    || matches!(k.as_str(), "family" | "given")
+                        && matches!(v, Value::String(_) | Value::Array(_))
                 {
                     let masked = match v {
                         Value::String(_) => Value::String("[REDACTED:NAME]".to_owned()),
@@ -221,9 +258,42 @@ fn deidentify_fhir_node(
                     out.insert(k.clone(), masked);
                     continue;
                 }
+                if in_address
+                    && matches!(
+                        k.as_str(),
+                        "line" | "city" | "district" | "state" | "postalCode" | "country" | "text"
+                    )
+                    && matches!(v, Value::String(_) | Value::Array(_))
+                {
+                    let masked = match v {
+                        Value::String(_) => Value::String("[REDACTED:ADDRESS]".to_owned()),
+                        Value::Array(items) => Value::Array(
+                            items
+                                .iter()
+                                .map(|_| Value::String("[REDACTED:ADDRESS]".to_owned()))
+                                .collect(),
+                        ),
+                        _ => v.clone(),
+                    };
+                    *modified_paths += 1;
+                    out.insert(k.clone(), masked);
+                    continue;
+                }
+                let mut next_path = path.to_vec();
+                if matches!(v, Value::Object(_) | Value::Array(_)) {
+                    next_path.push(k.as_str());
+                }
                 out.insert(
                     k.clone(),
-                    deidentify_fhir_node(v, k, date_shift_days, scrubber, modified_paths),
+                    deidentify_fhir_node(
+                        v,
+                        &next_path,
+                        k,
+                        run_salt,
+                        date_shift_days,
+                        scrubber,
+                        modified_paths,
+                    ),
                 );
             }
             if out.contains_key("resourceType")
@@ -251,7 +321,15 @@ fn deidentify_fhir_node(
         Value::Array(arr) => Value::Array(
             arr.iter()
                 .map(|v| {
-                    deidentify_fhir_node(v, parent_key, date_shift_days, scrubber, modified_paths)
+                    deidentify_fhir_node(
+                        v,
+                        path,
+                        parent_key,
+                        run_salt,
+                        date_shift_days,
+                        scrubber,
+                        modified_paths,
+                    )
                 })
                 .collect(),
         ),
@@ -262,9 +340,9 @@ fn deidentify_fhir_node(
                     *modified_paths += 1;
                 }
                 Value::String(shifted)
-            } else if parent_key == "value" {
-                // Identifier.value or ContactPoint.value
-                let hashed = format!("ID_{}", &sha256_hex(s.as_bytes())[..12]);
+            } else if parent_key == "value" && in_identifier_or_telecom {
+                let salted = format!("{run_salt}:{s}");
+                let hashed = format!("ID_{}", &sha256_hex(salted.as_bytes())[..12]);
                 *modified_paths += 1;
                 Value::String(hashed)
             } else {
@@ -290,9 +368,17 @@ pub fn fhir_deidentify_resource(
             "FHIR payload must be a JSON object",
         ));
     }
+    let run_salt = next_fhir_run_salt();
     let mut modified_paths = 0usize;
-    let resource =
-        deidentify_fhir_node(payload, "", date_shift_days, scrubber, &mut modified_paths);
+    let resource = deidentify_fhir_node(
+        payload,
+        &[],
+        "",
+        &run_salt,
+        date_shift_days,
+        scrubber,
+        &mut modified_paths,
+    );
     let outcome = json!({
         "resourceType": "OperationOutcome",
         "issue": [{
@@ -434,6 +520,8 @@ pub struct SmartScopeNormalized {
     pub operations: String,
     pub is_clinical: bool,
     pub canonical: String,
+    #[serde(default)]
+    pub query_params: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -464,6 +552,7 @@ pub fn parse_smart_scope(raw: &str) -> Result<SmartScopeNormalized, String> {
             operations: String::new(),
             is_clinical: false,
             canonical: s.to_owned(),
+            query_params: BTreeMap::new(),
         });
     }
     let (base, query) = s.split_once('?').unwrap_or((s, ""));
@@ -505,10 +594,26 @@ pub fn parse_smart_scope(raw: &str) -> Result<SmartScopeNormalized, String> {
             canonical
         }
     };
-    let canonical = if query.is_empty() {
+    let mut query_params = BTreeMap::new();
+    if !query.is_empty() {
+        for pair in query.split('&') {
+            let (qk, qv) = pair
+                .split_once('=')
+                .ok_or_else(|| format!("invalid SMART query constraint `{pair}`"))?;
+            if qk.is_empty() || qv.is_empty() {
+                return Err(format!("empty SMART query constraint in `{raw}`"));
+            }
+            query_params.insert(qk.to_owned(), qv.to_owned());
+        }
+    }
+    let canonical = if query_params.is_empty() {
         format!("{ctx}/{res}.{normalized_ops}")
     } else {
-        format!("{ctx}/{res}.{normalized_ops}?{query}")
+        let q_canon: Vec<String> = query_params
+            .iter()
+            .map(|(k, v)| format!("{k}={v}"))
+            .collect();
+        format!("{ctx}/{res}.{normalized_ops}?{}", q_canon.join("&"))
     };
     Ok(SmartScopeNormalized {
         context: ctx.to_owned(),
@@ -516,6 +621,7 @@ pub fn parse_smart_scope(raw: &str) -> Result<SmartScopeNormalized, String> {
         operations: normalized_ops,
         is_clinical: true,
         canonical,
+        query_params,
     })
 }
 
@@ -523,13 +629,7 @@ fn scope_covers(granted: &SmartScopeNormalized, required: &SmartScopeNormalized)
     if !granted.is_clinical || !required.is_clinical {
         return granted.canonical == required.canonical;
     }
-    let ctx_rank = |c: &str| match c {
-        "patient" => 0,
-        "user" => 1,
-        "system" => 2,
-        _ => 9,
-    };
-    if ctx_rank(&granted.context) < ctx_rank(&required.context) {
+    if granted.context != required.context {
         return false;
     }
     if granted.resource_type.as_deref() != Some("*")
@@ -537,10 +637,17 @@ fn scope_covers(granted: &SmartScopeNormalized, required: &SmartScopeNormalized)
     {
         return false;
     }
-    required
+    if !required
         .operations
         .chars()
         .all(|op| granted.operations.contains(op))
+    {
+        return false;
+    }
+    granted
+        .query_params
+        .iter()
+        .all(|(k, v)| required.query_params.get(k) == Some(v))
 }
 
 #[must_use]
@@ -634,9 +741,38 @@ pub fn redact_hl7v2(
         ));
     }
     let sep = first.as_bytes()[3] as char;
+    let enc_chars = first.split(sep).nth(1).unwrap_or("^~\\&").as_bytes();
+    let comp_sep = enc_chars
+        .first()
+        .copied()
+        .filter(|&b| b != 0)
+        .map_or('^', char::from);
+    let rep_sep = enc_chars
+        .get(1)
+        .copied()
+        .filter(|&b| b != 0)
+        .map_or('~', char::from);
     let mut segment_names = Vec::with_capacity(raw_segs.len());
     let mut out_segs = Vec::with_capacity(raw_segs.len());
     let mut scrubbed_fields = 0usize;
+
+    let hash_id_field = |raw: &str| -> String {
+        raw.split(rep_sep)
+            .map(|rep| {
+                rep.split(comp_sep)
+                    .map(|comp| {
+                        if comp.is_empty() {
+                            String::new()
+                        } else {
+                            hl7_hash_leaf(comp)
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(&comp_sep.to_string())
+            })
+            .collect::<Vec<_>>()
+            .join(&rep_sep.to_string())
+    };
 
     for seg in raw_segs {
         let name = &seg[..3.min(seg.len())];
@@ -659,20 +795,10 @@ pub fn redact_hl7v2(
                 if let Some(id_fld) = fields.get_mut(3)
                     && !id_fld.is_empty()
                 {
-                    let hashed_parts: Vec<String> = id_fld
-                        .split('^')
-                        .map(|comp| {
-                            if comp.is_empty() {
-                                String::new()
-                            } else {
-                                hl7_hash_leaf(comp)
-                            }
-                        })
-                        .collect();
-                    *id_fld = hashed_parts.join("^");
+                    *id_fld = hash_id_field(id_fld);
                     scrubbed_fields += 1;
                 }
-                for idx in [5, 6, 9, 11, 13, 14, 18, 19] {
+                for idx in [2, 4, 5, 6, 9, 11, 13, 14, 18, 19] {
                     clear_idx(&mut fields, idx, &mut scrubbed_fields);
                 }
                 if let Some(dob) = fields.get_mut(7)
@@ -682,13 +808,38 @@ pub fn redact_hl7v2(
                     scrubbed_fields += 1;
                 }
             }
+            "MRG" => {
+                for idx in [1, 2, 4, 7] {
+                    clear_idx(&mut fields, idx, &mut scrubbed_fields);
+                }
+            }
+            "PD1" => {
+                for idx in [3, 4] {
+                    clear_idx(&mut fields, idx, &mut scrubbed_fields);
+                }
+            }
             "NK1" => {
                 for idx in [2, 4, 5, 6] {
                     clear_idx(&mut fields, idx, &mut scrubbed_fields);
                 }
             }
             "PV1" => {
-                for idx in [7, 8, 9, 17, 19] {
+                for idx in [7, 8, 9, 17, 19, 52] {
+                    clear_idx(&mut fields, idx, &mut scrubbed_fields);
+                }
+            }
+            "GT1" => {
+                for idx in [2, 3, 5, 6, 7, 8, 12] {
+                    clear_idx(&mut fields, idx, &mut scrubbed_fields);
+                }
+            }
+            "IN1" => {
+                for idx in [16, 18, 19, 36, 49] {
+                    clear_idx(&mut fields, idx, &mut scrubbed_fields);
+                }
+            }
+            "IN2" => {
+                for idx in [1, 2, 6, 63] {
                     clear_idx(&mut fields, idx, &mut scrubbed_fields);
                 }
             }
@@ -736,26 +887,67 @@ pub struct CdaScrubReport {
 
 #[must_use]
 pub fn is_cda_document(xml: &str) -> bool {
-    xml.contains("ClinicalDocument") && xml.contains("urn:hl7-org:v3")
+    let upper = xml.to_ascii_uppercase();
+    !upper.contains("<!DOCTYPE")
+        && !upper.contains("<!ENTITY")
+        && xml.contains("ClinicalDocument")
+        && xml.contains("urn:hl7-org:v3")
+        && Document::parse(xml).is_ok()
 }
 
 fn replace_tag_block(xml: &str, tag: &str, replacement: &str, count: &mut usize) -> String {
-    let open = format!("<{tag}");
-    let close = format!("</{tag}>");
     let mut out = String::with_capacity(xml.len());
-    let mut rest = xml;
-    while let Some(pos) = rest.find(&open) {
-        out.push_str(&rest[..pos]);
-        if let Some(end_rel) = rest[pos..].find(&close) {
+    let mut idx = 0usize;
+    while idx < xml.len() {
+        let Some(lt_rel) = xml[idx..].find('<') else {
+            out.push_str(&xml[idx..]);
+            break;
+        };
+        let lt = idx + lt_rel;
+        out.push_str(&xml[idx..lt]);
+        let after_lt = &xml[lt + 1..];
+        let tag_end_offset = after_lt
+            .find(|c: char| c.is_ascii_whitespace() || c == '>' || c == '/')
+            .unwrap_or(after_lt.len());
+        let raw_tag_name = &after_lt[..tag_end_offset];
+        let local_name = raw_tag_name
+            .rsplit_once(':')
+            .map_or(raw_tag_name, |(_, local)| local);
+        if local_name != tag || raw_tag_name.starts_with('/') {
+            out.push('<');
+            idx = lt + 1;
+            continue;
+        }
+        let Some(gt_rel) = after_lt.find('>') else {
+            out.push_str(&xml[lt..]);
+            break;
+        };
+        if after_lt[..gt_rel].ends_with('/') {
             out.push_str(replacement);
             *count += 1;
-            rest = &rest[pos + end_rel + close.len()..];
+            idx = lt + 1 + gt_rel + 1;
+            continue;
+        }
+        let close_unpref = format!("</{tag}>");
+        let close_pref = format!("</{raw_tag_name}>");
+        let search_start = lt + 1 + gt_rel + 1;
+        let close_pos = xml[search_start..]
+            .find(&close_pref)
+            .map(|p| (p, close_pref.len()))
+            .or_else(|| {
+                xml[search_start..]
+                    .find(&close_unpref)
+                    .map(|p| (p, close_unpref.len()))
+            });
+        if let Some((c_rel, c_len)) = close_pos {
+            out.push_str(replacement);
+            *count += 1;
+            idx = search_start + c_rel + c_len;
         } else {
-            out.push_str(&rest[pos..]);
-            return out;
+            out.push_str(&xml[lt..]);
+            break;
         }
     }
-    out.push_str(rest);
     out
 }
 
@@ -764,19 +956,31 @@ pub fn redact_cda_xml(
     date_shift_days: i64,
     scrubber: &dyn Fn(&str) -> String,
 ) -> Result<CdaScrubReport, InteropError> {
-    if !is_cda_document(xml) {
+    let upper = xml.to_ascii_uppercase();
+    if upper.contains("<!DOCTYPE") || upper.contains("<!ENTITY") {
         return Err(InteropError::new(
             InteropErrorKind::InvalidInput,
-            "document is not a valid HL7 v3 ClinicalDocument",
+            "DOCTYPE and ENTITY declarations are forbidden in C-CDA XML",
+        ));
+    }
+    if Document::parse(xml).is_err() || !is_cda_document(xml) {
+        return Err(InteropError::new(
+            InteropErrorKind::InvalidInput,
+            "document is not a valid well-formed HL7 v3 ClinicalDocument",
         ));
     }
     let mut elements_scrubbed = 0usize;
-    let mut work = xml.to_owned();
 
-    // Split before structuredBody so header-only <name>/<addr>/<telecom> rules only target header metadata.
-    let body_idx = work.find("<structuredBody").unwrap_or(work.len());
-    let mut hdr = work[..body_idx].to_owned();
-    let body = work[body_idx..].to_owned();
+    // Split before structuredBody (prefixed or unprefixed) so header-only <name>/<addr>/<telecom> target header metadata.
+    let body_idx = xml
+        .find("<structuredBody")
+        .or_else(|| {
+            xml.find(":structuredBody")
+                .and_then(|p| xml[..p].rfind('<'))
+        })
+        .unwrap_or(xml.len());
+    let mut hdr = xml[..body_idx].to_owned();
+    let body = xml[body_idx..].to_owned();
 
     hdr = replace_tag_block(
         &hdr,
@@ -797,7 +1001,7 @@ pub fn redact_cda_xml(
         &mut elements_scrubbed,
     );
 
-    // Hash `extension="..."` on patientRole/id and shift `birthTime value="..."`
+    // Hash `extension="..."` on patientRole/id
     let mut hashed_hdr = String::with_capacity(hdr.len());
     let mut rem = hdr.as_str();
     while let Some(pos) = rem.find("extension=\"") {
@@ -815,55 +1019,86 @@ pub fn redact_cda_xml(
     }
     hashed_hdr.push_str(rem);
 
-    let mut date_hdr = String::with_capacity(hashed_hdr.len());
-    let mut rem2 = hashed_hdr.as_str();
-    while let Some(pos) = rem2.find("<birthTime ") {
-        if let Some(end_rel) = rem2[pos..].find('>') {
-            let tag_slice = &rem2[pos..pos + end_rel + 1];
-            date_hdr.push_str(&rem2[..pos]);
-            if let Some(vp) = tag_slice.find("value=\"") {
+    let shift_xml_time_attrs = |src: &str, count: &mut usize| -> String {
+        let mut out = String::with_capacity(src.len());
+        let mut idx = 0usize;
+        while let Some(lt_rel) = src[idx..].find('<') {
+            let lt = idx + lt_rel;
+            out.push_str(&src[idx..lt]);
+            let Some(gt_rel) = src[lt..].find('>') else {
+                out.push_str(&src[lt..]);
+                return out;
+            };
+            let tag_slice = &src[lt..lt + gt_rel + 1];
+            let is_time_tag = ["birthTime", "effectiveTime", "low", "high"]
+                .iter()
+                .any(|local| {
+                    tag_slice.starts_with(&format!("<{local} "))
+                        || tag_slice.contains(&format!(":{local} "))
+                });
+            if is_time_tag && let Some(vp) = tag_slice.find("value=\"") {
                 let vs = vp + 7;
                 if let Some(ve_rel) = tag_slice[vs..].find('"') {
                     let orig = &tag_slice[vs..vs + ve_rel];
                     let shifted = shift_compact_yyyymmdd(orig, date_shift_days);
-                    date_hdr.push_str(&tag_slice[..vs]);
-                    date_hdr.push_str(&shifted);
-                    date_hdr.push_str(&tag_slice[vs + ve_rel..]);
-                    elements_scrubbed += 1;
-                } else {
-                    date_hdr.push_str(tag_slice);
+                    out.push_str(&tag_slice[..vs]);
+                    out.push_str(&shifted);
+                    out.push_str(&tag_slice[vs + ve_rel..]);
+                    *count += 1;
+                    idx = lt + gt_rel + 1;
+                    continue;
                 }
-            } else {
-                date_hdr.push_str(tag_slice);
             }
-            rem2 = &rem2[pos + end_rel + 1..];
-        } else {
-            break;
+            out.push_str(tag_slice);
+            idx = lt + gt_rel + 1;
         }
-    }
-    date_hdr.push_str(rem2);
+        out.push_str(&src[idx..]);
+        out
+    };
 
-    // Scrub free text inside <text>...</text> nodes of structuredBody.
-    let mut out_body = String::with_capacity(body.len());
-    let mut b_rest = body.as_str();
-    while let Some(ts) = b_rest.find("<text>") {
-        let content_start = ts + 6;
-        if let Some(te_rel) = b_rest[content_start..].find("</text>") {
-            out_body.push_str(&b_rest[..content_start]);
-            let raw_text = &b_rest[content_start..content_start + te_rel];
-            let scrubbed = scrubber(raw_text);
-            if scrubbed != raw_text {
-                elements_scrubbed += 1;
-            }
-            out_body.push_str(&scrubbed);
-            out_body.push_str("</text>");
-            b_rest = &b_rest[content_start + te_rel + 7..];
-        } else {
+    let date_hdr = shift_xml_time_attrs(&hashed_hdr, &mut elements_scrubbed);
+    let body_dates = shift_xml_time_attrs(&body, &mut elements_scrubbed);
+
+    // Scrub free text inside <text ...>...</text> (prefixed or unprefixed) of structuredBody.
+    let mut out_body = String::with_capacity(body_dates.len());
+    let mut b_idx = 0usize;
+    while b_idx < body_dates.len() {
+        let Some(lt_rel) = body_dates[b_idx..].find('<') else {
+            out_body.push_str(&body_dates[b_idx..]);
             break;
+        };
+        let lt = b_idx + lt_rel;
+        out_body.push_str(&body_dates[b_idx..lt]);
+        let after_lt = &body_dates[lt + 1..];
+        let tag_end = after_lt
+            .find(|c: char| c.is_ascii_whitespace() || c == '>' || c == '/')
+            .unwrap_or(after_lt.len());
+        let raw_tag = &after_lt[..tag_end];
+        let local = raw_tag.rsplit_once(':').map_or(raw_tag, |(_, l)| l);
+        if local == "text"
+            && !raw_tag.starts_with('/')
+            && let Some(gt_rel) = after_lt.find('>')
+            && !after_lt[..gt_rel].ends_with('/')
+        {
+            let open_tag_end = lt + 1 + gt_rel + 1;
+            let close_tag = format!("</{raw_tag}>");
+            if let Some(te_rel) = body_dates[open_tag_end..].find(&close_tag) {
+                out_body.push_str(&body_dates[lt..open_tag_end]);
+                let raw_text = &body_dates[open_tag_end..open_tag_end + te_rel];
+                let scrubbed = scrubber(raw_text);
+                if scrubbed != raw_text {
+                    elements_scrubbed += 1;
+                }
+                out_body.push_str(&scrubbed);
+                out_body.push_str(&close_tag);
+                b_idx = open_tag_end + te_rel + close_tag.len();
+                continue;
+            }
         }
+        out_body.push('<');
+        b_idx = lt + 1;
     }
-    out_body.push_str(b_rest);
-    work = format!("{date_hdr}{out_body}");
+    let work = format!("{date_hdr}{out_body}");
 
     Ok(CdaScrubReport {
         is_cda: true,
@@ -916,6 +1151,7 @@ pub fn redact_x12_edi(message: &str) -> Result<X12ScrubReport, InteropError> {
 
     let mut tx_type = String::new();
     let mut redaction_count = 0usize;
+    let mut current_nm1_entity = String::new();
     let mut out_segs = Vec::with_capacity(raw_segs.len());
     for seg in raw_segs {
         let mut fields: Vec<String> = seg.split(elem_sep).map(str::to_owned).collect();
@@ -939,20 +1175,31 @@ pub fn redact_x12_edi(message: &str) -> Result<X12ScrubReport, InteropError> {
                 }
             }
         };
+        let in_phi_loop = matches!(
+            current_nm1_entity.as_str(),
+            "IL" | "QC" | "71" | "72" | "73" | "QD" | "03" | "85" | "87"
+        );
         match tag {
+            "HL" | "CLM" | "LX" | "ST" | "SE" | "GE" | "IEA" => {
+                current_nm1_entity.clear();
+            }
             "NM1" => {
                 let entity = fields.get(1).map(String::as_str).unwrap_or("");
-                if matches!(entity, "IL" | "QC" | "85" | "87") {
+                current_nm1_entity = entity.to_owned();
+                if matches!(
+                    entity,
+                    "IL" | "QC" | "71" | "72" | "73" | "QD" | "03" | "85" | "87"
+                ) {
                     redact_indices(&mut fields, &[3, 4, 5, 9], &mut redaction_count);
                 }
             }
-            "N3" => redact_indices(&mut fields, &[1, 2], &mut redaction_count),
-            "N4" => redact_indices(&mut fields, &[1, 2, 3], &mut redaction_count),
-            "DMG" => redact_indices(&mut fields, &[2], &mut redaction_count),
-            "PER" => redact_indices(&mut fields, &[2, 4, 6], &mut redaction_count),
+            "N3" if in_phi_loop => redact_indices(&mut fields, &[1, 2], &mut redaction_count),
+            "N4" if in_phi_loop => redact_indices(&mut fields, &[1, 2, 3], &mut redaction_count),
+            "DMG" if in_phi_loop => redact_indices(&mut fields, &[2], &mut redaction_count),
+            "PER" if in_phi_loop => redact_indices(&mut fields, &[2, 4, 6], &mut redaction_count),
             "REF" => {
                 let q = fields.get(1).map(String::as_str).unwrap_or("");
-                if matches!(q, "SY" | "1W" | "EA") {
+                if matches!(q, "SY" | "1W" | "EA" | "0F" | "1L") {
                     redact_indices(&mut fields, &[2], &mut redaction_count);
                 }
             }
@@ -979,6 +1226,8 @@ pub struct OmopProjectionReport {
     pub drug_exposure: Vec<Value>,
     pub measurement: Vec<Value>,
     pub note: Vec<Value>,
+    #[serde(default)]
+    pub note_nlp: Vec<Value>,
 }
 
 fn stable_surrogate_id(namespace: &str, raw: &str) -> u64 {
@@ -1010,6 +1259,7 @@ pub fn project_fhir_bundle_to_omop_v54(
     let mut drug_exposure = Vec::new();
     let mut measurement = Vec::new();
     let mut note = Vec::new();
+    let mut note_nlp = Vec::new();
 
     for entry in entries {
         let Some(res) = entry.get("resource") else {
@@ -1052,6 +1302,8 @@ pub fn project_fhir_bundle_to_omop_v54(
                 person.push(json!({
                     "person_id": person_id,
                     "gender_concept_id": gender_concept_id,
+                    "race_concept_id": 0,
+                    "ethnicity_concept_id": 0,
                     "year_of_birth": capped_year,
                     "month_of_birth": Value::Null,
                     "day_of_birth": Value::Null,
@@ -1064,11 +1316,19 @@ pub fn project_fhir_bundle_to_omop_v54(
                     .and_then(|p| p.get("start"))
                     .and_then(Value::as_str)
                     .map(|s| shift_iso_date(s, date_shift_days));
+                let end = res
+                    .get("period")
+                    .and_then(|p| p.get("end"))
+                    .and_then(Value::as_str)
+                    .map(|s| shift_iso_date(s, date_shift_days))
+                    .or_else(|| start.clone());
                 visit_occurrence.push(json!({
                     "visit_occurrence_id": stable_surrogate_id("omop.visit", id),
                     "person_id": person_id,
                     "visit_concept_id": 9202,
+                    "visit_type_concept_id": 32817,
                     "visit_start_date": start,
+                    "visit_end_date": end,
                 }));
             }
             "Condition" => {
@@ -1087,6 +1347,8 @@ pub fn project_fhir_bundle_to_omop_v54(
                 condition_occurrence.push(json!({
                     "condition_occurrence_id": stable_surrogate_id("omop.cond", id),
                     "person_id": person_id,
+                    "condition_concept_id": 0,
+                    "condition_type_concept_id": 32817,
                     "condition_source_value": code,
                     "condition_start_date": onset,
                 }));
@@ -1105,6 +1367,8 @@ pub fn project_fhir_bundle_to_omop_v54(
                 drug_exposure.push(json!({
                     "drug_exposure_id": stable_surrogate_id("omop.drug", id),
                     "person_id": person_id,
+                    "drug_concept_id": 0,
+                    "drug_type_concept_id": 32817,
                     "drug_source_value": med_src,
                     "drug_exposure_start_date": start,
                 }));
@@ -1133,6 +1397,8 @@ pub fn project_fhir_bundle_to_omop_v54(
                 measurement.push(json!({
                     "measurement_id": stable_surrogate_id("omop.meas", id),
                     "person_id": person_id,
+                    "measurement_concept_id": 0,
+                    "measurement_type_concept_id": 32817,
                     "measurement_source_value": code,
                     "measurement_date": eff,
                     "value_as_number": val_num,
@@ -1145,10 +1411,31 @@ pub fn project_fhir_bundle_to_omop_v54(
                     .or_else(|| res.get("text").and_then(|t| t.get("div")))
                     .and_then(Value::as_str)
                     .unwrap_or("");
+                let scrubbed_note = scrubber(raw_note);
+                let note_id = stable_surrogate_id("omop.note", id);
+                let note_date = res
+                    .get("date")
+                    .or_else(|| res.get("effectiveDateTime"))
+                    .and_then(Value::as_str)
+                    .map(|s| shift_iso_date(s, date_shift_days));
                 note.push(json!({
-                    "note_id": stable_surrogate_id("omop.note", id),
+                    "note_id": note_id,
                     "person_id": person_id,
-                    "note_text": scrubber(raw_note),
+                    "note_date": note_date,
+                    "note_type_concept_id": 32817,
+                    "note_class_concept_id": 0,
+                    "encoding_concept_id": 32678,
+                    "language_concept_id": 4180186,
+                    "note_text": scrubbed_note,
+                }));
+                note_nlp.push(json!({
+                    "note_nlp_id": stable_surrogate_id("omop.note_nlp", id),
+                    "note_id": note_id,
+                    "section_concept_id": 0,
+                    "lexical_variant": scrubbed_note.chars().take(250).collect::<String>(),
+                    "note_nlp_concept_id": 0,
+                    "nlp_system": "medscale-clinical-nlp-v4",
+                    "nlp_date": note_date,
                 }));
             }
             _ => {}
@@ -1163,5 +1450,6 @@ pub fn project_fhir_bundle_to_omop_v54(
         drug_exposure,
         measurement,
         note,
+        note_nlp,
     })
 }

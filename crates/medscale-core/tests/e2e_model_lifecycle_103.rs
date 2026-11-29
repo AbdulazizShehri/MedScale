@@ -10,7 +10,7 @@
 //! The model is a synthetic tiny BERT (deterministic weights); this is a
 //! lifecycle test, not real-model qualification.
 
-mod support;
+use crate::support;
 
 use medscale_contracts::envelopes::{AuthorityRequest, Capability, RequestBody, ResponseBody};
 use medscale_contracts::model_catalog::ModelCatalogQueryRequest;

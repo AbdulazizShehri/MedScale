@@ -2,7 +2,7 @@
 //! (`PacksInstallLocal` -> `PacksEvaluateLocal` with `zero_shot_labels`),
 //! with its prepared model resident. Synthetic random weights; no network.
 
-mod support;
+use crate::support;
 
 use medscale_contracts::envelopes::{AuthorityRequest, Capability, RequestBody, ResponseBody};
 use medscale_contracts::objects::{AuthorityScopeId, OpaqueId, RealmId, VaultId};

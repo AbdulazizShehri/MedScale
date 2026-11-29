@@ -6,6 +6,19 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 rust-version.workspace = true
+autotests = false
+
+[[test]]
+name = "core_integration_suite"
+path = "tests/core_integration_suite.rs"
+
+[[test]]
+name = "perf_harness_027"
+path = "tests/perf_harness_027.rs"
+
+[[test]]
+name = "diarization_external_106"
+path = "tests/diarization_external_106.rs"
 
 [dependencies]
 medscale-clinical = { workspace = true }

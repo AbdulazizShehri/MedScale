@@ -17,7 +17,7 @@
 //! partial-failure exclusion, refusal for non-comparable fleets, append-only
 //! recompute with no side effect on lane runs, and report history.
 
-mod support;
+use crate::support;
 
 use std::fs;
 use std::path::{Path, PathBuf};

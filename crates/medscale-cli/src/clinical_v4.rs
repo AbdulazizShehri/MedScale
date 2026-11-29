@@ -69,8 +69,10 @@ pub enum ClinicalCmd {
     },
     /// Parse one or more medication sig strings into structured dose/unit/route/frequency/PRN fields.
     ParseSig {
-        #[arg(long, required = true)]
+        #[arg(long)]
         sig: Vec<String>,
+        #[arg(long)]
+        file: Option<PathBuf>,
         #[arg(long)]
         json: bool,
     },
@@ -190,10 +192,33 @@ pub fn run_clinical(cmd: ClinicalCmd) -> anyhow::Result<()> {
             println!("disclaimer: {}", resp.disclaimer);
             Ok(())
         }
-        ClinicalCmd::ParseSig { sig, json } => {
+        ClinicalCmd::ParseSig { sig, file, json } => {
+            let mut sig_lines = sig;
+            if let Some(path) = file {
+                let raw = std::fs::read_to_string(&path).map_err(|e| {
+                    fail_json(
+                        "invalid",
+                        format!("cannot read sig file: {}", e.kind()),
+                        json,
+                    )
+                })?;
+                sig_lines.extend(
+                    raw.lines()
+                        .map(str::trim)
+                        .filter(|l| !l.is_empty())
+                        .map(str::to_owned),
+                );
+            }
+            if sig_lines.is_empty() {
+                return Err(fail_json(
+                    "invalid",
+                    "pass at least one --sig or non-empty --file",
+                    json,
+                ));
+            }
             let resp = session
                 .clinical_v4_analyze(ClinicalV4AnalyzeRequest {
-                    sig_lines: sig,
+                    sig_lines,
                     ..ClinicalV4AnalyzeRequest::default()
                 })
                 .map_err(|e| cli_fail(&e, json))?;

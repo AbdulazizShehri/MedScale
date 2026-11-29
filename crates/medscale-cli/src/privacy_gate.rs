@@ -449,7 +449,9 @@ pub enum PrivacyCmd {
     /// De-identify synthetic text with policy presets, calendar shift, RTL isolation, clinical-protect & receipt.
     DeidentifyText {
         #[arg(long)]
-        text: String,
+        text: Option<String>,
+        #[arg(long)]
+        file: Option<PathBuf>,
         #[arg(long, default_value = "hipaa_safe_harbor")]
         policy: String,
         #[arg(long, default_value = "gregorian")]
@@ -461,13 +463,19 @@ pub enum PrivacyCmd {
         #[arg(long)]
         shift_secret: Option<String>,
         #[arg(long)]
+        shift_secret_env: Option<String>,
+        #[arg(long)]
         max_shift_days: Option<i64>,
         #[arg(long)]
         rtl_isolate: bool,
         #[arg(long, default_value_t = true)]
         clinical_protect: bool,
+        #[arg(long)]
+        no_clinical_protect: bool,
         #[arg(long, default_value_t = true)]
         safety_sweep: bool,
+        #[arg(long)]
+        no_safety_sweep: bool,
         #[arg(long)]
         json: bool,
     },
@@ -494,6 +502,8 @@ pub enum PrivacyCmd {
         patient_key: Option<String>,
         #[arg(long)]
         shift_secret: Option<String>,
+        #[arg(long)]
+        shift_secret_env: Option<String>,
         #[arg(long)]
         max_shift_days: Option<i64>,
         #[arg(long)]
@@ -840,33 +850,52 @@ pub fn run_privacy(cmd: PrivacyCmd) -> anyhow::Result<()> {
         }
         PrivacyCmd::DeidentifyText {
             text,
+            file,
             policy,
             calendar,
             date_shift_days,
             patient_key,
             shift_secret,
+            shift_secret_env,
             max_shift_days,
             rtl_isolate,
             clinical_protect,
+            no_clinical_protect,
             safety_sweep,
+            no_safety_sweep,
             json,
         } => {
+            let input_text = match (text, file) {
+                (Some(t), None) => t,
+                (None, Some(path)) => std::fs::read_to_string(&path)
+                    .map_err(|e| invalid(format!("cannot read text file: {}", e.kind()), json))?,
+                (Some(_), Some(_)) => {
+                    return Err(invalid(
+                        "pass either --text or --file, not both".to_owned(),
+                        json,
+                    ));
+                }
+                (None, None) => {
+                    return Err(invalid("pass either --text or --file".to_owned(), json));
+                }
+            };
+            let resolved_shift_secret = resolve_shift_secret(shift_secret, shift_secret_env, json)?;
             let mut session =
                 medscale_core::CliSession::connect_wave2_studio("ephemeral-privacy-v4")
                     .map_err(|err| privacy_fail(&err, json))?;
             let resp = session
                 .privacy_v4_deidentify(
                     medscale_contracts::openmed_wave2::PrivacyV4DeidentifyRequest {
-                        text,
+                        text: input_text,
                         policy_name: Some(policy),
                         calendar: Some(calendar),
                         date_shift_days,
                         patient_key,
-                        shift_secret,
+                        shift_secret: resolved_shift_secret,
                         max_shift_days,
                         rtl_isolate,
-                        clinical_protect,
-                        safety_sweep,
+                        clinical_protect: clinical_protect && !no_clinical_protect,
+                        safety_sweep: safety_sweep && !no_safety_sweep,
                     },
                 )
                 .map_err(|err| privacy_fail(&err, json))?;
@@ -925,15 +954,17 @@ pub fn run_privacy(cmd: PrivacyCmd) -> anyhow::Result<()> {
             days,
             patient_key,
             shift_secret,
+            shift_secret_env,
             max_shift_days,
             json,
         } => {
+            let resolved_shift_secret = resolve_shift_secret(shift_secret, shift_secret_env, json)?;
             let dto = medscale_core::shift_calendar_date_v4(
                 &calendar,
                 &date,
                 days,
                 patient_key.as_deref(),
-                shift_secret.as_deref(),
+                resolved_shift_secret.as_deref(),
                 max_shift_days,
             )
             .map_err(|err| privacy_fail(&err, json))?;
@@ -946,6 +977,31 @@ pub fn run_privacy(cmd: PrivacyCmd) -> anyhow::Result<()> {
             );
             Ok(())
         }
+    }
+}
+
+fn resolve_shift_secret(
+    shift_secret: Option<String>,
+    shift_secret_env: Option<String>,
+    json: bool,
+) -> anyhow::Result<Option<String>> {
+    match (shift_secret, shift_secret_env) {
+        (Some(_), Some(_)) => Err(invalid(
+            "pass either --shift-secret or --shift-secret-env, not both".to_owned(),
+            json,
+        )),
+        (Some(s), None) => Ok(Some(s)),
+        (None, Some(env_name)) => std::env::var(&env_name)
+            .ok()
+            .filter(|v| !v.is_empty())
+            .map(Some)
+            .ok_or_else(|| {
+                invalid(
+                    format!("missing or empty shift secret env var `{env_name}`"),
+                    json,
+                )
+            }),
+        (None, None) => Ok(None),
     }
 }
 

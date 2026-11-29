@@ -72,6 +72,8 @@ enum Commands {
         file: PathBuf,
         #[arg(long, default_value = "synthetic")]
         mode: String,
+        #[arg(long)]
+        json: bool,
     },
     /// Deterministic subject timeline (Spec 004).
     Timeline {
@@ -559,6 +561,8 @@ enum PacksCmd {
         #[arg(long)]
         vault_id: String,
         path: PathBuf,
+        #[arg(long)]
+        json: bool,
     },
     /// List admitted packs in the current Core Host session.
     List {
@@ -646,6 +650,8 @@ enum PacksCmd {
         /// Where the Pack directory is written.
         #[arg(long)]
         out: PathBuf,
+        #[arg(long)]
+        json: bool,
     },
     /// Download the files one catalog row needs from the Hugging Face Hub
     /// (Spec 103; explicit opt-in). Requires --i-consent-to-download and an
@@ -960,10 +966,40 @@ fn capability_rows() -> Vec<CliCapabilityRow> {
             status: "CLI + Desktop",
         },
         CliCapabilityRow {
-            surface: "Packs",
-            path: "packs install|list",
-            authority: "Pack admission contracts",
+            surface: "Packs & Catalog",
+            path: "packs install|list|catalog|variants|recommend|card|admit-snapshot",
+            authority: "Pack admission & catalog contracts",
             status: "CLI authority path",
+        },
+        CliCapabilityRow {
+            surface: "Privacy v4",
+            path: "privacy presets|deidentify-text|risk-analyze|shift-date",
+            authority: "Core Wave 2 privacy engine",
+            status: "CLI + Desktop",
+        },
+        CliCapabilityRow {
+            surface: "Clinical NLP & Units v4",
+            path: "clinical analyze-note|parse-sig|reconcile-meds|check-dose; units parse|convert",
+            authority: "Core Wave 2 clinical & UCUM engine",
+            status: "CLI + Desktop",
+        },
+        CliCapabilityRow {
+            surface: "Multimodal & DICOM v4",
+            path: "multimodal process; dicom deidentify",
+            authority: "Core Wave 3 extractors & PS3.15 scrubbers",
+            status: "CLI + Desktop",
+        },
+        CliCapabilityRow {
+            surface: "Interop & Eval v4",
+            path: "interop process; eval run; batch",
+            authority: "Core Wave 3 FHIR/HL7/CDA/X12/OMOP & eval engine",
+            status: "CLI + Desktop",
+        },
+        CliCapabilityRow {
+            surface: "MedAgent, MCP & Loopback Serve",
+            path: "med-agent ...; mcp; serve",
+            authority: "Core Wave 3 governance & local-only transport",
+            status: "CLI + Desktop",
         },
         CliCapabilityRow {
             surface: "Host IPC",
@@ -975,7 +1011,21 @@ fn capability_rows() -> Vec<CliCapabilityRow> {
 }
 
 fn run() -> Result<()> {
-    let cli = Cli::parse();
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(err) => {
+            let wants_json = std::env::args_os().any(|a| a == "--json");
+            if wants_json
+                && !matches!(
+                    err.kind(),
+                    clap::error::ErrorKind::DisplayHelp | clap::error::ErrorKind::DisplayVersion
+                )
+            {
+                return Err(fail_json("usage", err.to_string(), true));
+            }
+            err.exit();
+        }
+    };
     match cli.command {
         Commands::Doctor { json, vault_root } => {
             let root = vault_root.map(|p| p.display().to_string());
@@ -1398,18 +1448,32 @@ fn run() -> Result<()> {
             vault_root,
             file,
             mode,
+            json,
         } => {
             if mode != "synthetic" {
-                bail!("only synthetic ingest is authorized (REAL_PHI not authorized)");
+                return Err(fail_json(
+                    "denied",
+                    "only synthetic ingest is authorized (REAL_PHI not authorized)",
+                    json,
+                ));
             }
-            let mut session = CliSession::connect(&vault_id).map_err(auth)?;
-            session
-                .open_synthetic_vault(&vault_root.display().to_string())
-                .map_err(auth)?;
+            let mut session = vault_session::open(&vault_id, &vault_root)
+                .map_err(|e| fail_json("authority_error", format!("{e:?}"), json))?;
             let source_id = session
                 .ingest_fhir_file(&file.display().to_string())
-                .map_err(auth)?;
-            println!("ingested_source_id: {}", source_id.as_str());
+                .map_err(|e| fail_json("authority_error", format!("{e:?}"), json))?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "source_id": source_id.as_str(),
+                        "vault_id": vault_id,
+                        "mode": mode,
+                    }))?
+                );
+            } else {
+                println!("ingested_source_id: {}", source_id.as_str());
+            }
             Ok(())
         }
         Commands::Timeline {
@@ -1635,15 +1699,24 @@ fn run() -> Result<()> {
             Ok(())
         }
         Commands::Packs { action } => match action {
-            PacksCmd::Install { vault_id, path } => {
-                let mut session = CliSession::connect(&vault_id).map_err(auth)?;
+            PacksCmd::Install {
+                vault_id,
+                path,
+                json,
+            } => {
+                let mut session = CliSession::connect(&vault_id)
+                    .map_err(|e| fail_json("authority_error", format!("{e:?}"), json))?;
                 let result = session
                     .packs_install_local(&path.display().to_string())
-                    .map_err(auth)?;
-                println!("{}", serde_json::to_string_pretty(&result)?);
+                    .map_err(|e| fail_json("authority_error", format!("{e:?}"), json))?;
                 if !result.admitted {
-                    bail!("pack admission denied: {:?}", result.reason);
+                    return Err(fail_json(
+                        "pack_denied",
+                        format!("pack admission denied: {:?}", result.reason),
+                        json,
+                    ));
                 }
+                println!("{}", serde_json::to_string_pretty(&result)?);
                 Ok(())
             }
             PacksCmd::List { vault_id, json } => {
@@ -1720,6 +1793,7 @@ fn run() -> Result<()> {
                 onnx_file,
                 sequence_length,
                 out,
+                json,
             } => {
                 let pack_id = medscale_core::model_catalog::build_pack_from_snapshot(
                     &snapshot,
@@ -1729,15 +1803,31 @@ fn run() -> Result<()> {
                     &onnx_file,
                     sequence_length,
                     &out,
-                )?;
-                let mut session = CliSession::connect(&vault_id).map_err(auth)?;
+                )
+                .map_err(|e| fail_json("pack_build_failed", e.to_string(), json))?;
+                let mut session = CliSession::connect(&vault_id)
+                    .map_err(|e| fail_json("authority_error", format!("{e:?}"), json))?;
                 let result = session
                     .packs_install_local(&out.display().to_string())
-                    .map_err(auth)?;
-                println!("pack_id: {pack_id}");
-                println!("{}", serde_json::to_string_pretty(&result)?);
+                    .map_err(|e| fail_json("authority_error", format!("{e:?}"), json))?;
                 if !result.admitted {
-                    bail!("pack admission denied: {:?}", result.reason);
+                    return Err(fail_json(
+                        "pack_denied",
+                        format!("pack admission denied: {:?}", result.reason),
+                        json,
+                    ));
+                }
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "pack_id": pack_id,
+                            "admission": result,
+                        }))?
+                    );
+                } else {
+                    println!("pack_id: {pack_id}");
+                    println!("{}", serde_json::to_string_pretty(&result)?);
                 }
                 Ok(())
             }
