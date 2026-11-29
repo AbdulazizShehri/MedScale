@@ -2,7 +2,7 @@
 
 **Founder decision (2026-11-12):** MedScale is distributed like a conventional desktop app, through the website and GitHub Releases, **without** buying a Windows code-signing certificate or an Apple Developer Program membership. Paid signing is optional and is not a prerequisite for the unsigned engineering beta.
 
-This page explains what that means for people who install it, what still has to be true before any release is published, and how free signing could be added later.
+This page explains what that means for people who install it, what still has to be true before any release is published, and what zero-cost signing or store channels exist.
 
 **Unchanged:** `REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`. Clinical use is not authorized. The public beta is for synthetic workspaces and licensed non-patient audio only; real patient data is not authorized.
 
@@ -23,7 +23,7 @@ An unsigned build is never described as signed, notarized or trusted by the oper
 ### Windows
 
 - **SmartScreen.** A downloaded unsigned installer shows *"Windows protected your PC"*. Choose **More info**, check the publisher reads *Unknown publisher* and the file name matches, then choose **Run anyway**. Do this only after checking the SHA-256 on the download page.
-- **Smart App Control.** On Windows 11 PCs with Smart App Control **on**, unsigned apps without established reputation are **blocked**, and there is no per-app exception. MedScale won't run on those PCs until it is signed. We do not recommend turning Smart App Control off.
+- **Smart App Control.** On Windows 11 PCs with Smart App Control **on**, unsigned apps without established reputation are **blocked**, and there is no per-app exception. MedScale won't run on those PCs until it is signed (or distributed through Microsoft Store MSIX signing). We never recommend turning Smart App Control off.
 - **Microsoft Defender** scans the installer as usual. Never disable it.
 - The installer is **per-user** (`%LOCALAPPDATA%`): no administrator rights. It creates a Start menu shortcut and an uninstaller in *Settings → Apps*. Uninstalling keeps your data in `%LOCALAPPDATA%\org.medscale.desktop.preview` (verified by the Windows lifecycle journey).
 - The app needs the Microsoft Edge WebView2 Runtime, which Windows 10 and 11 normally include. The installer does not download it.
@@ -71,29 +71,33 @@ Each item below is free, and none needs a paid service.
 
 ## 5. Free signing: SignPath Foundation (Windows)
 
-SignPath Foundation signs open-source Windows binaries for free with a certificate issued to the Foundation, and attributes them to the project. Their terms (<https://signpath.org/terms>) were checked on 2026-11-12.
+SignPath Foundation signs open-source Windows binaries for free with a certificate issued to the Foundation, and attributes them to the project (<https://signpath.org/terms>).
 
-| Condition | MedScale today |
+| Condition | MedScale status |
 |---|---|
-| OSI-approved license for all components, no commercial dual licensing | MedScale is Apache-2.0. **To check:** one dependency, `webpki-roots` (Mozilla's root store), is `CDLA-Permissive-2.0`, a data license that isn't OSI-approved. Fonts are OFL-1.1, which is OSI-approved |
-| No proprietary components | Met. Models are downloaded on request, not bundled |
+| OSI-approved license for all components, no commercial dual licensing | MedScale is Apache-2.0. **Note:** `webpki-roots` carries `CDLA-Permissive-2.0` (root certificates data license, not OSI software-approved — confirm SignPath Foundation data-asset exception during onboarding). Fonts are OFL-1.1 |
+| No proprietary components | Met. Models are opt-in external downloads, not bundled |
 | Actively maintained | Met |
-| **Already released in the form to be signed** | **Not met.** This needs a public unsigned release first, and that needs the founder's artifact approval |
-| Functionality described on the download page | Met by the website's download and product pages |
-| No malware or PUP; no security-circumvention tools | Met |
-| Privacy: no transfer to networked systems unless requested by the user | Met by design (update check, model downloads and Browse are all user-initiated). Needs the statement published on the website |
-| A matching uninstall for every install method | Met (NSIS uninstaller) |
-| MFA for all team members on SignPath and GitHub | **To confirm by the founder** |
-| Defined roles: authors, reviewers, approvers | **To define.** One maintainer today; AI agents author changes and the founder approves |
-| "Code signing policy" page with SignPath attribution, team roles and privacy statement | **To add** to the website once accepted |
-| Verifiable builds from source, manual approval of every signing request | Compatible: the release workflow builds from one SHA in GitHub Actions |
-| Verifiable reputation | **Unknown.** It is SignPath's judgement for a new project |
+| **Already released in the form to be signed** | **Not yet met.** Requires the founder to publish the first unsigned release first |
+| Functionality described on the download page | Met by `medscale.si` |
+| Privacy: no unsolicited telemetry / network calls | Met by design |
+| A matching uninstall for every install method | Met (NSIS per-user uninstaller) |
+| MFA, author/reviewer/approver role split & code-signing policy page | **Founder-owned** during SignPath onboarding |
 
-**Plan, if the founder chooses to apply:**
-1. Publish the first unsigned beta (after artifact approval).
-2. The founder confirms MFA and names the roles.
-3. Add a code-signing policy page, and decide on the `CDLA-Permissive-2.0` question with SignPath.
-4. Apply at <https://signpath.org/apply>.
-5. If accepted, add a signing step that submits the NSIS installer and `medscale.exe` to SignPath from the release workflow, with manual approval.
+**Plan if the founder chooses to apply:**
+1. Publish the first unsigned beta (after founder artifact approval).
+2. Confirm GitHub/SignPath MFA, define maintainer roles, and add a `Code Signing Policy` page citing SignPath Foundation attribution.
+3. Submit application at <https://signpath.org/apply>.
+4. Upon acceptance, add SignPath Foundation signing inside `release-candidate.yml` / release workflow with manual approver sign-off.
 
-MedScale has **not** applied, and nothing here implies SignPath approval. macOS has no equivalent free path: notarization requires a paid Apple Developer membership.
+MedScale has **not** applied, and nothing here implies SignPath approval. macOS has no equivalent free notarization path without a paid Apple Developer membership.
+
+## 6. Free Windows Store evaluation: Microsoft Store Individual Account
+
+Microsoft eliminated the individual developer registration fee for Windows apps in the Microsoft Store, and Store-distributed MSIX packages are countersigned by Microsoft (satisfying both SmartScreen and Windows 11 Smart App Control).
+
+| Criterion | MedScale assessment |
+|---|---|
+| Direct GitHub Release NSIS & ZIP CLI | Works today at $0 with no third-party store approval (`unsigned` warning disclosed) |
+| Microsoft Store MSIX route | Optional post-beta channel: requires packaging Tauri desktop + `medscale.exe` into MSIX (`fullTrust` / `runFullTrust` desktop-bridge declaration for embedded WebView2 + SQLCipher), Store age/health/privacy disclosures, and founder Partner Center onboarding |
+| Automated MSIX CI status | Not yet enabled; kept non-blocking so the `0.1.0-beta.1` engineering beta does not depend on Partner Center review timelines |

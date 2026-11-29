@@ -5,43 +5,31 @@
   <img src="assets/brand/medscale-horizontal-black.svg" alt="MedScale" width="304">
 </picture>
 
-**Free, local-first desktop software for audio, models, research and evidence-backed health work.**
+**Free, local-first desktop and CLI Clinical Intelligence OS for trustworthy health workflows, privacy protection, clinical analysis, and local model execution.**
 
 [![CI](https://github.com/AbdulazizShehri/MedScale/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AbdulazizShehri/MedScale/actions/workflows/ci.yml)
 [![Desktop E2E](https://github.com/AbdulazizShehri/MedScale/actions/workflows/desktop-e2e.yml/badge.svg?branch=main)](https://github.com/AbdulazizShehri/MedScale/actions/workflows/desktop-e2e.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-MedScale is an open-source Rust-based platform for exploring evidence-backed health information in local workspaces. The trusted Rust Core owns records, provenance, validation, policy decisions and audit trails. The desktop and CLI present that Core's results rather than becoming independent sources of authority.
+MedScale is an open-source Rust-first platform built around one governing principle: **Evidence first. Action second.** The trusted Rust Core owns encrypted records, privacy gates, provenance, policy checks, and hash-chained audit logs. The Desktop app, CLI, local loopback HTTP service, and MCP stdio server all present that single Core's verified decisions without cloud lock-in or mandatory accounts.
 
 > [!NOTE]
-> **Beta 0.1.0 is in final product QA.** Windows x64 and Apple Silicon engineering installers have passed source-bound native checks; an updated AudioFlow build is staged for private review. Public download links have not been switched to this build yet. MedScale can transcribe actual public, nonpatient speech locally with an approved Whisper model. See [feature evidence and outstanding qualification](docs/qualification/EXTERNAL_GATES.md) for supported environments and current release limits.
+> **Beta 0.1.0 is in final product QA (`0.1.0-beta.1` candidate).** Public download links on `medscale.si` remain inactive (`"release": null`; the updated Beta installer candidate is **not newly published**) until explicit founder artifact approval and release publication. Synthetic workspaces and opted-in, licensed nonpatient speech only; **patient records and live clinical deployment are not qualified** (`REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`, `CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`).
 
-## Why MedScale?
+## Core capabilities
 
-- **Free and local first:** useful Core functionality does not require a cloud account; network actions are governed and default-denied unless explicitly approved.
-- **Real offline transcription:** import supported PCM WAV audio, explicitly approve a pinned Whisper model download, verify its source and local Pack, then transcribe and review locally. English and Arabic selection is available for multilingual checkpoints; [measured quality differs by model](docs/qualification/EXTERNAL_GATES.md).
-- **Evidence before conclusions:** source identity, coverage, conflicts and review state remain visible; unsupported claims are not silently filled in.
-- **Protected workspaces:** SQLCipher-encrypted vaults with explicit lock/unlock and recovery controls; this is not a claim of complete endpoint or private-data security.
-- **Model transparency:** local model listings, downloads, admission and qualification are separate states; a catalog entry is not an endorsement.
-- **Interoperability:** bounded, evidence-led FHIR R4 interchange rather than a claim of full FHIR conformance.
-- **One trusted Core:** Rust interfaces shared by the CLI, the Windows/macOS Tauri desktop and engineering test surfaces.
-
-## Project status
-
-| Area | Current scope |
-| --- | --- |
-| Core and CLI | Rust; tested in CI on Windows, macOS and Linux |
-| Desktop | Tauri 2 + React/TypeScript; qualified unsigned engineering installers for Windows x64 and macOS Apple Silicon |
-| Local audio | Real Windows user-driven Whisper transcription and restart verified; optional model acquisition with user consent, pinned sources and disk preflight |
-| Linux desktop | Not shipped; Core/CLI tested on Linux |
-| Data | Synthetic workspace fixtures and opted-in, licensed nonpatient speech; patient records and live clinical deployment are not qualified |
-| Release | Source is available; updated Beta installer candidate is privately staged, **not newly published** |
-
-See [the desktop guide](apps/desktop-tauri/README.md) and [external qualification gates](docs/qualification/EXTERNAL_GATES.md). Historical engineering artifacts and comparison data are reproducible evidence, not marketing or clinical claims.
+- **Free, local-first & private by default:** zero mandatory accounts or cloud calls; outbound actions are explicitly gated and default-denied.
+- **SQLCipher-encrypted vaults:** 64 MiB Argon2id KDF, secret memory zeroization, crash-dump hardening, keyed HMAC sealed blobs, 15-minute idle auto-lock, verified backup/restore, encrypted AEAD surrogate vault (`v22`), and differential-privacy budget ledger (`v22`).
+- **Privacy & de-identification:** `53` international and clinical identifier validators, `25` configurable policy presets (including Saudi PDPL and HIPAA Safe Harbor), cascade routing, UTF-8 streaming de-identification, Arabic-Indic numerals, Hijri Umm al-Qura & Bikram Sambat calendar shifting, RTL `FSI`/`PDI` isolation, and `k`/`l`/`t` re-identification risk scoring.
+- **Deterministic clinical analysis & unit safety:** LOINC sectioning, negation/temporality/experiencer assertion detection, prescription Sig parsing, medication reconciliation, guarded dosing advisories, SDOH extraction, AJCC TNM staging, HGVS/PGx variant parsing, compositional UCUM parsing & analyte conversion, TIMEX3 normalization, CIRCE cohort compilation, offline term grounding (refusing unbundled restricted terminologies), and extractive claim verification.
+- **Pure-Rust multimodal, ECG & DICOM PS3.15:** PDF/OOXML/EPUB/HTML/Markdown/RTF/EML/CSV/JSONL/vCard/iCal/image/WAV/MP3/EDF+/HL7 aECG XML/WFDB header scrubbing plus clean-room DICOM Part 10 PS3.15 de-identification (Explicit & Implicit VR LE, Safe Private creator block retention, pixel blackout, `(0028,0301)` `BurnedInAnnotation` update).
+- **Healthcare interoperability:** FHIR R4 & R5 `$de-identify`, US Core integrity, Bulk FHIR NDJSON, SMART least-privilege scope audits, HL7v2, C-CDA XML, X12 837, OMOP CDM v5.4 projection, DHIS2 (`<5` suppression), and openEHR composition scrubbing.
+- **Unified local model runtimes & real offline speech/NER:** Pure-Rust Candle (SafeTensors XLM-RoBERTa/BERT/Llama/Qwen/Gemma/GGUF & Whisper ASR English/Arabic), `tract-onnx`, GLiNER zero-shot spans, and T5 seq2seq, strictly separating catalogued, downloaded, admitted, and executed states.
+- **Governed agents, MCP, local API & multi-language SDKs:** `ActionGraph` DAG & clinician `waiting-review` workflow snapshots, single-use `approval` tokens, `15`-tool MCP stdio server with HMAC consent receipts and SSRF DNS/IP guards, Bearer-authenticated local `medscale serve`, zero-dependency stdlib Python package (`integrations/clinical-evidence-python`), TypeScript `@medscale/sdk`, Go SDK, and web/cross-platform kits.
 
 ## Get started
 
-**Requirements:** a Rust toolchain matching [`rust-toolchain.toml`](rust-toolchain.toml) and the platform build dependencies documented for the selected surface.
+**Requirements:** a Rust toolchain matching [`rust-toolchain.toml`](rust-toolchain.toml), plus Windows Strawberry Perl + NASM when compiling vendored OpenSSL/SQLCipher natively.
 
 ```sh
 git clone https://github.com/AbdulazizShehri/MedScale.git
@@ -51,42 +39,34 @@ cargo run -p medscale-cli --locked -- --version
 cargo run -p medscale-cli --locked -- doctor
 ```
 
-For the desktop, follow [`apps/desktop-tauri/README.md`](apps/desktop-tauri/README.md), including the model download and audio import guide. Windows native builds require Strawberry Perl for vendored SQLCipher/OpenSSL. The current unsigned Beta candidate is for private review; no new public installer download has been published.
+For Desktop development and bundling instructions, see [`apps/desktop-tauri/README.md`](apps/desktop-tauri/README.md). For platform signing transparency (unsigned Windows/Linux binaries and ad-hoc macOS bundles), see [`docs/release/ZERO_COST_DISTRIBUTION.md`](docs/release/ZERO_COST_DISTRIBUTION.md).
 
 ## Architecture
 
 | Path | Purpose |
-| --- | --- |
-| [`crates/`](crates/) | Trusted Core, storage, contracts, FHIR, local model packs and CLI |
-| [`apps/desktop-tauri/`](apps/desktop-tauri/) | Windows/macOS desktop shell and frontend |
-| [`fixtures/`](fixtures/) | Synthetic test data |
-| [`docs/`](docs/) | Architecture, design, engineering and research documentation |
-| [`specs/`](specs/) · [`evidence/`](evidence/) | Auditable technical decisions, tests and historical evidence |
-| [`third_party/`](third_party/) · [`vendor/`](vendor/) | Pinned third-party resources and their licenses/provenance |
-
-The older Slint desktop is preserved as an engineering reference, not the current consumer-facing desktop. See [the design system](DESIGN.md) for UI principles.
-
-## Real audio evidence
-
-MedScale's native Windows AudioFlow has completed a real human-speech import, locally verified Whisper acquisition, transcription and restart journey on an isolated CI desktop ([Windows evidence](https://github.com/AbdulazizShehri/MedScale/actions/runs/40209018576)). Source-pinned Whisper downloads and signed model Packs passed a [four-model macOS verification matrix](https://github.com/AbdulazizShehri/MedScale/actions/runs/40216374598). Actual Arabic FLEURS evaluation of Tiny, Base and Small multilingual checkpoints is documented with measured WER and sample scope in the [qualification record](docs/qualification/EXTERNAL_GATES.md). These public-read-speech evaluations do not measure clinical accuracy. Model weights are not bundled with the installers; downloading is an explicit opt-in action.
+|---|---|
+| [`crates/`](crates/) | Trusted Core, SQLCipher storage, contracts, clinical NLP/privacy/eval, FHIR/interop, local model runtimes/multimodal/DICOM packs, and CLI |
+| [`apps/desktop-tauri/`](apps/desktop-tauri/) | Tauri 2 + React/TypeScript Windows/macOS/Linux Desktop application |
+| [`integrations/`](integrations/) | Zero-dep stdlib Python clinical package, `@medscale/sdk`, Go SDK, web/cross-platform kits, skill packs, enterprise deployment templates |
+| [`docs/`](docs/) | Architecture, product truth, legal notices, release distribution, qualification records, and engineering handoff |
+| [`fixtures/`](fixtures/) · [`specs/`](specs/) · [`evidence/`](evidence/) | Synthetic fixtures, technical specs, and reproducible test/benchmark evidence |
+| [`third_party/`](third_party/) · [`vendor/`](vendor/) | Pinned third-party resources and verbatim licenses/notices |
 
 ## Join the community
 
-**Contributions are welcome:** issues, documentation, reproducible bug reports, tests, accessibility improvements, FHIR interoperability work and reviewed implementation changes.
-
-- [Start contributing](CONTRIBUTING.md) · [Community governance](GOVERNANCE.md)
-- [Issues](https://github.com/AbdulazizShehri/MedScale/issues) · [Discussions](https://github.com/AbdulazizShehri/MedScale/discussions)
-- [Community standards](CODE_OF_CONDUCT.md) · [Getting help](SUPPORT.md)
-- [Report a security vulnerability privately](SECURITY.md)
-
-If you are new, start with a documentation change or a small synthetic-fixture bug. Check [open Issues](https://github.com/AbdulazizShehri/MedScale/issues) before proposing larger changes. No real patient records, even in screenshots or debugging logs.
+- [Start contributing](CONTRIBUTING.md) · [Community governance](GOVERNANCE.md) · [Getting help](SUPPORT.md)
+- [Report a security vulnerability privately](SECURITY.md) — please never upload real patient records anywhere in issues, screenshots, or logs.
 
 ## Security, attribution and license
 
-MedScale first-party code is licensed under the **[Apache License 2.0](LICENSE)**. This does **not** relicense bundled third-party code, model weights, data sets, fonts, or research records; their original provenance, licenses and notices remain authoritative. Consult [source provenance](third_party/provenance/) and the repository's supply-chain records before redistributing a bundled asset.
-
-For vulnerabilities use [private security reporting](SECURITY.md), **not public Issues**. For ordinary questions use [Discussions](https://github.com/AbdulazizShehri/MedScale/discussions).
+MedScale first-party code is licensed under the **[Apache License 2.0](LICENSE)**. Bundled third-party components, model catalog metadata, typography (`Inter` / `JetBrains Mono` OFL-1.1), and datasets preserve their own original licenses and notices (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)).
 
 ## Maintainer and contributor guidance
 
 The [contribution guide](CONTRIBUTING.md), [engineering guide](docs/engineering/CONTRIBUTING.md), [public qualification evidence](docs/qualification/), and GitHub Issues provide the shared context needed to contribute. Internal execution plans and editor-specific agent instructions are not part of the public project API.
+
+## Working on MedScale
+
+- Ecosystem provenance, capability matrix, and reproducible benchmarks: [`docs/openmed/`](docs/openmed/)
+- Final engineering status & release candidate readiness: [`docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md`](docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md)
+- Distribution & zero-cost signing notes: [`docs/release/ZERO_COST_DISTRIBUTION.md`](docs/release/ZERO_COST_DISTRIBUTION.md)
