@@ -229,6 +229,10 @@ type ClinicalAnalysisVm = {
   sdoh: Array<{ category: string; value: string; status: string }>;
   specialty_result: Record<string, unknown> | null;
   claim_conflict_count: number;
+  tnm_staging?: unknown[];
+  genomics_pgx?: unknown[];
+  vitals_ucum?: unknown[];
+  timex3_spans?: unknown[];
 };
 
 type UnitsConvertVm = {
@@ -322,6 +326,10 @@ function ClinicalUnitWorkbench() {
                 { k: "assertions", v: clin.context_assertions.length, mono: true },
                 { k: "parsed_sigs", v: clin.parsed_sigs.length, mono: true },
                 { k: "sdoh", v: clin.sdoh.length, mono: true },
+                { k: "tnm", v: clin.tnm_staging?.length ?? 0, mono: true },
+                { k: "pgx", v: clin.genomics_pgx?.length ?? 0, mono: true },
+                { k: "vitals_ucum", v: clin.vitals_ucum?.length ?? 0, mono: true },
+                { k: "timex3", v: clin.timex3_spans?.length ?? 0, mono: true },
               ]} />
               {clin.context_assertions.slice(0, 5).map((a, i) => (
                 <div key={i} className="lr" style={{ gridTemplateColumns: "minmax(0, 1fr) 100px 100px 100px" }}>
@@ -403,6 +411,8 @@ type DicomVm = {
   uids_remapped: number;
   sr_items_scrubbed: number;
   blackout_regions_applied: number;
+  safe_private_tags_retained?: number;
+  burned_in_annotation_cleared?: boolean;
   residual_clean: boolean;
   input_sha256: string;
   output_sha256: string;
@@ -508,6 +518,8 @@ function MultimodalDicomWorkbench() {
                 <option value="eml">eml</option>
                 <option value="rtf">rtf</option>
                 <option value="vtt">vtt</option>
+                <option value="aecg">aecg (HL7 annotated ECG XML)</option>
+                <option value="wfdb">wfdb (PhysioNet header)</option>
                 <option value="archive_meta">archive_meta (traversal gate)</option>
                 <option value="msg">msg (GPL-3.0 quarantine)</option>
               </select>
@@ -540,6 +552,8 @@ function MultimodalDicomWorkbench() {
                 { k: "transfer_syntax", v: dcmRes.transfer_syntax_uid, mono: true },
                 { k: "uids_remapped", v: dcmRes.uids_remapped, mono: true },
                 { k: "tags_scrubbed", v: dcmRes.tags_scrubbed.length, mono: true },
+                { k: "safe_private", v: dcmRes.safe_private_tags_retained ?? 0, mono: true },
+                { k: "burned_in", v: dcmRes.burned_in_annotation_cleared ? "cleared" : "none", mono: true },
                 { k: "residual", v: <Status kind={dcmRes.residual_clean ? "present" : "blocked"} weight="weak">{dcmRes.residual_clean ? "clean" : "residual"}</Status> },
               ]} />
               <p className="t-sm i3 mono trunc">scrubbed: {dcmRes.tags_scrubbed.join(", ") || "none"}</p>

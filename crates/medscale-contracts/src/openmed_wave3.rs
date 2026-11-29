@@ -161,6 +161,14 @@ pub struct AgentV4GovernRequest {
     pub trial_id: Option<String>,
     #[serde(default)]
     pub criteria: Vec<Value>,
+    #[serde(default)]
+    pub workflow_id: Option<String>,
+    #[serde(default)]
+    pub run_id: Option<String>,
+    #[serde(default)]
+    pub receipt_digest: Option<String>,
+    #[serde(default)]
+    pub cancel: bool,
 }
 
 impl Default for AgentV4GovernRequest {
@@ -181,6 +189,10 @@ impl Default for AgentV4GovernRequest {
             evidence: Vec::new(),
             trial_id: None,
             criteria: Vec::new(),
+            workflow_id: None,
+            run_id: None,
+            receipt_digest: None,
+            cancel: false,
         }
     }
 }
@@ -249,6 +261,16 @@ pub struct EvalV4RunRequest {
     pub network_fetch: bool,
     #[serde(default)]
     pub terminology_name: Option<String>,
+    #[serde(default)]
+    pub metric_scores: Vec<f64>,
+    #[serde(default)]
+    pub resamples: Option<usize>,
+    #[serde(default)]
+    pub seed: Option<u64>,
+    #[serde(default)]
+    pub subgroups: Vec<Value>,
+    #[serde(default)]
+    pub max_gap: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -764,29 +764,105 @@ pub fn default_mcp_tool_registry() -> Vec<McpToolDescriptor> {
             requires_consent_receipt: false,
         },
         McpToolDescriptor {
+            name: "medscale.privacy.cascade_route".to_owned(),
+            description:
+                "Route deterministic + regex + NER + verification spans via privacy cascade"
+                    .to_owned(),
+            read_only: true,
+            requires_consent_receipt: false,
+        },
+        McpToolDescriptor {
             name: "medscale.clinical.analyze".to_owned(),
-            description: "Deterministic LOINC section, ConText, Sig & UCUM analysis".to_owned(),
+            description: "Deterministic LOINC section, ConText, TNM, PGx, Sig & UCUM analysis"
+                .to_owned(),
+            read_only: true,
+            requires_consent_receipt: false,
+        },
+        McpToolDescriptor {
+            name: "medscale.clinical.ground_term".to_owned(),
+            description: "Offline terminology grounding with fail-closed restricted-license guard"
+                .to_owned(),
+            read_only: true,
+            requires_consent_receipt: false,
+        },
+        McpToolDescriptor {
+            name: "medscale.clinical.verify_output".to_owned(),
+            description: "Extractive claim-to-source verification guard for generated text"
+                .to_owned(),
+            read_only: true,
+            requires_consent_receipt: false,
+        },
+        McpToolDescriptor {
+            name: "medscale.clinical.compile_cohort".to_owned(),
+            description: "Compile ATLAS/CIRCE cohort definition JSON to deterministic query plan"
+                .to_owned(),
             read_only: true,
             requires_consent_receipt: false,
         },
         McpToolDescriptor {
             name: "medscale.multimodal.inspect".to_owned(),
-            description: "Pure-Rust archive/PDF/OOXML/media metadata scrub & verification"
+            description: "Pure-Rust archive/PDF/OOXML/media/aECG/WFDB scrub & verification"
+                .to_owned(),
+            read_only: true,
+            requires_consent_receipt: false,
+        },
+        McpToolDescriptor {
+            name: "medscale.dicom.inspect".to_owned(),
+            description: "Inspect DICOM PS3.15 dataset structure & privacy surface without write"
+                .to_owned(),
+            read_only: true,
+            requires_consent_receipt: false,
+        },
+        McpToolDescriptor {
+            name: "medscale.agent.scan_injection".to_owned(),
+            description: "Zero-width normalized Unicode prompt/indirect injection scanner"
+                .to_owned(),
+            read_only: true,
+            requires_consent_receipt: false,
+        },
+        McpToolDescriptor {
+            name: "medscale.agent.validate_graph".to_owned(),
+            description: "Topological Kahn DAG validation for governed clinical action workflows"
                 .to_owned(),
             read_only: true,
             requires_consent_receipt: false,
         },
         McpToolDescriptor {
             name: "medscale.interop.transform".to_owned(),
-            description: "FHIR $de-identify, SMART audit, HL7v2/C-CDA/X12/OMOP transformation"
-                .to_owned(),
+            description:
+                "FHIR R4/R5/NDJSON, SMART audit, HL7v2, C-CDA, X12, OMOP, DHIS2 & openEHR transform"
+                    .to_owned(),
             read_only: true,
             requires_consent_receipt: true,
         },
         McpToolDescriptor {
             name: "medscale.eval.score".to_owned(),
-            description: "NER/relation F1, ECE & DUA-guarded evaluation harness".to_owned(),
+            description: "NER/relation F1, ECE, bootstrap CI & DUA-guarded evaluation harness"
+                .to_owned(),
             read_only: true,
+            requires_consent_receipt: true,
+        },
+        McpToolDescriptor {
+            name: "medscale.eval.fairness".to_owned(),
+            description: "Subgroup F1, demographic parity & equalized odds disparity audit"
+                .to_owned(),
+            read_only: true,
+            requires_consent_receipt: true,
+        },
+        McpToolDescriptor {
+            name: "medscale.agent.workflow_draft".to_owned(),
+            description:
+                "Create/update non-autonomous clinical workflow snapshot requiring clinician review"
+                    .to_owned(),
+            read_only: false,
+            requires_consent_receipt: true,
+        },
+        McpToolDescriptor {
+            name: "medscale.dicom.deidentify".to_owned(),
+            description:
+                "DICOM Part 10 PS3.15 de-identification with Safe Private retention & blackout"
+                    .to_owned(),
+            read_only: false,
             requires_consent_receipt: true,
         },
     ]
@@ -1374,4 +1450,262 @@ pub fn check_restricted_terminology_bundle(name: &str) -> Result<(), AgentEvalEr
         ));
     }
     Ok(())
+}
+
+/* ───────────────────────── Wave E: Governed Workflow Snapshots & Evaluation Rigor ───────────────────────── */
+
+/// Governed workflow state snapshot wire-compatible with `@medscale/sdk` `WorkflowSnapshot`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WorkflowSnapshotV4 {
+    pub schema_version: String,
+    pub run_id: String,
+    pub workflow_id: String,
+    pub action_digest: String,
+    pub state_digest: String,
+    pub phase: String,
+    pub effects: Vec<Value>,
+    pub preview_digest: Option<String>,
+    pub proposed_effect_count: usize,
+    pub committed_effect_count: usize,
+    pub outcome: Option<String>,
+    pub receipt_digest: Option<String>,
+    pub cancellation_requested: bool,
+}
+
+/// Evaluates or advances a non-autonomous clinical workflow snapshot; stays in `waiting-review`
+/// with `committed_effect_count = 0` until an explicit clinician review receipt digest is supplied.
+pub fn run_governed_clinical_workflow(
+    workflow_id: &str,
+    run_id: &str,
+    note_text: &str,
+    reviewed_receipt_digest: Option<&str>,
+    cancel: bool,
+) -> Result<WorkflowSnapshotV4, AgentEvalError> {
+    let wf = workflow_id.trim();
+    let run = run_id.trim();
+    if wf.is_empty() || run.is_empty() || note_text.trim().is_empty() {
+        return Err(AgentEvalError::new(
+            AgentEvalErrorKind::Validation,
+            "workflow_id, run_id, and note_text must be non-empty",
+        ));
+    }
+    if note_text.len() > 65_536 {
+        return Err(AgentEvalError::new(
+            AgentEvalErrorKind::Validation,
+            "workflow note_text exceeds 64 KiB bound",
+        ));
+    }
+    let injection = scan_prompt_injection(note_text, true);
+    let action_digest = sha256_prefixed(format!("{wf}|{run}|{}", note_text.len()).as_bytes());
+    let effects = vec![json!({
+        "effect_id": "eff-clinical-draft-1",
+        "kind": "clinical_draft_proposal",
+        "workflow_id": wf,
+        "requires_clinician_review": true,
+        "injection_blocked": injection.blocked,
+    })];
+    let preview_digest = Some(sha256_prefixed(
+        serde_json::to_string(&effects)
+            .unwrap_or_default()
+            .as_bytes(),
+    ));
+    let receipt_clean = reviewed_receipt_digest
+        .map(str::trim)
+        .filter(|s| s.starts_with("sha256:") && s.len() >= 23)
+        .map(str::to_owned);
+    let (phase, committed_effect_count, outcome, receipt_digest, cancellation_requested) = if cancel
+    {
+        (
+            "aborted".to_owned(),
+            0usize,
+            Some("cancelled_by_reviewer".to_owned()),
+            None,
+            true,
+        )
+    } else if injection.blocked {
+        (
+            "waiting-review".to_owned(),
+            0usize,
+            Some("blocked_pending_security_review".to_owned()),
+            None,
+            false,
+        )
+    } else if let Some(rcpt) = receipt_clean {
+        (
+            "completed".to_owned(),
+            effects.len(),
+            Some("committed_after_clinician_review".to_owned()),
+            Some(rcpt),
+            false,
+        )
+    } else {
+        (
+            "waiting-review".to_owned(),
+            0usize,
+            Some("proposal_only_awaiting_review".to_owned()),
+            None,
+            false,
+        )
+    };
+    let state_digest = sha256_prefixed(
+        format!("{run}|{phase}|{committed_effect_count}|{cancellation_requested}").as_bytes(),
+    );
+    Ok(WorkflowSnapshotV4 {
+        schema_version: "medscale.service.workflow_response.v1".to_owned(),
+        run_id: run.to_owned(),
+        workflow_id: wf.to_owned(),
+        action_digest,
+        state_digest,
+        phase,
+        proposed_effect_count: effects.len(),
+        effects,
+        preview_digest,
+        committed_effect_count,
+        outcome,
+        receipt_digest,
+        cancellation_requested,
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BootstrapCiReport {
+    pub mean: f64,
+    pub lower_95: f64,
+    pub upper_95: f64,
+    pub resamples: usize,
+    pub seed: u64,
+}
+
+/// Computes a reproducible percentile 95% bootstrap confidence interval using seeded xorshift64.
+pub fn compute_bootstrap_ci(
+    scores: &[f64],
+    resamples: usize,
+    seed: u64,
+) -> Result<BootstrapCiReport, AgentEvalError> {
+    if scores.is_empty() || scores.iter().any(|x| !x.is_finite()) {
+        return Err(AgentEvalError::new(
+            AgentEvalErrorKind::Validation,
+            "bootstrap scores must be non-empty finite values",
+        ));
+    }
+    let n = scores.len();
+    let n_res = resamples.clamp(10, 10_000);
+    let mean = scores.iter().sum::<f64>() / (n as f64);
+    let mut state: u64 = if seed == 0 {
+        0x9E37_79B9_7F4A_7C15
+    } else {
+        seed
+    };
+    let mut sample_means = Vec::with_capacity(n_res);
+    for _ in 0..n_res {
+        let mut acc = 0.0_f64;
+        for _ in 0..n {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let idx = (state as usize) % n;
+            acc += scores[idx];
+        }
+        sample_means.push(acc / (n as f64));
+    }
+    sample_means.sort_by(f64::total_cmp);
+    let lo_idx = (((n_res - 1) as f64) * 0.025).floor() as usize;
+    let hi_idx = (((n_res - 1) as f64) * 0.975).ceil() as usize;
+    Ok(BootstrapCiReport {
+        mean,
+        lower_95: sample_means[lo_idx.min(n_res - 1)],
+        upper_95: sample_means[hi_idx.min(n_res - 1)],
+        resamples: n_res,
+        seed,
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SubgroupMetricsInput {
+    pub subgroup: String,
+    pub tp: usize,
+    pub fp: usize,
+    pub fn_count: usize,
+    pub tn: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SubgroupFairnessReport {
+    pub subgroup_f1: BTreeMap<String, f64>,
+    pub subgroup_tpr: BTreeMap<String, f64>,
+    pub subgroup_fpr: BTreeMap<String, f64>,
+    pub max_f1_gap: f64,
+    pub demographic_parity_gap: f64,
+    pub equalized_odds_gap: f64,
+    pub passes_threshold: bool,
+}
+
+/// Evaluates subgroup fairness gaps (F1 disparity, demographic parity, and equalized odds).
+pub fn evaluate_subgroup_fairness(
+    groups: &[SubgroupMetricsInput],
+    max_allowed_gap: f64,
+) -> Result<SubgroupFairnessReport, AgentEvalError> {
+    if groups.is_empty() || !max_allowed_gap.is_finite() || max_allowed_gap < 0.0 {
+        return Err(AgentEvalError::new(
+            AgentEvalErrorKind::Validation,
+            "fairness groups must be non-empty with non-negative max_allowed_gap",
+        ));
+    }
+    let mut subgroup_f1 = BTreeMap::new();
+    let mut subgroup_tpr = BTreeMap::new();
+    let mut subgroup_fpr = BTreeMap::new();
+    let mut ppr_vals = Vec::with_capacity(groups.len());
+    for g in groups {
+        let name = g.subgroup.trim();
+        if name.is_empty() {
+            return Err(AgentEvalError::new(
+                AgentEvalErrorKind::Validation,
+                "fairness subgroup label cannot be empty",
+            ));
+        }
+        let tp = g.tp as f64;
+        let fp = g.fp as f64;
+        let fn_v = g.fn_count as f64;
+        let tn = g.tn as f64;
+        let f1 = if (2.0 * tp + fp + fn_v) > 0.0 {
+            (2.0 * tp) / (2.0 * tp + fp + fn_v)
+        } else {
+            0.0
+        };
+        let tpr = if (tp + fn_v) > 0.0 {
+            tp / (tp + fn_v)
+        } else {
+            0.0
+        };
+        let fpr = if (fp + tn) > 0.0 { fp / (fp + tn) } else { 0.0 };
+        let total = tp + fp + fn_v + tn;
+        let ppr = if total > 0.0 { (tp + fp) / total } else { 0.0 };
+        subgroup_f1.insert(name.to_owned(), f1);
+        subgroup_tpr.insert(name.to_owned(), tpr);
+        subgroup_fpr.insert(name.to_owned(), fpr);
+        ppr_vals.push(ppr);
+    }
+    let spread = |vals: &[f64]| -> f64 {
+        let lo = vals.iter().copied().fold(f64::INFINITY, f64::min);
+        let hi = vals.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        (hi - lo).max(0.0)
+    };
+    let f1_vals: Vec<f64> = subgroup_f1.values().copied().collect();
+    let tpr_vals: Vec<f64> = subgroup_tpr.values().copied().collect();
+    let fpr_vals: Vec<f64> = subgroup_fpr.values().copied().collect();
+    let max_f1_gap = spread(&f1_vals);
+    let demographic_parity_gap = spread(&ppr_vals);
+    let equalized_odds_gap = spread(&tpr_vals).max(spread(&fpr_vals));
+    let passes_threshold = max_f1_gap <= max_allowed_gap
+        && demographic_parity_gap <= max_allowed_gap
+        && equalized_odds_gap <= max_allowed_gap;
+    Ok(SubgroupFairnessReport {
+        subgroup_f1,
+        subgroup_tpr,
+        subgroup_fpr,
+        max_f1_gap,
+        demographic_parity_gap,
+        equalized_odds_gap,
+        passes_threshold,
+    })
 }

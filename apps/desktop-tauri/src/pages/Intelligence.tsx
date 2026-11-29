@@ -782,12 +782,28 @@ function EvaluationScorecardWorkbench() {
                   operation: "terminology_guard",
                   terminology_name: "snomed_ct",
                 }
-              : {
-                  operation: "dua_path_guard",
-                  dataset_name: "n2c2-2018",
-                  dataset_path: pathInput,
-                  network_fetch: false,
-                };
+              : op === "bootstrap_ci"
+                ? {
+                    operation: "bootstrap_ci",
+                    metric_scores: [0.88, 0.91, 0.89, 0.93, 0.90],
+                    resamples: 500,
+                    seed: 42,
+                  }
+                : op === "subgroup_fairness"
+                  ? {
+                      operation: "subgroup_fairness",
+                      subgroups: [
+                        { subgroup: "cohort_a", tp: 45, fp: 5, fn_count: 5, tn: 45 },
+                        { subgroup: "cohort_b", tp: 43, fp: 6, fn_count: 7, tn: 44 },
+                      ],
+                      max_gap: 0.1,
+                    }
+                  : {
+                      operation: "dua_path_guard",
+                      dataset_name: "n2c2-2018",
+                      dataset_path: pathInput,
+                      network_fetch: false,
+                    };
       const out = await call<EvalV4Vm>("eval_v4_run", { request });
       setRes(out);
     } catch (x) {
@@ -807,6 +823,8 @@ function EvaluationScorecardWorkbench() {
             <select id="ev-op" value={op} onChange={(e) => setOp(e.target.value)} style={{ width: "100%" }}>
               <option value="score_spans">Strict / relaxed entity F1</option>
               <option value="calibration_ece">Expected calibration error (ECE)</option>
+              <option value="bootstrap_ci">Bootstrap 95% confidence interval</option>
+              <option value="subgroup_fairness">Subgroup fairness &amp; equalized odds</option>
               <option value="dua_path_guard">DUA external-dataset path guard</option>
               <option value="terminology_guard">Restricted terminology quarantine</option>
             </select>
@@ -1141,11 +1159,22 @@ function AgentGovernanceVerifier() {
                     { action_id: "a2", tool_id: "tool:medscale.clinical/analyze@1.0.0", depends_on: ["a1"] },
                   ],
                 }
-              : {
-                  operation: "trial_eligibility_draft",
-                  trial_id: "NCT-SYNTH-REVIEW",
-                  criteria: [{ criterion_id: "c1", rule_state: "met", model_state: "unmet" }],
-                };
+              : op === "workflow_snapshot"
+                ? {
+                    operation: "workflow_snapshot",
+                    workflow_id: "wf-clinical-draft",
+                    run_id: "run-synth-1",
+                    text: promptInput || "Synthetic note for clinician review",
+                    receipt_digest: reviewed
+                      ? "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+                      : null,
+                    cancel: false,
+                  }
+                : {
+                    operation: "trial_eligibility_draft",
+                    trial_id: "NCT-SYNTH-REVIEW",
+                    criteria: [{ criterion_id: "c1", rule_state: "met", model_state: "unmet" }],
+                  };
       const out = await call<AgentGovVm>("agent_v4_govern", { request });
       setRes(out);
     } catch (x) {
@@ -1164,6 +1193,7 @@ function AgentGovernanceVerifier() {
             <label className="lbl" htmlFor="agv-op">Governance check</label>
             <select id="agv-op" value={op} onChange={(e) => setOp(e.target.value)} style={{ width: "100%" }}>
               <option value="check_phase">FSM review gate (waiting_review → preflight)</option>
+              <option value="workflow_snapshot">Governed workflow snapshot (waiting-review)</option>
               <option value="scan_injection">Prompt-injection boundary scan</option>
               <option value="validate_graph">ActionGraph DAG check</option>
               <option value="trial_eligibility_draft">Trial eligibility review draft</option>
@@ -1174,7 +1204,7 @@ function AgentGovernanceVerifier() {
             <input id="agv-txt" value={promptInput} maxLength={1000} onChange={(e) => setPromptInput(e.target.value)} style={{ width: "100%" }} />
           </div>
         </div>
-        {op === "check_phase" && (
+        {(op === "check_phase" || op === "workflow_snapshot") && (
           <label className="row-gap t-sm" style={{ gap: 6 }}>
             <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
             Clinician reviewer signed off before state transition

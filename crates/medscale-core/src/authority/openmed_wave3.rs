@@ -9,10 +9,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use medscale_clinical::agent_eval_v4::{
     ActionNodeInput, ActionPhase, ApprovalToken, CalibrationPoint, EvalRelationItem, EvalSpanItem,
-    McpConsentReceipt, PriorAuthEvidenceItem, PriorAuthRequirementSpec, TrialCriterionEval,
-    build_trial_eligibility_review, check_restricted_terminology_bundle,
-    check_split_overlap_leakage, compute_expected_calibration_error, default_mcp_tool_registry,
-    evaluate_relation_f1, evaluate_span_f1, issue_approval_token, issue_consent_receipt,
+    McpConsentReceipt, PriorAuthEvidenceItem, PriorAuthRequirementSpec, SubgroupMetricsInput,
+    TrialCriterionEval, build_trial_eligibility_review, check_restricted_terminology_bundle,
+    check_split_overlap_leakage, compute_bootstrap_ci, compute_expected_calibration_error,
+    default_mcp_tool_registry, evaluate_relation_f1, evaluate_span_f1, evaluate_subgroup_fairness,
+    issue_approval_token, issue_consent_receipt, run_governed_clinical_workflow,
     scan_prompt_injection, score_prior_auth_completeness, validate_action_graph,
     validate_action_transition, validate_dua_dataset_path, validate_upstream_endpoint,
     verify_and_consume_approval_token, verify_consent_receipt,
@@ -921,6 +922,24 @@ pub fn handle_agent_govern(
                 result: json!(draft),
             })
         }
+        "workflow_snapshot" => {
+            let wf = req.workflow_id.as_deref().unwrap_or("wf-clinical-draft");
+            let run = req.run_id.as_deref().unwrap_or("run-1");
+            let note = req.text.as_deref().unwrap_or("");
+            let snap = run_governed_clinical_workflow(
+                wf,
+                run,
+                note,
+                req.receipt_digest.as_deref(),
+                req.cancel,
+            )
+            .map_err(|e| invalid(e.message))?;
+            Ok(AgentV4GovernResponse {
+                operation: op,
+                allowed: !snap.cancellation_requested,
+                result: json!(snap),
+            })
+        }
         other => Err(invalid(format!(
             "unsupported agent governance op `{other}`"
         ))),
@@ -1037,6 +1056,22 @@ pub fn handle_mcp_policy_check(
                 .ok_or_else(|| invalid("missing consent receipt"))?;
             let rcpt: McpConsentReceipt = serde_json::from_value(val)
                 .map_err(|e| invalid(format!("invalid receipt: {e}")))?;
+            if let Some(expected_tool) =
+                req.tool.as_deref().map(str::trim).filter(|t| !t.is_empty())
+                && rcpt.tool != expected_tool
+            {
+                return Ok(McpV4PolicyCheckResponse {
+                    operation: op,
+                    allowed: false,
+                    result: json!({
+                        "verified": false,
+                        "reason": format!(
+                            "consent receipt is bound to `{}` rather than `{expected_tool}`",
+                            rcpt.tool
+                        ),
+                    }),
+                });
+            }
             match verify_consent_receipt(&*MCP_CONSENT_KEY, &rcpt, &req.arguments, now_unix_secs())
             {
                 Ok(()) => Ok(McpV4PolicyCheckResponse {
@@ -1161,6 +1196,36 @@ pub fn handle_eval_run(req: &EvalV4RunRequest) -> Result<EvalV4RunResponse, Auth
                     result: json!({"terminology": term, "status": "blocked", "reason": e.message}),
                 }),
             }
+        }
+        "bootstrap_ci" => {
+            let rep = compute_bootstrap_ci(
+                &req.metric_scores,
+                req.resamples.unwrap_or(500),
+                req.seed.unwrap_or(42),
+            )
+            .map_err(|e| invalid(e.message))?;
+            Ok(EvalV4RunResponse {
+                operation: op,
+                passed: true,
+                result: json!(rep),
+            })
+        }
+        "subgroup_fairness" => {
+            let groups: Vec<SubgroupMetricsInput> = req
+                .subgroups
+                .iter()
+                .cloned()
+                .map(serde_json::from_value)
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| invalid(format!("invalid subgroup metrics: {e}")))?;
+            let max_gap = req.max_gap.unwrap_or(0.10);
+            let rep =
+                evaluate_subgroup_fairness(&groups, max_gap).map_err(|e| invalid(e.message))?;
+            Ok(EvalV4RunResponse {
+                operation: op,
+                passed: rep.passes_threshold,
+                result: json!(rep),
+            })
         }
         other => Err(invalid(format!("unsupported eval op `{other}`"))),
     }
