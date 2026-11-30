@@ -44,7 +44,7 @@ An unsigned build is never described as signed, notarized or trusted by the oper
 
 ### CLI
 
-- Standalone archives for Windows x64, macOS (Apple Silicon and Intel) and Linux (x64 and arm64), each with `SHA256SUMS`, licenses and an SBOM. They're unsigned, so the same SmartScreen and Gatekeeper behaviour applies to the binary.
+- Standalone archives for Windows x64, macOS (Apple Silicon and Intel) and Linux (x64 and arm64), each with `SHA256SUMS`, licenses and an SBOM. Both the standalone CLI binaries and Desktop installers embed the 74 governed clinical skill specifications read-only offline with zero network calls, while local model weights remain opt-in external downloads. They're unsigned, so the same SmartScreen and Gatekeeper behaviour applies to the binary.
 
 ## 3. Updates
 
