@@ -1,0 +1,67 @@
+{
+  "schema": "medscale.signpath-prep.v1",
+  "projectSlug": "medscale",
+  "repository": "https://github.com/AbdulazizShehri/MedScale",
+  "status": "PREPARED_NOT_ACTIVE",
+  "currentSigningState": "UNSIGNED_OR_ADHOC",
+  "autoPublish": false,
+  "trustedBuildEnvironment": {
+    "provider": "github-actions-oidc",
+    "allowedBranches": [
+      "refs/heads/main"
+    ],
+    "allowedWorkflows": [
+      ".github/workflows/release-candidate.yml",
+      ".github/workflows/tauri-preview.yml",
+      ".github/workflows/cli-release.yml"
+    ],
+    "oidcPermissionsNote": "Requires granting id-token: write in a founder-approved signing workflow before activation.",
+    "requireImmutableSourceSha": true
+  },
+  "artifactConfiguration": [
+    {
+      "name": "windows-desktop-nsis",
+      "globs": [
+        "MedScale_*_x64-setup.exe",
+        "tauri-release/windows/installer/MedScale_*_x64-setup.exe"
+      ],
+      "format": "pe-authenticode",
+      "signingPolicy": "release-signing",
+      "required": true
+    },
+    {
+      "name": "windows-desktop-portable-exe",
+      "globs": [
+        "MedScale_*_x64-portable.zip",
+        "MedScale.exe"
+      ],
+      "format": "pe-authenticode",
+      "signingPolicy": "release-signing",
+      "required": true
+    },
+    {
+      "name": "windows-cli-binary",
+      "globs": [
+        "medscale-*-x86_64-pc-windows-msvc.zip",
+        "medscale.exe"
+      ],
+      "format": "pe-authenticode",
+      "signingPolicy": "release-signing",
+      "required": true
+    },
+    {
+      "name": "windows-desktop-msix",
+      "globs": [
+        "MedScale_*_x64.msix"
+      ],
+      "format": "appx-msix",
+      "signingPolicy": "store-or-release-signing",
+      "required": false
+    }
+  ],
+  "verificationRequirements": {
+    "verifyInputSha256BeforeSigning": true,
+    "recordSignedOutputSha256InManifest": true,
+    "requireFounderExplicitApproval": true
+  }
+}
