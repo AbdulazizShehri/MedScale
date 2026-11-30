@@ -38,8 +38,8 @@ SCHEMA_VERSION: Final = "medscale_clinical.policy_coverage.v1"
 MATRIX_ID: Final = "medscale-policy-coverage"
 MANIFEST_FILENAME: Final = "policy-coverage.json"
 MARKDOWN_FILENAME: Final = "policy-coverage.md"
-POLICY_RESOURCE_ROOT: Final = "openmed/core/policies"
-STRUCTURED_RESOURCE_ROOT: Final = "openmed/core/labels.py::COLUMN_SEMANTIC_LABELS"
+POLICY_RESOURCE_ROOT: Final = "medscale_clinical/core/policies"
+STRUCTURED_RESOURCE_ROOT: Final = "medscale_clinical/core/labels.py::COLUMN_SEMANTIC_LABELS"
 
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,127}$")
 _TEST_REFERENCE_RE = re.compile(r"^[A-Za-z0-9_./-]+(?:::[A-Za-z_][A-Za-z0-9_]*)+$")

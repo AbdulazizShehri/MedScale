@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Modified from maziyarpanahi/openmed@5b79cae5 (openmed/multimodal/native_intake.py): renamed package/symbols to medscale_clinical / MedScale.
-"""Shared evidence coordinates for native OpenMedKit document intake.
+"""Shared evidence coordinates for native MedScaleKit document intake.
 
-Swift and Android OpenMedKit render PDF pages and images on device, hand each
+Swift and Android MedScaleKit render PDF pages and images on device, hand each
 page to a local OCR engine as an upright image and receive text with pixel
 boxes. This module is the reference mapping from that OCR image back to the
 original page. Swift and Kotlin implement the same steps and are checked
@@ -63,7 +63,7 @@ __all__ = [
     "refuse_document",
 ]
 
-SCHEMA_VERSION = "medscale_clinical.multimodal.document-intake.v1"
+SCHEMA_VERSION = "medscale.multimodal.document-intake.v1"
 PAGE_SEPARATOR = "\n\n"
 # OCR engines report boxes that overshoot the image edge by a few pixels. A
 # coordinate up to this fraction of the image dimension outside the image is

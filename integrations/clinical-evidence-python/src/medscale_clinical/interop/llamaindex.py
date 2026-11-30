@@ -26,7 +26,7 @@ from medscale_clinical.interop.function_tools import (
 from medscale_clinical.mcp.tool_registry import render_adapter_tool_definitions
 
 Deidentifier = Callable[..., Any]
-_NODE_ID_NAMESPACE = uuid5(NAMESPACE_URL, "https://openmed.ai/llamaindex-redaction")
+_NODE_ID_NAMESPACE = uuid5(NAMESPACE_URL, "https://medscale.si/llamaindex-redaction")
 _MAX_AUDIT_ENTITIES_PER_VALUE = 10_000
 _MAX_AUDIT_ENTITY_CATEGORIES = len(CANONICAL_LABELS) + 1
 

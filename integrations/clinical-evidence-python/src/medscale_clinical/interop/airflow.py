@@ -605,7 +605,7 @@ def _default_deidentifier(text: str, **kwargs: Any) -> Any:
 
 
 def _offline_config() -> Any:
-    config_type = getattr(import_module("medscale_clinical.core.config"), "OpenMedConfig")
+    config_type = getattr(import_module("medscale_clinical.core.config"), "MedScaleConfig")
     return config_type(local_only=True)
 
 

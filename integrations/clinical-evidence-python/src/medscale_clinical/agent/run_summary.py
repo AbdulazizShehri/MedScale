@@ -18,7 +18,7 @@ from typing import Any, Iterable, Mapping
 
 from .outcomes import OutcomeClass, WorkflowOutcome
 
-RUN_SUMMARY_SCHEMA_VERSION = "medscale_clinical.agent.run_summary.v1"
+RUN_SUMMARY_SCHEMA_VERSION = "medscale.agent.run_summary.v1"
 MAX_RUN_SUMMARY_JSON_BYTES = 1_048_576
 
 _SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")

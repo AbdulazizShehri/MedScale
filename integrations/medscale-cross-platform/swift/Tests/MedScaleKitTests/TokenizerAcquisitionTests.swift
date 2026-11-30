@@ -241,7 +241,7 @@
             XCTAssertFalse(requested.contains { $0.contains("/main/") })
 
             let snapshot = store.directory(for: pin)
-            XCTAssertEqual(try Self.relativeFiles(under: cacheRoot), Set(files.keys.map { "MedScale__Synthetic-Tokenizer/\(Self.revision)/\($0)" }))
+            XCTAssertEqual(try Self.relativeFiles(under: cacheRoot), Set(files.keys.map { "OpenMed__Synthetic-Tokenizer/\(Self.revision)/\($0)" }))
             XCTAssertTrue(snapshot.path.hasPrefix(cacheRoot.path))
 
             // A verified cached copy is reused offline with zero requests.
@@ -450,7 +450,7 @@
 
             XCTAssertTrue(root.hasPrefix(caches), "Tokenizer cache must live under Caches")
             XCTAssertFalse(root.hasPrefix(documents), "Tokenizer cache must not live under Documents")
-            XCTAssertTrue(root.hasSuffix("OpenMed/TokenizerAssets"))
+            XCTAssertTrue(root.hasSuffix("MedScale/TokenizerAssets"))
         }
 
         func testEveryTokenizerErrorIsValueFree() {

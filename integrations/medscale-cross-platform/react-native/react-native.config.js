@@ -10,7 +10,7 @@ module.exports = {
       android: {
         sourceDir: "android",
         packageImportPath:
-          "import com.medscale.medscalekit.reactnative.MedScaleKitRnPackage;",
+          "import si.medscale.medscalekit.reactnative.MedScaleKitRnPackage;",
         packageInstance: "new MedScaleKitRnPackage()",
       },
     },

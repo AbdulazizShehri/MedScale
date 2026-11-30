@@ -1,7 +1,7 @@
 {
   "backbone": {
     "family": "encoder-dual-classification",
-    "model_ref": "openmed/backbones/laptop-clinical-lora-base",
+    "model_ref": "medscale/backbones/laptop-clinical-lora-base",
     "revision": "policy-spine-v1"
   },
   "clinical_family_targets": [
@@ -19,14 +19,14 @@
       "pooling": "first_token_window",
       "task": "sequence_classification"
     },
-    "schema_version": "openmed.training.doctype_section_head.v1",
+    "schema_version": "medscale.training.doctype_section_head.v1",
     "section_bio": {
       "encoding": "BIO",
       "labels": "section_labels",
       "task": "token_classification"
     }
   },
-  "label_set_ref": "openmed.training.recipe:DOCTYPE_SECTION_LABEL_SET@v1",
+  "label_set_ref": "medscale.training.recipe:DOCTYPE_SECTION_LABEL_SET@v1",
   "lora": {
     "alpha": 32,
     "dropout": 0.05,
@@ -74,6 +74,6 @@
     "G5",
     "G6"
   ],
-  "schema_version": "openmed.training.recipe.v1",
+  "schema_version": "medscale.training.recipe.v1",
   "seed": 3819
 }

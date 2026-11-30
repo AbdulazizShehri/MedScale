@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.life/schemas/clinical_model_route.schema.json",
+  "$id": "https://medscale.si/schemas/clinical_model_route.schema.json",
   "title": "OpenMed verified clinical model route",
   "type": "object",
   "additionalProperties": false,

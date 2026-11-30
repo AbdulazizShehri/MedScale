@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.dev/schemas/v4/runtimes/device-capability-profile.schema.json",
+  "$id": "https://medscale.si/schemas/v4/runtimes/device-capability-profile.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "OpenMed normalized device-capability profile",
   "description": "Coarse, closed capability record produced by kit adapters: controlled vocabulary, dotted versions, and budgets rounded down to a power of two. It never carries device names, serial numbers, vendor strings, user agents, or exact memory sizes.",
@@ -28,7 +28,7 @@
   ],
   "properties": {
     "schema": {
-      "const": "openmed.device_capabilities"
+      "const": "medscale.device_capabilities"
     },
     "schema_version": {
       "const": 1

@@ -1,6 +1,6 @@
 ---
 name: enforcing-nophi-logging
-description: "Add a logging and telemetry guard that scrubs or blocks PHI from logs, traces, and error reports around an MedScale deployment. Use when the user wants a Python logging.Filter that redacts protected health information before records are emitted, wants to keep PHI out of OpenTelemetry spans or error trackers, needs structured no-PHI log fields, or is worried that logs and stack traces are leaking patient data. Trigger on \"scrub logs\", \"redact PHI from logs\", \"no-PHI logging\", \"logging filter\", \"telemetry redaction\", \"logs leaking patient data\", or \"OpenTelemetry redaction\" in an MedScale deployment."
+description: "Add a logging and telemetry guard that scrubs or blocks PHI from logs, traces, and error reports around a MedScale deployment. Use when the user wants a Python logging.Filter that redacts protected health information before records are emitted, wants to keep PHI out of OpenTelemetry spans or error trackers, needs structured no-PHI log fields, or is worried that logs and stack traces are leaking patient data. Trigger on \"scrub logs\", \"redact PHI from logs\", \"no-PHI logging\", \"logging filter\", \"telemetry redaction\", \"logs leaking patient data\", or \"OpenTelemetry redaction\" in a MedScale deployment."
 license: Apache-2.0
 metadata:
   project: MedScale
@@ -19,7 +19,7 @@ or error reports* — this skill enforces it with a redaction guard that runs
 
 ## When to use this skill
 
-- An MedScale service logs request text, model output, or exception messages.
+- A MedScale service logs request text, model output, or exception messages.
 - You ship logs/traces to a centralized store or error tracker (Sentry, ELK).
 - You need a `logging.Filter` (or OTel processor) that redacts PHI pre-emit.
 - You want structured, no-PHI log fields (offsets, hashes, counts) for debugging.
@@ -160,4 +160,4 @@ Redaction is the safety net; not logging PHI is the actual fix.
   https://opentelemetry.io/docs/specs/otel/trace/sdk/#span-processor
 - Python `logging.Filter` API:
   https://docs.python.org/3/library/logging.html#filter-objects
-- MedScale PHI detector: `medscale.extract_pii` (`openmed/core/pii.py`).
+- MedScale PHI detector: `medscale.extract_pii` (`medscale_clinical/core/pii.py`).

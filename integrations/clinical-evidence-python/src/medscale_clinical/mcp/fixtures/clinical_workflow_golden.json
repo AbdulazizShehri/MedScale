@@ -178,7 +178,7 @@
       "relations": []
     },
     "ground": {
-      "schema_version": "openmed.ground.v1",
+      "schema_version": "medscale.ground.v1",
       "status": "completed",
       "spans": [
         {
@@ -251,7 +251,7 @@
       "error": null
     },
     "export": {
-      "schema_version": "openmed.export_fhir.v1",
+      "schema_version": "medscale.export_fhir.v1",
       "status": "completed",
       "spans": [
         {
@@ -336,7 +336,7 @@
                     "display": "Aster syndrome",
                     "extension": [
                       {
-                        "url": "https://openmed.ai/fhir/StructureDefinition/grounded-code-provenance",
+                        "url": "https://medscale.si/fhir/StructureDefinition/grounded-code-provenance",
                         "extension": [
                           {
                             "url": "linker",
@@ -370,7 +370,7 @@
                 "text": "Aster syndrome",
                 "extension": [
                   {
-                    "url": "https://openmed.ai/fhir/StructureDefinition/medical-device-assist",
+                    "url": "https://medscale.si/fhir/StructureDefinition/medical-device-assist",
                     "extension": [
                       {
                         "url": "assist_only",

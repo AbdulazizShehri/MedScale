@@ -1,6 +1,6 @@
 ---
 name: auditing-deidentification-runs
-description: "Produce a signed, reproducible, no-PHI audit trail for an MedScale de-identification run via deidentify(audit=True). Use when the user needs compliance evidence, a tamper-evident record of what was redacted and why, to verify nothing was changed, to retain proof for HIPAA/GDPR audits, or to review de-id decisions without exposing plaintext PHI. Covers the AuditReport / AuditSignature / AuditSpan / DetectorInfo fields, why audits store offsets+hashes+provenance+residual-risk and never plaintext, signing with .sign(key), and verifying with .verify(key). Pairs with MedScale deidentifying-clinical-text and auditing-safe-harbor-checklist."
+description: "Produce a signed, reproducible, no-PHI audit trail for a MedScale de-identification run via deidentify(audit=True). Use when the user needs compliance evidence, a tamper-evident record of what was redacted and why, to verify nothing was changed, to retain proof for HIPAA/GDPR audits, or to review de-id decisions without exposing plaintext PHI. Covers the AuditReport / AuditSignature / AuditSpan / DetectorInfo fields, why audits store offsets+hashes+provenance+residual-risk and never plaintext, signing with .sign(key), and verifying with .verify(key). Pairs with MedScale deidentifying-clinical-text and auditing-safe-harbor-checklist."
 license: Apache-2.0
 metadata:
   project: MedScale
@@ -136,6 +136,6 @@ shareable.
 
 - HIPAA de-identification & documentation, 45 CFR 164.514(b): https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html
 - HMAC-SHA256: RFC 2104 / FIPS 198-1.
-- MedScale source: `openmed/core/audit.py` (`AuditReport`, `AuditSpan`,
-  `AuditSignature`, `DetectorInfo`, `sign`, `verify`), `openmed/core/pii.py`
+- MedScale source: `medscale_clinical/core/audit.py` (`AuditReport`, `AuditSpan`,
+  `AuditSignature`, `DetectorInfo`, `sign`, `verify`), `medscale_clinical/core/pii.py`
   (`deidentify(audit=True)`).

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.dev/schemas/annotation-page/1.0.0",
+  "$id": "https://medscale.si/schemas/annotation-page/1.0.0",
   "title": "OpenMed Annotation Page",
   "type": "object",
   "additionalProperties": false,

@@ -71,7 +71,7 @@ KEYRING_ROLLBACK = "keyring_rollback"
 KEYRING_WRITE_FAILED = "keyring_write_failed"
 ROTATION_INVALID = "rotation_invalid"
 
-_DERIVED_KEY_ID_LABEL = b"OPENMED-SIGNING-KEY-ID-V1"
+_DERIVED_KEY_ID_LABEL = b"MEDSCALE-SIGNING-KEY-ID-V1"
 _DERIVED_KEY_ID_PREFIX = "hk_"
 _ENV_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 _DOCUMENT_FIELDS = frozenset(

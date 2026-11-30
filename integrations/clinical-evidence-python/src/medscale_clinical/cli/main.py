@@ -468,7 +468,7 @@ def _zsh_completion_script(
     lines = [
         "#compdef medscale",
         "",
-        "_openmed() {",
+        "_medscale() {",
         '    local path="" word candidates',
         "    integer index",
         "    for (( index = 2; index < CURRENT; index++ )); do",
@@ -486,7 +486,7 @@ def _zsh_completion_script(
             "    compadd -- ${(s: :)candidates}",
             "}",
             "",
-            "compdef _openmed medscale",
+            "compdef _medscale medscale",
             "",
         ]
     )
@@ -575,7 +575,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version",
         action="version",
-        version=f"openmed {__version__}",
+        version=f"medscale {__version__}",
         help="Print the MedScale package version and exit.",
     )
 
@@ -4112,7 +4112,7 @@ def _audit_summary_payload(report: Any) -> dict[str, Any]:
     action_counts = Counter(span.action or "unspecified" for span in report.spans)
     return {
         "policy": report.policy or None,
-        "medscale_version": report.openmed_version or None,
+        "medscale_version": report.medscale_version or None,
         "document_length": report.document_length,
         "repro_hash_ok": report.repro_hash_matches(),
         "signature": "present" if report.signature is not None else "absent",
@@ -4350,7 +4350,7 @@ def _format_audit_summary(report: Any) -> str:
     lines = [
         "Audit report summary",
         f"Policy: {report.policy or '-'}",
-        f"OpenMed version: {report.openmed_version or '-'}",
+        f"OpenMed version: {report.medscale_version or '-'}",
         f"Document length: {report.document_length}",
         f"Reproducibility hash: {_pass_fail(report.repro_hash_matches())}",
         f"Signature: {signature}",
@@ -6323,7 +6323,7 @@ def _report_synthetic_provider_drift(
         return
     changed = ", ".join(str(label) for label in drift.get("changed", ()))
     message = (
-        f"{PROVIDER_VERSION_DRIFT}: the regenerated openmed-synth corpus or its "
+        f"{PROVIDER_VERSION_DRIFT}: the regenerated medscale-synth corpus or its "
         f"surrogate providers differ from the published receipt "
         f"({changed or 'unspecified'}). Results are not comparable with the "
         "published corpus; reproduce it with the locked dependency set "
@@ -6345,11 +6345,11 @@ def _handle_benchmark_pii(args: argparse.Namespace) -> int:
         MEDSCALE_SYNTH_REFERENCE_MODEL,
         SHIELD,
         load_suite_fixtures,
-        openmed_synth_reference_runner,
+        medscale_synth_reference_runner,
         run_clinical_phi_shield_benchmark,
         suite_metadata,
     )
-    from medscale_clinical.eval.suites.openmed_synth import openmed_synth_execution_metadata
+    from medscale_clinical.eval.suites.medscale_synth import medscale_synth_execution_metadata
 
     suite = str(args.suite or SHIELD)
 
@@ -6446,12 +6446,12 @@ def _handle_benchmark_pii(args: argparse.Namespace) -> int:
                 model_name=model,
                 device=args.device,
                 runner=(
-                    openmed_synth_reference_runner
+                    medscale_synth_reference_runner
                     if suite == MEDSCALE_SYNTH and model == MEDSCALE_SYNTH_REFERENCE_MODEL
                     else None
                 ),
                 metadata=(
-                    {**metadata, **openmed_synth_execution_metadata(model)}
+                    {**metadata, **medscale_synth_execution_metadata(model)}
                     if suite == MEDSCALE_SYNTH
                     else metadata
                 ),

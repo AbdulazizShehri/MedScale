@@ -243,7 +243,7 @@ public enum AmbientFHIRDocument {
     }
 
     private static func fullURL(_ hash: String, _ index: Int) -> String {
-        var namespace = UUID(uuidString: "9eeec144-afaa-5ca6-9465-091cbbcd463f")!.uuid
+        var namespace = UUID(uuidString: "845f45e7-e64e-5fe8-82f3-514b8b0e767f")!.uuid
         var data = withUnsafeBytes(of: &namespace) { Data($0) }
         data.append(Data("\(hash):\(index)".utf8))
         var bytes = Array(Insecure.SHA1.hash(data: data).prefix(16))

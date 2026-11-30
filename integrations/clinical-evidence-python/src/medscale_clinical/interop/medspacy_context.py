@@ -84,12 +84,12 @@ def to_canonical(
     With no supplied MedScale spans, each medspaCy entity becomes a
     :class:`~medscale_clinical.core.pii.PIIEntity`. When ``medscale_spans`` (or one of its
     aliases) is supplied, the input spans are copied and only exact offset
-    matches receive the context metadata. ``PIIEntity`` and ``OpenMedSpan``
+    matches receive the context metadata. ``PIIEntity`` and ``MedScaleSpan``
     inputs retain their respective types; mapping inputs are copied as
     mappings. The input objects are never mutated.
 
     The aliases exist to make the alignment use explicit at call sites while
-    remaining compatible with both the PIIEntity and OpenMedSpan surfaces.
+    remaining compatible with both the PIIEntity and MedScaleSpan surfaces.
     Supplying more than one alias is an error.
     """
 

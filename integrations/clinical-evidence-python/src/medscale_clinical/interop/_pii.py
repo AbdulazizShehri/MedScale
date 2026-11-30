@@ -39,7 +39,7 @@ def canonical_redaction(
     """Project a de-identification result onto the canonical span contract.
 
     The public de-identification API returns ``PIIEntity`` records, while
-    graph and search pipelines exchange :class:`OpenMedSpan` artifacts. This
+    graph and search pipelines exchange :class:`MedScaleSpan` artifacts. This
     bridge keeps only offsets, hashes, labels, and safe provenance; source
     surfaces never enter the canonical records.
     """
@@ -91,7 +91,7 @@ def _coerce_openmed_span(span: Any) -> MedScaleSpan:
         return span
     if isinstance(span, Mapping):
         return MedScaleSpan.from_dict(span)
-    raise TypeError("deidentifier spans must contain OpenMedSpan values or mappings")
+    raise TypeError("deidentifier spans must contain MedScaleSpan values or mappings")
 
 
 def _entity_to_openmed_span(

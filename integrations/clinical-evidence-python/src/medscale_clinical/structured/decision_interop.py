@@ -650,7 +650,7 @@ def openai_decisions_request_schema() -> dict[str, Any]:
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": (
-            "https://openmed.dev/schemas/decision-openai-request/"
+            "https://medscale.si/schemas/decision-openai-request/"
             f"{DECISION_SCHEMA_VERSION}"
         ),
         "title": "OpenAI-compatible Decisions Request",
@@ -780,7 +780,7 @@ def openai_decisions_response_schema() -> dict[str, Any]:
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": (
-            "https://openmed.dev/schemas/decision-openai-response/"
+            "https://medscale.si/schemas/decision-openai-response/"
             f"{DECISION_SCHEMA_VERSION}"
         ),
         "title": "OpenAI-compatible Decisions Response",

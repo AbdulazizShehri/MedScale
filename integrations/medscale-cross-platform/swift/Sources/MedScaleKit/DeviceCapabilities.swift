@@ -11,7 +11,7 @@ public enum DeviceCapabilityError: String, Error, Equatable, Sendable, CustomStr
 
 /// Shared vocabulary for normalized device-capability profiles.
 ///
-/// Mirrors `openmed/core/device_capabilities.py`. The golden vectors in
+/// Mirrors `medscale_clinical/core/device_capabilities.py`. The golden vectors in
 /// `tests/fixtures/device_capabilities/` pin every table here.
 public enum DeviceCapabilityVocabulary {
     public static let schema = "medscale.device_capabilities"

@@ -1,0 +1,2580 @@
+{
+  "canonicalization": [
+    {
+      "canonical": "{\"A\":5,\"a\":4,\"\u20ac\":1,\"\ud83d\ude00\":2,\"\ufb33\":3}",
+      "id": "member_order_utf16",
+      "input": "{\"\\u20ac\":1,\"\\ud83d\\ude00\":2,\"\\ufb33\":3,\"a\":4,\"A\":5}"
+    },
+    {
+      "canonical": "[\"\\u0000\\u001f\\b\\t\\n\\f\\r\\\"\\\\/\u007f\u2028\"]",
+      "id": "string_escapes",
+      "input": "[\"\\u0000\\u001f\\b\\t\\n\\f\\r\\\"\\\\/\\u007f\\u2028\"]"
+    },
+    {
+      "canonical": "{\"text\":\"\u00e9\u4e2d\ud83d\ude00\"}",
+      "id": "non_ascii_literal",
+      "input": "{\"text\":\"\\u00e9\\u4e2d\\ud83d\\ude00\"}"
+    },
+    {
+      "canonical": "[0,-1,9007199254740991,-9007199254740991]",
+      "id": "integers",
+      "input": "[0,-1,9007199254740991,-9007199254740991]"
+    },
+    {
+      "canonical": "{\"a\":{\"y\":\"x\",\"z\":[]},\"b\":[true,false,null,{}]}",
+      "id": "literals_and_nesting",
+      "input": "{\"b\":[true,false,null,{}],\"a\":{\"z\":[],\"y\":\"x\"}}"
+    }
+  ],
+  "canonicalization_rejects": [
+    {
+      "id": "fraction",
+      "input": "1.5"
+    },
+    {
+      "id": "beyond_safe_integer",
+      "input": "9007199254740992"
+    },
+    {
+      "id": "lone_surrogate",
+      "input": "\"\\ud800\""
+    }
+  ],
+  "cases": [
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "valid_android",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "valid_manifest_only",
+      "manifest": "golden",
+      "tree": null,
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "valid_ios",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          0,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "valid_ios",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "valid_web",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "valid_web",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "valid_python",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          0,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "valid_python",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "valid_no_target",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          0,
+          1,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "valid_no_target",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "valid_rotation_new_key",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "valid_rotation_new_key",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "rotation"
+    },
+    {
+      "context": "valid_rotation_old_key_expired_dual_signed",
+      "envelope": "valid_rotation_old_key_expired_dual_signed",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "valid_rotation_old_key_expired_dual_signed",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "rotation"
+    },
+    {
+      "context": "default",
+      "envelope": "valid_rotation_old_key_expired_dual_signed",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 2
+      },
+      "id": "valid_threshold_two",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "threshold_two"
+    },
+    {
+      "context": "valid_sequence_at_floor",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "valid_sequence_at_floor",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "valid_critical_extension_understood",
+      "envelope": "valid_critical_extension_understood",
+      "expected": {
+        "content_id": "sha256:17dcd29c66a844c4fb3ac7fdda6f3aee6e6eba109bd9b050cf997ea87fca9eb8",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "valid_critical_extension_understood",
+      "manifest": "valid_critical_extension_understood",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "manifest_too_large",
+      "envelope": "golden",
+      "expected": {
+        "content_id": null,
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "manifest_too_large",
+        "valid_signatures": 0
+      },
+      "id": "manifest_too_large",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "envelope_too_large",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "envelope_too_large",
+        "valid_signatures": 0
+      },
+      "id": "envelope_too_large",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "envelope_not_canonical",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "envelope_malformed",
+        "valid_signatures": 0
+      },
+      "id": "envelope_not_canonical",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "envelope_unknown_member",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "envelope_malformed",
+        "valid_signatures": 0
+      },
+      "id": "envelope_unknown_member",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "envelope_version_unsupported",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "envelope_version_unsupported",
+        "valid_signatures": 0
+      },
+      "id": "envelope_version_unsupported",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3ea0b796eb9324da62ec9b898527a02e9b90e33aa6fae2296c6fbc94bb73f3cf",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "content_id_mismatch",
+        "valid_signatures": 0
+      },
+      "id": "modified_manifest",
+      "manifest": "modified_manifest",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "modified_manifest_relabelled",
+      "expected": {
+        "content_id": "sha256:3ea0b796eb9324da62ec9b898527a02e9b90e33aa6fae2296c6fbc94bb73f3cf",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "signature_invalid",
+        "valid_signatures": 0
+      },
+      "id": "modified_manifest_relabelled",
+      "manifest": "modified_manifest",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "bundle_revoked",
+        "valid_signatures": 0
+      },
+      "id": "bundle_revoked",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "revoked_bundle"
+    },
+    {
+      "context": "default",
+      "envelope": "signature_missing",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "signature_missing",
+        "valid_signatures": 0
+      },
+      "id": "signature_missing",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "signature_algorithm_unsupported",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "signature_algorithm_unsupported",
+        "valid_signatures": 0
+      },
+      "id": "signature_algorithm_unsupported",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "wrong_signer",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "untrusted_key",
+        "valid_signatures": 0
+      },
+      "id": "wrong_signer",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "key_revoked",
+        "valid_signatures": 0
+      },
+      "id": "key_revoked",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "key_revoked"
+    },
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "key_not_yet_valid",
+        "valid_signatures": 0
+      },
+      "id": "key_not_yet_valid",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "key_future"
+    },
+    {
+      "context": "key_expired",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "key_expired",
+        "valid_signatures": 0
+      },
+      "id": "key_expired",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "valid_rotation_old_key_expired_dual_signed",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "key_expired",
+        "valid_signatures": 0
+      },
+      "id": "rotation_old_key_after_window",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "rotation"
+    },
+    {
+      "context": "default",
+      "envelope": "signature_bit_flip",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "signature_invalid",
+        "valid_signatures": 0
+      },
+      "id": "signature_bit_flip",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "signature_padded_base64",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "signature_invalid",
+        "valid_signatures": 0
+      },
+      "id": "signature_padded_base64",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "signature_scalar_not_reduced",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "signature_invalid",
+        "valid_signatures": 0
+      },
+      "id": "signature_scalar_not_reduced",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "signature_threshold_not_met",
+        "valid_signatures": 0
+      },
+      "id": "signature_threshold_not_met",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "threshold_two"
+    },
+    {
+      "context": "default",
+      "envelope": "signature_duplicate_key_counts_once",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "signature_threshold_not_met",
+        "valid_signatures": 0
+      },
+      "id": "signature_duplicate_key_counts_once",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "threshold_two"
+    },
+    {
+      "context": "default",
+      "envelope": "manifest_whitespace",
+      "expected": {
+        "content_id": "sha256:14442ec51ee5aacb2a27e70c9200fec624d17c44c2c68e3e279d6fd27e7a8feb",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "manifest_not_canonical",
+        "valid_signatures": 1
+      },
+      "id": "manifest_whitespace",
+      "manifest": "manifest_whitespace",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "manifest_reordered_members",
+      "expected": {
+        "content_id": "sha256:58b4725ff77bbe5e06e3dc77988cc3a9acac89d46ccf64184e3bee42912136a9",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "manifest_not_canonical",
+        "valid_signatures": 1
+      },
+      "id": "manifest_reordered_members",
+      "manifest": "manifest_reordered_members",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "manifest_duplicate_member",
+      "expected": {
+        "content_id": "sha256:043a6a155daae174f848237e5f150c7ff0203f13c2f69e397f61f6fd775123e3",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "manifest_not_canonical",
+        "valid_signatures": 1
+      },
+      "id": "manifest_duplicate_member",
+      "manifest": "manifest_duplicate_member",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "manifest_non_integer_number",
+      "expected": {
+        "content_id": "sha256:529368611322178c19fdf970d613c997bc849a3f868bc75da9a5936e2f33a369",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "manifest_not_canonical",
+        "valid_signatures": 1
+      },
+      "id": "manifest_non_integer_number",
+      "manifest": "manifest_non_integer_number",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "manifest_escaped_ascii",
+      "expected": {
+        "content_id": "sha256:5424a17e71b7d51f70b35ce41109a73457d8dcf730ec2ce3828b75c48c7097fb",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "manifest_not_canonical",
+        "valid_signatures": 1
+      },
+      "id": "manifest_escaped_ascii",
+      "manifest": "manifest_escaped_ascii",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "schema_unsupported",
+      "expected": {
+        "content_id": "sha256:ebc9d6c390c00764d61c9d3c63bad63eb9bd905b77794204473a3ddd13d436ad",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "schema_unsupported",
+        "valid_signatures": 1
+      },
+      "id": "schema_unsupported",
+      "manifest": "schema_unsupported",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "schema_version_unsupported",
+      "expected": {
+        "content_id": "sha256:13c50597d3a1da28356a8d1334cf8f7e8c31af4e3ee60c12c739cd3bb22c93ac",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "schema_version_unsupported",
+        "valid_signatures": 1
+      },
+      "id": "schema_version_unsupported",
+      "manifest": "schema_version_unsupported",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "unknown_critical_top_level_field",
+      "expected": {
+        "content_id": "sha256:d9b406baf8a794da79c44cd6d9970cf07e93673ce3719e9f22a6386cc439af85",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "unknown_critical_field",
+        "valid_signatures": 1
+      },
+      "id": "unknown_critical_top_level_field",
+      "manifest": "unknown_critical_top_level_field",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "unknown_critical_nested_field",
+      "expected": {
+        "content_id": "sha256:ef1eaefc4490f2e92d4c16b7edaa16fa4d2a10190f2b95d680ed731b3b61d751",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "unknown_critical_field",
+        "valid_signatures": 1
+      },
+      "id": "unknown_critical_nested_field",
+      "manifest": "unknown_critical_nested_field",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "missing_required_section",
+      "expected": {
+        "content_id": "sha256:ef61b7210e5e5a84df3d22695fd03daffe4d63cbf480005c8bd71de4a3e53ded",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "manifest_malformed",
+        "valid_signatures": 1
+      },
+      "id": "missing_required_section",
+      "manifest": "missing_required_section",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "wrong_field_type",
+      "expected": {
+        "content_id": "sha256:98fd19735344b74acc7172a561bf197528020f5b9a08ad37e004b13b2fe52b1f",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "manifest_malformed",
+        "valid_signatures": 1
+      },
+      "id": "wrong_field_type",
+      "manifest": "wrong_field_type",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "valid_critical_extension_understood",
+      "expected": {
+        "content_id": "sha256:17dcd29c66a844c4fb3ac7fdda6f3aee6e6eba109bd9b050cf997ea87fca9eb8",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "unknown_critical_extension",
+        "valid_signatures": 1
+      },
+      "id": "unknown_critical_extension",
+      "manifest": "valid_critical_extension_understood",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "builtin_extension_not_understood",
+      "expected": {
+        "content_id": "sha256:32dea2c8e57f346fabb5b4bf54ca4bcb6d1a8ace46b2172643c4b38514e1f4f8",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "builtin_extension_not_understood",
+      "manifest": "builtin_extension_not_understood",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "builtin_extension_invalid",
+      "envelope": "builtin_extension_not_understood",
+      "expected": {
+        "content_id": "sha256:32dea2c8e57f346fabb5b4bf54ca4bcb6d1a8ace46b2172643c4b38514e1f4f8",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "extension_invalid",
+        "valid_signatures": 1
+      },
+      "id": "builtin_extension_invalid",
+      "manifest": "builtin_extension_not_understood",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "path_traversal",
+      "expected": {
+        "content_id": "sha256:08e25172f920e61c05a45bb01ece02cd1800b6953c54e58cd24ce01a18cd24ee",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "path_unsafe",
+        "valid_signatures": 1
+      },
+      "id": "path_traversal",
+      "manifest": "path_traversal",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "path_absolute",
+      "expected": {
+        "content_id": "sha256:b45066d7191f159e3ece6d431ca52121e8d2c1179e32fdde629370eaba19bc41",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "path_unsafe",
+        "valid_signatures": 1
+      },
+      "id": "path_absolute",
+      "manifest": "path_absolute",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "path_backslash",
+      "expected": {
+        "content_id": "sha256:55863c68e81cbf49bc2199ece731be3e521b94fc8233fa19b1912696b644b08d",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "path_unsafe",
+        "valid_signatures": 1
+      },
+      "id": "path_backslash",
+      "manifest": "path_backslash",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "path_dot_segment",
+      "expected": {
+        "content_id": "sha256:0453de60adc18e4259cda463eedd3a7b1eef5a32301d939736c984bef0084074",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "path_unsafe",
+        "valid_signatures": 1
+      },
+      "id": "path_dot_segment",
+      "manifest": "path_dot_segment",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "path_reserved_name",
+      "expected": {
+        "content_id": "sha256:9221fd846a8595fb16718a2df4ca21a27bc4d8d39019d283f39fd4412efcd754",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "path_unsafe",
+        "valid_signatures": 1
+      },
+      "id": "path_reserved_name",
+      "manifest": "path_reserved_name",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "executable_file",
+      "expected": {
+        "content_id": "sha256:47491943359087b6400f422eba9914ad6dc5e050fd514c7890ae77384e10a0c2",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "executable_file_forbidden",
+        "valid_signatures": 1
+      },
+      "id": "executable_file",
+      "manifest": "executable_file",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "duplicate_path",
+      "expected": {
+        "content_id": "sha256:4ea166a90eb4695ecdda7b809ff9d5f960475ac9c1d62922c9f7697aef8fd22b",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "duplicate_path",
+        "valid_signatures": 1
+      },
+      "id": "duplicate_path",
+      "manifest": "duplicate_path",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "duplicate_path_case_folded",
+      "expected": {
+        "content_id": "sha256:496e9d7a4170218e5e423e55ca587e31b839f3b111a80ecc11485c0ef7fccb94",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "duplicate_path",
+        "valid_signatures": 1
+      },
+      "id": "duplicate_path_case_folded",
+      "manifest": "duplicate_path_case_folded",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "path_file_directory_conflict",
+      "expected": {
+        "content_id": "sha256:0f407db993ac0a8e3704a986b4581517a3407c94178d8026ec2b9bef174d51f6",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "path_conflict",
+        "valid_signatures": 1
+      },
+      "id": "path_file_directory_conflict",
+      "manifest": "path_file_directory_conflict",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "files_reordered",
+      "expected": {
+        "content_id": "sha256:3560b8dfb7c9970e8cd5433ec593c1683065e0282d7ab98ec6c460ca3051227f",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "file_order_invalid",
+        "valid_signatures": 1
+      },
+      "id": "files_reordered",
+      "manifest": "files_reordered",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "reference_undeclared",
+      "expected": {
+        "content_id": "sha256:c04316e9746a3b4667d80720c2eacdb279acf32969e1c232923cb6da1677c768",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "file_reference_undeclared",
+        "valid_signatures": 1
+      },
+      "id": "reference_undeclared",
+      "manifest": "reference_undeclared",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "runtime_wrong_platform_combination",
+      "expected": {
+        "content_id": "sha256:44736ab734919a1e5f36ad204e15810d1e7b1f94a589830eb4b0c48f4d6f6c2c",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "runtime_combination_unsupported",
+        "valid_signatures": 1
+      },
+      "id": "runtime_wrong_platform_combination",
+      "manifest": "runtime_wrong_platform_combination",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "runtime_wrong_precision_combination",
+      "expected": {
+        "content_id": "sha256:9ddf0315a3e4ac291d0bca702fc7efe0cc1272d6b1faa18484fc6f6bb4a8152e",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "runtime_combination_unsupported",
+        "valid_signatures": 1
+      },
+      "id": "runtime_wrong_precision_combination",
+      "manifest": "runtime_wrong_precision_combination",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "fallback_cycle",
+      "expected": {
+        "content_id": "sha256:b592452f18588bed524553cc690da10302ccfdd946a34cb407be5b5f33a3ae9b",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "fallback_invalid",
+        "valid_signatures": 1
+      },
+      "id": "fallback_cycle",
+      "manifest": "fallback_cycle",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "fallback_unknown",
+      "expected": {
+        "content_id": "sha256:c43376ff0b1f989fff2c8810ff2a867100fd03f600d37af0208788239b1f8e6e",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "fallback_invalid",
+        "valid_signatures": 1
+      },
+      "id": "fallback_unknown",
+      "manifest": "fallback_unknown",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "too_many_files",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "size_limit_exceeded",
+        "valid_signatures": 1
+      },
+      "id": "too_many_files",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "declared_bytes_over_limit",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "size_limit_exceeded",
+        "valid_signatures": 1
+      },
+      "id": "declared_bytes_over_limit",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "bundle_not_yet_valid",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "bundle_not_yet_valid",
+        "valid_signatures": 1
+      },
+      "id": "bundle_not_yet_valid",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "bundle_expired",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "bundle_expired",
+        "valid_signatures": 1
+      },
+      "id": "bundle_expired",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "rollback",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "rollback_rejected",
+        "valid_signatures": 1
+      },
+      "id": "rollback",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "sdk_too_new",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "sdk_incompatible",
+        "valid_signatures": 1
+      },
+      "id": "sdk_too_new",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "sdk_not_declared",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "sdk_incompatible",
+        "valid_signatures": 1
+      },
+      "id": "sdk_not_declared",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "policy_incompatible",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "policy_incompatible",
+        "valid_signatures": 1
+      },
+      "id": "policy_incompatible",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "wrong_platform",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "platform_incompatible",
+        "valid_signatures": 1
+      },
+      "id": "wrong_platform",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "os_too_old",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "platform_incompatible",
+        "valid_signatures": 1
+      },
+      "id": "os_too_old",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "memory_too_small",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "platform_incompatible",
+        "valid_signatures": 1
+      },
+      "id": "memory_too_small",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 7,
+        "files_verified": false,
+        "ok": false,
+        "reason": "file_missing",
+        "valid_signatures": 1
+      },
+      "id": "file_missing",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [
+        "onnx/model.onnx"
+      ],
+      "tree_set": [],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 13,
+        "files_verified": false,
+        "ok": false,
+        "reason": "file_digest_mismatch",
+        "valid_signatures": 1
+      },
+      "id": "file_modified",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [
+        {
+          "path": "vocab.txt",
+          "text": "[PAD]\n[UNK]\nsyntheti!\n"
+        }
+      ],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 12,
+        "files_verified": false,
+        "ok": false,
+        "reason": "file_size_mismatch",
+        "valid_signatures": 1
+      },
+      "id": "file_oversized",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [
+        {
+          "path": "tokenizer.json",
+          "text": "{\"synthetic\":true,\"version\":\"1.0\"}\n                                                                "
+        }
+      ],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 2,
+        "files_verified": false,
+        "ok": false,
+        "reason": "file_size_mismatch",
+        "valid_signatures": 1
+      },
+      "id": "file_truncated",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [
+        {
+          "path": "config.json",
+          "text": "{}\n"
+        }
+      ],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": false,
+        "ok": false,
+        "reason": "file_undeclared",
+        "valid_signatures": 1
+      },
+      "id": "file_added",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [
+        {
+          "path": "onnx/extra.onnx",
+          "text": "unexpected\n"
+        }
+      ],
+      "trust_policy": "default"
+    },
+    {
+      "context": "default",
+      "envelope": "golden",
+      "expected": {
+        "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 14,
+        "files_verified": false,
+        "ok": false,
+        "reason": "file_undeclared",
+        "valid_signatures": 1
+      },
+      "id": "file_added_hidden",
+      "manifest": "golden",
+      "tree": "golden",
+      "tree_remove": [],
+      "tree_set": [
+        {
+          "path": ".DS_Store",
+          "text": "unexpected\n"
+        }
+      ],
+      "trust_policy": "default"
+    }
+  ],
+  "contexts": {
+    "builtin_extension_invalid": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": [
+        "org.medscale.decision_calibration"
+      ]
+    },
+    "bundle_expired": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2027-06-01T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "bundle_not_yet_valid": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-09-01T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "declared_bytes_over_limit": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 128,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "default": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "envelope_too_large": {
+      "max_envelope_bytes": 64,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "key_expired": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2027-08-01T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "manifest_too_large": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 256,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "memory_too_small": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": 1024,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "os_too_old": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "25",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "policy_incompatible": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 2,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "rollback": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {
+        "medscale.synthetic.tiny-pii": 8
+      },
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "sdk_not_declared": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "openmedkit-desktop",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "sdk_too_new": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "5.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "too_many_files": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "valid_critical_extension_understood": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": [
+        "org.medscale.test.note"
+      ]
+    },
+    "valid_ios": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": 4294967296,
+        "os_version": "17.2",
+        "platform": "ios",
+        "policy_version": 1,
+        "runtimes": [
+          "coreml",
+          "mlx",
+          "onnx"
+        ],
+        "sdk_name": "medscalekit-swift",
+        "sdk_version": "4.1.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "valid_no_target": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": null,
+      "understood_extensions": []
+    },
+    "valid_python": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "15.1",
+        "platform": "macos",
+        "policy_version": 1,
+        "runtimes": [
+          "coreml",
+          "mlx",
+          "onnx",
+          "pytorch"
+        ],
+        "sdk_name": "medscale-python",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "valid_rotation_old_key_expired_dual_signed": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-12-15T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "valid_sequence_at_floor": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {
+        "medscale.synthetic.tiny-pii": 7
+      },
+      "target": {
+        "memory_bytes": null,
+        "os_version": "26",
+        "platform": "android",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "ort"
+        ],
+        "sdk_name": "medscalekit-android",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "valid_web": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": null,
+        "os_version": null,
+        "platform": "web",
+        "policy_version": 1,
+        "runtimes": [
+          "onnx",
+          "transformersjs"
+        ],
+        "sdk_name": "medscale-kit-web",
+        "sdk_version": "4.0.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    },
+    "wrong_platform": {
+      "max_envelope_bytes": 65536,
+      "max_files": 4096,
+      "max_manifest_bytes": 1048576,
+      "max_total_bytes": 68719476736,
+      "now": "2026-11-07T00:00:00Z",
+      "sequence_floors": {},
+      "target": {
+        "memory_bytes": 4294967296,
+        "os_version": "10.0",
+        "platform": "watchos",
+        "policy_version": 1,
+        "runtimes": [
+          "coreml"
+        ],
+        "sdk_name": "medscalekit-swift",
+        "sdk_version": "4.1.0",
+        "storage_bytes": null
+      },
+      "understood_extensions": []
+    }
+  },
+  "ed25519_rfc8032": [
+    {
+      "message_hex": "",
+      "name": "TEST 1",
+      "public_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "signature_hex": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+    },
+    {
+      "message_hex": "72",
+      "name": "TEST 2",
+      "public_hex": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+      "signature_hex": "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"
+    },
+    {
+      "message_hex": "af82",
+      "name": "TEST 3",
+      "public_hex": "fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025",
+      "signature_hex": "6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a"
+    }
+  ],
+  "envelopes": {
+    "builtin_extension_not_understood": "{\"content_id\":\"sha256:32dea2c8e57f346fabb5b4bf54ca4bcb6d1a8ace46b2172643c4b38514e1f4f8\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"dJJJzx90Z9YlQRycjI5nfiLjMnybOhVG-mvn6yPavfJIotrtmySKfSNW4EZ6e1SYAXZLvEF8MnJsUhOMXPwKCQ\"}]}",
+    "duplicate_path": "{\"content_id\":\"sha256:4ea166a90eb4695ecdda7b809ff9d5f960475ac9c1d62922c9f7697aef8fd22b\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"9GmPbiFjdLnNb64dQogQA9gfKNvZwStm8auwLx-Rq7WziId4F1PzSUDPaGklVN8hbv1ns9e9yRahyAZz1bL9CQ\"}]}",
+    "duplicate_path_case_folded": "{\"content_id\":\"sha256:496e9d7a4170218e5e423e55ca587e31b839f3b111a80ecc11485c0ef7fccb94\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"OxL1qpniW9Jc23rvQ4SH0oXgs6WSAHSvA9KkWT21ZVNcWr45qqBrHpbF3476UILa77sDOKk1ubFyPU8KcMF-Dg\"}]}",
+    "envelope_not_canonical": "{\n  \"content_id\": \"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\n  \"schema\": \"medscale.portable_bundle.signatures\",\n  \"schema_version\": 1,\n  \"signatures\": [\n    {\n      \"alg\": \"Ed25519\",\n      \"kid\": \"medscale-test-root-a\",\n      \"sig\": \"YKO-bm5-vTby-1JWsCtQI7UpZbRH_vQdLC1CSV6pchlujybcmGf8D675sDJB5B44gH4pQp_13iQW8y0C7qVoBA\"\n    }\n  ]\n}",
+    "envelope_unknown_member": "{\"content_id\":\"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\"note\":1,\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"YKO-bm5-vTby-1JWsCtQI7UpZbRH_vQdLC1CSV6pchlujybcmGf8D675sDJB5B44gH4pQp_13iQW8y0C7qVoBA\"}]}",
+    "envelope_version_unsupported": "{\"content_id\":\"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":2,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"YKO-bm5-vTby-1JWsCtQI7UpZbRH_vQdLC1CSV6pchlujybcmGf8D675sDJB5B44gH4pQp_13iQW8y0C7qVoBA\"}]}",
+    "executable_file": "{\"content_id\":\"sha256:47491943359087b6400f422eba9914ad6dc5e050fd514c7890ae77384e10a0c2\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"7puFRlew2bWn4NskIATKZh_9zp87z7VpVU0qJXotXIxzDL-3aK-HW0hwR9Qyej2iiQUfsJ6bTDYI2a_F4kHRBw\"}]}",
+    "fallback_cycle": "{\"content_id\":\"sha256:b592452f18588bed524553cc690da10302ccfdd946a34cb407be5b5f33a3ae9b\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"_XJiG0f2OnbfEx1yPcbp4fDWFiTcEH957bBA1g6SIjFL_YYKqwkGPvvQOvLi8h2DednY-fKc1zeeF_ftjcB8AQ\"}]}",
+    "fallback_unknown": "{\"content_id\":\"sha256:c43376ff0b1f989fff2c8810ff2a867100fd03f600d37af0208788239b1f8e6e\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"kVpPSrvgFidsD-deeK0jC91HGGmA_3qbEQTTIxak-9b48T6rjbt7wTUbyHfjQU9DciCp9Cqc306Ju_RRrpwsBg\"}]}",
+    "files_reordered": "{\"content_id\":\"sha256:3560b8dfb7c9970e8cd5433ec593c1683065e0282d7ab98ec6c460ca3051227f\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"wt-NVWutbQXj8_lPCa1JtpNZVSZcXmebpA3W-SjTiZajma7LiR1PXgto0lRqbiCsBAhRMowmZB-JdAop3FMCCw\"}]}",
+    "golden": "{\"content_id\":\"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"YKO-bm5-vTby-1JWsCtQI7UpZbRH_vQdLC1CSV6pchlujybcmGf8D675sDJB5B44gH4pQp_13iQW8y0C7qVoBA\"}]}",
+    "manifest_duplicate_member": "{\"content_id\":\"sha256:043a6a155daae174f848237e5f150c7ff0203f13c2f69e397f61f6fd775123e3\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"nG3F1oRagjdpjbWrOpU1_fncLk5e84hzaFuRHzb1kGvUu1q0XNQnekWBD7YYtpkL38y_NtSFj8BwGTzqvB0KCQ\"}]}",
+    "manifest_escaped_ascii": "{\"content_id\":\"sha256:5424a17e71b7d51f70b35ce41109a73457d8dcf730ec2ce3828b75c48c7097fb\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"hUW5djeAhz33kR0mj3EaHs9EMecTYgumbd1a2_yBfrB7sCeWS3C_8y1QH9dneSJt1duOrT3ZpIq30HWkWIeSBQ\"}]}",
+    "manifest_non_integer_number": "{\"content_id\":\"sha256:529368611322178c19fdf970d613c997bc849a3f868bc75da9a5936e2f33a369\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"A0hKVdkARrRsC20bs2FTU_RopKy7RcJNMuaZJjo1OJo5XZryILrCGTb4DaCxLWHTM6Rvz9Sw6CKsvM8obGj_Ag\"}]}",
+    "manifest_reordered_members": "{\"content_id\":\"sha256:58b4725ff77bbe5e06e3dc77988cc3a9acac89d46ccf64184e3bee42912136a9\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"SmTR6duxovpsI6okSJdReY8TjxPGP48n25ZvZDWDYIBwveBp7MxzGjHYm3UGOU8RXuxDFHty5Wg3yHfua3UzDA\"}]}",
+    "manifest_whitespace": "{\"content_id\":\"sha256:14442ec51ee5aacb2a27e70c9200fec624d17c44c2c68e3e279d6fd27e7a8feb\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"mvLE7BVwvQoK-n6C4M0GTylC4idYJ-PgXQYpasgNOMBWU1TlZdRqaDX_k-7OEtTprdhDq-XZZrcXiBcrvBCyCQ\"}]}",
+    "missing_required_section": "{\"content_id\":\"sha256:ef61b7210e5e5a84df3d22695fd03daffe4d63cbf480005c8bd71de4a3e53ded\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"vVp1JfTuWgmBf1M7I-TW3POIDvKKBlpkTIPViswbbaKw-E-Mmu8L9HfSYOkNiBvluvnRPtwvujSew60SJVSfAQ\"}]}",
+    "modified_manifest_relabelled": "{\"content_id\":\"sha256:3ea0b796eb9324da62ec9b898527a02e9b90e33aa6fae2296c6fbc94bb73f3cf\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"YKO-bm5-vTby-1JWsCtQI7UpZbRH_vQdLC1CSV6pchlujybcmGf8D675sDJB5B44gH4pQp_13iQW8y0C7qVoBA\"}]}",
+    "path_absolute": "{\"content_id\":\"sha256:b45066d7191f159e3ece6d431ca52121e8d2c1179e32fdde629370eaba19bc41\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"5filtDv3EFQE3J09oFJLsdhZEie267O56xkY8CpnqL0lErMjscSRaLmdnj9OTZdIarXGkI-hVX70jL8oHpDsCA\"}]}",
+    "path_backslash": "{\"content_id\":\"sha256:55863c68e81cbf49bc2199ece731be3e521b94fc8233fa19b1912696b644b08d\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"86B0yzgFudMrMwZ8mAl5kT3Y8pHllMwpiNuTz0KajQhkAjYa5qrkNABQz3a2a49D78UCTYD_B-bKFLllvSOQDQ\"}]}",
+    "path_dot_segment": "{\"content_id\":\"sha256:0453de60adc18e4259cda463eedd3a7b1eef5a32301d939736c984bef0084074\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"0f0eREcCvnd2M4Op5R7IZrOAsc3w77lDK-TB9J8vsX_OIjBO-2MXLEF2ooVcC9kOwoBpYWZLBv3RWMymu70iBA\"}]}",
+    "path_file_directory_conflict": "{\"content_id\":\"sha256:0f407db993ac0a8e3704a986b4581517a3407c94178d8026ec2b9bef174d51f6\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"ajtSqDf-QPvJuc9kRgWQ6TLXwvWZNDoB1YS7Fw5X7TU5BeGdY47_XcwOH2DFxcMKv-MYastBEdhKP41PEjRVCg\"}]}",
+    "path_reserved_name": "{\"content_id\":\"sha256:9221fd846a8595fb16718a2df4ca21a27bc4d8d39019d283f39fd4412efcd754\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"uxsCDU-HhcKyB9uF_spEnY6XpqC-fHgo2YulV6SxCjn35OcJyE17L6KHeODKo0-95H_R9vtQ8le2wQ2H_PxCAw\"}]}",
+    "path_traversal": "{\"content_id\":\"sha256:08e25172f920e61c05a45bb01ece02cd1800b6953c54e58cd24ce01a18cd24ee\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"lmhfNFgsiLZP5bSajv-PwRJJtL5ilnjyryt8jFye9tx4Virae1MeqeJ2ZaGEh5_FioCr5GDX3Yk4f7x1UaiQBA\"}]}",
+    "reference_undeclared": "{\"content_id\":\"sha256:c04316e9746a3b4667d80720c2eacdb279acf32969e1c232923cb6da1677c768\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"DRRv6hEkGlw5WFRExsMKWbQ1D7YH3y4lfS53zMA7wtCjT4zM2MpAX0ATJ9yPn0RhWyOz65XKC4DdXpcMgPXrCg\"}]}",
+    "runtime_wrong_platform_combination": "{\"content_id\":\"sha256:44736ab734919a1e5f36ad204e15810d1e7b1f94a589830eb4b0c48f4d6f6c2c\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"KueQ6lNJLTk4RkOLHw97N4KOeuB3SkxQiLIEFmYB0P7jXy-xWT8_cFDLNFoCCGcd2ECL7RoIfvtUZBE_sDlRAw\"}]}",
+    "runtime_wrong_precision_combination": "{\"content_id\":\"sha256:9ddf0315a3e4ac291d0bca702fc7efe0cc1272d6b1faa18484fc6f6bb4a8152e\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"PZ_mS1BdKvL0RzY6ivXAxyWGawLQyJlQD7c2n9GL72x5qjdstBEr5pNj0Vvvo_yxZdDWTfvYgX7wti-wUrfjCQ\"}]}",
+    "schema_unsupported": "{\"content_id\":\"sha256:ebc9d6c390c00764d61c9d3c63bad63eb9bd905b77794204473a3ddd13d436ad\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"rswrFp1eswD-MOi2MrqsaLtv9ouBOjsyGn5zJTr7dTKvneGFDMmPZ4rftwQjYxs7K0FPV8b5YrojANqNDgxXCw\"}]}",
+    "schema_version_unsupported": "{\"content_id\":\"sha256:13c50597d3a1da28356a8d1334cf8f7e8c31af4e3ee60c12c739cd3bb22c93ac\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"Usf5G5h3Lq5SHqkJGpt7IyEVGrh-Wnog2iWu_MkBravNkWdA6Yb8ZksfWhCzmiOmHUxIQKPanqzkSqwyRSKDCg\"}]}",
+    "signature_algorithm_unsupported": "{\"content_id\":\"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"RS256\",\"kid\":\"medscale-test-root-a\",\"sig\":\"YKO-bm5-vTby-1JWsCtQI7UpZbRH_vQdLC1CSV6pchlujybcmGf8D675sDJB5B44gH4pQp_13iQW8y0C7qVoBA\"}]}",
+    "signature_bit_flip": "{\"content_id\":\"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"YKO-bm5-vTby-1NWsCtQI7UpZbRH_vQdLC1CSV6pchlujybcmGf8D675sDJB5B44gH4pQp_13iQW8y0C7qVoBA\"}]}",
+    "signature_duplicate_key_counts_once": "{\"content_id\":\"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"YKO-bm5-vTby-1JWsCtQI7UpZbRH_vQdLC1CSV6pchlujybcmGf8D675sDJB5B44gH4pQp_13iQW8y0C7qVoBA\"},{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"YKO-bm5-vTby-1JWsCtQI7UpZbRH_vQdLC1CSV6pchlujybcmGf8D675sDJB5B44gH4pQp_13iQW8y0C7qVoBA\"}]}",
+    "signature_missing": "{\"content_id\":\"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[]}",
+    "signature_padded_base64": "{\"content_id\":\"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"YKO-bm5-vTby-1JWsCtQI7UpZbRH_vQdLC1CSV6pchlujybcmGf8D675sDJB5B44gH4pQp_13iQW8y0C7qVoBA==\"}]}",
+    "signature_scalar_not_reduced": "{\"content_id\":\"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"YKO-bm5-vTby-1JWsCtQI7UpZbRH_vQdLC1CSV6pchlbYxw5s8oOaISWqNUf3v1MgH4pQp_13iQW8y0C7qVoFA\"}]}",
+    "unknown_critical_nested_field": "{\"content_id\":\"sha256:ef1eaefc4490f2e92d4c16b7edaa16fa4d2a10190f2b95d680ed731b3b61d751\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"odwUZjcpfjDWcfYEXgav0pC6XogR4Bq2lA4q5zusTxKB88epBvKSWOVJQNjRPF2aTvLOZ6U6mPcEty6QRHEuDQ\"}]}",
+    "unknown_critical_top_level_field": "{\"content_id\":\"sha256:d9b406baf8a794da79c44cd6d9970cf07e93673ce3719e9f22a6386cc439af85\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"7JbPY6EBnpQdSwHk63u0jlKADaGwLfp9ZvBLidClF8jke4mhTp_GPHit3cMKp9reR1-FsJAbPefUTdxfQ8PCDQ\"}]}",
+    "valid_critical_extension_understood": "{\"content_id\":\"sha256:17dcd29c66a844c4fb3ac7fdda6f3aee6e6eba109bd9b050cf997ea87fca9eb8\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"y7YoKeyYOQdpda_lCOhanJ0KmSw6vKVc3CkMIpsY93CER7QANAAokfvqDcQHrtbnBdxEzW6Ob5hbgNRnJ7zqCg\"}]}",
+    "valid_rotation_new_key": "{\"content_id\":\"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-b\",\"sig\":\"OZmml19PFOPJKnmhpejSWlrrlYKHrgQvx6QaieFA9_YSM3W2ilZHaAv1UMHK4o_Q57CQBghaoqjvG96jOiQWBA\"}]}",
+    "valid_rotation_old_key_expired_dual_signed": "{\"content_id\":\"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"YKO-bm5-vTby-1JWsCtQI7UpZbRH_vQdLC1CSV6pchlujybcmGf8D675sDJB5B44gH4pQp_13iQW8y0C7qVoBA\"},{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-b\",\"sig\":\"OZmml19PFOPJKnmhpejSWlrrlYKHrgQvx6QaieFA9_YSM3W2ilZHaAv1UMHK4o_Q57CQBghaoqjvG96jOiQWBA\"}]}",
+    "wrong_field_type": "{\"content_id\":\"sha256:98fd19735344b74acc7172a561bf197528020f5b9a08ad37e004b13b2fe52b1f\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"lpU7FNhb9jfe_TICrDxW2Zyu76Rpf9-FjJojgFe0QIo8e0DD0SLJNnynRWJ2mBl2dN65my8XNZMqU_Q03HAnBg\"}]}",
+    "wrong_signer": "{\"content_id\":\"sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-rogue\",\"sig\":\"R0w-vTgd1BYR5k4GGTb5VNnakS7dHnyFJ4EOaTzhoqxr17mRkRaGcJQjHUlkyriOohTcf86LJQTZVz4r813DBQ\"}]}"
+  },
+  "golden": {
+    "content_id": "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81",
+    "manifest": "golden",
+    "signing_input_sha256": "5fa91450d2978365d717ad827c96b3ff55f17430f0f9d5c664764aea70ae63fa"
+  },
+  "manifests": {
+    "builtin_extension_not_understood": {
+      "at": 673,
+      "base": "golden",
+      "delete": 0,
+      "insert": "decision_calibration\":{\"profiles\":[],\"schema_version\":1},\"org.medscale."
+    },
+    "duplicate_path": {
+      "at": 3510,
+      "base": "golden",
+      "delete": 0,
+      "insert": ",{\"executable\":false,\"media_type\":\"text/plain\",\"path\":\"vocab.txt\",\"role\":\"tokenizer\",\"sha256\":\"sha256:9cb13c159b23421f47b9955a8e62a49a1e2bdac375f1a3a2e6ad4cf87fd3e037\",\"size_bytes\":22}"
+    },
+    "duplicate_path_case_folded": {
+      "at": 2182,
+      "base": "golden",
+      "delete": 0,
+      "insert": "text/plain\",\"path\":\"license\",\"role\":\"metadata\",\"sha256\":\"sha256:18c4f85a180cf29ddc1f8e3a3143ff54d643d1c306dbe610f4f70482632071d4\",\"size_bytes\":10},{\"executable\":false,\"media_type\":\""
+    },
+    "executable_file": {
+      "at": 735,
+      "base": "golden",
+      "delete": 4,
+      "insert": "tru"
+    },
+    "fallback_cycle": {
+      "at": 5004,
+      "base": "golden",
+      "delete": 4,
+      "insert": "\"onnx-int8\""
+    },
+    "fallback_unknown": {
+      "at": 4602,
+      "base": "golden",
+      "delete": 4,
+      "insert": "tflite"
+    },
+    "files_reordered": {
+      "at": 755,
+      "base": "golden",
+      "delete": 351,
+      "insert": "application/json\",\"path\":\"calibration/profile.json\",\"role\":\"calibration\",\"sha256\":\"sha256:678b57ce25e328d44f7a008c8c4cfc5292a68b2b5082a8a028bcd59da46a5752\",\"size_bytes\":39},{\"executable\":false,\"media_type\":\"text/plain\",\"path\":\"LICENSE\",\"role\":\"license\",\"sha256\":\"sha256:b35538a0b21f19a4f46776c3720b31d245ed36501b49ef13c512b9c9adfcf3f4\",\"size_bytes\":61"
+    },
+    "golden": {
+      "text": "{\"bundle\":{\"expires_at\":\"2027-05-01T00:00:00Z\",\"id\":\"medscale.synthetic.tiny-pii\",\"issued_at\":\"2026-10-01T00:00:00Z\",\"sequence\":7,\"version\":\"1.2.0\"},\"calibration\":{\"path\":\"calibration/profile.json\",\"profile_version\":1},\"compatibility\":{\"sdks\":[{\"max_exclusive\":\"5.0.0\",\"min\":\"4.0.0\",\"name\":\"medscale-python\"},{\"max_exclusive\":\"5.0.0\",\"min\":\"4.0.0\",\"name\":\"medscalekit-android\"},{\"max_exclusive\":\"5.0.0\",\"min\":\"4.0.0\",\"name\":\"medscalekit-swift\"},{\"max_exclusive\":\"5.0.0\",\"min\":\"4.0.0\",\"name\":\"medscale-kit-web\"}]},\"critical_extensions\":[],\"decoder\":{\"contract_version\":1,\"kind\":\"bio\"},\"evidence\":[{\"kind\":\"parity\",\"path\":\"evidence/parity.json\"}],\"extensions\":{\"org.medscale.test.note\":{\"kept\":true,\"revision\":1}},\"files\":[{\"executable\":false,\"media_type\":\"text/plain\",\"path\":\"LICENSE\",\"role\":\"license\",\"sha256\":\"sha256:b35538a0b21f19a4f46776c3720b31d245ed36501b49ef13c512b9c9adfcf3f4\",\"size_bytes\":61},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"calibration/profile.json\",\"role\":\"calibration\",\"sha256\":\"sha256:678b57ce25e328d44f7a008c8c4cfc5292a68b2b5082a8a028bcd59da46a5752\",\"size_bytes\":39},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"config.json\",\"role\":\"config\",\"sha256\":\"sha256:207a9a1b228a50d872f4970995ba235da3b6735af9c974cef755d1d9f8ea5bab\",\"size_bytes\":54},{\"executable\":false,\"media_type\":\"application/vnd.apple.coreml\",\"path\":\"coreml/model.mlpackage/Data/com.apple.CoreML/model.mlmodel\",\"role\":\"graph\",\"sha256\":\"sha256:146f8a4058552710bd93b6e64394a5f3794068a7a90bb638995f5692c0af34c1\",\"size_bytes\":35},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"coreml/model.mlpackage/Manifest.json\",\"role\":\"graph\",\"sha256\":\"sha256:cb8daed7b30399a1c3c8b83b3b7bee4b774a30fc389afc1d375e4c23a3cc4ae8\",\"size_bytes\":19},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"evidence/parity.json\",\"role\":\"evidence\",\"sha256\":\"sha256:aadaee24ef63a4e7ddc00a529ee5326deb94f227f34e55fd54d6708a98c6434f\",\"size_bytes\":29},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"id2label.json\",\"role\":\"labels\",\"sha256\":\"sha256:c4bd5251df140e8d082425ade3317989b5f2aa6b0d27cc5e8c39e4ab52592052\",\"size_bytes\":36},{\"executable\":false,\"media_type\":\"application/onnx\",\"path\":\"onnx/model.onnx\",\"role\":\"graph\",\"sha256\":\"sha256:a852e61c225e8114142630d53061b98257c569a604861d27829bb7fcd240e547\",\"size_bytes\":38},{\"executable\":false,\"media_type\":\"application/onnx\",\"path\":\"onnx/model_int8.onnx\",\"role\":\"graph\",\"sha256\":\"sha256:136caaa690d864473b4d82bb7859691dd5175f6acc71ea336b1c79f7a9c9a8c6\",\"size_bytes\":38},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"policy/default.json\",\"role\":\"policy\",\"sha256\":\"sha256:569ac3e4ce2e364d1c7e6dd798dfb036604d1e565bde828d0dd000e149d72565\",\"size_bytes\":38},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"provenance/export.json\",\"role\":\"provenance\",\"sha256\":\"sha256:b63240e2d912608ee1333a26a38b777c234395850a29242204f313da2697ee54\",\"size_bytes\":38},{\"executable\":false,\"media_type\":\"text/plain\",\"path\":\"segmenter/rules.txt\",\"role\":\"segmenter\",\"sha256\":\"sha256:db22d9e6958e89e600289d006557ce8468bf7206811efd41e84df219b487d9f3\",\"size_bytes\":26},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"tokenizer.json\",\"role\":\"tokenizer\",\"sha256\":\"sha256:7faea6c4f2a2d888a6e146093e130e5544ec396e4def33ead72385d7f0cd4efe\",\"size_bytes\":35},{\"executable\":false,\"media_type\":\"text/plain\",\"path\":\"vocab.txt\",\"role\":\"tokenizer\",\"sha256\":\"sha256:9cb13c159b23421f47b9955a8e62a49a1e2bdac375f1a3a2e6ad4cf87fd3e037\",\"size_bytes\":22}],\"labels\":{\"count\":3,\"path\":\"id2label.json\",\"scheme\":\"bio\"},\"licenses\":[{\"files\":[\"LICENSE\"],\"id\":\"apache-2.0\"}],\"model\":{\"architecture\":\"bert\",\"family\":\"pii\",\"id\":\"OpenMed/synthetic-tiny-pii\",\"languages\":[\"en\"],\"revision\":\"0123456789abcdef0123456789abcdef01234567\",\"task\":\"token-classification\"},\"offsets\":{\"contract_version\":1,\"unit\":\"unicode_scalar\"},\"policy\":{\"max_version_exclusive\":2,\"min_version\":1,\"path\":\"policy/default.json\"},\"provenance\":{\"export_record\":\"provenance/export.json\",\"source_digest\":\"sha256:270c0d536da1e328c882cda409fc95a131d86851b817f538836313cad3b9ed03\"},\"runtimes\":[{\"entrypoint\":\"coreml/model.mlpackage/Manifest.json\",\"fallback\":\"onnx-fp32\",\"files\":[\"coreml/model.mlpackage/Data/com.apple.CoreML/model.mlmodel\",\"coreml/model.mlpackage/Manifest.json\",\"config.json\"],\"format\":\"coreml\",\"id\":\"coreml-fp16\",\"min_memory_bytes\":268435456,\"min_storage_bytes\":1048576,\"platforms\":[{\"max_os_exclusive\":null,\"min_os\":\"17.0\",\"platform\":\"ios\"},{\"max_os_exclusive\":null,\"min_os\":\"14.0\",\"platform\":\"macos\"}],\"precision\":\"fp16\"},{\"entrypoint\":\"onnx/model_int8.onnx\",\"fallback\":\"onnx-fp32\",\"files\":[\"config.json\",\"onnx/model_int8.onnx\"],\"format\":\"onnx\",\"id\":\"onnx-int8\",\"min_memory_bytes\":134217728,\"min_storage_bytes\":1048576,\"platforms\":[{\"max_os_exclusive\":null,\"min_os\":\"26\",\"platform\":\"android\"},{\"max_os_exclusive\":null,\"min_os\":null,\"platform\":\"web\"},{\"max_os_exclusive\":null,\"min_os\":null,\"platform\":\"linux\"}],\"precision\":\"int8\"},{\"entrypoint\":\"onnx/model.onnx\",\"fallback\":null,\"files\":[\"config.json\",\"onnx/model.onnx\"],\"format\":\"onnx\",\"id\":\"onnx-fp32\",\"min_memory_bytes\":268435456,\"min_storage_bytes\":2097152,\"platforms\":[{\"max_os_exclusive\":null,\"min_os\":\"26\",\"platform\":\"android\"},{\"max_os_exclusive\":null,\"min_os\":\"17.0\",\"platform\":\"ios\"},{\"max_os_exclusive\":null,\"min_os\":\"14.0\",\"platform\":\"macos\"},{\"max_os_exclusive\":null,\"min_os\":null,\"platform\":\"linux\"},{\"max_os_exclusive\":null,\"min_os\":null,\"platform\":\"web\"}],\"precision\":\"fp32\"}],\"schema\":\"medscale.portable_bundle\",\"schema_version\":1,\"segmenter\":{\"files\":[\"segmenter/rules.txt\"],\"id\":\"synthetic-rules\"},\"tokenizer\":{\"contract_version\":1,\"files\":[\"tokenizer.json\",\"vocab.txt\"],\"kind\":\"wordpiece\"}}"
+    },
+    "manifest_duplicate_member": {
+      "at": 5689,
+      "base": "golden",
+      "delete": 0,
+      "insert": ",\"tokenizer\":null"
+    },
+    "manifest_escaped_ascii": {
+      "at": 3666,
+      "base": "golden",
+      "delete": 1,
+      "insert": "\\u0069"
+    },
+    "manifest_non_integer_number": {
+      "at": 3531,
+      "base": "golden",
+      "delete": 0,
+      "insert": ".0"
+    },
+    "manifest_reordered_members": {
+      "at": 2,
+      "base": "golden",
+      "delete": 5685,
+      "insert": "tokenizer\":{\"contract_version\":1,\"files\":[\"tokenizer.json\",\"vocab.txt\"],\"kind\":\"wordpiece\"},\"segmenter\":{\"files\":[\"segmenter/rules.txt\"],\"id\":\"synthetic-rules\"},\"schema_version\":1,\"schema\":\"medscale.portable_bundle\",\"runtimes\":[{\"entrypoint\":\"coreml/model.mlpackage/Manifest.json\",\"fallback\":\"onnx-fp32\",\"files\":[\"coreml/model.mlpackage/Data/com.apple.CoreML/model.mlmodel\",\"coreml/model.mlpackage/Manifest.json\",\"config.json\"],\"format\":\"coreml\",\"id\":\"coreml-fp16\",\"min_memory_bytes\":268435456,\"min_storage_bytes\":1048576,\"platforms\":[{\"max_os_exclusive\":null,\"min_os\":\"17.0\",\"platform\":\"ios\"},{\"max_os_exclusive\":null,\"min_os\":\"14.0\",\"platform\":\"macos\"}],\"precision\":\"fp16\"},{\"entrypoint\":\"onnx/model_int8.onnx\",\"fallback\":\"onnx-fp32\",\"files\":[\"config.json\",\"onnx/model_int8.onnx\"],\"format\":\"onnx\",\"id\":\"onnx-int8\",\"min_memory_bytes\":134217728,\"min_storage_bytes\":1048576,\"platforms\":[{\"max_os_exclusive\":null,\"min_os\":\"26\",\"platform\":\"android\"},{\"max_os_exclusive\":null,\"min_os\":null,\"platform\":\"web\"},{\"max_os_exclusive\":null,\"min_os\":null,\"platform\":\"linux\"}],\"precision\":\"int8\"},{\"entrypoint\":\"onnx/model.onnx\",\"fallback\":null,\"files\":[\"config.json\",\"onnx/model.onnx\"],\"format\":\"onnx\",\"id\":\"onnx-fp32\",\"min_memory_bytes\":268435456,\"min_storage_bytes\":2097152,\"platforms\":[{\"max_os_exclusive\":null,\"min_os\":\"26\",\"platform\":\"android\"},{\"max_os_exclusive\":null,\"min_os\":\"17.0\",\"platform\":\"ios\"},{\"max_os_exclusive\":null,\"min_os\":\"14.0\",\"platform\":\"macos\"},{\"max_os_exclusive\":null,\"min_os\":null,\"platform\":\"linux\"},{\"max_os_exclusive\":null,\"min_os\":null,\"platform\":\"web\"}],\"precision\":\"fp32\"}],\"provenance\":{\"export_record\":\"provenance/export.json\",\"source_digest\":\"sha256:270c0d536da1e328c882cda409fc95a131d86851b817f538836313cad3b9ed03\"},\"policy\":{\"max_version_exclusive\":2,\"min_version\":1,\"path\":\"policy/default.json\"},\"offsets\":{\"contract_version\":1,\"unit\":\"unicode_scalar\"},\"model\":{\"architecture\":\"bert\",\"family\":\"pii\",\"id\":\"OpenMed/synthetic-tiny-pii\",\"languages\":[\"en\"],\"revision\":\"0123456789abcdef0123456789abcdef01234567\",\"task\":\"token-classification\"},\"licenses\":[{\"files\":[\"LICENSE\"],\"id\":\"apache-2.0\"}],\"labels\":{\"count\":3,\"path\":\"id2label.json\",\"scheme\":\"bio\"},\"files\":[{\"executable\":false,\"media_type\":\"text/plain\",\"path\":\"LICENSE\",\"role\":\"license\",\"sha256\":\"sha256:b35538a0b21f19a4f46776c3720b31d245ed36501b49ef13c512b9c9adfcf3f4\",\"size_bytes\":61},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"calibration/profile.json\",\"role\":\"calibration\",\"sha256\":\"sha256:678b57ce25e328d44f7a008c8c4cfc5292a68b2b5082a8a028bcd59da46a5752\",\"size_bytes\":39},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"config.json\",\"role\":\"config\",\"sha256\":\"sha256:207a9a1b228a50d872f4970995ba235da3b6735af9c974cef755d1d9f8ea5bab\",\"size_bytes\":54},{\"executable\":false,\"media_type\":\"application/vnd.apple.coreml\",\"path\":\"coreml/model.mlpackage/Data/com.apple.CoreML/model.mlmodel\",\"role\":\"graph\",\"sha256\":\"sha256:146f8a4058552710bd93b6e64394a5f3794068a7a90bb638995f5692c0af34c1\",\"size_bytes\":35},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"coreml/model.mlpackage/Manifest.json\",\"role\":\"graph\",\"sha256\":\"sha256:cb8daed7b30399a1c3c8b83b3b7bee4b774a30fc389afc1d375e4c23a3cc4ae8\",\"size_bytes\":19},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"evidence/parity.json\",\"role\":\"evidence\",\"sha256\":\"sha256:aadaee24ef63a4e7ddc00a529ee5326deb94f227f34e55fd54d6708a98c6434f\",\"size_bytes\":29},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"id2label.json\",\"role\":\"labels\",\"sha256\":\"sha256:c4bd5251df140e8d082425ade3317989b5f2aa6b0d27cc5e8c39e4ab52592052\",\"size_bytes\":36},{\"executable\":false,\"media_type\":\"application/onnx\",\"path\":\"onnx/model.onnx\",\"role\":\"graph\",\"sha256\":\"sha256:a852e61c225e8114142630d53061b98257c569a604861d27829bb7fcd240e547\",\"size_bytes\":38},{\"executable\":false,\"media_type\":\"application/onnx\",\"path\":\"onnx/model_int8.onnx\",\"role\":\"graph\",\"sha256\":\"sha256:136caaa690d864473b4d82bb7859691dd5175f6acc71ea336b1c79f7a9c9a8c6\",\"size_bytes\":38},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"policy/default.json\",\"role\":\"policy\",\"sha256\":\"sha256:569ac3e4ce2e364d1c7e6dd798dfb036604d1e565bde828d0dd000e149d72565\",\"size_bytes\":38},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"provenance/export.json\",\"role\":\"provenance\",\"sha256\":\"sha256:b63240e2d912608ee1333a26a38b777c234395850a29242204f313da2697ee54\",\"size_bytes\":38},{\"executable\":false,\"media_type\":\"text/plain\",\"path\":\"segmenter/rules.txt\",\"role\":\"segmenter\",\"sha256\":\"sha256:db22d9e6958e89e600289d006557ce8468bf7206811efd41e84df219b487d9f3\",\"size_bytes\":26},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"tokenizer.json\",\"role\":\"tokenizer\",\"sha256\":\"sha256:7faea6c4f2a2d888a6e146093e130e5544ec396e4def33ead72385d7f0cd4efe\",\"size_bytes\":35},{\"executable\":false,\"media_type\":\"text/plain\",\"path\":\"vocab.txt\",\"role\":\"tokenizer\",\"sha256\":\"sha256:9cb13c159b23421f47b9955a8e62a49a1e2bdac375f1a3a2e6ad4cf87fd3e037\",\"size_bytes\":22}],\"extensions\":{\"org.medscale.test.note\":{\"kept\":true,\"revision\":1}},\"evidence\":[{\"kind\":\"parity\",\"path\":\"evidence/parity.json\"}],\"decoder\":{\"contract_version\":1,\"kind\":\"bio\"},\"critical_extensions\":[],\"compatibility\":{\"sdks\":[{\"max_exclusive\":\"5.0.0\",\"min\":\"4.0.0\",\"name\":\"medscale-python\"},{\"max_exclusive\":\"5.0.0\",\"min\":\"4.0.0\",\"name\":\"medscalekit-android\"},{\"max_exclusive\":\"5.0.0\",\"min\":\"4.0.0\",\"name\":\"medscalekit-swift\"},{\"max_exclusive\":\"5.0.0\",\"min\":\"4.0.0\",\"name\":\"medscale-kit-web\"}]},\"calibration\":{\"path\":\"calibration/profile.json\",\"profile_version\":1},\"bundle\":{\"expires_at\":\"2027-05-01T00:00:00Z\",\"id\":\"medscale.synthetic.tiny-pii\",\"issued_at\":\"2026-10-01T00:00:00Z\",\"sequence\":7,\"version\":\"1.2.0"
+    },
+    "manifest_whitespace": {
+      "at": 1,
+      "base": "golden",
+      "delete": 5688,
+      "insert": "\n  \"bundle\": {\n    \"expires_at\": \"2027-05-01T00:00:00Z\",\n    \"id\": \"medscale.synthetic.tiny-pii\",\n    \"issued_at\": \"2026-10-01T00:00:00Z\",\n    \"sequence\": 7,\n    \"version\": \"1.2.0\"\n  },\n  \"calibration\": {\n    \"path\": \"calibration/profile.json\",\n    \"profile_version\": 1\n  },\n  \"compatibility\": {\n    \"sdks\": [\n      {\n        \"max_exclusive\": \"5.0.0\",\n        \"min\": \"4.0.0\",\n        \"name\": \"medscale-python\"\n      },\n      {\n        \"max_exclusive\": \"5.0.0\",\n        \"min\": \"4.0.0\",\n        \"name\": \"medscalekit-android\"\n      },\n      {\n        \"max_exclusive\": \"5.0.0\",\n        \"min\": \"4.0.0\",\n        \"name\": \"medscalekit-swift\"\n      },\n      {\n        \"max_exclusive\": \"5.0.0\",\n        \"min\": \"4.0.0\",\n        \"name\": \"medscale-kit-web\"\n      }\n    ]\n  },\n  \"critical_extensions\": [],\n  \"decoder\": {\n    \"contract_version\": 1,\n    \"kind\": \"bio\"\n  },\n  \"evidence\": [\n    {\n      \"kind\": \"parity\",\n      \"path\": \"evidence/parity.json\"\n    }\n  ],\n  \"extensions\": {\n    \"org.medscale.test.note\": {\n      \"kept\": true,\n      \"revision\": 1\n    }\n  },\n  \"files\": [\n    {\n      \"executable\": false,\n      \"media_type\": \"text/plain\",\n      \"path\": \"LICENSE\",\n      \"role\": \"license\",\n      \"sha256\": \"sha256:b35538a0b21f19a4f46776c3720b31d245ed36501b49ef13c512b9c9adfcf3f4\",\n      \"size_bytes\": 61\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"application/json\",\n      \"path\": \"calibration/profile.json\",\n      \"role\": \"calibration\",\n      \"sha256\": \"sha256:678b57ce25e328d44f7a008c8c4cfc5292a68b2b5082a8a028bcd59da46a5752\",\n      \"size_bytes\": 39\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"application/json\",\n      \"path\": \"config.json\",\n      \"role\": \"config\",\n      \"sha256\": \"sha256:207a9a1b228a50d872f4970995ba235da3b6735af9c974cef755d1d9f8ea5bab\",\n      \"size_bytes\": 54\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"application/vnd.apple.coreml\",\n      \"path\": \"coreml/model.mlpackage/Data/com.apple.CoreML/model.mlmodel\",\n      \"role\": \"graph\",\n      \"sha256\": \"sha256:146f8a4058552710bd93b6e64394a5f3794068a7a90bb638995f5692c0af34c1\",\n      \"size_bytes\": 35\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"application/json\",\n      \"path\": \"coreml/model.mlpackage/Manifest.json\",\n      \"role\": \"graph\",\n      \"sha256\": \"sha256:cb8daed7b30399a1c3c8b83b3b7bee4b774a30fc389afc1d375e4c23a3cc4ae8\",\n      \"size_bytes\": 19\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"application/json\",\n      \"path\": \"evidence/parity.json\",\n      \"role\": \"evidence\",\n      \"sha256\": \"sha256:aadaee24ef63a4e7ddc00a529ee5326deb94f227f34e55fd54d6708a98c6434f\",\n      \"size_bytes\": 29\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"application/json\",\n      \"path\": \"id2label.json\",\n      \"role\": \"labels\",\n      \"sha256\": \"sha256:c4bd5251df140e8d082425ade3317989b5f2aa6b0d27cc5e8c39e4ab52592052\",\n      \"size_bytes\": 36\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"application/onnx\",\n      \"path\": \"onnx/model.onnx\",\n      \"role\": \"graph\",\n      \"sha256\": \"sha256:a852e61c225e8114142630d53061b98257c569a604861d27829bb7fcd240e547\",\n      \"size_bytes\": 38\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"application/onnx\",\n      \"path\": \"onnx/model_int8.onnx\",\n      \"role\": \"graph\",\n      \"sha256\": \"sha256:136caaa690d864473b4d82bb7859691dd5175f6acc71ea336b1c79f7a9c9a8c6\",\n      \"size_bytes\": 38\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"application/json\",\n      \"path\": \"policy/default.json\",\n      \"role\": \"policy\",\n      \"sha256\": \"sha256:569ac3e4ce2e364d1c7e6dd798dfb036604d1e565bde828d0dd000e149d72565\",\n      \"size_bytes\": 38\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"application/json\",\n      \"path\": \"provenance/export.json\",\n      \"role\": \"provenance\",\n      \"sha256\": \"sha256:b63240e2d912608ee1333a26a38b777c234395850a29242204f313da2697ee54\",\n      \"size_bytes\": 38\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"text/plain\",\n      \"path\": \"segmenter/rules.txt\",\n      \"role\": \"segmenter\",\n      \"sha256\": \"sha256:db22d9e6958e89e600289d006557ce8468bf7206811efd41e84df219b487d9f3\",\n      \"size_bytes\": 26\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"application/json\",\n      \"path\": \"tokenizer.json\",\n      \"role\": \"tokenizer\",\n      \"sha256\": \"sha256:7faea6c4f2a2d888a6e146093e130e5544ec396e4def33ead72385d7f0cd4efe\",\n      \"size_bytes\": 35\n    },\n    {\n      \"executable\": false,\n      \"media_type\": \"text/plain\",\n      \"path\": \"vocab.txt\",\n      \"role\": \"tokenizer\",\n      \"sha256\": \"sha256:9cb13c159b23421f47b9955a8e62a49a1e2bdac375f1a3a2e6ad4cf87fd3e037\",\n      \"size_bytes\": 22\n    }\n  ],\n  \"labels\": {\n    \"count\": 3,\n    \"path\": \"id2label.json\",\n    \"scheme\": \"bio\"\n  },\n  \"licenses\": [\n    {\n      \"files\": [\n        \"LICENSE\"\n      ],\n      \"id\": \"apache-2.0\"\n    }\n  ],\n  \"model\": {\n    \"architecture\": \"bert\",\n    \"family\": \"pii\",\n    \"id\": \"OpenMed/synthetic-tiny-pii\",\n    \"languages\": [\n      \"en\"\n    ],\n    \"revision\": \"0123456789abcdef0123456789abcdef01234567\",\n    \"task\": \"token-classification\"\n  },\n  \"offsets\": {\n    \"contract_version\": 1,\n    \"unit\": \"unicode_scalar\"\n  },\n  \"policy\": {\n    \"max_version_exclusive\": 2,\n    \"min_version\": 1,\n    \"path\": \"policy/default.json\"\n  },\n  \"provenance\": {\n    \"export_record\": \"provenance/export.json\",\n    \"source_digest\": \"sha256:270c0d536da1e328c882cda409fc95a131d86851b817f538836313cad3b9ed03\"\n  },\n  \"runtimes\": [\n    {\n      \"entrypoint\": \"coreml/model.mlpackage/Manifest.json\",\n      \"fallback\": \"onnx-fp32\",\n      \"files\": [\n        \"coreml/model.mlpackage/Data/com.apple.CoreML/model.mlmodel\",\n        \"coreml/model.mlpackage/Manifest.json\",\n        \"config.json\"\n      ],\n      \"format\": \"coreml\",\n      \"id\": \"coreml-fp16\",\n      \"min_memory_bytes\": 268435456,\n      \"min_storage_bytes\": 1048576,\n      \"platforms\": [\n        {\n          \"max_os_exclusive\": null,\n          \"min_os\": \"17.0\",\n          \"platform\": \"ios\"\n        },\n        {\n          \"max_os_exclusive\": null,\n          \"min_os\": \"14.0\",\n          \"platform\": \"macos\"\n        }\n      ],\n      \"precision\": \"fp16\"\n    },\n    {\n      \"entrypoint\": \"onnx/model_int8.onnx\",\n      \"fallback\": \"onnx-fp32\",\n      \"files\": [\n        \"config.json\",\n        \"onnx/model_int8.onnx\"\n      ],\n      \"format\": \"onnx\",\n      \"id\": \"onnx-int8\",\n      \"min_memory_bytes\": 134217728,\n      \"min_storage_bytes\": 1048576,\n      \"platforms\": [\n        {\n          \"max_os_exclusive\": null,\n          \"min_os\": \"26\",\n          \"platform\": \"android\"\n        },\n        {\n          \"max_os_exclusive\": null,\n          \"min_os\": null,\n          \"platform\": \"web\"\n        },\n        {\n          \"max_os_exclusive\": null,\n          \"min_os\": null,\n          \"platform\": \"linux\"\n        }\n      ],\n      \"precision\": \"int8\"\n    },\n    {\n      \"entrypoint\": \"onnx/model.onnx\",\n      \"fallback\": null,\n      \"files\": [\n        \"config.json\",\n        \"onnx/model.onnx\"\n      ],\n      \"format\": \"onnx\",\n      \"id\": \"onnx-fp32\",\n      \"min_memory_bytes\": 268435456,\n      \"min_storage_bytes\": 2097152,\n      \"platforms\": [\n        {\n          \"max_os_exclusive\": null,\n          \"min_os\": \"26\",\n          \"platform\": \"android\"\n        },\n        {\n          \"max_os_exclusive\": null,\n          \"min_os\": \"17.0\",\n          \"platform\": \"ios\"\n        },\n        {\n          \"max_os_exclusive\": null,\n          \"min_os\": \"14.0\",\n          \"platform\": \"macos\"\n        },\n        {\n          \"max_os_exclusive\": null,\n          \"min_os\": null,\n          \"platform\": \"linux\"\n        },\n        {\n          \"max_os_exclusive\": null,\n          \"min_os\": null,\n          \"platform\": \"web\"\n        }\n      ],\n      \"precision\": \"fp32\"\n    }\n  ],\n  \"schema\": \"medscale.portable_bundle\",\n  \"schema_version\": 1,\n  \"segmenter\": {\n    \"files\": [\n      \"segmenter/rules.txt\"\n    ],\n    \"id\": \"synthetic-rules\"\n  },\n  \"tokenizer\": {\n    \"contract_version\": 1,\n    \"files\": [\n      \"tokenizer.json\",\n      \"vocab.txt\"\n    ],\n    \"kind\": \"wordpiece\"\n  }\n"
+    },
+    "missing_required_section": {
+      "at": 539,
+      "base": "golden",
+      "delete": 46,
+      "insert": ""
+    },
+    "modified_manifest": {
+      "at": 128,
+      "base": "golden",
+      "delete": 1,
+      "insert": "8"
+    },
+    "path_absolute": {
+      "at": 775,
+      "base": "golden",
+      "delete": 7,
+      "insert": "/etc/escape.txt"
+    },
+    "path_backslash": {
+      "at": 775,
+      "base": "golden",
+      "delete": 7,
+      "insert": "onnx\\\\x.onnx"
+    },
+    "path_dot_segment": {
+      "at": 775,
+      "base": "golden",
+      "delete": 7,
+      "insert": "a/./b.txt"
+    },
+    "path_file_directory_conflict": {
+      "at": 2182,
+      "base": "golden",
+      "delete": 0,
+      "insert": "text/plain\",\"path\":\"onnx\",\"role\":\"metadata\",\"sha256\":\"sha256:18c4f85a180cf29ddc1f8e3a3143ff54d643d1c306dbe610f4f70482632071d4\",\"size_bytes\":10},{\"executable\":false,\"media_type\":\""
+    },
+    "path_reserved_name": {
+      "at": 775,
+      "base": "golden",
+      "delete": 7,
+      "insert": "medscale-bundle.json"
+    },
+    "path_traversal": {
+      "at": 775,
+      "base": "golden",
+      "delete": 7,
+      "insert": "../escape.txt"
+    },
+    "reference_undeclared": {
+      "at": 5668,
+      "base": "golden",
+      "delete": 0,
+      "insert": ",\"merges.txt\""
+    },
+    "runtime_wrong_platform_combination": {
+      "at": 4531,
+      "base": "golden",
+      "delete": 0,
+      "insert": ",{\"max_os_exclusive\":null,\"min_os\":\"26\",\"platform\":\"android\"}"
+    },
+    "runtime_wrong_precision_combination": {
+      "at": 4546,
+      "base": "golden",
+      "delete": 2,
+      "insert": "bf"
+    },
+    "schema_unsupported": {
+      "at": 5492,
+      "base": "golden",
+      "delete": 15,
+      "insert": "other"
+    },
+    "schema_version_unsupported": {
+      "at": 5526,
+      "base": "golden",
+      "delete": 1,
+      "insert": "2"
+    },
+    "unknown_critical_nested_field": {
+      "at": 4591,
+      "base": "golden",
+      "delete": 0,
+      "insert": "execution_hint\":\"gpu\",\""
+    },
+    "unknown_critical_top_level_field": {
+      "at": 5689,
+      "base": "golden",
+      "delete": 0,
+      "insert": ",\"weights_url\":\"https\""
+    },
+    "valid_critical_extension_understood": {
+      "at": 536,
+      "base": "golden",
+      "delete": 0,
+      "insert": "\"org.medscale.test.note\""
+    },
+    "wrong_field_type": {
+      "at": 128,
+      "base": "golden",
+      "delete": 1,
+      "insert": "\"7\""
+    }
+  },
+  "notice": "TEST-ONLY vectors. Keys derive from public labels in generate_vectors.py; never trust them in production.",
+  "payload_type": "application/vnd.medscale.portable-bundle.v1+json",
+  "reason_codes": [
+    "manifest_too_large",
+    "envelope_too_large",
+    "envelope_malformed",
+    "envelope_version_unsupported",
+    "content_id_mismatch",
+    "bundle_revoked",
+    "signature_missing",
+    "signature_algorithm_unsupported",
+    "untrusted_key",
+    "key_revoked",
+    "key_not_yet_valid",
+    "key_expired",
+    "signature_invalid",
+    "signature_verifier_unavailable",
+    "signature_threshold_not_met",
+    "manifest_not_canonical",
+    "schema_unsupported",
+    "schema_version_unsupported",
+    "unknown_critical_field",
+    "manifest_malformed",
+    "path_unsafe",
+    "executable_file_forbidden",
+    "runtime_combination_unsupported",
+    "duplicate_path",
+    "path_conflict",
+    "file_order_invalid",
+    "file_reference_undeclared",
+    "fallback_invalid",
+    "unknown_critical_extension",
+    "extension_invalid",
+    "size_limit_exceeded",
+    "bundle_not_yet_valid",
+    "bundle_expired",
+    "rollback_rejected",
+    "sdk_incompatible",
+    "policy_incompatible",
+    "platform_incompatible",
+    "file_missing",
+    "file_size_mismatch",
+    "file_digest_mismatch",
+    "file_undeclared",
+    "trust_policy_invalid",
+    "context_invalid",
+    "signing_key_invalid"
+  ],
+  "schema": "medscale.portable_bundle.vectors",
+  "synthetic_only": true,
+  "test_only_keys": true,
+  "trees": {
+    "golden": [
+      {
+        "path": "LICENSE",
+        "text": "Synthetic portable-bundle test fixture.\nLicensed Apache-2.0.\n"
+      },
+      {
+        "path": "calibration/profile.json",
+        "text": "{\"profile_version\":1,\"synthetic\":true}\n"
+      },
+      {
+        "path": "config.json",
+        "text": "{\"model_type\":\"bert\",\"num_labels\":3,\"synthetic\":true}\n"
+      },
+      {
+        "path": "coreml/model.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+        "text": "synthetic coreml graph placeholder\n"
+      },
+      {
+        "path": "coreml/model.mlpackage/Manifest.json",
+        "text": "{\"synthetic\":true}\n"
+      },
+      {
+        "path": "evidence/parity.json",
+        "text": "{\"cases\":0,\"synthetic\":true}\n"
+      },
+      {
+        "path": "id2label.json",
+        "text": "{\"0\":\"O\",\"1\":\"B-NAME\",\"2\":\"I-NAME\"}\n"
+      },
+      {
+        "path": "onnx/model.onnx",
+        "text": "synthetic fp32 onnx graph placeholder\n"
+      },
+      {
+        "path": "onnx/model_int8.onnx",
+        "text": "synthetic int8 onnx graph placeholder\n"
+      },
+      {
+        "path": "policy/default.json",
+        "text": "{\"policy_version\":1,\"synthetic\":true}\n"
+      },
+      {
+        "path": "provenance/export.json",
+        "text": "{\"schema_version\":1,\"synthetic\":true}\n"
+      },
+      {
+        "path": "segmenter/rules.txt",
+        "text": "synthetic segmenter rules\n"
+      },
+      {
+        "path": "tokenizer.json",
+        "text": "{\"synthetic\":true,\"version\":\"1.0\"}\n"
+      },
+      {
+        "path": "vocab.txt",
+        "text": "[PAD]\n[UNK]\nsynthetic\n"
+      }
+    ]
+  },
+  "trust_policies": {
+    "default": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kid": "medscale-test-root-a",
+          "kty": "OKP",
+          "not_after": "2027-07-01T00:00:00Z",
+          "not_before": "2026-01-01T00:00:00Z",
+          "status": "active",
+          "x": "dHixmo-jFJ9r5rbOI2y-jFmestpx26zYnx5O5TCsFBQ"
+        }
+      ],
+      "revoked_content_ids": [],
+      "schema": "medscale.portable_bundle.trust_policy",
+      "schema_version": 1,
+      "threshold": 1
+    },
+    "key_future": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kid": "medscale-test-root-a",
+          "kty": "OKP",
+          "not_after": "2028-01-01T00:00:00Z",
+          "not_before": "2027-01-01T00:00:00Z",
+          "status": "active",
+          "x": "dHixmo-jFJ9r5rbOI2y-jFmestpx26zYnx5O5TCsFBQ"
+        }
+      ],
+      "revoked_content_ids": [],
+      "schema": "medscale.portable_bundle.trust_policy",
+      "schema_version": 1,
+      "threshold": 1
+    },
+    "key_revoked": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kid": "medscale-test-root-a",
+          "kty": "OKP",
+          "not_after": "2027-07-01T00:00:00Z",
+          "not_before": "2026-01-01T00:00:00Z",
+          "status": "revoked",
+          "x": "dHixmo-jFJ9r5rbOI2y-jFmestpx26zYnx5O5TCsFBQ"
+        }
+      ],
+      "revoked_content_ids": [],
+      "schema": "medscale.portable_bundle.trust_policy",
+      "schema_version": 1,
+      "threshold": 1
+    },
+    "revoked_bundle": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kid": "medscale-test-root-a",
+          "kty": "OKP",
+          "not_after": "2027-07-01T00:00:00Z",
+          "not_before": "2026-01-01T00:00:00Z",
+          "status": "active",
+          "x": "dHixmo-jFJ9r5rbOI2y-jFmestpx26zYnx5O5TCsFBQ"
+        }
+      ],
+      "revoked_content_ids": [
+        "sha256:3c1c3418204da033a0cf5e1d66382d1cb154a30bdd8522dd77c5765521518e81"
+      ],
+      "schema": "medscale.portable_bundle.trust_policy",
+      "schema_version": 1,
+      "threshold": 1
+    },
+    "rotation": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kid": "medscale-test-root-a",
+          "kty": "OKP",
+          "not_after": "2026-12-01T00:00:00Z",
+          "not_before": "2026-01-01T00:00:00Z",
+          "status": "active",
+          "x": "dHixmo-jFJ9r5rbOI2y-jFmestpx26zYnx5O5TCsFBQ"
+        },
+        {
+          "crv": "Ed25519",
+          "kid": "medscale-test-root-b",
+          "kty": "OKP",
+          "not_after": "2028-01-01T00:00:00Z",
+          "not_before": "2026-10-01T00:00:00Z",
+          "status": "active",
+          "x": "t29kWCUG8W31MZdZ9whoAVuBk9rZlxfFQWhZ2vN1bOQ"
+        }
+      ],
+      "revoked_content_ids": [],
+      "schema": "medscale.portable_bundle.trust_policy",
+      "schema_version": 1,
+      "threshold": 1
+    },
+    "threshold_two": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kid": "medscale-test-root-a",
+          "kty": "OKP",
+          "not_after": "2027-07-01T00:00:00Z",
+          "not_before": "2026-01-01T00:00:00Z",
+          "status": "active",
+          "x": "dHixmo-jFJ9r5rbOI2y-jFmestpx26zYnx5O5TCsFBQ"
+        },
+        {
+          "crv": "Ed25519",
+          "kid": "medscale-test-root-b",
+          "kty": "OKP",
+          "not_after": "2028-01-01T00:00:00Z",
+          "not_before": "2026-10-01T00:00:00Z",
+          "status": "active",
+          "x": "t29kWCUG8W31MZdZ9whoAVuBk9rZlxfFQWhZ2vN1bOQ"
+        }
+      ],
+      "revoked_content_ids": [],
+      "schema": "medscale.portable_bundle.trust_policy",
+      "schema_version": 1,
+      "threshold": 2
+    }
+  },
+  "version": 1
+}

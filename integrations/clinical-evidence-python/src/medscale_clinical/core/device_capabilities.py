@@ -38,7 +38,7 @@ from .portable_bundle import (
     canonical_json_bytes,
 )
 
-DEVICE_CAPABILITIES_SCHEMA = "medscale_clinical.device_capabilities"
+DEVICE_CAPABILITIES_SCHEMA = "medscale.device_capabilities"
 DEVICE_CAPABILITIES_SCHEMA_VERSION = 1
 
 PROVIDER_ACCELERATORS: Mapping[str, str] = {
@@ -90,9 +90,9 @@ MAX_SEQUENCE_LENGTH = 1 << 20
 MAX_OPERATOR_SET = 1000
 
 SDK_NAMES: Mapping[str, str] = {
-    "android": "openmedkit-android",
-    "apple": "openmedkit-swift",
-    "web": "openmedkit-web",
+    "android": "medscalekit-android",
+    "apple": "medscalekit-swift",
+    "web": "medscale-kit-web",
 }
 """SDK name each kit adapter reports; these match bundle ``compatibility``."""
 
@@ -501,7 +501,7 @@ def _build(**members: Any) -> DeviceCapabilityProfile:
 
 
 def profile_from_web_probe(probe: Mapping[str, Any]) -> DeviceCapabilityProfile:
-    """Normalize an OpenMedKit web capability probe (reference mapping).
+    """Normalize an MedScaleKit web capability probe (reference mapping).
 
     Mirrors ``webDeviceCapabilityProfile`` in the ``medscale`` npm package. The
     probe carries the ``OrtWebCapabilityProfile`` fields plus caller options.
@@ -567,9 +567,9 @@ def profile_from_web_probe(probe: Mapping[str, Any]) -> DeviceCapabilityProfile:
 
 
 def profile_from_android_probe(probe: Mapping[str, Any]) -> DeviceCapabilityProfile:
-    """Normalize an OpenMedKit Android capability probe (reference mapping).
+    """Normalize an MedScaleKit Android capability probe (reference mapping).
 
-    Mirrors ``AndroidCapabilityProbe.profile`` in OpenMedKit for Android. The
+    Mirrors ``AndroidCapabilityProbe.profile`` in MedScaleKit for Android. The
     provider list is the ``AcceleratorProvider`` set that
     ``AcceleratorSession`` discovers; NNAPI counts only from API 27, as in the
     session. Build model, fingerprint, and serial members are ignored.
@@ -627,9 +627,9 @@ def profile_from_android_probe(probe: Mapping[str, Any]) -> DeviceCapabilityProf
 
 
 def profile_from_apple_probe(probe: Mapping[str, Any]) -> DeviceCapabilityProfile:
-    """Normalize an OpenMedKit Apple capability probe (reference mapping).
+    """Normalize an MedScaleKit Apple capability probe (reference mapping).
 
-    Mirrors ``DeviceCapabilityProfile.apple(...)`` in OpenMedKit for Swift. The
+    Mirrors ``DeviceCapabilityProfile.apple(...)`` in MedScaleKit for Swift. The
     memory budget, sequence limit, tier ceiling, and INT8 requirement come from
     ``PlatformModelConfiguration``; MLX counts only on iOS and macOS, where the
     package links it. Device names and vendor identifiers are ignored.

@@ -13,7 +13,7 @@
     "double_quant": true,
     "load_in_4bit": true,
     "local_files_only": true,
-    "model_ref": "local://openmed/qlora-smoke-base",
+    "model_ref": "local://medscale/qlora-smoke-base",
     "quantization_type": "nf4",
     "revision": "synthetic-smoke-v1"
   },
@@ -23,7 +23,7 @@
     "local_files_only": true
   },
   "evidence": {
-    "output_dir": ".openmed/evidence/qlora-smoke",
+    "output_dir": ".medscale/evidence/qlora-smoke",
     "signing_required": true
   },
   "gates": {
@@ -35,6 +35,6 @@
     "generative_pii"
   ],
   "preset_name": "qlora_smoke",
-  "schema_version": "openmed.training.qlora_recipe.v1",
+  "schema_version": "medscale.training.qlora_recipe.v1",
   "seed": 601
 }

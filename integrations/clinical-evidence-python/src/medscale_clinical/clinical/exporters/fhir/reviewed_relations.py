@@ -37,8 +37,8 @@ __all__ = [
     "export_reviewed_relations",
 ]
 
-_BASE = "https://openmed.ai/fhir/StructureDefinition/reviewed-relation"
-_ROLE_SYSTEM = "https://openmed.ai/fhir/CodeSystem/family-role"
+_BASE = "https://medscale.si/fhir/StructureDefinition/reviewed-relation"
+_ROLE_SYSTEM = "https://medscale.si/fhir/CodeSystem/family-role"
 _KINDS = frozenset(
     {
         "Patient",
@@ -90,7 +90,7 @@ DEFAULT_RELATION_CODE_SYSTEMS = (
     "http://www.nlm.nih.gov/research/umls/rxnorm",
     "http://terminology.hl7.org/CodeSystem/condition-clinical",
     "http://terminology.hl7.org/CodeSystem/condition-ver-status",
-    "https://openmed.ai/fhir/CodeSystem/synthetic-test",
+    "https://medscale.si/fhir/CodeSystem/synthetic-test",
 )
 _LOSS_CODES = frozenset(
     {
@@ -512,7 +512,7 @@ def _provenance(
                 "role": "source",
                 "what": {
                     "identifier": {
-                        "system": "https://openmed.ai/fhir/sid/relation-document-digest",
+                        "system": "https://medscale.si/fhir/sid/relation-document-digest",
                         "value": item.relation.document_id,
                     }
                 },

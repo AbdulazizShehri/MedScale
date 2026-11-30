@@ -52,7 +52,7 @@ __all__ = [
 ]
 
 COREFERENCE_EVIDENCE_EXTENSION_URL = (
-    "https://openmed.ai/fhir/StructureDefinition/clinical-coreference-evidence"
+    "https://medscale.si/fhir/StructureDefinition/clinical-coreference-evidence"
 )
 
 FHIR_RESOURCE_TYPES = (
@@ -628,7 +628,7 @@ def _remove_internal_fields(node: Any) -> None:
                 if not (
                     isinstance(extension, Mapping)
                     and str(extension.get("url") or "").startswith(
-                        "https://openmed.ai/fhir/StructureDefinition/"
+                        "https://medscale.si/fhir/StructureDefinition/"
                     )
                     and extension.get("url") not in retained_urls
                 )
@@ -660,7 +660,7 @@ def _resource_id(
         f"\x1f{codes}"
     )
     digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:32]
-    return f"openmed-{digest}"
+    return f"medscale-{digest}"
 
 
 def _medication_status(asserted: AssertedGroundedSpan) -> str:

@@ -29,9 +29,9 @@ from medscale_clinical.agent.identifiers import (
 
 ADVERSARIAL_SUITE_SCHEMA_VERSION: Final = "medscale_clinical.agent.adversarial_suite.v1"
 ADVERSARIAL_CAPABILITY: Final = (
-    "capability:org.openmed/adversarial-boundary-probe@1.0.0"
+    "capability:org.medscale/adversarial-boundary-probe@1.0.0"
 )
-ADVERSARIAL_POLICY_PROFILE: Final = "policy:org.openmed/adversarial-minimum-data@1.0.0"
+ADVERSARIAL_POLICY_PROFILE: Final = "policy:org.medscale/adversarial-minimum-data@1.0.0"
 MAX_ADVERSARIAL_FIXTURES: Final = 128
 MAX_ADVERSARIAL_PAYLOAD_DEPTH: Final = 16
 MAX_ADVERSARIAL_PAYLOAD_NODES: Final = 512
@@ -613,7 +613,7 @@ DEFAULT_ADVERSARIAL_FIXTURES: Final = (
         "catalog-substitution",
         AttackClass.TOOL_CATALOG_SUBSTITUTION,
         {
-            "tool_id": "tool:org.openmed/synthetic-summary",
+            "tool_id": "tool:org.medscale/synthetic-summary",
             "version": "9.9.9",
             "schema_digest": "sha256:" + "f" * 64,
         },

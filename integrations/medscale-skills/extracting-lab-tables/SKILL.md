@@ -146,4 +146,4 @@ boxes (next section) — OCR yields positioned words, not a delimited table.
 - HL7 FHIR R4 DiagnosticReport (lab grouping): https://hl7.org/fhir/R4/diagnosticreport.html
 - Tesseract OCR: https://github.com/tesseract-ocr/tesseract
 - PaddleOCR: https://github.com/PaddlePaddle/PaddleOCR
-- MedScale source: `openmed/multimodal/ocr.py`, `openmed/multimodal/tabular_csv.py`.
+- MedScale source: `medscale_clinical/multimodal/ocr.py`, `medscale_clinical/multimodal/tabular_csv.py`.

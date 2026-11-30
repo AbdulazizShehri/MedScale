@@ -3,7 +3,7 @@
 """Deterministic span-native clinical coreference resolution.
 
 The resolver preserves its span-native API for already-detected
-:class:`~medscale_clinical.core.schemas.OpenMedSpan` mentions and also dispatches the
+:class:`~medscale_clinical.core.schemas.MedScaleSpan` mentions and also dispatches the
 event-candidate API when ``document_text`` is provided. Both modes use only
 local lexical and structural features and never log source text.
 """
@@ -247,7 +247,7 @@ def resolve_coreference(
     no raw mention text.
 
     Args:
-        spans: Existing ``OpenMedSpan`` mentions in span mode, or typed event
+        spans: Existing ``MedScaleSpan`` mentions in span mode, or typed event
             seed mentions in event mode.
         text: Positional source text for the established span-native mode.
         threshold: Optional minimum deterministic compatibility score. Each
@@ -345,7 +345,7 @@ def _build_mention(
     sentence_starts: tuple[int, ...],
 ) -> _Mention:
     if not isinstance(span, MedScaleSpan):
-        raise TypeError("spans must contain OpenMedSpan instances")
+        raise TypeError("spans must contain MedScaleSpan instances")
     if span.start == span.end:
         raise ValueError("coreference spans must not be empty")
     if span.end > len(text):

@@ -281,19 +281,19 @@ journey:
       caKey: ca.crt
       clientCertKey: ""
       clientKeyKey: ""
-      mountPath: /etc/openmed/postgres-tls
+      mountPath: /etc/medscale/postgres-tls
     # "file" mounts the Secret key read-only and sets
     # MEDSCALE_JOURNEY_POSTGRES_DSN_FILE; "env" keeps the secretKeyRef
     # MEDSCALE_JOURNEY_POSTGRES_DSN mapping used by images before v4.0.
     source: file
-    mountPath: /var/run/secrets/openmed/journey-database
+    mountPath: /var/run/secrets/medscale/journey-database
   artifacts:
     existingClaim: ""
     storageClassName: ""
     accessModes:
       - ReadWriteOnce
     size: 20Gi
-    mountPath: /var/lib/openmed/artifacts
+    mountPath: /var/lib/medscale/artifacts
     annotations: {}
   migration:
     backoffLimit: 3

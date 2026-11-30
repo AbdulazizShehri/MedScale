@@ -17,7 +17,7 @@ __all__ = ["deterministic_fullurl"]
 
 _BUNDLE_NAMESPACE = uuid.uuid5(
     uuid.NAMESPACE_URL,
-    "https://openmed.ai/fhir/bundle",
+    "https://medscale.si/fhir/bundle",
 )
 
 

@@ -230,7 +230,7 @@ def journey_workflow_output_schema(
 
     schema = load_journey_resource_page_schema()
     schema["$id"] = (
-        "https://openmed.dev/schemas/journey-workflow-result/"
+        "https://medscale.si/schemas/journey-workflow-result/"
         f"{JOURNEY_WORKFLOW_SCHEMA_VERSION}/{definition.name}"
     )
     schema["title"] = f"OpenMed {definition.title} Result"

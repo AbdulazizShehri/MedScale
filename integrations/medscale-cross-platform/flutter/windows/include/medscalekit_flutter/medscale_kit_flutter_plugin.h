@@ -1,5 +1,5 @@
-#ifndef FLUTTER_PLUGIN_OPEN_MED_KIT_FLUTTER_PLUGIN_H_
-#define FLUTTER_PLUGIN_OPEN_MED_KIT_FLUTTER_PLUGIN_H_
+#ifndef FLUTTER_PLUGIN_MEDSCALE_KIT_FLUTTER_PLUGIN_H_
+#define FLUTTER_PLUGIN_MEDSCALE_KIT_FLUTTER_PLUGIN_H_
 
 #include <flutter/method_channel.h>
 #include <flutter/plugin_registrar_windows.h>

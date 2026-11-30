@@ -1,8 +1,8 @@
 {
-  "$id": "https://openmed.dev/schemas/v4/models/portable-bundle-envelope.schema.json",
+  "$id": "https://medscale.si/schemas/v4/models/portable-bundle-envelope.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "OpenMed portable-bundle signature envelope",
-  "description": "Canonical (RFC 8785) openmed-bundle.sig.json. Each sig is an unpadded base64url Ed25519 signature over the DSSE v1 pre-authentication encoding of application/vnd.openmed.portable-bundle.v1+json and the exact manifest bytes.",
+  "description": "Canonical (RFC 8785) medscale-bundle.sig.json. Each sig is an unpadded base64url Ed25519 signature over the DSSE v1 pre-authentication encoding of application/vnd.medscale.portable-bundle.v1+json and the exact manifest bytes.",
   "schema_version": 1,
   "type": "object",
   "additionalProperties": false,
@@ -14,7 +14,7 @@
   ],
   "properties": {
     "schema": {
-      "const": "openmed.portable_bundle.signatures"
+      "const": "medscale.portable_bundle.signatures"
     },
     "schema_version": {
       "const": 1

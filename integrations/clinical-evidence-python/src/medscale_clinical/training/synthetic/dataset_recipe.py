@@ -420,7 +420,7 @@ def builtin_recipe_generators(
     adapters = {}
     adapter_digest = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     for code, generate in (("social_history", social), ("burned_in", images)):
-        spec = importlib.util.find_spec(f"openmed.training.synthetic.{code}")
+        spec = importlib.util.find_spec(f"medscale_clinical.training.synthetic.{code}")
         generator_digest = hashlib.sha256(Path(spec.origin).read_bytes()).hexdigest()
         provenance = hashlib.sha256(
             _canonical(

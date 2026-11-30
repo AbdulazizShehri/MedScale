@@ -3,7 +3,7 @@
 """Versioned contracts for third-party MedScale plugin components.
 
 The protocols in this module describe the stable boundary exposed to plugin
-packages. They intentionally depend only on the canonical :class:`OpenMedSpan`
+packages. They intentionally depend only on the canonical :class:`MedScaleSpan`
 schema and standard-library typing primitives; importing them does not discover
 plugins or import any optional plugin dependency.
 """

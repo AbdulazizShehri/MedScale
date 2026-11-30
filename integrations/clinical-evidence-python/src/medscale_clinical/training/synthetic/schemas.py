@@ -92,7 +92,7 @@ _SECTION_LABEL_RECORD: Final = "section_label_record"
 _TRANSLATION_AUGMENTED_EXAMPLE: Final = "translation_augmented_example"
 
 _JSON_SCHEMA_DIALECT: Final = "https://json-schema.org/draft/2020-12/schema"
-_SCHEMA_ID_BASE: Final = "https://openmed.ai/schemas/training/synthetic"
+_SCHEMA_ID_BASE: Final = "https://medscale.si/schemas/training/synthetic"
 _SECTION_RECORD_ID_PATTERN: Final = r"^synthetic-section-[0-9]+-[0-9]{4}$"
 _BIO_TAG_PATTERN: Final = r"^(?:[BI]-[a-z0-9_]+|O)$"
 
@@ -125,7 +125,7 @@ def record_schema_id(name: str) -> str:
         name: One of :data:`SYNTHETIC_RECORD_SCHEMA_NAMES`.
 
     Returns:
-        An absolute ``https://openmed.ai/schemas/training/synthetic/...`` URL
+        An absolute ``https://medscale.si/schemas/training/synthetic/...`` URL
         containing the :data:`SYNTHETIC_RECORD_SCHEMA_VERSION`.
 
     Raises:

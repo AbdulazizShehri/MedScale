@@ -26,7 +26,7 @@ final class AmbientSessionTests: XCTestCase {
 
     func testSharedTransitionFixture() throws {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let fixture = try XCTUnwrap(
             JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "tests/fixtures/multimodal/ambient_session_transitions.json")))
                 as? [String: Any])

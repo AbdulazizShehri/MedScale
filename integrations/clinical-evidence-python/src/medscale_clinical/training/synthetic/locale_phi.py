@@ -848,7 +848,7 @@ class LocalePhiGenerator:
                 f"augmentation_only={list(AUGMENTATION_ONLY_LOCALE_PHI_LANGUAGES)!r}"
             )
         if language not in SUPPORTED_LANGUAGES | INDIC_NER_LANGUAGES:
-            raise ValueError(f"language {language!r} is not wired in OpenMed")
+            raise ValueError(f"language {language!r} is not wired in MedScale")
 
         locale = resolve_locale(language)
         values = self._values_for(language, locale)
@@ -900,7 +900,7 @@ class LocalePhiGenerator:
             else USER_SUPPLIED_MODEL_LANGUAGES
         )
         if language not in wired:
-            raise ValueError(f"language {language!r} is not wired in OpenMed")
+            raise ValueError(f"language {language!r} is not wired in MedScale")
 
         locale = resolve_locale(language)
         values = self._values_for(language, locale)

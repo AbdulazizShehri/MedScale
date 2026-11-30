@@ -1,6 +1,6 @@
 ---
 name: querying-terminology-service
-description: "Call a user-supplied FHIR terminology server ($validate-code, $expand, $lookup, $translate) to validate and expand clinical codes without bundling restricted vocabulary (SNOMED CT, RxNorm, LOINC, ICD-10) into MedScale. Covers a thin local client, ValueSet $expand with filters/ECL, CodeSystem $lookup, ConceptMap $translate, and pointing at Ontoserver / HAPI / tx.fhir.org. Use as the grounding step for MedScale coding skills — turn an MedScale entity span into a validated coded CodeableConcept — when the user mentions terminology server, $validate-code, $expand, ValueSet, ECL, SNOMED/RxNorm/LOINC lookups, or code validation. Pairs adjacent."
+description: "Call a user-supplied FHIR terminology server ($validate-code, $expand, $lookup, $translate) to validate and expand clinical codes without bundling restricted vocabulary (SNOMED CT, RxNorm, LOINC, ICD-10) into MedScale. Covers a thin local client, ValueSet $expand with filters/ECL, CodeSystem $lookup, ConceptMap $translate, and pointing at Ontoserver / HAPI / tx.fhir.org. Use as the grounding step for MedScale coding skills — turn a MedScale entity span into a validated coded CodeableConcept — when the user mentions terminology server, $validate-code, $expand, ValueSet, ECL, SNOMED/RxNorm/LOINC lookups, or code validation. Pairs adjacent."
 license: Apache-2.0
 metadata:
   project: MedScale
@@ -12,7 +12,7 @@ metadata:
 # Querying a Terminology Service
 
 MedScale deliberately **bundles no restricted vocabulary** — no SNOMED CT,
-RxNorm, LOINC, ICD-10, UMLS. So when an MedScale entity span needs a *validated*
+RxNorm, LOINC, ICD-10, UMLS. So when a MedScale entity span needs a *validated*
 code (the grounding step `exporting-to-fhir` references), you call a **FHIR
 terminology server** the user already operates, with their own license. This
 skill is the thin client the coding skills lean on.
@@ -117,7 +117,7 @@ class TxClient:
         params = {p["name"]: p for p in out.get("parameter", [])}
         return bool(params.get("result", {}).get("valueBoolean"))
 
-# Ground an MedScale span only if the code validates:
+# Ground a MedScale span only if the code validates:
 tx = TxClient("https://tx.example/fhir", token="...")
 if tx.validate_code("http://snomed.info/sct", "44054006", "Diabetes mellitus type 2"):
     from medscale.clinical.exporters.codeable_concept_simple import coding, codeable_concept

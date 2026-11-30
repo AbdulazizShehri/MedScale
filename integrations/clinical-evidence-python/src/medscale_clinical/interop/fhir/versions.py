@@ -735,7 +735,7 @@ _RESOURCE_FIELDS: dict[str, frozenset[str]] = {
 }
 
 _PRESERVATION_EXTENSION_URL = (
-    "https://openmed.dev/fhir/StructureDefinition/version-preserved-field"
+    "https://medscale.si/fhir/StructureDefinition/version-preserved-field"
 )
 _PRESERVED_PATH_URL = "path"
 _PRESERVED_VALUE_URL = "value-json"

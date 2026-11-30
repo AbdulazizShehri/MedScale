@@ -2,9 +2,9 @@
 # Modified from maziyarpanahi/openmed@5b79cae5 (openmed/service/signing.py): renamed package/symbols to medscale_clinical / MedScale.
 """HMAC-SHA256 request signing with bounded local replay protection.
 
-Version 1 (``OPENMED-HMAC-SHA256-V1``) signs one request: method, target,
+Version 1 (``MEDSCALE-HMAC-SHA256-V1``) signs one request: method, target,
 timestamp, nonce, and body digest. The version 2 webhook-delivery contract
-(``OPENMED-WEBHOOK-HMAC-SHA256-V2``) wraps that exact V1 canonical string with
+(``MEDSCALE-WEBHOOK-HMAC-SHA256-V2``) wraps that exact V1 canonical string with
 the key id, event type, stable delivery id, and attempt number, so a receiver
 can tell one logical delivery from its retries and pick the right key.
 """
@@ -38,8 +38,8 @@ LEGACY_SIGNATURE_VERSION = "v1"
 WEBHOOK_SIGNATURE_VERSION = "v2"
 MAX_WEBHOOK_ATTEMPT = 1000
 
-_SIGNING_SCHEME = "OPENMED-HMAC-SHA256-V1"
-_WEBHOOK_SIGNING_SCHEME = "OPENMED-WEBHOOK-HMAC-SHA256-V2"
+_SIGNING_SCHEME = "MEDSCALE-HMAC-SHA256-V1"
+_WEBHOOK_SIGNING_SCHEME = "MEDSCALE-WEBHOOK-HMAC-SHA256-V2"
 _HTTP_METHOD_RE = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
 _NONCE_RE = re.compile(r"^[\x21-\x7e]{1,256}$")
 _SIGNATURE_RE = re.compile(r"^[0-9a-f]{64}$")

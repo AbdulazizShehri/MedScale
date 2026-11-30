@@ -1,8 +1,8 @@
-schema_version: openmed.training.recipe.v1
+schema_version: medscale.training.recipe.v1
 preset_name: tiny_distill
 mode: A
 backbone:
-  model_ref: openmed/backbones/tiny-direct-identifier-135m
+  model_ref: medscale/backbones/tiny-direct-identifier-135m
   revision: policy-spine-v1
   family: encoder-token-classification
 dapt:
@@ -14,8 +14,8 @@ lora:
   alpha: 16
   dropout: 0.05
   target_modules: [query, value]
-label_set_ref: openmed.core.labels:CANONICAL_LABELS@policy-spine-v1
-head_contract: openmed.training.directid:DIRECTID_TINY_HEAD_CONTRACT@v1
+label_set_ref: medscale_clinical.core.labels:CANONICAL_LABELS@policy-spine-v1
+head_contract: medscale.training.directid:DIRECTID_TINY_HEAD_CONTRACT@v1
 loss:
   name: focal_class_weighted
   focal_gamma: 2.0

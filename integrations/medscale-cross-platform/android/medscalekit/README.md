@@ -11,9 +11,9 @@ repository and dependency declarations.
 
 ## Layout
 
-- `src/main/kotlin/com/openmed/openmedkit/` contains the current public Kotlin API.
+- `src/main/kotlin/si/medscale/medscalekit/` contains the current public Kotlin API.
 - `src/main/AndroidManifest.xml` is intentionally minimal for the library.
-- `src/test/kotlin/com/openmed/openmedkit/` contains local JVM unit tests
+- `src/test/kotlin/si/medscale/medscalekit/` contains local JVM unit tests
   running with JUnit and Robolectric.
 - `src/androidTest/` contains the instrumented emulator lane, which runs a tiny
   synthetic ONNX model through the real ONNX Runtime and DJL tokenizer native

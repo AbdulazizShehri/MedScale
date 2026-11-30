@@ -14,7 +14,7 @@ final class TranscriptHoldTests: XCTestCase {
 
     func testSharedThresholdAndAlternativesTable() throws {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let data = try Data(contentsOf: root.appendingPathComponent("tests/fixtures/multimodal/transcript_hold_cases.json"))
         let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(fixture["policy_version"] as? Int, TranscriptHoldGate.policyVersion)

@@ -308,7 +308,7 @@ class TraceRedactionContext:
             raise TypeError("pseudonym value must be a string")
         normalized_label = _normalize_label(label)
         material = (
-            f"openmed.trace.redaction.v1|{self.seed}|{normalized_label}|{value}"
+            f"medscale.trace.redaction.v1|{self.seed}|{normalized_label}|{value}"
         ).encode("utf-8")
         digest = (
             hmac.new(

@@ -32,7 +32,7 @@ library — a QA/validation lead signs off.
 
 - MedScale runs inside a validated/GxP environment and each run must leave an
   attributable, tamper-evident record.
-- You need to wrap an MedScale `AuditReport` with **who/when/what** + an
+- You need to wrap a MedScale `AuditReport` with **who/when/what** + an
   **e-signature manifestation** (meaning, signer, timestamp).
 - You must **verify** a stored trail hasn't been altered, or produce CSV evidence
   for an inspection.
@@ -143,4 +143,4 @@ assert ok, "AUDIT TRAIL TAMPERED OR KEY MISMATCH"
 - FDA — Electronic Systems, Records, and Signatures in Clinical Investigations (2023): https://www.fda.gov/regulatory-information/search-fda-guidance-documents/electronic-systems-electronic-records-and-electronic-signatures-clinical-investigations
 - FDA — Data Integrity and Compliance With Drug CGMP (ALCOA+): https://www.fda.gov/regulatory-information/search-fda-guidance-documents/data-integrity-and-compliance-drug-cgmp-questions-and-answers-guidance-industry
 - GAMP 5 (ISPE) — risk-based CSV: https://ispe.org/publications/guidance-documents/gamp-5-guide-2nd-edition
-- HMAC-SHA256: RFC 2104 / FIPS 198-1. MedScale source: `openmed/core/audit.py`.
+- HMAC-SHA256: RFC 2104 / FIPS 198-1. MedScale source: `medscale_clinical/core/audit.py`.

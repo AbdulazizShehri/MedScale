@@ -1,0 +1,2813 @@
+{
+  "version": 1,
+  "schema": "medscale.multimodal.document-intake.v1",
+  "synthetic_only": true,
+  "page_separator": "\n\n",
+  "box_tolerance": 0.01,
+  "default_limits": {
+    "max_pages": 2048,
+    "max_regions_per_page": 4096,
+    "max_page_scalars": 65536
+  },
+  "outcomes": [
+    "complete",
+    "partial",
+    "refused"
+  ],
+  "reasons": [
+    "unsupported_document",
+    "document_locked",
+    "permission_denied",
+    "size_limit",
+    "empty_document",
+    "page_limit",
+    "page_missing",
+    "permission_lost",
+    "recognition_failed",
+    "resource_limit",
+    "ambiguous_transform",
+    "region_out_of_bounds",
+    "invalid_recognition"
+  ],
+  "page_statuses": [
+    "mapped",
+    "held"
+  ],
+  "cases": [
+    {
+      "id": "multipage_pdf",
+      "covers": [
+        "multipage",
+        "rotated"
+      ],
+      "source_digest": "98611cd70b9f0f8668f87b83afbb698a6ad515e9b3028a4354089685ffd83032",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 612,
+            "height": 792,
+            "unit": "point",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 1224,
+            "height": 1584,
+            "text": "Synthetic Jane Roe\nVisit 2026-01-02",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  9
+                ],
+                "box": [
+                  144,
+                  144,
+                  324,
+                  180
+                ],
+                "truth": [
+                  72,
+                  72,
+                  162,
+                  90
+                ]
+              },
+              {
+                "span": [
+                  10,
+                  14
+                ],
+                "box": [
+                  336,
+                  144,
+                  408,
+                  180
+                ],
+                "truth": [
+                  168,
+                  72,
+                  204,
+                  90
+                ]
+              },
+              {
+                "span": [
+                  15,
+                  18
+                ],
+                "box": [
+                  420,
+                  144,
+                  474,
+                  180
+                ],
+                "truth": [
+                  210,
+                  72,
+                  237,
+                  90
+                ]
+              },
+              {
+                "span": [
+                  19,
+                  24
+                ],
+                "box": [
+                  144,
+                  200,
+                  234,
+                  236
+                ],
+                "truth": [
+                  72,
+                  100,
+                  117,
+                  118
+                ]
+              },
+              {
+                "span": [
+                  25,
+                  35
+                ],
+                "box": [
+                  246,
+                  200,
+                  426,
+                  236
+                ],
+                "truth": [
+                  123,
+                  100,
+                  213,
+                  118
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 612,
+            "height": 792,
+            "unit": "point",
+            "rotation": 180,
+            "crop": null
+          },
+          "ocr": {
+            "width": 1224,
+            "height": 1584,
+            "text": "Plan follow-up",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  4
+                ],
+                "box": [
+                  1008,
+                  148,
+                  1080,
+                  184
+                ],
+                "truth": [
+                  72,
+                  700,
+                  108,
+                  718
+                ]
+              },
+              {
+                "span": [
+                  5,
+                  14
+                ],
+                "box": [
+                  834,
+                  148,
+                  996,
+                  184
+                ],
+                "truth": [
+                  114,
+                  700,
+                  195,
+                  718
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "complete",
+        "reasons": [],
+        "text": "Synthetic Jane Roe\nVisit 2026-01-02\n\nPlan follow-up",
+        "pages": [
+          {
+            "page": 0,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              35
+            ],
+            "node_ref": "042920417336b64b7ee6b72e2ee9fd75",
+            "evidence_digest": "e088397632aea07947f72b2b3055f89dd7f6e08ff7795b63f4c57141ed945d1e",
+            "display_width_f64": "4083200000000000",
+            "display_height_f64": "4088c00000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          },
+          {
+            "page": 1,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              37,
+              51
+            ],
+            "node_ref": "0693ef57939a173380d0460d05fd4ca4",
+            "evidence_digest": "9c92236f3f83ea5aff6dfdf3670f1d972ed41af235c0cc802c59fc76665db15c",
+            "display_width_f64": "4083200000000000",
+            "display_height_f64": "4088c00000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [
+          {
+            "page": 0,
+            "span": [
+              0,
+              9
+            ],
+            "node_ref": "119c70575229f69a26c9fd36a5cc3f47",
+            "box_f64": [
+              "4052000000000000",
+              "4052000000000000",
+              "4064400000000000",
+              "4056800000000000"
+            ],
+            "display_box_f64": [
+              "4052000000000000",
+              "4052000000000000",
+              "4064400000000000",
+              "4056800000000000"
+            ],
+            "evidence_digest": "3d7a6062ba3ef10e07dcd83eb106be8c853edb0978dc0f7a639e881ad7cf274e"
+          },
+          {
+            "page": 0,
+            "span": [
+              10,
+              14
+            ],
+            "node_ref": "5f664d3c614346eef0513e99da39ba96",
+            "box_f64": [
+              "4065000000000000",
+              "4052000000000000",
+              "4069800000000000",
+              "4056800000000000"
+            ],
+            "display_box_f64": [
+              "4065000000000000",
+              "4052000000000000",
+              "4069800000000000",
+              "4056800000000000"
+            ],
+            "evidence_digest": "4fed08edddc050756f54ccfa73ad5af5437090117cf9faf1e5430bada7841ded"
+          },
+          {
+            "page": 0,
+            "span": [
+              15,
+              18
+            ],
+            "node_ref": "7cc7bbb70f7b42c07496eedfe17d7cbe",
+            "box_f64": [
+              "406a400000000000",
+              "4052000000000000",
+              "406da00000000000",
+              "4056800000000000"
+            ],
+            "display_box_f64": [
+              "406a400000000000",
+              "4052000000000000",
+              "406da00000000000",
+              "4056800000000000"
+            ],
+            "evidence_digest": "0b80557a7338b4b2180db5ac94fc4e2a1944b1ede24b4f1b987f76b5ec54bb65"
+          },
+          {
+            "page": 0,
+            "span": [
+              19,
+              24
+            ],
+            "node_ref": "ca3350d4727ae53a082e2fafdef41fdc",
+            "box_f64": [
+              "4052000000000000",
+              "4059000000000000",
+              "405d400000000000",
+              "405d800000000000"
+            ],
+            "display_box_f64": [
+              "4052000000000000",
+              "4059000000000000",
+              "405d400000000000",
+              "405d800000000000"
+            ],
+            "evidence_digest": "3a04f291c3abd993ac1bbac3289e3552a22c669d351832d530213c2ec0db4e49"
+          },
+          {
+            "page": 0,
+            "span": [
+              25,
+              35
+            ],
+            "node_ref": "32bffbb6dd64ad90a73759fdae06fbdc",
+            "box_f64": [
+              "405ec00000000000",
+              "4059000000000000",
+              "406aa00000000000",
+              "405d800000000000"
+            ],
+            "display_box_f64": [
+              "405ec00000000000",
+              "4059000000000000",
+              "406aa00000000000",
+              "405d800000000000"
+            ],
+            "evidence_digest": "d69f2b9cf8cf8644d88485b882d6cd19b6e99e50ef8acf60434421d14d922bf7"
+          },
+          {
+            "page": 1,
+            "span": [
+              37,
+              41
+            ],
+            "node_ref": "496451c1bd36d2098cdfb986c39e4a5e",
+            "box_f64": [
+              "4052000000000000",
+              "4085e00000000000",
+              "405b000000000000",
+              "4086700000000000"
+            ],
+            "display_box_f64": [
+              "407f800000000000",
+              "4052800000000000",
+              "4080e00000000000",
+              "4057000000000000"
+            ],
+            "evidence_digest": "54ae14c5a1a8e82762e37187bd4b988716ad93d928bbe6355105e8e04b5eb59c"
+          },
+          {
+            "page": 1,
+            "span": [
+              42,
+              51
+            ],
+            "node_ref": "db3ebeea68c564b6c0b4836f4007588b",
+            "box_f64": [
+              "405c800000000000",
+              "4085e00000000000",
+              "4068600000000000",
+              "4086700000000000"
+            ],
+            "display_box_f64": [
+              "407a100000000000",
+              "4052800000000000",
+              "407f200000000000",
+              "4057000000000000"
+            ],
+            "evidence_digest": "5277de1bdd143840f56caace4d8db4d2281aea9e128ef21b988647573649ff4d"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              25,
+              35
+            ],
+            "node_refs": [
+              "32bffbb6dd64ad90a73759fdae06fbdc"
+            ]
+          },
+          {
+            "span": [
+              30,
+              41
+            ],
+            "node_refs": [
+              "32bffbb6dd64ad90a73759fdae06fbdc",
+              "496451c1bd36d2098cdfb986c39e4a5e"
+            ]
+          },
+          {
+            "span": [
+              35,
+              37
+            ],
+            "node_refs": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "rotated_pdf_90",
+      "covers": [
+        "rotated"
+      ],
+      "source_digest": "64b7e29ad2d96baf31805a2f9e40b22c2cc3b27b059a426dc006871096a8d738",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 612,
+            "height": 792,
+            "unit": "point",
+            "rotation": 90,
+            "crop": null
+          },
+          "ocr": {
+            "width": 1584,
+            "height": 1224,
+            "text": "Rotated note\nSynthetic",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  7
+                ],
+                "box": [
+                  1404,
+                  144,
+                  1440,
+                  270
+                ],
+                "truth": [
+                  72,
+                  72,
+                  135,
+                  90
+                ]
+              },
+              {
+                "span": [
+                  8,
+                  12
+                ],
+                "box": [
+                  1404,
+                  282,
+                  1440,
+                  354
+                ],
+                "truth": [
+                  141,
+                  72,
+                  177,
+                  90
+                ]
+              },
+              {
+                "span": [
+                  13,
+                  22
+                ],
+                "box": [
+                  1348,
+                  144,
+                  1384,
+                  306
+                ],
+                "truth": [
+                  72,
+                  100,
+                  153,
+                  118
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "complete",
+        "reasons": [],
+        "text": "Rotated note\nSynthetic",
+        "pages": [
+          {
+            "page": 0,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              22
+            ],
+            "node_ref": "3ade1cd91e48cac166fa5df60ccd74ce",
+            "evidence_digest": "b18fe065676cca8d2cb6426f3e95f54a832cc2960ffa92431a214f2e9a0ef3a9",
+            "display_width_f64": "4088c00000000000",
+            "display_height_f64": "4083200000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [
+          {
+            "page": 0,
+            "span": [
+              0,
+              7
+            ],
+            "node_ref": "e0812a89f47d709cabaa0f5b517169d0",
+            "box_f64": [
+              "4052000000000000",
+              "4052000000000000",
+              "4060e00000000000",
+              "4056800000000000"
+            ],
+            "display_box_f64": [
+              "4085f00000000000",
+              "4052000000000000",
+              "4086800000000000",
+              "4060e00000000000"
+            ],
+            "evidence_digest": "e8e5ca1789d181e874ec33043b5d0cde6a9440ea7003c01872b414a9571bfc31"
+          },
+          {
+            "page": 0,
+            "span": [
+              8,
+              12
+            ],
+            "node_ref": "65a3470bf6f14b0d85a24217037fe8b4",
+            "box_f64": [
+              "4061a00000000000",
+              "4052000000000000",
+              "4066200000000000",
+              "4056800000000000"
+            ],
+            "display_box_f64": [
+              "4085f00000000000",
+              "4061a00000000000",
+              "4086800000000000",
+              "4066200000000000"
+            ],
+            "evidence_digest": "8d2667b6f12696e9b86542388bafe33727a4c80711e2317cf3f4586a8c47dba1"
+          },
+          {
+            "page": 0,
+            "span": [
+              13,
+              22
+            ],
+            "node_ref": "3aef4021e2dde5d7fda8026707c9893c",
+            "box_f64": [
+              "4052000000000000",
+              "4059000000000000",
+              "4063200000000000",
+              "405d800000000000"
+            ],
+            "display_box_f64": [
+              "4085100000000000",
+              "4052000000000000",
+              "4085a00000000000",
+              "4063200000000000"
+            ],
+            "evidence_digest": "9697d60b9928b9a5e9816c9e5ef3ed48d63185dffa5e6a68b2e8aac16c6fd92b"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              0,
+              7
+            ],
+            "node_refs": [
+              "e0812a89f47d709cabaa0f5b517169d0"
+            ]
+          },
+          {
+            "span": [
+              8,
+              22
+            ],
+            "node_refs": [
+              "65a3470bf6f14b0d85a24217037fe8b4",
+              "3aef4021e2dde5d7fda8026707c9893c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "rotated_image_270",
+      "covers": [
+        "rotated"
+      ],
+      "source_digest": "68e3dbb5ce969a193e87dc7a8309a9c460f3bc8c33f70393ee1d6e84d050c148",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 400,
+            "height": 300,
+            "unit": "pixel",
+            "rotation": 270,
+            "crop": null
+          },
+          "ocr": {
+            "width": 300,
+            "height": 400,
+            "text": "Upright text",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  7
+                ],
+                "box": [
+                  30,
+                  290,
+                  50,
+                  360
+                ],
+                "truth": [
+                  40,
+                  30,
+                  110,
+                  50
+                ]
+              },
+              {
+                "span": [
+                  8,
+                  12
+                ],
+                "box": [
+                  30,
+                  240,
+                  50,
+                  280
+                ],
+                "truth": [
+                  120,
+                  30,
+                  160,
+                  50
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "complete",
+        "reasons": [],
+        "text": "Upright text",
+        "pages": [
+          {
+            "page": 0,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              12
+            ],
+            "node_ref": "4a1a2034ca418cd4edb606332bf9fa6f",
+            "evidence_digest": "25597bad9a23fae726f8ddb6869f33fca04ff6992614670dc338df029b23391c",
+            "display_width_f64": "4072c00000000000",
+            "display_height_f64": "4079000000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [
+          {
+            "page": 0,
+            "span": [
+              0,
+              7
+            ],
+            "node_ref": "4758961731fc3e53e2a6b4d45098fb34",
+            "box_f64": [
+              "4044000000000000",
+              "403e000000000000",
+              "405b800000000000",
+              "4049000000000000"
+            ],
+            "display_box_f64": [
+              "403e000000000000",
+              "4072200000000000",
+              "4049000000000000",
+              "4076800000000000"
+            ],
+            "evidence_digest": "293fd0d3d187f32c00aa128e714f63f25afef154c6789dbac84e100c72be7b31"
+          },
+          {
+            "page": 0,
+            "span": [
+              8,
+              12
+            ],
+            "node_ref": "11d5d4ded25b54f9767b61fb4457b151",
+            "box_f64": [
+              "405e000000000000",
+              "403e000000000000",
+              "4064000000000000",
+              "4049000000000000"
+            ],
+            "display_box_f64": [
+              "403e000000000000",
+              "406e000000000000",
+              "4049000000000000",
+              "4071800000000000"
+            ],
+            "evidence_digest": "8087654f5a5829559127bc7efde13abb95a5411bf1dd0e7edfc5204df6e512b0"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              8,
+              12
+            ],
+            "node_refs": [
+              "11d5d4ded25b54f9767b61fb4457b151"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cropped_pdf",
+      "covers": [
+        "cropped"
+      ],
+      "source_digest": "24db4b22f30065af2324b1d51c4184c0f91d3cbf6eb2686d4d43403709fe6484",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 612,
+            "height": 792,
+            "unit": "point",
+            "rotation": 0,
+            "crop": [
+              36,
+              72,
+              576,
+              720
+            ]
+          },
+          "ocr": {
+            "width": 1080,
+            "height": 1296,
+            "text": "Cropped region",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  7
+                ],
+                "box": [
+                  108,
+                  72,
+                  234,
+                  108
+                ],
+                "truth": [
+                  90,
+                  108,
+                  153,
+                  126
+                ]
+              },
+              {
+                "span": [
+                  8,
+                  14
+                ],
+                "box": [
+                  246,
+                  72,
+                  354,
+                  108
+                ],
+                "truth": [
+                  159,
+                  108,
+                  213,
+                  126
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "complete",
+        "reasons": [],
+        "text": "Cropped region",
+        "pages": [
+          {
+            "page": 0,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              14
+            ],
+            "node_ref": "a131a5faab3bf0b6de8aba6a40b56261",
+            "evidence_digest": "afa602a2721dd35100291eb0f94163cdef010e43e7def77a353828b92432acad",
+            "display_width_f64": "4083200000000000",
+            "display_height_f64": "4088c00000000000",
+            "crop_node_ref": "5a46a2c84e25670fa279606cda0b544c",
+            "crop_evidence_digest": "6681436ea48b411e293de4f37b7a7fe02ef35e597e0ced32ea4a664c61e5365f",
+            "crop_display_box_f64": [
+              "4042000000000000",
+              "4052000000000000",
+              "4082000000000000",
+              "4086800000000000"
+            ]
+          }
+        ],
+        "regions": [
+          {
+            "page": 0,
+            "span": [
+              0,
+              7
+            ],
+            "node_ref": "7001df8df2cf2a00947b256019353b1f",
+            "box_f64": [
+              "4056800000000000",
+              "405b000000000000",
+              "4063200000000000",
+              "405f800000000000"
+            ],
+            "display_box_f64": [
+              "4056800000000000",
+              "405b000000000000",
+              "4063200000000000",
+              "405f800000000000"
+            ],
+            "evidence_digest": "d0432e12c92c494069e5d0e506113a4fb158e0251457699aac257e501f9ff60f"
+          },
+          {
+            "page": 0,
+            "span": [
+              8,
+              14
+            ],
+            "node_ref": "0f20dcf160f5b058fc085a377261744d",
+            "box_f64": [
+              "4063e00000000000",
+              "405b000000000000",
+              "406aa00000000000",
+              "405f800000000000"
+            ],
+            "display_box_f64": [
+              "4063e00000000000",
+              "405b000000000000",
+              "406aa00000000000",
+              "405f800000000000"
+            ],
+            "evidence_digest": "c6103135b2c3eadec660a61e74a70cd07679db88d5af588b32cd923ca1c533c7"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              0,
+              14
+            ],
+            "node_refs": [
+              "7001df8df2cf2a00947b256019353b1f",
+              "0f20dcf160f5b058fc085a377261744d"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cropped_rotated_image",
+      "covers": [
+        "cropped",
+        "rotated"
+      ],
+      "source_digest": "a7ade8af694e7c6ace40de6b3ff24fa8aecad9e606a4d15495906453febe0b47",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 1000,
+            "height": 800,
+            "unit": "pixel",
+            "rotation": 90,
+            "crop": [
+              100,
+              50,
+              700,
+              450
+            ]
+          },
+          "ocr": {
+            "width": 400,
+            "height": 600,
+            "text": "Crop and turn",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  4
+                ],
+                "box": [
+                  320,
+                  50,
+                  350,
+                  130
+                ],
+                "truth": [
+                  150,
+                  100,
+                  230,
+                  130
+                ]
+              },
+              {
+                "span": [
+                  5,
+                  8
+                ],
+                "box": [
+                  320,
+                  140,
+                  350,
+                  190
+                ],
+                "truth": [
+                  240,
+                  100,
+                  290,
+                  130
+                ]
+              },
+              {
+                "span": [
+                  9,
+                  13
+                ],
+                "box": [
+                  320,
+                  200,
+                  350,
+                  270
+                ],
+                "truth": [
+                  300,
+                  100,
+                  370,
+                  130
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "complete",
+        "reasons": [],
+        "text": "Crop and turn",
+        "pages": [
+          {
+            "page": 0,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              13
+            ],
+            "node_ref": "5bcb7e082f8419d389df4ea00a5bda9b",
+            "evidence_digest": "b75e4d21ed6f8384e9a04ffd7c3ac63e8a7fda02af3342ddb36739ca1e4f7f95",
+            "display_width_f64": "4089000000000000",
+            "display_height_f64": "408f400000000000",
+            "crop_node_ref": "b10e63539fe25a54a6465067c8d23e61",
+            "crop_evidence_digest": "9477825d45310f5374de2d2059b31c7c669e8c87499547e3714f778c0002f2ff",
+            "crop_display_box_f64": [
+              "4075e00000000000",
+              "4059000000000000",
+              "4087700000000000",
+              "4085e00000000000"
+            ]
+          }
+        ],
+        "regions": [
+          {
+            "page": 0,
+            "span": [
+              0,
+              4
+            ],
+            "node_ref": "6f2c5fed13e557c1a9f24d53fac2a207",
+            "box_f64": [
+              "4062c00000000000",
+              "4059000000000000",
+              "406cc00000000000",
+              "4060400000000000"
+            ],
+            "display_box_f64": [
+              "4084f00000000000",
+              "4062c00000000000",
+              "4085e00000000000",
+              "406cc00000000000"
+            ],
+            "evidence_digest": "e92808c155ce1a1271337f21132adb8c3b544e6cbb39278f4418809ffaa623e8"
+          },
+          {
+            "page": 0,
+            "span": [
+              5,
+              8
+            ],
+            "node_ref": "4c5b3a4fa5646fe322c844ea8d9e1fc7",
+            "box_f64": [
+              "406e000000000000",
+              "4059000000000000",
+              "4072200000000000",
+              "4060400000000000"
+            ],
+            "display_box_f64": [
+              "4084f00000000000",
+              "406e000000000000",
+              "4085e00000000000",
+              "4072200000000000"
+            ],
+            "evidence_digest": "0b17501a4e2fcfab479e1706ced418884dea3769480be7ac6e9345aedf19f7b8"
+          },
+          {
+            "page": 0,
+            "span": [
+              9,
+              13
+            ],
+            "node_ref": "a69eef737f114b4c4896e54309d5089b",
+            "box_f64": [
+              "4072c00000000000",
+              "4059000000000000",
+              "4077200000000000",
+              "4060400000000000"
+            ],
+            "display_box_f64": [
+              "4084f00000000000",
+              "4072c00000000000",
+              "4085e00000000000",
+              "4077200000000000"
+            ],
+            "evidence_digest": "74a38803dbabb5abe3928be3ea6d17fc04744292a3bd6c8dc37ff358bd58136f"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              5,
+              8
+            ],
+            "node_refs": [
+              "4c5b3a4fa5646fe322c844ea8d9e1fc7"
+            ]
+          },
+          {
+            "span": [
+              9,
+              13
+            ],
+            "node_refs": [
+              "a69eef737f114b4c4896e54309d5089b"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "mixed_script_image",
+      "covers": [
+        "mixed-script"
+      ],
+      "source_digest": "b9046349afb101f429ad324faaa5c8b0d3cffa8673a8990f185b794eba4d6945",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 800,
+            "height": 200,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 800,
+            "height": 200,
+            "text": "Patient 患者 रवि 😀 José",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  7
+                ],
+                "box": [
+                  10,
+                  20,
+                  90,
+                  40
+                ],
+                "truth": [
+                  10,
+                  20,
+                  90,
+                  40
+                ]
+              },
+              {
+                "span": [
+                  8,
+                  10
+                ],
+                "box": [
+                  100,
+                  20,
+                  140,
+                  40
+                ],
+                "truth": [
+                  100,
+                  20,
+                  140,
+                  40
+                ]
+              },
+              {
+                "span": [
+                  11,
+                  14
+                ],
+                "box": [
+                  150,
+                  20,
+                  190,
+                  40
+                ],
+                "truth": [
+                  150,
+                  20,
+                  190,
+                  40
+                ]
+              },
+              {
+                "span": [
+                  15,
+                  16
+                ],
+                "box": [
+                  200,
+                  -1,
+                  220,
+                  40
+                ],
+                "truth": [
+                  200,
+                  0,
+                  220,
+                  40
+                ]
+              },
+              {
+                "span": [
+                  17,
+                  22
+                ],
+                "box": [
+                  230,
+                  20,
+                  290,
+                  40
+                ],
+                "truth": [
+                  230,
+                  20,
+                  290,
+                  40
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "complete",
+        "reasons": [],
+        "text": "Patient 患者 रवि 😀 José",
+        "pages": [
+          {
+            "page": 0,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              22
+            ],
+            "node_ref": "0f14cc55b32eb1340129a449a96b42a5",
+            "evidence_digest": "d7aec93a922b4190c37669f477dc2de047314fb37f50222b5226e1a8e4d7f5c1",
+            "display_width_f64": "4089000000000000",
+            "display_height_f64": "4069000000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [
+          {
+            "page": 0,
+            "span": [
+              0,
+              7
+            ],
+            "node_ref": "03907908b58a70072f1161bd43ee821e",
+            "box_f64": [
+              "4024000000000000",
+              "4034000000000000",
+              "4056800000000000",
+              "4044000000000000"
+            ],
+            "display_box_f64": [
+              "4024000000000000",
+              "4034000000000000",
+              "4056800000000000",
+              "4044000000000000"
+            ],
+            "evidence_digest": "1fd74b34d2031f844304e68379b01fcc52a24734e8017b053e780aea9c84df3a"
+          },
+          {
+            "page": 0,
+            "span": [
+              8,
+              10
+            ],
+            "node_ref": "759ec3912634c87c1d3901677bb1ac17",
+            "box_f64": [
+              "4059000000000000",
+              "4034000000000000",
+              "4061800000000000",
+              "4044000000000000"
+            ],
+            "display_box_f64": [
+              "4059000000000000",
+              "4034000000000000",
+              "4061800000000000",
+              "4044000000000000"
+            ],
+            "evidence_digest": "237bef92c915998dd529579f3acbb57a847753a8ee7c9da1be24860ab24f2b56"
+          },
+          {
+            "page": 0,
+            "span": [
+              11,
+              14
+            ],
+            "node_ref": "e55e195225008186ed65b610076e7b5e",
+            "box_f64": [
+              "4062c00000000000",
+              "4034000000000000",
+              "4067c00000000000",
+              "4044000000000000"
+            ],
+            "display_box_f64": [
+              "4062c00000000000",
+              "4034000000000000",
+              "4067c00000000000",
+              "4044000000000000"
+            ],
+            "evidence_digest": "42552041461a5d6fa0cf3204c93bd51ecd25f7b06a2c4ee1acf21e1b845b7ba2"
+          },
+          {
+            "page": 0,
+            "span": [
+              15,
+              16
+            ],
+            "node_ref": "62b419e104cdf778e15b6346d7de0560",
+            "box_f64": [
+              "4069000000000000",
+              "0000000000000000",
+              "406b800000000000",
+              "4044000000000000"
+            ],
+            "display_box_f64": [
+              "4069000000000000",
+              "0000000000000000",
+              "406b800000000000",
+              "4044000000000000"
+            ],
+            "evidence_digest": "32cf9ce1622299a19e513732e0e9693854b19de0b65711291484ac9835f691f5"
+          },
+          {
+            "page": 0,
+            "span": [
+              17,
+              22
+            ],
+            "node_ref": "60b3fe5c99e093e5bf74cbd0af83d876",
+            "box_f64": [
+              "406cc00000000000",
+              "4034000000000000",
+              "4072200000000000",
+              "4044000000000000"
+            ],
+            "display_box_f64": [
+              "406cc00000000000",
+              "4034000000000000",
+              "4072200000000000",
+              "4044000000000000"
+            ],
+            "evidence_digest": "afd5d5628b82917741bba20cfd5a8da66baef1af1988955574b592dda723fe7d"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              15,
+              16
+            ],
+            "node_refs": [
+              "62b419e104cdf778e15b6346d7de0560"
+            ]
+          },
+          {
+            "span": [
+              8,
+              14
+            ],
+            "node_refs": [
+              "759ec3912634c87c1d3901677bb1ac17",
+              "e55e195225008186ed65b610076e7b5e"
+            ]
+          },
+          {
+            "span": [
+              17,
+              22
+            ],
+            "node_refs": [
+              "60b3fe5c99e093e5bf74cbd0af83d876"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fractional_scale_pdf",
+      "covers": [
+        "rotated"
+      ],
+      "source_digest": "008cc30d6666e9360a3bb26e12010eb5e0c2445dbf7e86a0007b5153016b8aee",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0.48,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 612,
+            "height": 792,
+            "unit": "point",
+            "rotation": 90,
+            "crop": null
+          },
+          "ocr": {
+            "width": 1650,
+            "height": 1275,
+            "text": "Scaled render",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  6
+                ],
+                "box": [
+                  1462,
+                  150,
+                  1500,
+                  263
+                ],
+                "truth": [
+                  72,
+                  72,
+                  126,
+                  90
+                ]
+              },
+              {
+                "span": [
+                  7,
+                  13
+                ],
+                "box": [
+                  1462,
+                  275,
+                  1500,
+                  388
+                ],
+                "truth": [
+                  132,
+                  72,
+                  186,
+                  90
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "complete",
+        "reasons": [],
+        "text": "Scaled render",
+        "pages": [
+          {
+            "page": 0,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              13
+            ],
+            "node_ref": "4fe0db10aa3faece63ba9a77c9acb1c7",
+            "evidence_digest": "4dba26e75f42d24ab3b8437f99f97a7357f83c75ef44d5f330f6afb13d92bdb2",
+            "display_width_f64": "4088c00000000000",
+            "display_height_f64": "4083200000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [
+          {
+            "page": 0,
+            "span": [
+              0,
+              6
+            ],
+            "node_ref": "7450ccc7af29689d4449b9065e7211e6",
+            "box_f64": [
+              "4052000000000000",
+              "4052000000000000",
+              "405f8f5c28f5c28f",
+              "40568f5c28f5c290"
+            ],
+            "display_box_f64": [
+              "4085ee147ae147ae",
+              "4052000000000000",
+              "4086800000000000",
+              "405f8f5c28f5c28f"
+            ],
+            "evidence_digest": "93408e3a1de5d2cbb454cfd33994d753f663916a506395b4d5c8944ac89b62dd"
+          },
+          {
+            "page": 0,
+            "span": [
+              7,
+              13
+            ],
+            "node_ref": "21070967385557e9ede215ae031e7891",
+            "box_f64": [
+              "4060800000000000",
+              "4052000000000000",
+              "406747ae147ae148",
+              "40568f5c28f5c290"
+            ],
+            "display_box_f64": [
+              "4085ee147ae147ae",
+              "4060800000000000",
+              "4086800000000000",
+              "406747ae147ae148"
+            ],
+            "evidence_digest": "ab4d69ecb769860cef218157835a07475cddc96125922554c10c10966e9ff2c4"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              7,
+              13
+            ],
+            "node_refs": [
+              "21070967385557e9ede215ae031e7891"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "missing_and_failed_pages",
+      "covers": [
+        "multipage",
+        "partial"
+      ],
+      "source_digest": "6affcedc7390e065ba38c3e8d917d6ba2a972b9f05588b558672be0845eabbe3",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "First",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  5
+                ],
+                "box": [
+                  10,
+                  10,
+                  50,
+                  20
+                ],
+                "truth": [
+                  10,
+                  10,
+                  50,
+                  20
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "unavailable": "page_missing",
+          "geometry": null,
+          "ocr": null
+        },
+        {
+          "unavailable": "recognition_failed",
+          "geometry": null,
+          "ocr": null
+        },
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "Last",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  4
+                ],
+                "box": [
+                  10,
+                  10,
+                  40,
+                  20
+                ],
+                "truth": [
+                  10,
+                  10,
+                  40,
+                  20
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "partial",
+        "reasons": [
+          "page_missing",
+          "recognition_failed"
+        ],
+        "text": "First\n\nLast",
+        "pages": [
+          {
+            "page": 0,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              5
+            ],
+            "node_ref": "20949e20f576797fe8329b3a53d674bb",
+            "evidence_digest": "41902057cd52b5c2fc308de026926f5648f8716b49b407000f276573d0a2046d",
+            "display_width_f64": "4059000000000000",
+            "display_height_f64": "4059000000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          },
+          {
+            "page": 1,
+            "status": "held",
+            "reason": "page_missing",
+            "text_span": null,
+            "node_ref": null,
+            "evidence_digest": null,
+            "display_width_f64": null,
+            "display_height_f64": null,
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          },
+          {
+            "page": 2,
+            "status": "held",
+            "reason": "recognition_failed",
+            "text_span": null,
+            "node_ref": null,
+            "evidence_digest": null,
+            "display_width_f64": null,
+            "display_height_f64": null,
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          },
+          {
+            "page": 3,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              7,
+              11
+            ],
+            "node_ref": "abba0373b3352ec72d2ae023f46436f3",
+            "evidence_digest": "e7aeea414f7dd8876a3c2c25675a2aed1e46362138e5c3c25afe15278b6c37ae",
+            "display_width_f64": "4059000000000000",
+            "display_height_f64": "4059000000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [
+          {
+            "page": 0,
+            "span": [
+              0,
+              5
+            ],
+            "node_ref": "55adcc63d8305bc1284a638c6e1ef555",
+            "box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "4049000000000000",
+              "4034000000000000"
+            ],
+            "display_box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "4049000000000000",
+              "4034000000000000"
+            ],
+            "evidence_digest": "bdab726a3b9e0757b74e7e51f431f19727e5b96996570fb67725eb4a2e1cbed5"
+          },
+          {
+            "page": 3,
+            "span": [
+              7,
+              11
+            ],
+            "node_ref": "f1fd3af3269fa07114d72420ad736565",
+            "box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "4044000000000000",
+              "4034000000000000"
+            ],
+            "display_box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "4044000000000000",
+              "4034000000000000"
+            ],
+            "evidence_digest": "3e4773c3582f40aa7f5815b3acf00a2f7c4e42cbacf1bc997ca0ed44c4623692"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              0,
+              5
+            ],
+            "node_refs": [
+              "55adcc63d8305bc1284a638c6e1ef555"
+            ]
+          },
+          {
+            "span": [
+              7,
+              11
+            ],
+            "node_refs": [
+              "f1fd3af3269fa07114d72420ad736565"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "permission_lost",
+      "covers": [
+        "partial"
+      ],
+      "source_digest": "d8c8e772627b8cd5e6b847c83aa2718ed5dbde473c99eed19e5114e401b53c14",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "Before",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  6
+                ],
+                "box": [
+                  10,
+                  10,
+                  60,
+                  20
+                ],
+                "truth": [
+                  10,
+                  10,
+                  60,
+                  20
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "unavailable": "permission_lost",
+          "geometry": null,
+          "ocr": null
+        },
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "After",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  5
+                ],
+                "box": [
+                  10,
+                  10,
+                  50,
+                  20
+                ],
+                "truth": [
+                  10,
+                  10,
+                  50,
+                  20
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "partial",
+        "reasons": [
+          "permission_lost"
+        ],
+        "text": "Before",
+        "pages": [
+          {
+            "page": 0,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              6
+            ],
+            "node_ref": "2b0eb38cf4a6d50be829a9b6912e8c5d",
+            "evidence_digest": "73d832daa617b36fa71757d92556d1620ebd3d08d5c604589911531ade91a374",
+            "display_width_f64": "4059000000000000",
+            "display_height_f64": "4059000000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          },
+          {
+            "page": 1,
+            "status": "held",
+            "reason": "permission_lost",
+            "text_span": null,
+            "node_ref": null,
+            "evidence_digest": null,
+            "display_width_f64": null,
+            "display_height_f64": null,
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [
+          {
+            "page": 0,
+            "span": [
+              0,
+              6
+            ],
+            "node_ref": "9af8b803a3ab4ae437e7267adce67eea",
+            "box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "404e000000000000",
+              "4034000000000000"
+            ],
+            "display_box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "404e000000000000",
+              "4034000000000000"
+            ],
+            "evidence_digest": "e92746652fead035a2be6c4e1a9c0a2b4ce733446b50e9200006306b1aa1cc19"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              0,
+              6
+            ],
+            "node_refs": [
+              "9af8b803a3ab4ae437e7267adce67eea"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ambiguous_transforms",
+      "covers": [
+        "partial"
+      ],
+      "source_digest": "531a1b40c09e95c3211ab85093d6694b8c0fea079c4de3719f0c4b11f746f6cc",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 45,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "Tilted",
+            "regions": []
+          }
+        },
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "Kept",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  4
+                ],
+                "box": [
+                  10,
+                  10,
+                  40,
+                  20
+                ],
+                "truth": [
+                  10,
+                  10,
+                  40,
+                  20
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": [
+              0,
+              0,
+              140,
+              100
+            ]
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "Outside",
+            "regions": []
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "partial",
+        "reasons": [
+          "ambiguous_transform"
+        ],
+        "text": "Kept",
+        "pages": [
+          {
+            "page": 0,
+            "status": "held",
+            "reason": "ambiguous_transform",
+            "text_span": null,
+            "node_ref": null,
+            "evidence_digest": null,
+            "display_width_f64": null,
+            "display_height_f64": null,
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          },
+          {
+            "page": 1,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              4
+            ],
+            "node_ref": "9b162bd7aea8665ee163e74afcaf7825",
+            "evidence_digest": "5d7b31922ec13ddb42033bb0dc05d781618cd5fff0b0e11887050f3c81a53f86",
+            "display_width_f64": "4059000000000000",
+            "display_height_f64": "4059000000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          },
+          {
+            "page": 2,
+            "status": "held",
+            "reason": "ambiguous_transform",
+            "text_span": null,
+            "node_ref": null,
+            "evidence_digest": null,
+            "display_width_f64": null,
+            "display_height_f64": null,
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [
+          {
+            "page": 1,
+            "span": [
+              0,
+              4
+            ],
+            "node_ref": "8698d42bf3127a2f5e5815b9895f77ea",
+            "box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "4044000000000000",
+              "4034000000000000"
+            ],
+            "display_box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "4044000000000000",
+              "4034000000000000"
+            ],
+            "evidence_digest": "81fd8bf8b345e016612ae21808a0a0297350e909e5e571fcc25dd2046f879591"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              0,
+              4
+            ],
+            "node_refs": [
+              "8698d42bf3127a2f5e5815b9895f77ea"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "unrotated_render",
+      "covers": [
+        "refused"
+      ],
+      "source_digest": "b89db6e1a088114a952a73e4644dbae660a42bb23d562423cb68b5dd1a4d5d99",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 612,
+            "height": 792,
+            "unit": "point",
+            "rotation": 90,
+            "crop": null
+          },
+          "ocr": {
+            "width": 1224,
+            "height": 1584,
+            "text": "Swapped",
+            "regions": []
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "refused",
+        "reasons": [
+          "ambiguous_transform"
+        ],
+        "text": "",
+        "pages": [
+          {
+            "page": 0,
+            "status": "held",
+            "reason": "ambiguous_transform",
+            "text_span": null,
+            "node_ref": null,
+            "evidence_digest": null,
+            "display_width_f64": null,
+            "display_height_f64": null,
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [],
+        "probes": []
+      }
+    },
+    {
+      "id": "region_out_of_bounds",
+      "covers": [
+        "partial"
+      ],
+      "source_digest": "41f284311bdb6292b81b2e619f2991e4ba04ccdfb884a6fc833559f154bdeb01",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "Far edge",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  3
+                ],
+                "box": [
+                  90,
+                  10,
+                  140,
+                  30
+                ],
+                "truth": null
+              }
+            ]
+          }
+        },
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "Inside",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  6
+                ],
+                "box": [
+                  10,
+                  10,
+                  60,
+                  20
+                ],
+                "truth": [
+                  10,
+                  10,
+                  60,
+                  20
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "partial",
+        "reasons": [
+          "region_out_of_bounds"
+        ],
+        "text": "Inside",
+        "pages": [
+          {
+            "page": 0,
+            "status": "held",
+            "reason": "region_out_of_bounds",
+            "text_span": null,
+            "node_ref": null,
+            "evidence_digest": null,
+            "display_width_f64": null,
+            "display_height_f64": null,
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          },
+          {
+            "page": 1,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              6
+            ],
+            "node_ref": "51528076b1f0a9670f61ec5ada206e5c",
+            "evidence_digest": "d349b25641f3038c291446f22cb7b77d2048078a2e7fbe57860268fb49ed813f",
+            "display_width_f64": "4059000000000000",
+            "display_height_f64": "4059000000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [
+          {
+            "page": 1,
+            "span": [
+              0,
+              6
+            ],
+            "node_ref": "04ff7d4352a1c7515cf70825bfb60005",
+            "box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "404e000000000000",
+              "4034000000000000"
+            ],
+            "display_box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "404e000000000000",
+              "4034000000000000"
+            ],
+            "evidence_digest": "a2dce3fbf287bf033c755bb69584b117a9a0e9b061d423f61b3d9f6b7fabfb26"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              0,
+              6
+            ],
+            "node_refs": [
+              "04ff7d4352a1c7515cf70825bfb60005"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "invalid_recognition",
+      "covers": [
+        "refused"
+      ],
+      "source_digest": "5b150439c87e6377b65b4a88a7c434ca8f18ea7a2e6d8c3d4fb40d9de826a79b",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "Short",
+            "regions": [
+              {
+                "span": [
+                  3,
+                  99
+                ],
+                "box": [
+                  10,
+                  10,
+                  40,
+                  20
+                ],
+                "truth": null
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "refused",
+        "reasons": [
+          "invalid_recognition"
+        ],
+        "text": "",
+        "pages": [
+          {
+            "page": 0,
+            "status": "held",
+            "reason": "invalid_recognition",
+            "text_span": null,
+            "node_ref": null,
+            "evidence_digest": null,
+            "display_width_f64": null,
+            "display_height_f64": null,
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [],
+        "probes": []
+      }
+    },
+    {
+      "id": "page_limit",
+      "covers": [
+        "multipage",
+        "partial"
+      ],
+      "source_digest": "8acb3476691a1d627bd061af924d357ea34f44f9867dc86c136b9388b40ea5e9",
+      "refusal": null,
+      "limits": {
+        "max_pages": 2
+      },
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "One",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  3
+                ],
+                "box": [
+                  10,
+                  10,
+                  40,
+                  20
+                ],
+                "truth": [
+                  10,
+                  10,
+                  40,
+                  20
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "Two",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  3
+                ],
+                "box": [
+                  10,
+                  10,
+                  40,
+                  20
+                ],
+                "truth": [
+                  10,
+                  10,
+                  40,
+                  20
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "Three",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  5
+                ],
+                "box": [
+                  10,
+                  10,
+                  50,
+                  20
+                ],
+                "truth": [
+                  10,
+                  10,
+                  50,
+                  20
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "partial",
+        "reasons": [
+          "page_limit"
+        ],
+        "text": "One\n\nTwo",
+        "pages": [
+          {
+            "page": 0,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              3
+            ],
+            "node_ref": "1b55986c9b3ce656aa4e89f58a3b044f",
+            "evidence_digest": "ff35e13609244a9edf577da6cbacad19ad2797e3077f47af17e821843e14c943",
+            "display_width_f64": "4059000000000000",
+            "display_height_f64": "4059000000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          },
+          {
+            "page": 1,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              5,
+              8
+            ],
+            "node_ref": "5d895deeec2a1cc5f6f1c8e502fc1ad8",
+            "evidence_digest": "574fbb49cb55b2a915e4ede2a9c8d1d39db0666eccf6a2b1c32071c7a2633180",
+            "display_width_f64": "4059000000000000",
+            "display_height_f64": "4059000000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [
+          {
+            "page": 0,
+            "span": [
+              0,
+              3
+            ],
+            "node_ref": "390c994bfa31daa20da565f32816a805",
+            "box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "4044000000000000",
+              "4034000000000000"
+            ],
+            "display_box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "4044000000000000",
+              "4034000000000000"
+            ],
+            "evidence_digest": "5539afe1fd857d30b67fe5de47a0c3974cd1bb1c37a1757979fa5470fd026da5"
+          },
+          {
+            "page": 1,
+            "span": [
+              5,
+              8
+            ],
+            "node_ref": "63e45fb878dc84082b9518a2ee170211",
+            "box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "4044000000000000",
+              "4034000000000000"
+            ],
+            "display_box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "4044000000000000",
+              "4034000000000000"
+            ],
+            "evidence_digest": "c1c1a46200e27224ca490a66a9d3d16dfefe4203e6493c78ce5e966b0688834b"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              5,
+              8
+            ],
+            "node_refs": [
+              "63e45fb878dc84082b9518a2ee170211"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "resource_limit",
+      "covers": [
+        "partial"
+      ],
+      "source_digest": "31cee29154506f3b5e7d5ad8b4fb34bdbd1647f4a1b7c8e6d9a3f8a9b33e9819",
+      "refusal": null,
+      "limits": {
+        "max_regions_per_page": 1
+      },
+      "tolerance": 0,
+      "pages": [
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "Too many",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  3
+                ],
+                "box": [
+                  10,
+                  10,
+                  30,
+                  20
+                ],
+                "truth": [
+                  10,
+                  10,
+                  30,
+                  20
+                ]
+              },
+              {
+                "span": [
+                  4,
+                  8
+                ],
+                "box": [
+                  35,
+                  10,
+                  60,
+                  20
+                ],
+                "truth": [
+                  35,
+                  10,
+                  60,
+                  20
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "unavailable": null,
+          "geometry": {
+            "width": 100,
+            "height": 100,
+            "unit": "pixel",
+            "rotation": 0,
+            "crop": null
+          },
+          "ocr": {
+            "width": 100,
+            "height": 100,
+            "text": "Single",
+            "regions": [
+              {
+                "span": [
+                  0,
+                  6
+                ],
+                "box": [
+                  10,
+                  10,
+                  60,
+                  20
+                ],
+                "truth": [
+                  10,
+                  10,
+                  60,
+                  20
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "outcome": "partial",
+        "reasons": [
+          "resource_limit"
+        ],
+        "text": "Single",
+        "pages": [
+          {
+            "page": 0,
+            "status": "held",
+            "reason": "resource_limit",
+            "text_span": null,
+            "node_ref": null,
+            "evidence_digest": null,
+            "display_width_f64": null,
+            "display_height_f64": null,
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          },
+          {
+            "page": 1,
+            "status": "mapped",
+            "reason": null,
+            "text_span": [
+              0,
+              6
+            ],
+            "node_ref": "1dbdbe5c57231894646f2e88bfe760ae",
+            "evidence_digest": "c911ecb26d54277b58042892991f4250d22c004787af778800469add01267322",
+            "display_width_f64": "4059000000000000",
+            "display_height_f64": "4059000000000000",
+            "crop_node_ref": null,
+            "crop_evidence_digest": null,
+            "crop_display_box_f64": null
+          }
+        ],
+        "regions": [
+          {
+            "page": 1,
+            "span": [
+              0,
+              6
+            ],
+            "node_ref": "22113848f47bb7d72a39339ccf60509d",
+            "box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "404e000000000000",
+              "4034000000000000"
+            ],
+            "display_box_f64": [
+              "4024000000000000",
+              "4024000000000000",
+              "404e000000000000",
+              "4034000000000000"
+            ],
+            "evidence_digest": "6abd6a6626cfad22d22d78d3ffff62b7c718c24e5dbeabd0735582616a9fe128"
+          }
+        ],
+        "probes": [
+          {
+            "span": [
+              0,
+              6
+            ],
+            "node_refs": [
+              "22113848f47bb7d72a39339ccf60509d"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "permission_denied",
+      "covers": [
+        "refused"
+      ],
+      "source_digest": "bc15c08c6be50c15c679cb30db6504cd7f2e34a55d19ca3462feac4a294e7ca8",
+      "refusal": "permission_denied",
+      "limits": null,
+      "tolerance": 0,
+      "pages": [],
+      "expected": {
+        "outcome": "refused",
+        "reasons": [
+          "permission_denied"
+        ],
+        "text": "",
+        "pages": [],
+        "regions": [],
+        "probes": []
+      }
+    },
+    {
+      "id": "document_locked",
+      "covers": [
+        "refused"
+      ],
+      "source_digest": "93e72a0bc43c39af3f71681c32bb54dd077a15f4b1c062f4e1412338434cbe7e",
+      "refusal": "document_locked",
+      "limits": null,
+      "tolerance": 0,
+      "pages": [],
+      "expected": {
+        "outcome": "refused",
+        "reasons": [
+          "document_locked"
+        ],
+        "text": "",
+        "pages": [],
+        "regions": [],
+        "probes": []
+      }
+    },
+    {
+      "id": "empty_document",
+      "covers": [
+        "refused"
+      ],
+      "source_digest": "77bad976b033d0038ab68eeca38d4b3f242e8add81b511f800529cdc7ef2cd89",
+      "refusal": null,
+      "limits": null,
+      "tolerance": 0,
+      "pages": [],
+      "expected": {
+        "outcome": "refused",
+        "reasons": [
+          "empty_document"
+        ],
+        "text": "",
+        "pages": [],
+        "regions": [],
+        "probes": []
+      }
+    }
+  ]
+}

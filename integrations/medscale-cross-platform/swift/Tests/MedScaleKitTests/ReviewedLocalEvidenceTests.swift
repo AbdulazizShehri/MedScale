@@ -20,7 +20,7 @@ final class ReviewedLocalEvidenceTests: XCTestCase {
 
     private func fixture() throws -> (ReviewedLocalEvidence, String, String, Data) {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let directory = root.appending(path: "tests/fixtures/clinical/brief_parity")
         let packet = try ReviewedLocalEvidence.fromJSON(Data(contentsOf: directory.appending(path: "reviewed_local.json")))
         let row = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: directory.appending(path: "verified.json"))) as? [String: Any])

@@ -32,9 +32,9 @@ INDIAN_DRUG = "indian_drug"
 INDIA_TERMINOLOGY_KINDS = (AYUSH, INDIAN_DRUG)
 IndiaTerminologyKind = Literal["ayush", "indian_drug"]
 
-DEFAULT_AYUSH_SYSTEM_URI = "https://openmed.ai/fhir/CodeSystem/user-supplied-ayush"
+DEFAULT_AYUSH_SYSTEM_URI = "https://medscale.si/fhir/CodeSystem/user-supplied-ayush"
 DEFAULT_INDIAN_DRUG_SYSTEM_URI = (
-    "https://openmed.ai/fhir/CodeSystem/user-supplied-indian-drug"
+    "https://medscale.si/fhir/CodeSystem/user-supplied-indian-drug"
 )
 
 _KIND_TO_LABEL = {AYUSH: CONDITION, INDIAN_DRUG: MEDICATION}

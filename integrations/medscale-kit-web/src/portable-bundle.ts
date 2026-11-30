@@ -2,7 +2,7 @@
  * Offline verifier for signed MedScale portable model bundles.
  *
  * This is the browser and Node.js reader for the contract defined by
- * `openmed/core/portable_bundle.py`. It runs the same checks in the same order
+ * `medscale_clinical/core/portable_bundle.py`. It runs the same checks in the same order
  * and returns the same value-free result for the golden vectors in
  * `tests/fixtures/portable_bundle/vectors.json`. It uses WebCrypto (SHA-256 and
  * Ed25519) only: no network access, no bundled-code execution, and no external

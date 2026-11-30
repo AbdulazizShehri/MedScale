@@ -339,13 +339,20 @@ class ArtifactAcquisitionTest {
 
     @Test
     fun cancellationMidDownloadKeepsBytesForResumeAndNeverExposesThem() = runBlocking<Unit> {
+        val cache = newCache()
         val server = server()
-        val acquisition = ArtifactAcquisition(newCache(), server.client())
+        val acquisition = ArtifactAcquisition(cache, server.client())
         val ref = onnxRef(server)
         server.pauseAfterBytes.set(64 * 1024)
 
         val pending = async(Dispatchers.Default) { acquisition.acquire(request(ref)) }
         assertTrue(server.paused.await(30, TimeUnit.SECONDS))
+        val stagedModel = File(cache.resumableStagingDirectory(ref.identity), "model.onnx")
+        withTimeout(30_000) {
+            while (!stagedModel.isFile || stagedModel.length() == 0L) {
+                delay(5)
+            }
+        }
         assertNull(acquisition.cachedArtifact(ref))
         assertTrue(acquisition.cancel(ref))
         server.release.countDown()
@@ -365,8 +372,9 @@ class ArtifactAcquisitionTest {
 
     @Test
     fun cancellingTheOnlyCallerStopsTheSharedTransfer() = runBlocking<Unit> {
+        val cache = newCache()
         val server = server()
-        val acquisition = ArtifactAcquisition(newCache(), server.client())
+        val acquisition = ArtifactAcquisition(cache, server.client())
         val ref = onnxRef(server)
         server.pauseAfterBytes.set(64 * 1024)
 
@@ -374,6 +382,12 @@ class ArtifactAcquisitionTest {
             acquisition.acquire(request(ref))
         }
         assertTrue(server.paused.await(30, TimeUnit.SECONDS))
+        val stagedModel = File(cache.resumableStagingDirectory(ref.identity), "model.onnx")
+        withTimeout(30_000) {
+            while (!stagedModel.isFile || stagedModel.length() == 0L) {
+                delay(5)
+            }
+        }
         caller.cancel()
         caller.join()
         server.release.countDown()

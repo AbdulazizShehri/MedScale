@@ -668,7 +668,7 @@ class ValueSetExpansionEngine:
         )
         response_hash = _members_digest(codings, resolved_version)
         # A canonical/version pair alone does not bind caller-loaded content.
-        source_identity = f"urn:openmed:valueset:{payload_hash}:{response_hash}"
+        source_identity = f"urn:medscale:valueset:{payload_hash}:{response_hash}"
         cached = self._cache_load(
             source_identity, resolved_version, source_kind="local"
         )

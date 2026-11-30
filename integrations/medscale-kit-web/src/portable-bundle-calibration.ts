@@ -1,7 +1,7 @@
 /**
  * Reader for the `org.medscale.decision_calibration` portable-bundle extension.
  *
- * Mirrors `openmed/core/portable_bundle_calibration.py`: the same checks run in
+ * Mirrors `medscale_clinical/core/portable_bundle_calibration.py`: the same checks run in
  * the same order and produce the same result for
  * `tests/fixtures/portable_bundle_calibration`. It never opens a network
  * connection, never runs a model, and reports only reason codes, identifiers,

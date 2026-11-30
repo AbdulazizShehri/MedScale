@@ -594,7 +594,7 @@ def _structured_fastmcp(
     return _MedScaleFastMCP
 
 
-def openmed_analyze_text(
+def medscale_analyze_text(
     text: str,
     model_name: str = "disease_detection_superclinical",
     confidence_threshold: Optional[float] = 0.0,
@@ -655,7 +655,7 @@ def openmed_analyze_text(
     return validate_registered_tool_output("medscale_analyze_text", response)
 
 
-def openmed_extract_pii(
+def medscale_extract_pii(
     text: str,
     model_name: str = DEFAULT_PII_MODELS["en"],
     confidence_threshold: float = 0.5,
@@ -707,7 +707,7 @@ def openmed_extract_pii(
     return validate_registered_tool_output("medscale_extract_pii", response)
 
 
-def openmed_deidentify(
+def medscale_deidentify(
     text: str,
     method: str = "mask",
     model_name: str = DEFAULT_PII_MODELS["en"],
@@ -777,7 +777,7 @@ def openmed_deidentify(
     return validate_registered_tool_output("medscale_deidentify", response)
 
 
-def openmed_list_models(
+def medscale_list_models(
     category: Optional[str] = None,
     pii_language: Optional[str] = None,
     limit: int = 50,
@@ -812,7 +812,7 @@ def openmed_list_models(
     return validate_registered_tool_output("medscale_list_models", response)
 
 
-def openmed_list_pii_languages() -> Dict[str, Any]:
+def medscale_list_pii_languages() -> Dict[str, Any]:
     """List supported PII languages and their default model IDs.
 
     ``default_pii_model`` is ``env:MEDSCALE_INDIC_NER_MODEL`` or
@@ -836,13 +836,13 @@ def openmed_list_pii_languages() -> Dict[str, Any]:
     return validate_registered_tool_output("medscale_list_pii_languages", response)
 
 
-def openmed_decide(
+def medscale_decide(
     mode: str,
     input_text: str,
     options: Sequence[str] = (),
     namespace: str = "default",
     purpose: str = "care_review",
-    calibration_id: str = "medscale_clinical.synthetic.fixed_option.v1",
+    calibration_id: str = "medscale.synthetic.fixed_option.v1",
     timeout_ms: int = 5000,
     schema_version: Optional[str] = None,
     compatibility_policy: str = "same_major",
@@ -896,7 +896,7 @@ def openmed_decide(
     ).to_dict()
 
 
-def openmed_loaded_models(
+def medscale_loaded_models(
     *,
     runtime_provider: Optional[RuntimeProvider] = None,
 ) -> Dict[str, Any]:
@@ -905,7 +905,7 @@ def openmed_loaded_models(
     return validate_registered_tool_output("medscale_loaded_models", response)
 
 
-def openmed_fhir_bundle(
+def medscale_fhir_bundle(
     resources: list[Dict[str, Any]],
     doc_id: str = "medscale-document",
     bundle_type: str = "transaction",
@@ -915,7 +915,7 @@ def openmed_fhir_bundle(
     return validate_registered_tool_output("medscale_fhir_bundle", bundle)
 
 
-def openmed_risk_report(
+def medscale_risk_report(
     deidentified: Any,
     original: Optional[Any] = None,
     aux: Optional[Any] = None,
@@ -925,7 +925,7 @@ def openmed_risk_report(
     return validate_registered_tool_output("medscale_risk_report", response)
 
 
-def openmed_signed_audit_report(
+def medscale_signed_audit_report(
     text: str,
     method: str = "mask",
     model_name: str = DEFAULT_PII_MODELS["en"],
@@ -966,7 +966,7 @@ def openmed_signed_audit_report(
     return validate_registered_tool_output("medscale_signed_audit_report", response)
 
 
-def openmed_search_models(
+def medscale_search_models(
     category: Optional[str] = None,
     language: Optional[str] = None,
     max_size_mb: Optional[float] = None,
@@ -1003,7 +1003,7 @@ def openmed_search_models(
     return validate_registered_tool_output("medscale_search_models", response)
 
 
-def openmed_health(
+def medscale_health(
     *,
     runtime_provider: Optional[RuntimeProvider] = None,
 ) -> Dict[str, Any]:
@@ -1018,7 +1018,7 @@ def openmed_health(
     }
 
 
-def openmed_unload_model(
+def medscale_unload_model(
     model_name: Optional[str] = None,
     all_models: bool = False,
     *,
@@ -1039,7 +1039,7 @@ def openmed_unload_model(
     return validate_registered_tool_output("medscale_unload_model", response)
 
 
-def openmed_run_workflow(
+def medscale_run_workflow(
     pipeline: Dict[str, Any],
     session_id: Optional[str] = None,
     workflow_id: Optional[str] = None,
@@ -1057,7 +1057,7 @@ def openmed_run_workflow(
     return validate_registered_tool_output("medscale_run_workflow", response)
 
 
-def openmed_brief(
+def medscale_brief(
     text: str,
     model: str = "mlx",
     profile: str = "bhc",
@@ -1084,7 +1084,7 @@ def openmed_brief(
     return validate_registered_tool_output("medscale_brief", response)
 
 
-def openmed_ground(
+def medscale_ground(
     spans: list[Dict[str, Any]],
     vocabularies: Optional[list[str]] = None,
     max_candidates: int = 5,
@@ -1162,7 +1162,7 @@ def openmed_ground(
     return validate_registered_tool_output("medscale_ground", response)
 
 
-def openmed_ground_concepts(
+def medscale_ground_concepts(
     text: Optional[str] = None,
     entities: Optional[list[Dict[str, Any]]] = None,
     systems: Optional[list[str]] = None,
@@ -1202,7 +1202,7 @@ def openmed_ground_concepts(
     return validate_registered_tool_output("medscale_ground_concepts", result)
 
 
-def openmed_export_fhir(
+def medscale_export_fhir(
     spans: list[Dict[str, Any]],
     resources: Optional[list[Dict[str, Any]]] = None,
     doc_id: str = "workflow",
@@ -1253,7 +1253,7 @@ def openmed_export_fhir(
     return validate_registered_tool_output("medscale_export_fhir", response)
 
 
-def openmed_risk_score(
+def medscale_risk_score(
     spans: list[Dict[str, Any]],
     deidentified_text: Optional[str] = None,
     records: Optional[list[Dict[str, Any]]] = None,
@@ -1301,7 +1301,7 @@ def openmed_risk_score(
     return validate_registered_tool_output("medscale_risk_score", response)
 
 
-def openmed_clinical_pipeline(
+def medscale_clinical_pipeline(
     stages: list[str],
     text: Optional[str] = None,
     spans: Optional[list[Dict[str, Any]]] = None,
@@ -1387,7 +1387,7 @@ def _clinical_detect_stage(
     options = dict(stage_options)
     doc_id = str(options.pop("doc_id", "clinical-pipeline"))
     language = str(options.pop("language", "en"))
-    response = openmed_analyze_text(
+    response = medscale_analyze_text(
         text=artifact.text,
         runtime_provider=runtime_provider,
         **options,
@@ -1574,7 +1574,7 @@ def _clinical_ground_stage(
 ) -> Mapping[str, Any]:
     options = dict(stage_options)
     options.pop("allow_external_llm", None)
-    return openmed_ground(
+    return medscale_ground(
         spans=artifact.public_spans(),
         allow_external_llm=False,
         **options,
@@ -1585,7 +1585,7 @@ def _clinical_export_stage(
     artifact: ClinicalPipelineArtifact,
     stage_options: Mapping[str, Any],
 ) -> Mapping[str, Any]:
-    return openmed_export_fhir(
+    return medscale_export_fhir(
         spans=artifact.public_spans(),
         **dict(stage_options),
     )
@@ -1595,7 +1595,7 @@ def _clinical_risk_stage(
     artifact: ClinicalPipelineArtifact,
     stage_options: Mapping[str, Any],
 ) -> Mapping[str, Any]:
-    return openmed_risk_score(
+    return medscale_risk_score(
         spans=artifact.public_spans(),
         **dict(stage_options),
     )
@@ -1683,7 +1683,7 @@ def _prepare_clinical_spans(
 
     if isinstance(spans, (str, bytes, bytearray)) or not isinstance(spans, Sequence):
         raise InputError(
-            "spans must be a sequence of OpenMedSpan mappings. Pass a list of "
+            "spans must be a sequence of MedScaleSpan mappings. Pass a list of "
             "canonical span objects.",
             details={"argument": "spans"},
         )
@@ -1692,7 +1692,7 @@ def _prepare_clinical_spans(
     for index, payload in enumerate(spans):
         if not isinstance(payload, Mapping):
             raise InputError(
-                "Each span must be an OpenMedSpan mapping. Correct the item at "
+                "Each span must be an MedScaleSpan mapping. Correct the item at "
                 "the reported index before retrying.",
                 details={"argument": "spans", "index": index},
             )
@@ -1700,7 +1700,7 @@ def _prepare_clinical_spans(
             span = MedScaleSpan.from_dict(payload)
         except (KeyError, TypeError, ValueError) as exc:
             raise InputError(
-                "A span does not match the OpenMedSpan schema. Correct the item "
+                "A span does not match the MedScaleSpan schema. Correct the item "
                 "at the reported index before retrying.",
                 details={
                     "argument": "spans",
@@ -1859,11 +1859,11 @@ def _workflow_step_executors(
     executors = builtin_workflow_step_executors()
     executors.update(
         {
-            "medscale_analyze_text": lambda **kwargs: openmed_analyze_text(
+            "medscale_analyze_text": lambda **kwargs: medscale_analyze_text(
                 runtime_provider=runtime_provider,
                 **kwargs,
             ),
-            "medscale_extract_pii": lambda **kwargs: openmed_extract_pii(
+            "medscale_extract_pii": lambda **kwargs: medscale_extract_pii(
                 runtime_provider=runtime_provider,
                 **kwargs,
             ),
@@ -1884,7 +1884,7 @@ def _workflow_deidentify_step(
 ) -> Dict[str, Any]:
     if not isinstance(text, str):
         text = json.dumps(text, sort_keys=True)
-    return openmed_deidentify(
+    return medscale_deidentify(
         text=text,
         runtime_provider=runtime_provider,
         **kwargs,
@@ -1895,7 +1895,7 @@ def _workflow_egress_deidentifier(
     runtime_provider: Optional[RuntimeProvider],
 ) -> Callable[[str], str]:
     def deidentify_text(text: str) -> str:
-        response = openmed_deidentify(
+        response = medscale_deidentify(
             text=text,
             runtime_provider=runtime_provider,
         )
@@ -1929,62 +1929,62 @@ def build_mcp_tool_handlers(
     """
 
     handlers: dict[str, Callable[..., Dict[str, Any]]] = {
-        "medscale_analyze_text": lambda **kwargs: openmed_analyze_text(
+        "medscale_analyze_text": lambda **kwargs: medscale_analyze_text(
             **kwargs,
             runtime_provider=runtime_provider,
         ),
-        "medscale_extract_pii": lambda **kwargs: openmed_extract_pii(
+        "medscale_extract_pii": lambda **kwargs: medscale_extract_pii(
             **kwargs,
             runtime_provider=runtime_provider,
         ),
-        "medscale_deidentify": lambda **kwargs: openmed_deidentify(
+        "medscale_deidentify": lambda **kwargs: medscale_deidentify(
             **kwargs,
             runtime_provider=runtime_provider,
         ),
-        "medscale_list_models": lambda **kwargs: openmed_list_models(**kwargs),
+        "medscale_list_models": lambda **kwargs: medscale_list_models(**kwargs),
         "medscale_list_pii_languages": (
-            lambda **kwargs: openmed_list_pii_languages(**kwargs)
+            lambda **kwargs: medscale_list_pii_languages(**kwargs)
         ),
-        "medscale_decide": lambda **kwargs: openmed_decide(
+        "medscale_decide": lambda **kwargs: medscale_decide(
             **kwargs,
             backend=decision_backend,
             access_policy=decision_access_policy,
             calibration_profiles=decision_calibration_profiles,
         ),
-        "medscale_loaded_models": lambda **kwargs: openmed_loaded_models(
+        "medscale_loaded_models": lambda **kwargs: medscale_loaded_models(
             **kwargs,
             runtime_provider=runtime_provider,
         ),
-        "medscale_unload_model": lambda **kwargs: openmed_unload_model(
+        "medscale_unload_model": lambda **kwargs: medscale_unload_model(
             **kwargs,
             runtime_provider=runtime_provider,
         ),
-        "medscale_run_workflow": lambda **kwargs: openmed_run_workflow(
+        "medscale_run_workflow": lambda **kwargs: medscale_run_workflow(
             **kwargs,
             runtime_provider=runtime_provider,
         ),
-        "medscale_ground": lambda **kwargs: openmed_ground(**kwargs),
-        "medscale_brief": lambda **kwargs: openmed_brief(
+        "medscale_ground": lambda **kwargs: medscale_ground(**kwargs),
+        "medscale_brief": lambda **kwargs: medscale_brief(
             **kwargs, runtime_provider=runtime_provider
         ),
-        "medscale_ground_concepts": (lambda **kwargs: openmed_ground_concepts(**kwargs)),
-        "medscale_export_fhir": lambda **kwargs: openmed_export_fhir(**kwargs),
-        "medscale_risk_score": lambda **kwargs: openmed_risk_score(**kwargs),
+        "medscale_ground_concepts": (lambda **kwargs: medscale_ground_concepts(**kwargs)),
+        "medscale_export_fhir": lambda **kwargs: medscale_export_fhir(**kwargs),
+        "medscale_risk_score": lambda **kwargs: medscale_risk_score(**kwargs),
         "medscale_clinical_pipeline": (
-            lambda **kwargs: openmed_clinical_pipeline(
+            lambda **kwargs: medscale_clinical_pipeline(
                 **kwargs,
                 runtime_provider=runtime_provider,
             )
         ),
-        "medscale_fhir_bundle": lambda **kwargs: openmed_fhir_bundle(**kwargs),
-        "medscale_risk_report": lambda **kwargs: openmed_risk_report(**kwargs),
+        "medscale_fhir_bundle": lambda **kwargs: medscale_fhir_bundle(**kwargs),
+        "medscale_risk_report": lambda **kwargs: medscale_risk_report(**kwargs),
         "medscale_signed_audit_report": (
-            lambda **kwargs: openmed_signed_audit_report(
+            lambda **kwargs: medscale_signed_audit_report(
                 **kwargs,
                 runtime_provider=runtime_provider,
             )
         ),
-        "medscale_search_models": lambda **kwargs: openmed_search_models(**kwargs),
+        "medscale_search_models": lambda **kwargs: medscale_search_models(**kwargs),
     }
     handlers.update(
         {
@@ -2114,7 +2114,7 @@ def _register_resources(
         mime_type="application/json",
     )
     def _models_resource() -> str:
-        return _json_resource(openmed_list_models(limit=1000))
+        return _json_resource(medscale_list_models(limit=1000))
 
     @server.resource(
         "medscale://pii-languages",
@@ -2122,7 +2122,7 @@ def _register_resources(
         mime_type="application/json",
     )
     def _pii_languages_resource() -> str:
-        return _json_resource(openmed_list_pii_languages())
+        return _json_resource(medscale_list_pii_languages())
 
     @server.resource(
         "medscale://examples",
@@ -2178,7 +2178,7 @@ def _register_resources(
         mime_type="application/json",
     )
     def _health_resource() -> str:
-        return _json_resource(openmed_health(runtime_provider=runtime_provider))
+        return _json_resource(medscale_health(runtime_provider=runtime_provider))
 
 
 def _register_prompts(server: Any) -> None:
@@ -2324,7 +2324,7 @@ def create_mcp_server(
 
     server_kwargs: dict[str, Any] = {
         "instructions": MCP_INSTRUCTIONS,
-        "website_url": "https://openmed.life/docs/",
+        "website_url": "https://medscale.si/docs/",
         "host": host or os.getenv("MEDSCALE_MCP_HOST", "127.0.0.1"),
         "port": port or _safe_int_env("MEDSCALE_MCP_PORT", 8081),
         "streamable_http_path": streamable_http_path,

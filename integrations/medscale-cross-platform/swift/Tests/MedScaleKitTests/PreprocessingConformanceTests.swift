@@ -26,7 +26,7 @@ final class PreprocessingConformanceTests: XCTestCase {
 
     func testSharedPythonVectors() throws {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let data = try Data(contentsOf: root.appendingPathComponent("tests/fixtures/multimodal/preprocessing-v1.json"))
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase

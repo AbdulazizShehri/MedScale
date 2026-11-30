@@ -183,7 +183,7 @@ class ExplainReport:
 def explain(result: PipelineResult) -> ExplainReport:
     """Build a safe span-decision trace from a pipeline result.
 
-    The report is derived from ``stage_results`` and ``OpenMedSpan`` provenance.
+    The report is derived from ``stage_results`` and ``MedScaleSpan`` provenance.
     It deliberately emits offsets and HMAC hashes, never span surface text.
     """
 

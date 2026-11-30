@@ -49,7 +49,7 @@ public enum KitParity {
     public static let actions = ["hash", "keep", "mask", "redact", "remove", "replace"]
 
     /// Canonical labels a kit result may carry: the portable policy taxonomy
-    /// generated from `openmed/core/labels.py`, loaded from the digest-verified
+    /// generated from `medscale_clinical/core/labels.py`, loaded from the digest-verified
     /// `portable_policy_taxonomy.json` resource. An unverifiable taxonomy
     /// yields an empty vocabulary, so every result fails closed.
     public static let canonicalLabels: [String] = Policy.bundledTaxonomy?.labels ?? []

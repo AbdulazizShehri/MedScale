@@ -27,7 +27,7 @@ use medscalekit_tauri_sidecar::{
 use serde_json::{json, Value};
 
 const GOLDEN: &str =
-    include_str!("../../../../tests/unit/service/fixtures/sidecar_stdio_golden.json");
+    include_str!("../../../../../medscale-cross-platform/tests/fixtures/service/sidecar_stdio_golden.json");
 const PHI_FRAGMENTS: [&str; 2] = ["425-555-0100", "rowan@example.test"];
 
 fn lane_path(name: &str) -> PathBuf {

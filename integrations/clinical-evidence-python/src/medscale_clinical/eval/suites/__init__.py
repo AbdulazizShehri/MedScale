@@ -285,16 +285,16 @@ from medscale_clinical.eval.suites.omop_quality import (
     FrozenOmopQualityFixture,
     load_frozen_omop_quality_fixture,
 )
-from medscale_clinical.eval.suites.openmed_synth import (
+from medscale_clinical.eval.suites.medscale_synth import (
     MEDSCALE_SYNTH,
     MEDSCALE_SYNTH_DATASET_CARD,
     MEDSCALE_SYNTH_DEFAULT_CORPUS_SIZE,
     MEDSCALE_SYNTH_DEFAULT_SEED,
     MEDSCALE_SYNTH_REFERENCE_MODEL,
-    load_openmed_synth_fixtures,
-    openmed_synth_reference_runner,
-    openmed_synth_suite_metadata,
-    run_openmed_synth_benchmark,
+    load_medscale_synth_fixtures,
+    medscale_synth_reference_runner,
+    medscale_synth_suite_metadata,
+    run_medscale_synth_benchmark,
 )
 from medscale_clinical.eval.suites.policy_compliance import (
     POLICY_COMPLIANCE,
@@ -431,7 +431,7 @@ def load_suite_fixtures(name: str, **kwargs: Any) -> list[Any]:
     if suite == GOLDEN:
         return load_benchmark_fixtures(kwargs.get("path"))
     if suite == MEDSCALE_SYNTH:
-        return load_openmed_synth_fixtures(
+        return load_medscale_synth_fixtures(
             seed=kwargs.get("seed", MEDSCALE_SYNTH_DEFAULT_SEED),
             corpus_size=kwargs.get(
                 "corpus_size",
@@ -573,7 +573,7 @@ def _suite_metadata(name: str, **kwargs: Any) -> dict[str, Any]:
 
         return grounding_calibration_metadata(**kwargs)
     if suite == MEDSCALE_SYNTH:
-        return openmed_synth_suite_metadata(
+        return medscale_synth_suite_metadata(
             seed=kwargs.get("seed", MEDSCALE_SYNTH_DEFAULT_SEED),
             corpus_size=kwargs.get(
                 "corpus_size",

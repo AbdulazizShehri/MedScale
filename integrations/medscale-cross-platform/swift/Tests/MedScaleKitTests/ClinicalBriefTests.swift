@@ -29,7 +29,7 @@ final class ClinicalBriefTests: XCTestCase {
 
     func testMultilingualSyntheticComposerPacketsPreserveScalarOffsetsAndRefusals() throws {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let data = try Data(contentsOf: root.appending(path: "tests/fixtures/eval/summaries/multilingual_brief_packets.json"))
         let corpus = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(corpus["schema_version"] as? Int, 1)
@@ -85,7 +85,7 @@ final class ClinicalBriefTests: XCTestCase {
 
     private func fixtureObject() throws -> [String: Any] {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let data = try Data(contentsOf: root.appending(path: "tests/fixtures/clinical/brief_parity/verified.json"))
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
@@ -288,7 +288,7 @@ final class ClinicalBriefTests: XCTestCase {
 
     private func boundFixture() throws -> (String, ClinicalBriefGeneration, [ClinicalBriefGenerationEvidence], Data) {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let data = try Data(contentsOf: root.appending(path: "tests/fixtures/clinical/brief_parity/bound.json"))
         let row = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let decoder = JSONDecoder()

@@ -1,0 +1,557 @@
+{
+  "version": 1,
+  "synthetic_only": true,
+  "cases": [
+    {
+      "id": "asset_image",
+      "wire": "{\"evidence_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":128,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0",
+      "expected": {
+        "kind": "asset",
+        "width": 100,
+        "height": 50
+      }
+    },
+    {
+      "id": "asset_audio",
+      "wire": "{\"evidence_digest\":\"14988ff1d7b8b66eb9babe893baa8e81037d3c8b4745c7daaaf883ed32b2034f\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"ef746a1a59afecba50d3ce36e3506ee5\",\"byte_size\":256,\"duration_f64\":\"3fb999999999999a\",\"frames\":null,\"height\":null,\"manifest_digest\":\"5c83261847b9bb7dbae3eb4594810bc89a3c12e3daf9b30dae0003bc16e37a25\",\"media_type\":\"audio/wav\",\"pages\":null,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"source_schema\":1,\"width\":null},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "14988ff1d7b8b66eb9babe893baa8e81037d3c8b4745c7daaaf883ed32b2034f",
+      "expected": {
+        "kind": "asset",
+        "duration": 0.1
+      }
+    },
+    {
+      "id": "asset_large_integer",
+      "wire": "{\"evidence_digest\":\"3a3da0060bf8c47f1f411317cb4e9df4a4f2dc746149bc1487d5c60ae6c761f0\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"9620e2bc245112ba4c5153672dd0fee0\",\"byte_size\":9223372036854775807,\"duration_f64\":null,\"frames\":null,\"height\":null,\"manifest_digest\":\"51cc3c13bd844034dbe655cbdcd63216b21925298563699feae995b248c23c3a\",\"media_type\":\"application/dicom\",\"pages\":null,\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"source_schema\":1,\"width\":null},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "3a3da0060bf8c47f1f411317cb4e9df4a4f2dc746149bc1487d5c60ae6c761f0",
+      "expected": {
+        "kind": "asset",
+        "bytes": "9223372036854775807"
+      }
+    },
+    {
+      "id": "visual_0",
+      "wire": "{\"evidence_digest\":\"28458187d117908113eb1f9a89969d580696f4d5c62d2710872e587eac5d8bd1\",\"kind\":\"visual\",\"payload\":{\"box_f64\":[\"4024000000000000\",\"4014000000000000\",\"403e000000000000\",\"4034000000000000\"],\"display_box_f64\":[\"4024000000000000\",\"4014000000000000\",\"403e000000000000\",\"4034000000000000\"],\"display_height_f64\":\"4049000000000000\",\"display_width_f64\":\"4059000000000000\",\"height_f64\":\"4049000000000000\",\"kind\":\"ocr_span\",\"node_ref\":\"11111111111111111111111111111111\",\"page\":0,\"rotation\":0,\"source_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":\"medscale.multimodal.fused-evidence.v1\",\"span\":[1,3],\"unit\":\"pixel\",\"width_f64\":\"4059000000000000\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "28458187d117908113eb1f9a89969d580696f4d5c62d2710872e587eac5d8bd1",
+      "expected": {
+        "kind": "visual",
+        "box": [
+          10,
+          5,
+          30,
+          20
+        ],
+        "scalar_span": [
+          1,
+          3
+        ],
+        "synthetic_text": "A\ud83d\ude00\u00e9B"
+      }
+    },
+    {
+      "id": "visual_90",
+      "wire": "{\"evidence_digest\":\"086b0aceac181793ba6be270cc38e243119574c9d0b9e9f2b5311dd8737f8d6d\",\"kind\":\"visual\",\"payload\":{\"box_f64\":[\"4024000000000000\",\"4014000000000000\",\"403e000000000000\",\"4034000000000000\"],\"display_box_f64\":[\"403e000000000000\",\"4024000000000000\",\"4046800000000000\",\"403e000000000000\"],\"display_height_f64\":\"4059000000000000\",\"display_width_f64\":\"4049000000000000\",\"height_f64\":\"4049000000000000\",\"kind\":\"ocr_span\",\"node_ref\":\"11111111111111111111111111111111\",\"page\":0,\"rotation\":90,\"source_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":\"medscale.multimodal.fused-evidence.v1\",\"span\":[1,3],\"unit\":\"pixel\",\"width_f64\":\"4059000000000000\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "086b0aceac181793ba6be270cc38e243119574c9d0b9e9f2b5311dd8737f8d6d",
+      "expected": {
+        "kind": "visual",
+        "box": [
+          30,
+          10,
+          45,
+          30
+        ],
+        "scalar_span": [
+          1,
+          3
+        ],
+        "synthetic_text": "A\ud83d\ude00\u00e9B"
+      }
+    },
+    {
+      "id": "visual_180",
+      "wire": "{\"evidence_digest\":\"11effd6270b333013073013ac3d7f8d33f29c564f5cef508bedf1e1c23282330\",\"kind\":\"visual\",\"payload\":{\"box_f64\":[\"4024000000000000\",\"4014000000000000\",\"403e000000000000\",\"4034000000000000\"],\"display_box_f64\":[\"4051800000000000\",\"403e000000000000\",\"4056800000000000\",\"4046800000000000\"],\"display_height_f64\":\"4049000000000000\",\"display_width_f64\":\"4059000000000000\",\"height_f64\":\"4049000000000000\",\"kind\":\"ocr_span\",\"node_ref\":\"11111111111111111111111111111111\",\"page\":0,\"rotation\":180,\"source_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":\"medscale.multimodal.fused-evidence.v1\",\"span\":[1,3],\"unit\":\"pixel\",\"width_f64\":\"4059000000000000\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "11effd6270b333013073013ac3d7f8d33f29c564f5cef508bedf1e1c23282330",
+      "expected": {
+        "kind": "visual",
+        "box": [
+          70,
+          30,
+          90,
+          45
+        ],
+        "scalar_span": [
+          1,
+          3
+        ],
+        "synthetic_text": "A\ud83d\ude00\u00e9B"
+      }
+    },
+    {
+      "id": "visual_270",
+      "wire": "{\"evidence_digest\":\"161c90d55416936eeb919af6474ad0b430b80309cea2c9e1c36054c6b7e34b16\",\"kind\":\"visual\",\"payload\":{\"box_f64\":[\"4024000000000000\",\"4014000000000000\",\"403e000000000000\",\"4034000000000000\"],\"display_box_f64\":[\"4014000000000000\",\"4051800000000000\",\"4034000000000000\",\"4056800000000000\"],\"display_height_f64\":\"4059000000000000\",\"display_width_f64\":\"4049000000000000\",\"height_f64\":\"4049000000000000\",\"kind\":\"ocr_span\",\"node_ref\":\"11111111111111111111111111111111\",\"page\":0,\"rotation\":270,\"source_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":\"medscale.multimodal.fused-evidence.v1\",\"span\":[1,3],\"unit\":\"pixel\",\"width_f64\":\"4059000000000000\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "161c90d55416936eeb919af6474ad0b430b80309cea2c9e1c36054c6b7e34b16",
+      "expected": {
+        "kind": "visual",
+        "box": [
+          5,
+          70,
+          20,
+          90
+        ],
+        "scalar_span": [
+          1,
+          3
+        ],
+        "synthetic_text": "A\ud83d\ude00\u00e9B"
+      }
+    },
+    {
+      "id": "visual_fractional",
+      "wire": "{\"evidence_digest\":\"287623be5710d27e38643a1b9ef2e6ef4f2389dfe2959a6c50426d6da6355c58\",\"kind\":\"visual\",\"payload\":{\"box_f64\":[\"3fb999999999999a\",\"3fc999999999999a\",\"403e400000000000\",\"4034800000000000\"],\"display_box_f64\":[\"403e000000000000\",\"3fb999999999999a\",\"4049266666666666\",\"403e400000000000\"],\"display_height_f64\":\"4059100000000000\",\"display_width_f64\":\"4049400000000000\",\"height_f64\":\"4049400000000000\",\"kind\":\"pixels\",\"node_ref\":\"22222222222222222222222222222222\",\"page\":0,\"rotation\":90,\"source_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":\"medscale.multimodal.fused-evidence.v1\",\"span\":null,\"unit\":\"point\",\"width_f64\":\"4059100000000000\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "287623be5710d27e38643a1b9ef2e6ef4f2389dfe2959a6c50426d6da6355c58",
+      "expected": {
+        "kind": "visual",
+        "box": [
+          30.0,
+          0.1,
+          50.3,
+          30.25
+        ]
+      }
+    },
+    {
+      "id": "visual_page",
+      "wire": "{\"evidence_digest\":\"7d4d4873d3d19ba268f69e2e1c1fb20d45991e5c68ac259fa6f9ea8a1b311c87\",\"kind\":\"visual\",\"payload\":{\"box_f64\":null,\"display_box_f64\":null,\"display_height_f64\":\"4049000000000000\",\"display_width_f64\":\"4059000000000000\",\"height_f64\":\"4049000000000000\",\"kind\":\"page_geometry\",\"node_ref\":\"33333333333333333333333333333333\",\"page\":0,\"rotation\":0,\"source_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":\"medscale.multimodal.fused-evidence.v1\",\"span\":null,\"unit\":\"pixel\",\"width_f64\":\"4059000000000000\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "7d4d4873d3d19ba268f69e2e1c1fb20d45991e5c68ac259fa6f9ea8a1b311c87",
+      "expected": {
+        "kind": "visual",
+        "box": null
+      }
+    },
+    {
+      "id": "transcript_partial",
+      "wire": "{\"evidence_digest\":\"7a483f1f0855e28436bfb6bc2951d80b241242f0f7e05890b77314cdf62a03db\",\"kind\":\"transcript\",\"payload\":{\"current_span\":[1,3],\"finalized\":false,\"invalidation\":null,\"length\":4,\"original_revision\":0,\"original_span\":[1,3],\"revision\":0,\"sample_bounds\":[132,309],\"sample_rate_hz\":44100,\"segment_ref\":\"22222222222222222222222222222222\",\"session_ref\":\"11111111111111111111111111111111\",\"snapshot_digest\":\"a7505eaa42599d1c74fc8ba2f01acd52a13c1a95c0d04d88c5192daaf84b2352\",\"source_schema\":\"medscale.transcript.revisions.v1\",\"span_ref\":\"44444444444444444444444444444444\",\"time_ms\":[3,7],\"token_refs\":[\"33333333333333333333333333333333\"]},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "7a483f1f0855e28436bfb6bc2951d80b241242f0f7e05890b77314cdf62a03db",
+      "expected": {
+        "kind": "transcript",
+        "current_span": [
+          1,
+          3
+        ],
+        "time_ms": [
+          3,
+          7
+        ],
+        "sample_bounds": [
+          132,
+          309
+        ],
+        "finalized": false
+      }
+    },
+    {
+      "id": "transcript_shifted",
+      "wire": "{\"evidence_digest\":\"939b3ed376396a809832ef28d22fad38e30541a504683dfcdc9e4aa91bc3debb\",\"kind\":\"transcript\",\"payload\":{\"current_span\":[3,5],\"finalized\":false,\"invalidation\":null,\"length\":6,\"original_revision\":0,\"original_span\":[1,3],\"revision\":1,\"sample_bounds\":[132,309],\"sample_rate_hz\":44100,\"segment_ref\":\"22222222222222222222222222222222\",\"session_ref\":\"11111111111111111111111111111111\",\"snapshot_digest\":\"a4cefd0d0ac27069fc901db10b057ee81746d3ea436ea91fc7413f147d50745f\",\"source_schema\":\"medscale.transcript.revisions.v1\",\"span_ref\":\"44444444444444444444444444444444\",\"time_ms\":[3,7],\"token_refs\":[\"33333333333333333333333333333333\"]},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "939b3ed376396a809832ef28d22fad38e30541a504683dfcdc9e4aa91bc3debb",
+      "expected": {
+        "kind": "transcript",
+        "current_span": [
+          3,
+          5
+        ],
+        "time_ms": [
+          3,
+          7
+        ],
+        "sample_bounds": [
+          132,
+          309
+        ],
+        "finalized": false
+      }
+    },
+    {
+      "id": "transcript_final",
+      "wire": "{\"evidence_digest\":\"b35ca8de9706596c4632014357c059783487162896c040320a20ddd21dd1b652\",\"kind\":\"transcript\",\"payload\":{\"current_span\":[3,5],\"finalized\":true,\"invalidation\":null,\"length\":6,\"original_revision\":0,\"original_span\":[1,3],\"revision\":2,\"sample_bounds\":[132,309],\"sample_rate_hz\":44100,\"segment_ref\":\"22222222222222222222222222222222\",\"session_ref\":\"11111111111111111111111111111111\",\"snapshot_digest\":\"38b85e54d45542cc318f302376d80e0ba15855c4ec37bd2f3c98ad25aa8f8881\",\"source_schema\":\"medscale.transcript.revisions.v1\",\"span_ref\":\"44444444444444444444444444444444\",\"time_ms\":[3,7],\"token_refs\":[\"33333333333333333333333333333333\"]},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "b35ca8de9706596c4632014357c059783487162896c040320a20ddd21dd1b652",
+      "expected": {
+        "kind": "transcript",
+        "current_span": [
+          3,
+          5
+        ],
+        "sample_bounds": [
+          132,
+          309
+        ],
+        "finalized": true
+      }
+    },
+    {
+      "id": "transcript_invalidated",
+      "wire": "{\"evidence_digest\":\"ec66b2ff80fb0db93985ce4cc2c1be45cf51260db55e0bf7033c47cf2d4ac5c3\",\"kind\":\"transcript\",\"payload\":{\"current_span\":null,\"finalized\":false,\"invalidation\":\"cited_text_changed\",\"length\":2,\"original_revision\":0,\"original_span\":[1,3],\"revision\":1,\"sample_bounds\":null,\"sample_rate_hz\":16000,\"segment_ref\":\"55555555555555555555555555555555\",\"session_ref\":\"11111111111111111111111111111111\",\"snapshot_digest\":\"d40e852742238a216e1f829702754400f0f9ea767c7fb2869b9a27f2c19cf858\",\"source_schema\":\"medscale.transcript.revisions.v1\",\"span_ref\":\"77777777777777777777777777777777\",\"time_ms\":null,\"token_refs\":[\"66666666666666666666666666666666\"]},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "ec66b2ff80fb0db93985ce4cc2c1be45cf51260db55e0bf7033c47cf2d4ac5c3",
+      "expected": {
+        "kind": "transcript",
+        "invalidation": "cited_text_changed",
+        "current_span": null,
+        "sample_bounds": null,
+        "finalized": false
+      }
+    },
+    {
+      "id": "provider_success_none",
+      "wire": "{\"evidence_digest\":\"da1e2bce7da4d09318d8b06353077b64697d375ccbeedbf36e12458acd89ece4\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":null,\"count_metadata\":{\"input_items\":1,\"output_items\":1},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"success\",\"output_digest\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v1\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "da1e2bce7da4d09318d8b06353077b64697d375ccbeedbf36e12458acd89ece4",
+      "expected": {
+        "kind": "provider",
+        "outcome": "success",
+        "reason": null
+      }
+    },
+    {
+      "id": "provider_abstention_unsupported_media",
+      "wire": "{\"evidence_digest\":\"5d421bb9454dd8a7b4c5e403a733c6a559bf896a564492159b194504c790dec1\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"unsupported_media\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v1\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "5d421bb9454dd8a7b4c5e403a733c6a559bf896a564492159b194504c790dec1",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "unsupported_media"
+      }
+    },
+    {
+      "id": "provider_abstention_malformed_media",
+      "wire": "{\"evidence_digest\":\"85fa9b1901d014fd00553c08b9fe921c8383057a2c8c0099daab6dec09947bbf\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"malformed_media\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v1\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "85fa9b1901d014fd00553c08b9fe921c8383057a2c8c0099daab6dec09947bbf",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "malformed_media"
+      }
+    },
+    {
+      "id": "provider_abstention_resource_limit",
+      "wire": "{\"evidence_digest\":\"d131525941fb3595968825d395b98446be3eee670489990f2e8eb54b24ffc679\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"resource_limit\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v1\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "d131525941fb3595968825d395b98446be3eee670489990f2e8eb54b24ffc679",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "resource_limit"
+      }
+    },
+    {
+      "id": "provider_abstention_low_quality",
+      "wire": "{\"evidence_digest\":\"8d3444d7596fce31a2aa55a817b9fe02c1783ff12c5d1dec3c7b3f4c931ac23c\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"low_quality\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v1\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "8d3444d7596fce31a2aa55a817b9fe02c1783ff12c5d1dec3c7b3f4c931ac23c",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "low_quality"
+      }
+    },
+    {
+      "id": "provider_abstention_phi_uncertainty",
+      "wire": "{\"evidence_digest\":\"f8d825f9a28e9962840ce2dc582137ef94d6f16b80fa35a6c14fe15aa4999bb3\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"phi_uncertainty\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v1\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "f8d825f9a28e9962840ce2dc582137ef94d6f16b80fa35a6c14fe15aa4999bb3",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "phi_uncertainty"
+      }
+    },
+    {
+      "id": "provider_abstention_speaker_uncertainty",
+      "wire": "{\"evidence_digest\":\"b0c149533db224628883cada6359941d0d6428cd857ac67ee02d1e2f535302e4\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"speaker_uncertainty\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v1\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "b0c149533db224628883cada6359941d0d6428cd857ac67ee02d1e2f535302e4",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "speaker_uncertainty"
+      }
+    },
+    {
+      "id": "provider_abstention_temporal_instability",
+      "wire": "{\"evidence_digest\":\"950464c1aad7fefaa0395b56e21f0acb5523473176a487d03540b77756b7a0c2\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"temporal_instability\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v1\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "950464c1aad7fefaa0395b56e21f0acb5523473176a487d03540b77756b7a0c2",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "temporal_instability"
+      }
+    },
+    {
+      "id": "provider_abstention_consent_unavailable",
+      "wire": "{\"evidence_digest\":\"183077db9365a4d51ff6835d4353fe51d149bccc87019688815ca7a4097f73ad\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"consent_unavailable\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v2\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "183077db9365a4d51ff6835d4353fe51d149bccc87019688815ca7a4097f73ad",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "consent_unavailable"
+      }
+    },
+    {
+      "id": "provider_abstention_consent_withdrawn",
+      "wire": "{\"evidence_digest\":\"ef13827066b776f7838c2deadae6c41a3c6339af8f205979531e0c1df136930a\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"consent_withdrawn\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v2\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "ef13827066b776f7838c2deadae6c41a3c6339af8f205979531e0c1df136930a",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "consent_withdrawn"
+      }
+    },
+    {
+      "id": "provider_abstention_capture_interrupted",
+      "wire": "{\"evidence_digest\":\"1fc5bded823b351d823116f8e05b360c77b8ca385ec1932b3e0381be040420b1\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"capture_interrupted\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v2\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "1fc5bded823b351d823116f8e05b360c77b8ca385ec1932b3e0381be040420b1",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "capture_interrupted"
+      }
+    },
+    {
+      "id": "provider_abstention_language_unsupported",
+      "wire": "{\"evidence_digest\":\"68c671a821c435fdf2f0fd8b1c81334924770183635d2b5c7aa0053a1da7d36a\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"language_unsupported\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v2\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "68c671a821c435fdf2f0fd8b1c81334924770183635d2b5c7aa0053a1da7d36a",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "language_unsupported"
+      }
+    },
+    {
+      "id": "provider_abstention_language_uncertain",
+      "wire": "{\"evidence_digest\":\"c6be395a5e386dff48b54b6e9c3917688f588ba137853f89ca171855a9145f4c\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"language_uncertain\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v2\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "c6be395a5e386dff48b54b6e9c3917688f588ba137853f89ca171855a9145f4c",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "language_uncertain"
+      }
+    },
+    {
+      "id": "provider_abstention_policy_refused",
+      "wire": "{\"evidence_digest\":\"90a3ecad5a13e36131db04b91fd271d9ad526679a9711a5717c2f740965d6db0\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"policy_refused\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v2\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "90a3ecad5a13e36131db04b91fd271d9ad526679a9711a5717c2f740965d6db0",
+      "expected": {
+        "kind": "provider",
+        "outcome": "abstention",
+        "reason": "policy_refused"
+      }
+    },
+    {
+      "id": "provider_provider_unavailable_none",
+      "wire": "{\"evidence_digest\":\"9ef06b959ba4484075d9c3bf052c8e219c0b908f8964d031a0a0979f376550a7\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":null,\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"provider_unavailable\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v1\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "9ef06b959ba4484075d9c3bf052c8e219c0b908f8964d031a0a0979f376550a7",
+      "expected": {
+        "kind": "provider",
+        "outcome": "provider_unavailable",
+        "reason": null
+      }
+    },
+    {
+      "id": "provider_validation_failure_none",
+      "wire": "{\"evidence_digest\":\"a29e9302d42a0c06f4ab960ace9cedc8ff687eaea03fa9cd35e3f81754a50561\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":null,\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"validation_failure\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v1\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "a29e9302d42a0c06f4ab960ace9cedc8ff687eaea03fa9cd35e3f81754a50561",
+      "expected": {
+        "kind": "provider",
+        "outcome": "validation_failure",
+        "reason": null
+      }
+    },
+    {
+      "id": "clock_aligned",
+      "wire": "{\"evidence_digest\":\"47a3157673e9600b251c09a278d764f481861266c09e31087711aedd694b8eee\",\"kind\":\"clock\",\"payload\":{\"guaranteed_overlap_ns\":[3000000000,4000000000],\"policy_digest\":\"15e514d44dec7d1436ef9153359b5dd12753edbb10868bc6ab86d7556d7865cf\",\"reasons\":[],\"source_clock_digest\":\"3825cd9f8b00e78f405cd5f42de6bd9cb34ae3d1c1db1061bba888558ce44f68\",\"source_reference_digest\":\"4c00371a959225bd074ad3f0e13ebdf003dee07ea056b7b13b13bab6557b5782\",\"source_result_digest\":\"ab90ed355deb70dd4328144b4594b6ba52b1c4e665070c140a722886aeb4cd3c\",\"source_schema\":\"medscale.multimodal.clock-alignment.v1\",\"state\":\"aligned-for-review\",\"target_clock_digest\":\"203afa951e796f448cb3ece546eda9e204ae3dde7874f8baba954f0dee7533eb\",\"target_end_ns\":{\"lower\":4000000000,\"upper\":4000000000},\"target_reference_digest\":\"5a04fe2fef0af8cad38da66ec0774b7ef168e2f0fb413870bf567ddff1eb8d0d\",\"target_start_ns\":{\"lower\":3000000000,\"upper\":3000000000},\"uncertainty_ns\":0},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "47a3157673e9600b251c09a278d764f481861266c09e31087711aedd694b8eee",
+      "expected": {
+        "kind": "clock",
+        "overlap": [
+          3000000000,
+          4000000000
+        ],
+        "state": "aligned-for-review"
+      }
+    },
+    {
+      "id": "clock_hold",
+      "wire": "{\"evidence_digest\":\"253bec546383497aacb87437611374a9a86fd125f7879593f224093280b62523\",\"kind\":\"clock\",\"payload\":{\"guaranteed_overlap_ns\":null,\"policy_digest\":\"15e514d44dec7d1436ef9153359b5dd12753edbb10868bc6ab86d7556d7865cf\",\"reasons\":[\"source-timing-missing\"],\"source_clock_digest\":\"3825cd9f8b00e78f405cd5f42de6bd9cb34ae3d1c1db1061bba888558ce44f68\",\"source_reference_digest\":\"4c00371a959225bd074ad3f0e13ebdf003dee07ea056b7b13b13bab6557b5782\",\"source_result_digest\":\"8b2967df88a3e4e897c9f5826c75498b93468291ab1fa636e22e1fdec26365d4\",\"source_schema\":\"medscale.multimodal.clock-alignment.v1\",\"state\":\"review-required\",\"target_clock_digest\":\"203afa951e796f448cb3ece546eda9e204ae3dde7874f8baba954f0dee7533eb\",\"target_end_ns\":null,\"target_reference_digest\":\"420e68c5cdcfd5616d227f3fe7f6d3db97df1e3e153f6861e7f0a8a9dfd946eb\",\"target_start_ns\":null,\"uncertainty_ns\":null},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "253bec546383497aacb87437611374a9a86fd125f7879593f224093280b62523",
+      "expected": {
+        "kind": "clock",
+        "overlap": null,
+        "state": "review-required"
+      }
+    },
+    {
+      "id": "clock_large_integer",
+      "wire": "{\"evidence_digest\":\"2521e40326977d5626511c0fa0f3c60812c6332a394e2e5b83b8401f8598adf8\",\"kind\":\"clock\",\"payload\":{\"guaranteed_overlap_ns\":[4000000000000000001,4000000000000000101],\"policy_digest\":\"15e514d44dec7d1436ef9153359b5dd12753edbb10868bc6ab86d7556d7865cf\",\"reasons\":[],\"source_clock_digest\":\"3825cd9f8b00e78f405cd5f42de6bd9cb34ae3d1c1db1061bba888558ce44f68\",\"source_reference_digest\":\"4c00371a959225bd074ad3f0e13ebdf003dee07ea056b7b13b13bab6557b5782\",\"source_result_digest\":\"ff6bd39df4aa7db63815c1a873a5efd8e1aef28a5508c1f7ec103a05bb84bb51\",\"source_schema\":\"medscale.multimodal.clock-alignment.v1\",\"state\":\"aligned-for-review\",\"target_clock_digest\":\"203afa951e796f448cb3ece546eda9e204ae3dde7874f8baba954f0dee7533eb\",\"target_end_ns\":{\"lower\":4000000000000000101,\"upper\":4000000000000000101},\"target_reference_digest\":\"5a04fe2fef0af8cad38da66ec0774b7ef168e2f0fb413870bf567ddff1eb8d0d\",\"target_start_ns\":{\"lower\":4000000000000000001,\"upper\":4000000000000000001},\"uncertainty_ns\":0},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "digest": "2521e40326977d5626511c0fa0f3c60812c6332a394e2e5b83b8401f8598adf8",
+      "expected": {
+        "kind": "clock",
+        "overlap_strings": [
+          "4000000000000000001",
+          "4000000000000000101"
+        ],
+        "state": "aligned-for-review"
+      }
+    }
+  ],
+  "negative_cases": [
+    {
+      "id": "unknown_schema",
+      "wire": "{\"evidence_digest\":\"7a4163d3fe3d7b7cb1c3488b87f2740d598cdfdaebbb756a341a573dd351a515\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":128,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1,\"width\":100},\"schema_version\":\"future\"}",
+      "reason": "unsupported_multimodal_schema"
+    },
+    {
+      "id": "fractional_source_schema",
+      "wire": "{\"evidence_digest\":\"9890ae1a358752e4bada01a485e1efe5d3b96055216093607bdad402b72e72a3\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":128,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1.5,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "unsupported_multimodal_schema"
+    },
+    {
+      "id": "unknown_capability",
+      "wire": "{\"evidence_digest\":\"1a75b351b540164eec85132e927eb109ffb1f10288211dc14f077e5d88c3d997\",\"kind\":\"remote\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":128,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "unsupported_multimodal_capability"
+    },
+    {
+      "id": "missing_digest",
+      "wire": "{\"evidence_digest\":\"523360803473decd4ae7cc14ee6936416c4f977d3728b2c1302ba7b7fddd5365\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":128,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":null,\"source_schema\":1,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "incomplete_multimodal_provenance"
+    },
+    {
+      "id": "extra_field",
+      "wire": "{\"evidence_digest\":\"0e6db3b5d3e53e45c42bebc71b4d330a488f31e541a71d708c896e1e3af946a3\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":128,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"private_path\":\"synthetic\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_contract"
+    },
+    {
+      "id": "boolean_integer",
+      "wire": "{\"evidence_digest\":\"591c1a37bf2a4d7db50c49fc3e465514c19137ba2f7751a73e10fa791a6ee0f0\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":true,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_contract"
+    },
+    {
+      "id": "floating_integer",
+      "wire": "{\"evidence_digest\":\"ebb55a3f0ac4d0abbb53d708a57bbe124b5b00d1059d7c373818ce87402f9b1b\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":1.0,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_contract"
+    },
+    {
+      "id": "overflow_integer",
+      "wire": "{\"evidence_digest\":\"6498e9489cd1fe8eb37c4183b0439a6e4902a1b3e230f7dc1204024af3880df7\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":9223372036854775808,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_contract"
+    },
+    {
+      "id": "newline_reference",
+      "wire": "{\"evidence_digest\":\"caae2001144b6a4648a0a221b23003d3e5dd4d0dc4e469960858a3b12d5b713f\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"1111111111111111111111111111111\\n\",\"byte_size\":128,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "incomplete_multimodal_provenance"
+    },
+    {
+      "id": "nonfinite_float",
+      "wire": "{\"evidence_digest\":\"75a196579352f88cff3d7e685cd734d66ca7b7aa23e38276fcec8acdf7b5aeba\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":128,\"duration_f64\":\"7ff0000000000000\",\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_contract"
+    },
+    {
+      "id": "negative_zero",
+      "wire": "{\"evidence_digest\":\"49bddc2fbb886f3d9a73b6266d232a29c0d3d33156aebd630ab4f5b963f2c2f4\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":128,\"duration_f64\":\"8000000000000000\",\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_contract"
+    },
+    {
+      "id": "unsupported_rotation",
+      "wire": "{\"evidence_digest\":\"cb8071d3d456f91e3a3fe1ff8ea664a2695635dcd76c1db416427b3628dcd060\",\"kind\":\"visual\",\"payload\":{\"box_f64\":[\"4024000000000000\",\"4014000000000000\",\"403e000000000000\",\"4034000000000000\"],\"display_box_f64\":[\"4014000000000000\",\"4051800000000000\",\"4034000000000000\",\"4056800000000000\"],\"display_height_f64\":\"4059000000000000\",\"display_width_f64\":\"4049000000000000\",\"height_f64\":\"4049000000000000\",\"kind\":\"ocr_span\",\"node_ref\":\"11111111111111111111111111111111\",\"page\":0,\"rotation\":45,\"source_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":\"medscale.multimodal.fused-evidence.v1\",\"span\":[1,3],\"unit\":\"pixel\",\"width_f64\":\"4059000000000000\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_transform"
+    },
+    {
+      "id": "mismatched_display",
+      "wire": "{\"evidence_digest\":\"7ca871b65464434c82bbee454e5ee83797e1972eb126255b36902a25d3acd94b\",\"kind\":\"visual\",\"payload\":{\"box_f64\":[\"4024000000000000\",\"4014000000000000\",\"403e000000000000\",\"4034000000000000\"],\"display_box_f64\":null,\"display_height_f64\":\"4059000000000000\",\"display_width_f64\":\"4049000000000000\",\"height_f64\":\"4049000000000000\",\"kind\":\"ocr_span\",\"node_ref\":\"11111111111111111111111111111111\",\"page\":0,\"rotation\":270,\"source_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":\"medscale.multimodal.fused-evidence.v1\",\"span\":[1,3],\"unit\":\"pixel\",\"width_f64\":\"4059000000000000\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_transform"
+    },
+    {
+      "id": "nonfinite_coordinate",
+      "wire": "{\"evidence_digest\":\"b32a04a7feba894272b3f8dcc1e09e34fcbcd54ce85b42c920f8d8c44d3133f8\",\"kind\":\"visual\",\"payload\":{\"box_f64\":[\"4024000000000000\",\"4014000000000000\",\"403e000000000000\",\"4034000000000000\"],\"display_box_f64\":[\"4014000000000000\",\"4051800000000000\",\"4034000000000000\",\"4056800000000000\"],\"display_height_f64\":\"4059000000000000\",\"display_width_f64\":\"4049000000000000\",\"height_f64\":\"4049000000000000\",\"kind\":\"ocr_span\",\"node_ref\":\"11111111111111111111111111111111\",\"page\":0,\"rotation\":270,\"source_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":\"medscale.multimodal.fused-evidence.v1\",\"span\":[1,3],\"unit\":\"pixel\",\"width_f64\":\"7ff8000000000000\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_contract"
+    },
+    {
+      "id": "wrong_sample_grid",
+      "wire": "{\"evidence_digest\":\"e88d65e15e6fd584271e52afb03e4d99a0397fce40bc4872498505696f85fd66\",\"kind\":\"transcript\",\"payload\":{\"current_span\":[1,3],\"finalized\":false,\"invalidation\":null,\"length\":4,\"original_revision\":0,\"original_span\":[1,3],\"revision\":0,\"sample_bounds\":[132,308],\"sample_rate_hz\":44100,\"segment_ref\":\"22222222222222222222222222222222\",\"session_ref\":\"11111111111111111111111111111111\",\"snapshot_digest\":\"a7505eaa42599d1c74fc8ba2f01acd52a13c1a95c0d04d88c5192daaf84b2352\",\"source_schema\":\"medscale.transcript.revisions.v1\",\"span_ref\":\"44444444444444444444444444444444\",\"time_ms\":[3,7],\"token_refs\":[\"33333333333333333333333333333333\"]},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_contract"
+    },
+    {
+      "id": "invalidated_coords_visible",
+      "wire": "{\"evidence_digest\":\"324f9c2dfed592cfe8ac7c9688d27836864cbd1b1329b5ea0a1482e16a960043\",\"kind\":\"transcript\",\"payload\":{\"current_span\":[1,3],\"finalized\":false,\"invalidation\":\"cited_text_changed\",\"length\":2,\"original_revision\":0,\"original_span\":[1,3],\"revision\":1,\"sample_bounds\":null,\"sample_rate_hz\":16000,\"segment_ref\":\"55555555555555555555555555555555\",\"session_ref\":\"11111111111111111111111111111111\",\"snapshot_digest\":\"d40e852742238a216e1f829702754400f0f9ea767c7fb2869b9a27f2c19cf858\",\"source_schema\":\"medscale.transcript.revisions.v1\",\"span_ref\":\"77777777777777777777777777777777\",\"time_ms\":null,\"token_refs\":[\"66666666666666666666666666666666\"]},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_contract"
+    },
+    {
+      "id": "clock_hold_leaks_time",
+      "wire": "{\"evidence_digest\":\"46ee89ab4cc43312f5198d528032bc6d2b72d9a5a8de632acea7b2ddb0d52267\",\"kind\":\"clock\",\"payload\":{\"guaranteed_overlap_ns\":null,\"policy_digest\":\"15e514d44dec7d1436ef9153359b5dd12753edbb10868bc6ab86d7556d7865cf\",\"reasons\":[\"source-timing-missing\"],\"source_clock_digest\":\"3825cd9f8b00e78f405cd5f42de6bd9cb34ae3d1c1db1061bba888558ce44f68\",\"source_reference_digest\":\"4c00371a959225bd074ad3f0e13ebdf003dee07ea056b7b13b13bab6557b5782\",\"source_result_digest\":\"8b2967df88a3e4e897c9f5826c75498b93468291ab1fa636e22e1fdec26365d4\",\"source_schema\":\"medscale.multimodal.clock-alignment.v1\",\"state\":\"review-required\",\"target_clock_digest\":\"203afa951e796f448cb3ece546eda9e204ae3dde7874f8baba954f0dee7533eb\",\"target_end_ns\":null,\"target_reference_digest\":\"420e68c5cdcfd5616d227f3fe7f6d3db97df1e3e153f6861e7f0a8a9dfd946eb\",\"target_start_ns\":null,\"uncertainty_ns\":0},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_contract"
+    },
+    {
+      "id": "visual_precision_collapse",
+      "wire": "{\"evidence_digest\":\"b3d089d70bc2438c47730664a5ae7a21281eec1b3d2548e82af8cc445c32976b\",\"kind\":\"visual\",\"payload\":{\"box_f64\":[\"0000000000000000\",\"4014000000000000\",\"01a56e1fc2f8f359\",\"4034000000000000\"],\"display_box_f64\":[\"4014000000000000\",\"4059000000000000\",\"4034000000000000\",\"4059000000000000\"],\"display_height_f64\":\"4059000000000000\",\"display_width_f64\":\"4049000000000000\",\"height_f64\":\"4049000000000000\",\"kind\":\"ocr_span\",\"node_ref\":\"11111111111111111111111111111111\",\"page\":0,\"rotation\":270,\"source_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":\"medscale.multimodal.fused-evidence.v1\",\"span\":[1,3],\"unit\":\"pixel\",\"width_f64\":\"4059000000000000\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_transform"
+    },
+    {
+      "id": "provider_abstention_consent_withdrawn_wrong_version",
+      "wire": "{\"evidence_digest\":\"60ca221a37f4a7a8089bdb52d54a48eafaa929546757c377032a6f2235c2c712\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"consent_withdrawn\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v1\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "unsupported_multimodal_schema"
+    },
+    {
+      "id": "provider_abstention_resource_limit_wrong_version",
+      "wire": "{\"evidence_digest\":\"5f28a4c7b3108859be65486349a7123e971eb819e8cdbcaa96e51a383435ae59\",\"kind\":\"provider\",\"payload\":{\"abstention_code\":\"resource_limit\",\"count_metadata\":{\"input_items\":1,\"output_items\":0},\"duration_f64\":\"3fb999999999999a\",\"input_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"model_id\":\"synthetic-model\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"medscale.multimodal.provider_result.v2\"},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "unsupported_multimodal_schema"
+    },
+    {
+      "id": "duplicate_key",
+      "wire": "{\"kind\":\"asset\",\"evidence_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":128,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_contract"
+    },
+    {
+      "id": "nonfinite_json",
+      "wire": "{\"evidence_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":128,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":NaN,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}",
+      "reason": "invalid_multimodal_contract"
+    },
+    {
+      "id": "noncanonical",
+      "wire": "{\"evidence_digest\":\"64c67bc7986b1e637822713bf1f79fc8d26b74e53c4e6dd909790d717a0142c0\",\"kind\":\"asset\",\"payload\":{\"asset_ref\":\"6f252e1d85c9df6308cbb574aa764fcb\",\"byte_size\":128,\"duration_f64\":null,\"frames\":null,\"height\":50,\"manifest_digest\":\"020a57cb4958a0fed7a2cc3d0acf023ef69f9ccbd287ca2d0fba11ab2bb8b7d0\",\"media_type\":\"image/png\",\"pages\":null,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_schema\":1,\"width\":100},\"schema_version\":\"medscale.multimodal.apple.v1\"}\n",
+      "reason": "invalid_multimodal_contract"
+    }
+  ],
+  "provider_outcomes": [
+    "success",
+    "abstention",
+    "provider_unavailable",
+    "validation_failure"
+  ],
+  "abstention_codes": [
+    "unsupported_media",
+    "malformed_media",
+    "resource_limit",
+    "low_quality",
+    "phi_uncertainty",
+    "speaker_uncertainty",
+    "temporal_instability",
+    "consent_unavailable",
+    "consent_withdrawn",
+    "capture_interrupted",
+    "language_unsupported",
+    "language_uncertain",
+    "policy_refused"
+  ],
+  "clock_reasons": [
+    "insufficient-anchors",
+    "inconsistent-clock-anchors",
+    "clock-coverage-missing",
+    "clock-discontinuity",
+    "anchor-gap-exceeds-policy",
+    "clock-epoch-mismatch",
+    "clock-declaration-mismatch",
+    "wall-reference-mismatch",
+    "source-timing-missing",
+    "source-binding-mismatch",
+    "invalid-source-reference",
+    "transcript-not-finalized",
+    "source-requires-review",
+    "alignment-uncertainty-exceeds-policy",
+    "evidence-does-not-overlap",
+    "overlap-is-uncertain",
+    "source-changed-during-alignment"
+  ]
+}

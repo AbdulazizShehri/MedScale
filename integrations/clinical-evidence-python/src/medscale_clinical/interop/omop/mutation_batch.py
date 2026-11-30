@@ -21,7 +21,7 @@ from enum import Enum
 from itertools import islice
 from typing import Any, Protocol
 
-MUTATION_BATCH_SCHEMA = "medscale_clinical.interop.omop.mutation_batch.v1"
+MUTATION_BATCH_SCHEMA = "medscale.interop.omop.mutation_batch.v1"
 MAX_BATCH_MUTATIONS = 10_000
 
 _DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")

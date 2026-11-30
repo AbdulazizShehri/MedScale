@@ -14,10 +14,10 @@
 -keep class ai.djl.engine.EngineException { *; }
 
 # Keep the MedScaleKit inference seam available to reflective integrations.
--keep class com.medscale.medscalekit.** implements com.medscale.medscalekit.OnnxTokenClassifier { *; }
--keep class com.medscale.medscalekit.onnx.OnnxTokenClassifier { public <init>(...); }
+-keep class si.medscale.medscalekit.** implements si.medscale.medscalekit.OnnxTokenClassifier { *; }
+-keep class si.medscale.medscalekit.onnx.OnnxTokenClassifier { public <init>(...); }
 
 # kotlinx.serialization ships generated-serializer rules. MedScaleKit parses the
 # catalog through JsonElement, so only its public catalog boundary needs keeping.
--keep class com.medscale.medscalekit.catalog.ModelCatalog { public *; }
--keep class com.medscale.medscalekit.catalog.ModelCatalogEntry { public *; }
+-keep class si.medscale.medscalekit.catalog.ModelCatalog { public *; }
+-keep class si.medscale.medscalekit.catalog.ModelCatalogEntry { public *; }

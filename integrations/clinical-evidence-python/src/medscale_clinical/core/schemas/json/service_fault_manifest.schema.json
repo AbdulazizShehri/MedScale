@@ -1,7 +1,7 @@
 {
-  "$id": "https://openmed.dev/schemas/v4/service/fault-manifest.schema.json",
+  "$id": "https://medscale.si/schemas/v4/service/fault-manifest.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "OpenMedServiceFaultManifest",
+  "title": "MedScaleServiceFaultManifest",
   "description": "Value-free result manifest of a seeded service fault matrix. Rows hold case identifiers, adapter names, transition states, counts, digests and controlled reason codes only.",
   "schema_version": 1,
   "type": "object",

@@ -1,6 +1,6 @@
 ---
 name: gating-deid-leakage
-description: "Add a CI gate that fails the build when an MedScale de-identification model's recall on a held-out PHI set drops below threshold or any critical identifier leaks. Use when the user wants a pytest test or CLI step that exits nonzero on de-id regression, wants to wire MedScale's leakage-first release gates into GitHub Actions / CI, needs a recall floor plus zero-leakage assertion against a synthetic held-out set, or wants to block merges that weaken de-identification. Trigger on \"CI gate\", \"fail the build\", \"regression test\", \"de-id recall threshold\", \"block the merge\", \"exit nonzero\", or \"leakage check in CI\" for MedScale."
+description: "Add a CI gate that fails the build when a MedScale de-identification model's recall on a held-out PHI set drops below threshold or any critical identifier leaks. Use when the user wants a pytest test or CLI step that exits nonzero on de-id regression, wants to wire MedScale's leakage-first release gates into GitHub Actions / CI, needs a recall floor plus zero-leakage assertion against a synthetic held-out set, or wants to block merges that weaken de-identification. Trigger on \"CI gate\", \"fail the build\", \"regression test\", \"de-id recall threshold\", \"block the merge\", \"exit nonzero\", or \"leakage check in CI\" for MedScale."
 license: Apache-2.0
 metadata:
   project: MedScale
@@ -154,5 +154,5 @@ jobs:
   https://csrc.nist.gov/pubs/sp/800/188/final
 - GitHub Actions required status checks:
   https://docs.github.com/actions/using-workflows/required-status-checks
-- MedScale eval source of truth: `openmed/eval/release_gates.py` (`main`,
-  `ReleaseGate`), `openmed/eval/harness.py`.
+- MedScale eval source of truth: `medscale_clinical/eval/release_gates.py` (`main`,
+  `ReleaseGate`), `medscale_clinical/eval/harness.py`.

@@ -1622,7 +1622,7 @@ def _synthetic_audit_report(index: int) -> Any:
         ],
         thresholds={"PERSON": 0.5},
         residual_risk={},
-        openmed_version="0.0.0",
+        medscale_version="0.0.0",
         manifest_hash=hash_text("synthetic manifest"),
         document_length=len(original),
         input_hash=hash_text(original),

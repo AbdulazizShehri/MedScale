@@ -416,7 +416,7 @@ def trace_service_stage(
         span_attributes.update(attributes)
     start_time = time.perf_counter()
     with tracing.tracer.start_as_current_span(
-        f"openmed.service.{stage}",
+        f"medscale.service.{stage}",
         kind=SpanKind.INTERNAL,
         attributes=safe_trace_attributes(span_attributes),
         record_exception=False,

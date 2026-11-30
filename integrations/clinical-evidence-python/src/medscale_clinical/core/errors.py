@@ -4,7 +4,7 @@
 
 The classes in this module are the stable failure contract for public Python,
 REST, and MCP entry points.  Every expected public failure descends from
-:class:`OpenMedError`, exposes a machine-readable :attr:`OpenMedError.code`,
+:class:`MedScaleError`, exposes a machine-readable :attr:`MedScaleError.code`,
 and keeps the builtin exception base used by earlier MedScale releases.
 
 Human-readable messages explain what failed and how to recover.  They must not
@@ -20,7 +20,7 @@ from typing import Any, ClassVar, Final, Mapping, Optional
 
 __all__ = [
     "ERROR_CODES",
-    "OpenMedError",
+    "MedScaleError",
     "InputError",
     "ConfigurationError",
     "CapabilityError",
@@ -288,7 +288,7 @@ class InferenceError(InternalError):
 # Public class-name registry used by service and MCP adapters. Codes are stable
 # API values: changing or reusing one is a compatibility break.
 ERROR_CODES: Final[Mapping[str, str]] = {
-    "OpenMedError": MedScaleError.code,
+    "MedScaleError": MedScaleError.code,
     "InputError": InputError.code,
     "ConfigurationError": ConfigurationError.code,
     "CapabilityError": CapabilityError.code,

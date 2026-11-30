@@ -62,7 +62,7 @@ __all__ = [
 
 GUARDED_PROVENANCE_SCHEMA_VERSION: Final[int] = 1
 GUARDED_PROVENANCE_RECORD_TYPE: Final[str] = (
-    "medscale_clinical.clinical.guarded_output_provenance"
+    "medscale.clinical.guarded_output_provenance"
 )
 GUARDED_PROVENANCE_DISCLAIMER: Final[str] = (
     "Guarded clinical-output provenance is value-free assistive metadata for "

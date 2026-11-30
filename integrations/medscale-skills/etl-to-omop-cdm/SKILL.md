@@ -141,4 +141,4 @@ you loaded so cohort builders can filter NLP-derived rows.
 - OHDSI Athena vocabulary download (user-supplied): https://athena.ohdsi.org/
 - The Book of OHDSI (ETL & vocabulary chapters): https://ohdsi.github.io/TheBookOfOhdsi/
 - Data Quality Dashboard: https://ohdsi.github.io/DataQualityDashboard/
-- MedScale source: `openmed/processing/` (`analyze_text` output shape).
+- MedScale source: `medscale_clinical/processing/` (`analyze_text` output shape).

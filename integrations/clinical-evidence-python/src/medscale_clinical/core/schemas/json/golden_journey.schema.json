@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.dev/schemas/golden_journey.schema.json",
+  "$id": "https://medscale.si/schemas/golden_journey.schema.json",
   "title": "OpenMed five-source golden Journey report",
   "type": "object",
   "additionalProperties": false,

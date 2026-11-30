@@ -200,7 +200,7 @@ final class DocumentIntakeTests: XCTestCase {
 
     func testVisualFactoryReproducesPythonVisualPackets() throws {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let data = try Data(contentsOf: root.appending(path: "tests/fixtures/parity/multimodal_contract_v1.json"))
         let corpus = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         var checked = 0

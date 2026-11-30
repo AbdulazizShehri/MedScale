@@ -1,4 +1,4 @@
-package com.medscale.medscalekit.reactnative
+package si.medscale.medscalekit.reactnative
 
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
@@ -8,14 +8,14 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.module.annotations.ReactModule
-import com.medscale.medscalekit.DeidentifiedSpanAction
-import com.medscale.medscalekit.EntityPrediction
-import com.medscale.medscalekit.MedScaleBackend
-import com.medscale.medscalekit.MedScaleHostScope
-import com.medscale.medscalekit.MedScaleKit
-import com.medscale.medscalekit.MedScaleRuntimeException
-import com.medscale.medscalekit.MedScaleSessionFactory
-import com.medscale.medscalekit.MedScaleTrimMemorySource
+import si.medscale.medscalekit.DeidentifiedSpanAction
+import si.medscale.medscalekit.EntityPrediction
+import si.medscale.medscalekit.MedScaleBackend
+import si.medscale.medscalekit.MedScaleHostScope
+import si.medscale.medscalekit.MedScaleKit
+import si.medscale.medscalekit.MedScaleRuntimeException
+import si.medscale.medscalekit.MedScaleSessionFactory
+import si.medscale.medscalekit.MedScaleTrimMemorySource
 import java.io.File
 import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicBoolean

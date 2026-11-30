@@ -1,4 +1,4 @@
-schema_version: openmed.training.clinical_nli.v1
+schema_version: medscale.training.clinical_nli.v1
 preset_name: clinical_nli_small
 status: preparation_only
 seed: 3236

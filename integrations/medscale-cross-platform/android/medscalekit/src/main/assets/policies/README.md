@@ -2,7 +2,7 @@
 
 This directory holds the portable MedScale de-identification policy resources
 for the Kotlin MedScaleKit facade. They are generated from
-`openmed/core/policies/` by `scripts/parity/generate_portable_policies.py` and
+`medscale_clinical/core/policies/` by `scripts/parity/generate_portable_policies.py` and
 are byte-identical to the Swift and TypeScript copies. Do not edit them by
 hand: change the Python source profiles and run
 `python scripts/parity/generate_portable_policies.py --write`.

@@ -1,13 +1,13 @@
-schema_version: openmed.training.recipe.v1
+schema_version: medscale.training.recipe.v1
 preset_name: large_teacher
 mode: C
 clinical_family_targets: [relex_med, relex_ade, link]
 backbone:
-  model_ref: openmed/backbones/large-clinical-teacher
+  model_ref: medscale/backbones/large-clinical-teacher
   revision: policy-spine-v1
   family: encoder-token-classification
 dapt:
-  corpus_ref: openmed.eval.datasets:load_clinical_phi_manifest@openmed-clinicalprivacy-tier0
+  corpus_ref: medscale_clinical.eval.datasets:load_clinical_phi_manifest@openmed-clinicalprivacy-tier0
   sequence_length: 2048
 lora:
   target_trainable_ratio: 0.014
@@ -15,8 +15,8 @@ lora:
   alpha: 64
   dropout: 0.05
   target_modules: [query, key, value, output, intermediate]
-label_set_ref: openmed.core.labels:CANONICAL_LABELS@policy-spine-v1
-head_contract: openmed.training.clinical_privacy:CLINICAL_PRIVACY_TIER0_CONTRACT@v1
+label_set_ref: medscale_clinical.core.labels:CANONICAL_LABELS@policy-spine-v1
+head_contract: medscale.training.clinical_privacy:CLINICAL_PRIVACY_TIER0_CONTRACT@v1
 loss:
   name: focal_class_weighted
   focal_gamma: 2.0

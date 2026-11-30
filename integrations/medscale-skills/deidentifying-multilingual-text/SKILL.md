@@ -138,7 +138,7 @@ the same policy actions as any other identifier.
   EU subjects: https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html
 - National ID format references are encoded in MedScale validators (no external
   registry bundled).
-- MedScale source: `openmed/core/pii_i18n.py` (`SUPPORTED_LANGUAGES`,
-  `get_patterns_for_language`, validators), `openmed/core/model_registry.py`
-  (`get_pii_models_by_language`), `openmed/core/anonymizer/locales.py`
+- MedScale source: `medscale_clinical/core/pii_i18n.py` (`SUPPORTED_LANGUAGES`,
+  `get_patterns_for_language`, validators), `medscale_clinical/core/model_registry.py`
+  (`get_pii_models_by_language`), `medscale_clinical/core/anonymizer/locales.py`
   (`LANG_TO_LOCALE`).

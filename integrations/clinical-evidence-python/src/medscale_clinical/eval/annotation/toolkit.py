@@ -117,7 +117,7 @@ def validate_spans(
     materialized = tuple(spans)
     type_issues = [
         AnnotationIssue(
-            f"span {index} must be an OpenMedSpan, got {type(span).__name__}"
+            f"span {index} must be an MedScaleSpan, got {type(span).__name__}"
         )
         for index, span in enumerate(materialized, start=1)
         if not isinstance(span, MedScaleSpan)
@@ -264,7 +264,7 @@ def generate_synthetic_annotation_task(
 
     Exactly one of ``spans`` and ``prelabeler`` may be supplied. Mapping-based
     proposals need ``start``, ``end``, and one of ``canonical_label``, ``label``,
-    or ``entity_type``. Existing ``OpenMedSpan`` records are preserved.
+    or ``entity_type``. Existing ``MedScaleSpan`` records are preserved.
 
     Args:
         doc_id: Stable synthetic document identifier.
@@ -293,7 +293,7 @@ def generate_synthetic_annotation_task(
             continue
         if not isinstance(proposal, Mapping):
             issues.append(
-                AnnotationIssue(f"proposal {index} must be an OpenMedSpan or mapping")
+                AnnotationIssue(f"proposal {index} must be an MedScaleSpan or mapping")
             )
             continue
         try:

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Modified from maziyarpanahi/openmed@5b79cae5 (openmed/eval/annotation/brat_io.py): renamed package/symbols to medscale_clinical / MedScale.
-"""BRAT text-bound standoff readers and writers for ``OpenMedSpan``."""
+"""BRAT text-bound standoff readers and writers for ``MedScaleSpan``."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def parse_brat(
     The supported BRAT subset is one continuous text-bound annotation per
     ``T`` record. Relations, attributes, events, and discontinuous spans are
     rejected with line-specific guidance because they cannot map losslessly to
-    one ``OpenMedSpan``.
+    one ``MedScaleSpan``.
 
     Args:
         text: Exact contents of the paired ``.txt`` file.

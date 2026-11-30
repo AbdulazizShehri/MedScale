@@ -551,7 +551,7 @@ def _structured_precheck(source: Any, claim: Any) -> NLIResult | None:
         try:
             from importlib import import_module
 
-            precheck = getattr(import_module(f"openmed.clinical.{module}"), function)
+            precheck = getattr(import_module(f"medscale_clinical.clinical.{module}"), function)
             outcome = precheck(source[field], claim[field])
         except Exception:
             return {"label": "abstention", "score": 1.0, "backend_id": "precheck"}

@@ -84,7 +84,7 @@
         ],
         "type": "object"
       },
-      "name": "openmed_analyze_text",
+      "name": "medscale_analyze_text",
       "output_schema": {
         "additionalProperties": true,
         "properties": {
@@ -222,7 +222,7 @@
         ],
         "type": "object"
       },
-      "name": "openmed_brief",
+      "name": "medscale_brief",
       "output_schema": {
         "additionalProperties": false,
         "dependentRequired": {
@@ -709,7 +709,7 @@
               }
             ],
             "default": null,
-            "description": "Optional canonical OpenMedSpan artifacts."
+            "description": "Optional canonical MedScaleSpan artifacts."
           },
           "stages": {
             "description": "Clinical workflow stages in canonical order: detect, context, sections, relations, ground, export, risk.",
@@ -750,7 +750,7 @@
         ],
         "type": "object"
       },
-      "name": "openmed_clinical_pipeline",
+      "name": "medscale_clinical_pipeline",
       "output_schema": {
         "additionalProperties": false,
         "properties": {
@@ -810,7 +810,7 @@
           "final_output": {},
           "schema_version": {
             "enum": [
-              "openmed.clinical_pipeline.v1"
+              "medscale.clinical_pipeline.v1"
             ],
             "type": "string"
           },
@@ -1124,7 +1124,7 @@
         ],
         "properties": {
           "calibration_id": {
-            "default": "openmed.synthetic.fixed_option.v1",
+            "default": "medscale.synthetic.fixed_option.v1",
             "pattern": "^[a-z][a-z0-9_.:/-]{0,127}$",
             "type": "string"
           },
@@ -1441,9 +1441,9 @@
         ],
         "type": "object"
       },
-      "name": "openmed_decide",
+      "name": "medscale_decide",
       "output_schema": {
-        "$id": "https://openmed.dev/schemas/decision-result/1.2.0",
+        "$id": "https://medscale.si/schemas/decision-result/1.2.0",
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "allOf": [
@@ -2286,7 +2286,7 @@
         ],
         "type": "object"
       },
-      "name": "openmed_deidentify",
+      "name": "medscale_deidentify",
       "output_schema": {
         "additionalProperties": true,
         "properties": {
@@ -2453,7 +2453,7 @@
         "consent_receipt_required": false,
         "state_changing": false
       },
-      "description": "Export canonical OpenMedSpan artifacts to a FHIR Bundle.",
+      "description": "Export canonical MedScaleSpan artifacts to a FHIR Bundle.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -2489,7 +2489,7 @@
             "description": "Optional prebuilt standalone FHIR resources."
           },
           "spans": {
-            "description": "Canonical, text-free OpenMedSpan artifacts to process.",
+            "description": "Canonical, text-free MedScaleSpan artifacts to process.",
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -2790,7 +2790,7 @@
         ],
         "type": "object"
       },
-      "name": "openmed_export_fhir",
+      "name": "medscale_export_fhir",
       "output_schema": {
         "additionalProperties": false,
         "properties": {
@@ -2853,7 +2853,7 @@
           },
           "schema_version": {
             "enum": [
-              "openmed.export_fhir.v1"
+              "medscale.export_fhir.v1"
             ],
             "type": "string"
           },
@@ -3283,7 +3283,7 @@
         ],
         "type": "object"
       },
-      "name": "openmed_extract_pii",
+      "name": "medscale_extract_pii",
       "output_schema": {
         "additionalProperties": true,
         "properties": {
@@ -3392,7 +3392,7 @@
             "type": "string"
           },
           "doc_id": {
-            "default": "openmed-document",
+            "default": "medscale-document",
             "type": "string"
           },
           "resources": {
@@ -3416,7 +3416,7 @@
         ],
         "type": "object"
       },
-      "name": "openmed_fhir_bundle",
+      "name": "medscale_fhir_bundle",
       "output_schema": {
         "additionalProperties": true,
         "properties": {
@@ -3480,7 +3480,7 @@
         "consent_receipt_required": false,
         "state_changing": false
       },
-      "description": "Ground canonical OpenMedSpan artifacts to clinical coding systems.",
+      "description": "Ground canonical MedScaleSpan artifacts to clinical coding systems.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -3496,7 +3496,7 @@
             "type": "integer"
           },
           "spans": {
-            "description": "Canonical, text-free OpenMedSpan artifacts to process.",
+            "description": "Canonical, text-free MedScaleSpan artifacts to process.",
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -3812,7 +3812,7 @@
         ],
         "type": "object"
       },
-      "name": "openmed_ground",
+      "name": "medscale_ground",
       "output_schema": {
         "additionalProperties": false,
         "properties": {
@@ -3874,7 +3874,7 @@
           },
           "schema_version": {
             "enum": [
-              "openmed.ground.v1"
+              "medscale.ground.v1"
             ],
             "type": "string"
           },
@@ -4269,7 +4269,7 @@
         "required": [],
         "type": "object"
       },
-      "name": "openmed_ground_concepts",
+      "name": "medscale_ground_concepts",
       "output_schema": {
         "additionalProperties": false,
         "properties": {
@@ -4530,7 +4530,7 @@
           },
           "schema_version": {
             "enum": [
-              "openmed.grounding.v1"
+              "medscale.grounding.v1"
             ],
             "type": "string"
           },
@@ -4609,7 +4609,7 @@
         "required": [],
         "type": "object"
       },
-      "name": "openmed_list_models",
+      "name": "medscale_list_models",
       "output_schema": {
         "additionalProperties": true,
         "properties": {
@@ -4702,7 +4702,7 @@
         "required": [],
         "type": "object"
       },
-      "name": "openmed_list_pii_languages",
+      "name": "medscale_list_pii_languages",
       "output_schema": {
         "additionalProperties": true,
         "properties": {
@@ -4765,7 +4765,7 @@
         "required": [],
         "type": "object"
       },
-      "name": "openmed_loaded_models",
+      "name": "medscale_loaded_models",
       "output_schema": {
         "additionalProperties": true,
         "properties": {},
@@ -4882,7 +4882,7 @@
       },
       "name": "openmed_read_cohort",
       "output_schema": {
-        "$id": "https://openmed.dev/schemas/journey-workflow-result/1.0.0/cohort",
+        "$id": "https://medscale.si/schemas/journey-workflow-result/1.0.0/cohort",
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
@@ -5412,7 +5412,7 @@
       },
       "name": "openmed_read_dataset",
       "output_schema": {
-        "$id": "https://openmed.dev/schemas/journey-workflow-result/1.0.0/dataset",
+        "$id": "https://medscale.si/schemas/journey-workflow-result/1.0.0/dataset",
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
@@ -5942,7 +5942,7 @@
       },
       "name": "openmed_read_journey",
       "output_schema": {
-        "$id": "https://openmed.dev/schemas/journey-workflow-result/1.0.0/journey",
+        "$id": "https://medscale.si/schemas/journey-workflow-result/1.0.0/journey",
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
@@ -6473,7 +6473,7 @@
       },
       "name": "openmed_read_measure",
       "output_schema": {
-        "$id": "https://openmed.dev/schemas/journey-workflow-result/1.0.0/measure",
+        "$id": "https://medscale.si/schemas/journey-workflow-result/1.0.0/measure",
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
@@ -7003,7 +7003,7 @@
       },
       "name": "openmed_read_registry",
       "output_schema": {
-        "$id": "https://openmed.dev/schemas/journey-workflow-result/1.0.0/registry",
+        "$id": "https://medscale.si/schemas/journey-workflow-result/1.0.0/registry",
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
@@ -7533,7 +7533,7 @@
       },
       "name": "openmed_read_trial_review",
       "output_schema": {
-        "$id": "https://openmed.dev/schemas/journey-workflow-result/1.0.0/trial_review",
+        "$id": "https://medscale.si/schemas/journey-workflow-result/1.0.0/trial_review",
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
@@ -7996,7 +7996,7 @@
         ],
         "type": "object"
       },
-      "name": "openmed_risk_report",
+      "name": "medscale_risk_report",
       "output_schema": {
         "additionalProperties": true,
         "properties": {
@@ -8188,7 +8188,7 @@
             "description": "Optional structured records for residual-risk scoring."
           },
           "spans": {
-            "description": "Canonical, text-free OpenMedSpan artifacts to process.",
+            "description": "Canonical, text-free MedScaleSpan artifacts to process.",
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -8489,7 +8489,7 @@
         ],
         "type": "object"
       },
-      "name": "openmed_risk_score",
+      "name": "medscale_risk_score",
       "output_schema": {
         "additionalProperties": false,
         "properties": {
@@ -8910,7 +8910,7 @@
         ],
         "type": "object"
       },
-      "name": "openmed_run_workflow",
+      "name": "medscale_run_workflow",
       "output_schema": {
         "additionalProperties": true,
         "properties": {
@@ -9078,7 +9078,7 @@
         "required": [],
         "type": "object"
       },
-      "name": "openmed_search_models",
+      "name": "medscale_search_models",
       "output_schema": {
         "additionalProperties": true,
         "properties": {
@@ -9271,7 +9271,7 @@
         ],
         "type": "object"
       },
-      "name": "openmed_signed_audit_report",
+      "name": "medscale_signed_audit_report",
       "output_schema": {
         "additionalProperties": true,
         "properties": {
@@ -9296,7 +9296,7 @@
           "manifest_hash": {
             "type": "string"
           },
-          "openmed_version": {
+          "medscale_version": {
             "type": "string"
           },
           "policy": {
@@ -9422,7 +9422,7 @@
         "required": [
           "policy",
           "spans",
-          "openmed_version",
+          "medscale_version",
           "manifest_hash",
           "document_length",
           "input_hash",
@@ -9466,7 +9466,7 @@
         "required": [],
         "type": "object"
       },
-      "name": "openmed_unload_model",
+      "name": "medscale_unload_model",
       "output_schema": {
         "additionalProperties": true,
         "properties": {},
@@ -10271,42 +10271,42 @@
         {
           "name": "deidentify",
           "schema_id": "openmed.deidentified_handoff.v1",
-          "source_tool": "openmed_deidentify"
+          "source_tool": "medscale_deidentify"
         },
         {
           "name": "detect",
           "schema_id": "openmed.clinical_artifact.detect.v1",
-          "source_tool": "openmed_clinical_pipeline"
+          "source_tool": "medscale_clinical_pipeline"
         },
         {
           "name": "context",
           "schema_id": "openmed.clinical_artifact.context.v1",
-          "source_tool": "openmed_clinical_pipeline"
+          "source_tool": "medscale_clinical_pipeline"
         },
         {
           "name": "sections",
           "schema_id": "openmed.clinical_artifact.sections.v1",
-          "source_tool": "openmed_clinical_pipeline"
+          "source_tool": "medscale_clinical_pipeline"
         },
         {
           "name": "relations",
           "schema_id": "openmed.clinical_artifact.relations.v1",
-          "source_tool": "openmed_clinical_pipeline"
+          "source_tool": "medscale_clinical_pipeline"
         },
         {
           "name": "ground",
-          "schema_id": "openmed.ground.v1",
-          "source_tool": "openmed_ground"
+          "schema_id": "medscale.ground.v1",
+          "source_tool": "medscale_ground"
         },
         {
           "name": "export",
-          "schema_id": "openmed.export_fhir.v1",
-          "source_tool": "openmed_export_fhir"
+          "schema_id": "medscale.export_fhir.v1",
+          "source_tool": "medscale_export_fhir"
         },
         {
           "name": "risk",
           "schema_id": "openmed.risk_score.v1",
-          "source_tool": "openmed_risk_score"
+          "source_tool": "medscale_risk_score"
         }
       ],
       "default_execution": "local",
@@ -10326,11 +10326,11 @@
         "risk"
       ],
       "tools": [
-        "openmed_deidentify",
-        "openmed_clinical_pipeline",
-        "openmed_ground",
-        "openmed_export_fhir",
-        "openmed_risk_score"
+        "medscale_deidentify",
+        "medscale_clinical_pipeline",
+        "medscale_ground",
+        "medscale_export_fhir",
+        "medscale_risk_score"
       ],
       "version": "1.0.0"
     }

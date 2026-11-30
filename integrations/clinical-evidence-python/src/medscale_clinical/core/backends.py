@@ -298,7 +298,7 @@ def get_backend(
     Args:
         name: ``"hf"``, ``"mlx"``, ``"onnx"``, ``"remote"``, or ``None``
             for auto-detect.
-        config: OpenMedConfig to pass to the backend.
+        config: MedScaleConfig to pass to the backend.
 
     Auto-detection order:
         1. MLX — if on Apple Silicon *and* ``mlx`` is importable.

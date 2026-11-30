@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.dev/schemas/v4/runtimes/execution-plan.schema.json",
+  "$id": "https://medscale.si/schemas/v4/runtimes/execution-plan.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "OpenMed execution plan",
   "description": "Value-free resolver result: an ordered list of declared (runtime, provider) steps or an explicit unsupported reason, with invalidation digests. No step is remote, and no device identifier is present.",

@@ -2,7 +2,7 @@
 # Modified from maziyarpanahi/openmed@5b79cae5 (openmed/structured/decision_bundle.py): renamed package/symbols to medscale_clinical / MedScale.
 """Use decision calibration profiles signed inside portable model bundles.
 
-This module connects the ``org.medscale_clinical.decision_calibration`` bundle extension
+This module connects the ``org.medscale.decision_calibration`` bundle extension
 (:mod:`medscale_clinical.core.portable_bundle_calibration`) to the decision runtime. A
 caller that loaded a decision model from a verified bundle resolves the
 profile for that runtime and request, and passes it to

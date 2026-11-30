@@ -46,30 +46,30 @@ FHIR_JOURNEY_SCHEMA_NAME: Final = "fhir_journey_roundtrip"
 FHIR_JOURNEY_SCHEMA_PACKAGE: Final = "medscale_clinical.core.schemas.json"
 
 MEDSCALE_FACT_EXTENSION: Final = (
-    "https://openmed.dev/fhir/StructureDefinition/journey-clinical-fact"
+    "https://medscale.si/fhir/StructureDefinition/journey-clinical-fact"
 )
 MEDSCALE_JOURNEY_EVENT_EXTENSION: Final = (
-    "https://openmed.dev/fhir/StructureDefinition/journey-event"
+    "https://medscale.si/fhir/StructureDefinition/journey-event"
 )
 MEDSCALE_RESOLUTION_EXTENSION: Final = (
-    "https://openmed.dev/fhir/StructureDefinition/journey-resolution-event"
+    "https://medscale.si/fhir/StructureDefinition/journey-resolution-event"
 )
 MEDSCALE_SNAPSHOT_EXTENSION: Final = (
-    "https://openmed.dev/fhir/StructureDefinition/journey-dataset-snapshot"
+    "https://medscale.si/fhir/StructureDefinition/journey-dataset-snapshot"
 )
 MEDSCALE_CANONICAL_HASH_SYSTEM: Final = (
-    "https://openmed.dev/fhir/sid/journey-canonical-hash"
+    "https://medscale.si/fhir/sid/journey-canonical-hash"
 )
-MEDSCALE_FACT_ID_SYSTEM: Final = "https://openmed.dev/fhir/sid/journey-fact-id"
-MEDSCALE_SUBJECT_ID_SYSTEM: Final = "https://openmed.dev/fhir/sid/journey-subject-id"
-MEDSCALE_EVIDENCE_ID_SYSTEM: Final = "https://openmed.dev/fhir/sid/journey-evidence-id"
+MEDSCALE_FACT_ID_SYSTEM: Final = "https://medscale.si/fhir/sid/journey-fact-id"
+MEDSCALE_SUBJECT_ID_SYSTEM: Final = "https://medscale.si/fhir/sid/journey-subject-id"
+MEDSCALE_EVIDENCE_ID_SYSTEM: Final = "https://medscale.si/fhir/sid/journey-evidence-id"
 MEDSCALE_DERIVATION_HASH_SYSTEM: Final = (
-    "https://openmed.dev/fhir/sid/journey-derivation-hash"
+    "https://medscale.si/fhir/sid/journey-derivation-hash"
 )
 
 _BUNDLE_NAMESPACE: Final = uuid.uuid5(
     uuid.NAMESPACE_URL,
-    "https://openmed.dev/fhir/journey-roundtrip",
+    "https://medscale.si/fhir/journey-roundtrip",
 )
 _CONTROLLED_RE = re.compile(r"^[a-z][a-z0-9_.:/-]{0,127}$")
 _FHIR_ID_RE = re.compile(r"^[A-Za-z0-9\-.]{1,64}$")
@@ -947,7 +947,7 @@ def _resolution_resource(
         "activity": {
             "coding": [
                 {
-                    "system": "https://openmed.dev/fhir/CodeSystem/journey-resolution",
+                    "system": "https://medscale.si/fhir/CodeSystem/journey-resolution",
                     "code": resolution.action,
                 }
             ]
@@ -967,7 +967,7 @@ def _resolution_resource(
                 },
                 "who": {
                     "identifier": {
-                        "system": "https://openmed.dev/fhir/sid/software",
+                        "system": "https://medscale.si/fhir/sid/software",
                         "value": "medscale_clinical",
                     }
                 },
@@ -1143,7 +1143,7 @@ def _codeable_concept(fact: ClinicalFact) -> dict[str, Any]:
         system = (
             str(system_value)
             if isinstance(system_value, str) and system_value
-            else "https://openmed.dev/fhir/CodeSystem/journey-fact-type"
+            else "https://medscale.si/fhir/CodeSystem/journey-fact-type"
         )
         coding: dict[str, Any] = {"system": system, "code": code}
         if isinstance(display_value, str) and display_value:
@@ -1157,7 +1157,7 @@ def _codeable_concept(fact: ClinicalFact) -> dict[str, Any]:
     return {
         "coding": [
             {
-                "system": "https://openmed.dev/fhir/CodeSystem/journey-fact-type",
+                "system": "https://medscale.si/fhir/CodeSystem/journey-fact-type",
                 "code": fact.fact_type,
             }
         ]

@@ -305,7 +305,7 @@ class LocalAnnotationDetector:
     """Host-owned, already loaded local detector over exact original code points.
 
     Args:
-        detect: Bounded function returning OpenMedSpan records, without logging,
+        detect: Bounded function returning MedScaleSpan records, without logging,
             network, file writes, caching raw values or implicit model downloads.
         model_digest: Exact loaded model/rules/configuration identity.
         qualification_digest: Host evaluation for this language and ECG surface.

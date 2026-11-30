@@ -274,7 +274,7 @@ def create_chinese_segmenter_from_config(
     *,
     hanlp_model: str | Path | Callable[[str], Any] | None = None,
 ) -> ChineseSegmenter:
-    """Create a segmenter from ``OpenMedConfig`` Chinese settings.
+    """Create a segmenter from ``MedScaleConfig`` Chinese settings.
 
     Args:
         config: Configuration exposing the Chinese segmentation fields.

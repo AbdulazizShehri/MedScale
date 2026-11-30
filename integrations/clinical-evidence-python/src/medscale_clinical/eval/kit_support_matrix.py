@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Modified from maziyarpanahi/openmed@5b79cae5 (openmed/eval/kit_support_matrix.py): renamed package/symbols to medscale_clinical / MedScale.
-"""Frozen OpenMedKit support matrix: loader, validator and Markdown renderer.
+"""Frozen MedScaleKit support matrix: loader, validator and Markdown renderer.
 
 The matrix lives in ``openmed/eval/data/kit_support_matrix.json`` beside the
 canonical device-tier budgets in :mod:`medscale_clinical.eval.tiers`. For every portable
@@ -31,7 +31,7 @@ from typing import Any, Final
 from medscale_clinical.eval.tiers import TIERS
 
 SCHEMA_VERSION: Final = 1
-MATRIX_NAME: Final = "openmedkit-support-matrix"
+MATRIX_NAME: Final = "medscalekit-support-matrix"
 DEFAULT_KIT_SUPPORT_MATRIX: Final = (
     Path(__file__).with_name("data") / "kit_support_matrix.json"
 )
@@ -566,7 +566,7 @@ def render_kit_support_matrix_markdown(
 
     The output is deterministic and contains no begin/end markers; the
     repository script places it between :data:`DOC_BEGIN_MARKER` and
-    :data:`DOC_END_MARKER` in ``docs/openmedkit-support-matrix.md``.
+    :data:`DOC_END_MARKER` in ``docs/medscalekit-support-matrix.md``.
 
     Args:
         matrix: A validated matrix document.

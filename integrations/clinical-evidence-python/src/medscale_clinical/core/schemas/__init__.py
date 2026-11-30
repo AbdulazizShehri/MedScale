@@ -22,7 +22,7 @@ from .span import (
 __all__ = [
     "CURRENT_SCHEMA_VERSION",
     "SCHEMA_NAMES",
-    "OpenMedSpan",
+    "MedScaleSpan",
     "SchemaDriftResult",
     "build_schema_snapshot",
     "compare_all_schema_drift",

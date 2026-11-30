@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.life/schemas/clinical_nli_verification.schema.json",
+  "$id": "https://medscale.si/schemas/clinical_nli_verification.schema.json",
   "title": "OpenMed clinical NLI verification record",
   "schema_version": 1,
   "type": "array",

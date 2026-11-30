@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.life/schemas/reviewer_disagreement_report.schema.json",
+  "$id": "https://medscale.si/schemas/reviewer_disagreement_report.schema.json",
   "title": "OpenMed reviewer disagreement report",
   "type": "object",
   "additionalProperties": false,

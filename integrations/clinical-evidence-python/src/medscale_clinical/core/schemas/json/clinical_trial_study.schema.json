@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.dev/schemas/v3/clinical/trial-study.schema.json",
+  "$id": "https://medscale.si/schemas/v3/clinical/trial-study.schema.json",
   "title": "OpenMed public clinical-trial study version",
   "schema_version": "1.0.0",
   "type": "object",

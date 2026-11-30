@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.life/schemas/config.schema.json",
-  "title": "OpenMedConfig",
-  "description": "OpenMedConfig and flat TOML profile settings.",
+  "$id": "https://medscale.si/schemas/config.schema.json",
+  "title": "MedScaleConfig",
+  "description": "MedScaleConfig and flat TOML profile settings.",
   "type": "object",
   "additionalProperties": false,
   "properties": {

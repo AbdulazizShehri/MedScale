@@ -7,7 +7,7 @@ import XCTest
 final class SlideDeidentificationTests: XCTestCase {
     private func vectors() throws -> [[String: Any]] {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         return try XCTUnwrap(
             JSONSerialization.jsonObject(
                 with: Data(

@@ -37,7 +37,7 @@ _DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 _ID = re.compile(r"[A-Za-z0-9.\-]{1,64}\Z")
 _QUERY = re.compile(r"[A-Za-z0-9._~!$&'()*+,;=:@%\-]+\Z")
 _PARAMETER = re.compile(r"[A-Za-z_][A-Za-z0-9_.:\-]*\Z")
-_SYSTEM = "https://openmed.dev/fhir/sid/"
+_SYSTEM = "https://medscale.si/fhir/sid/"
 _WRITE_RESOURCE_TYPES = SUPPORTED_RESOURCE_TYPES - {"Bundle", "Provenance"}
 
 
@@ -422,14 +422,14 @@ def _provenance(
         "recorded": recorded,
         "extension": [
             {
-                "url": "https://openmed.dev/fhir/StructureDefinition/reviewer-role",
+                "url": "https://medscale.si/fhir/StructureDefinition/reviewer-role",
                 "valueCode": approval.reviewer_role.value,
             }
         ],
         "activity": {
             "coding": [
                 {
-                    "system": "https://openmed.dev/fhir/CodeSystem/audit-activity",
+                    "system": "https://medscale.si/fhir/CodeSystem/audit-activity",
                     "code": "approved-write",
                 }
             ]

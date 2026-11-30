@@ -1,7 +1,7 @@
-schema_version: openmed.training.qlora_recipe.v1
+schema_version: medscale.training.qlora_recipe.v1
 preset_name: qlora_smoke
 base_model:
-  model_ref: local://openmed/qlora-smoke-base
+  model_ref: local://medscale/qlora-smoke-base
   revision: synthetic-smoke-v1
   load_in_4bit: true
   quantization_type: nf4
@@ -22,6 +22,6 @@ gates:
   max_recall_drop: 0.0
   max_leakage_increase: 0.0
 evidence:
-  output_dir: .openmed/evidence/qlora-smoke
+  output_dir: .medscale/evidence/qlora-smoke
   signing_required: true
 seed: 601

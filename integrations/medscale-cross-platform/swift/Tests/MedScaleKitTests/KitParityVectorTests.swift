@@ -345,7 +345,7 @@ final class KitParityVectorTests: XCTestCase {
     /// Read a file relative to the repository root.
     private static func repositoryBytes(_ path: String) throws -> Data {
         var url = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { url.deleteLastPathComponent() }
+        for _ in 0..<4 { url.deleteLastPathComponent() }
         return try Data(contentsOf: url.appending(path: path))
     }
 

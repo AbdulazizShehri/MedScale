@@ -1,0 +1,1099 @@
+{
+  "schema_version": 1,
+  "notice": "synthetic_preprocessing_only_non_diagnostic",
+  "vectors": [
+    {
+      "profile": {
+        "source_size": [
+          2,
+          3
+        ],
+        "crop": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "target_size": [
+          2,
+          3
+        ],
+        "orientation": 1,
+        "interpolation": "nearest",
+        "color_order": "RGB",
+        "background": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "mean": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "std": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "layout": "HWC",
+        "dtype": "float32",
+        "atol": 1e-06,
+        "version": 1
+      },
+      "pixels": [
+        [
+          0,
+          10,
+          20
+        ],
+        [
+          1,
+          11,
+          21
+        ],
+        [
+          2,
+          12,
+          22
+        ],
+        [
+          3,
+          13,
+          23
+        ],
+        [
+          4,
+          14,
+          24
+        ],
+        [
+          5,
+          15,
+          25
+        ]
+      ],
+      "mask": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "tensor": [
+        0.0,
+        10.0,
+        20.0,
+        1.0,
+        11.0,
+        21.0,
+        2.0,
+        12.0,
+        22.0,
+        3.0,
+        13.0,
+        23.0,
+        4.0,
+        14.0,
+        24.0,
+        5.0,
+        15.0,
+        25.0
+      ],
+      "geometry": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0"
+      ],
+      "protected_mask": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "profile_digest": "e15047ddb60b162d002d73eca8d59d2cd7628f834c31ce2e1f093f95ba2a3b8d",
+      "tensor_digest": "2c4b30eca0497e3b659c6b117adb10b51d8406412e1683e2b81e266045392159",
+      "coordinate_digest": "a0408eaf1179fc0f16b1988ea9e6dda00820c1e9e4ad0ecbabfc4d9e74210617",
+      "qualification_digest": "4737950ee911ce54953aac0d8095caff05f8356d1634fb3f1be25b1fcd9d70de"
+    },
+    {
+      "profile": {
+        "source_size": [
+          2,
+          3
+        ],
+        "crop": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "target_size": [
+          2,
+          3
+        ],
+        "orientation": 2,
+        "interpolation": "nearest",
+        "color_order": "BGR",
+        "background": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "mean": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "std": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "layout": "CHW",
+        "dtype": "float32",
+        "atol": 1e-06,
+        "version": 1
+      },
+      "pixels": [
+        [
+          0,
+          10,
+          20
+        ],
+        [
+          1,
+          11,
+          21
+        ],
+        [
+          2,
+          12,
+          22
+        ],
+        [
+          3,
+          13,
+          23
+        ],
+        [
+          4,
+          14,
+          24
+        ],
+        [
+          5,
+          15,
+          25
+        ]
+      ],
+      "mask": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "tensor": [
+        21.0,
+        20.0,
+        23.0,
+        22.0,
+        25.0,
+        24.0,
+        11.0,
+        10.0,
+        13.0,
+        12.0,
+        15.0,
+        14.0,
+        1.0,
+        0.0,
+        3.0,
+        2.0,
+        5.0,
+        4.0
+      ],
+      "geometry": [
+        "-1",
+        "0",
+        "2",
+        "0",
+        "1",
+        "0"
+      ],
+      "protected_mask": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "profile_digest": "eea0b3d9cf55823b4fc8aed238f240f01dd1ff695211a53405596c9952c3d3e7",
+      "tensor_digest": "201e3041e04217fe20be802fb11c4231b17d6e506bb245f686bbfb7ce539d618",
+      "coordinate_digest": "2fbfb00a07665373a266986daeabdea9c3848246b602a123b321393e9c37268b",
+      "qualification_digest": "270f109e502c0e17dc7adc410c71afa126da6bb3489471dd15b6758124ba487a"
+    },
+    {
+      "profile": {
+        "source_size": [
+          2,
+          3
+        ],
+        "crop": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "target_size": [
+          2,
+          3
+        ],
+        "orientation": 3,
+        "interpolation": "nearest",
+        "color_order": "RGB",
+        "background": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "mean": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "std": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "layout": "HWC",
+        "dtype": "float32",
+        "atol": 1e-06,
+        "version": 1
+      },
+      "pixels": [
+        [
+          0,
+          10,
+          20
+        ],
+        [
+          1,
+          11,
+          21
+        ],
+        [
+          2,
+          12,
+          22
+        ],
+        [
+          3,
+          13,
+          23
+        ],
+        [
+          4,
+          14,
+          24
+        ],
+        [
+          5,
+          15,
+          25
+        ]
+      ],
+      "mask": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "tensor": [
+        5.0,
+        15.0,
+        25.0,
+        4.0,
+        14.0,
+        24.0,
+        3.0,
+        13.0,
+        23.0,
+        2.0,
+        12.0,
+        22.0,
+        1.0,
+        11.0,
+        21.0,
+        0.0,
+        10.0,
+        20.0
+      ],
+      "geometry": [
+        "-1",
+        "0",
+        "2",
+        "0",
+        "-1",
+        "3"
+      ],
+      "protected_mask": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "profile_digest": "fa9f7b039d40b362237b57cbda304e57c8b1c30659707aae978fc4d15dc445ad",
+      "tensor_digest": "c86b60fe960adccaef3d174757edefff2d424f3d403ba401fdb7928a57b7c18a",
+      "coordinate_digest": "44bcb56e745e1732d4a519ead636e9085248645dc4233e3830c1641df16de7e4",
+      "qualification_digest": "172f6d2534fc9a9a7248810b863ba8076c41e62a6df5cca0c77c11ecedcbe129"
+    },
+    {
+      "profile": {
+        "source_size": [
+          2,
+          3
+        ],
+        "crop": [
+          0,
+          0,
+          2,
+          3
+        ],
+        "target_size": [
+          2,
+          3
+        ],
+        "orientation": 4,
+        "interpolation": "nearest",
+        "color_order": "BGR",
+        "background": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "mean": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "std": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "layout": "CHW",
+        "dtype": "float32",
+        "atol": 1e-06,
+        "version": 1
+      },
+      "pixels": [
+        [
+          0,
+          10,
+          20
+        ],
+        [
+          1,
+          11,
+          21
+        ],
+        [
+          2,
+          12,
+          22
+        ],
+        [
+          3,
+          13,
+          23
+        ],
+        [
+          4,
+          14,
+          24
+        ],
+        [
+          5,
+          15,
+          25
+        ]
+      ],
+      "mask": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "tensor": [
+        24.0,
+        25.0,
+        22.0,
+        23.0,
+        20.0,
+        21.0,
+        14.0,
+        15.0,
+        12.0,
+        13.0,
+        10.0,
+        11.0,
+        4.0,
+        5.0,
+        2.0,
+        3.0,
+        0.0,
+        1.0
+      ],
+      "geometry": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "-1",
+        "3"
+      ],
+      "protected_mask": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "profile_digest": "5892e21823a6be9b0d59750ca5a333f6ab326b4bf9fb8c00352a11102341edd6",
+      "tensor_digest": "bfc0a2105472aa1e3fd38cd899a3eecdbd150149d80b99aa9697751ed4023b71",
+      "coordinate_digest": "1a5fe753beb4deaa0f541923f42ce2b0cad9ec53191704086b9cafec6eb2125f",
+      "qualification_digest": "23d1e8ad1dcfd3d5157be8c25731cbf6852d7722e510b6aa12ce76d16a201c93"
+    },
+    {
+      "profile": {
+        "source_size": [
+          2,
+          3
+        ],
+        "crop": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "target_size": [
+          3,
+          2
+        ],
+        "orientation": 5,
+        "interpolation": "nearest",
+        "color_order": "RGB",
+        "background": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "mean": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "std": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "layout": "HWC",
+        "dtype": "float32",
+        "atol": 1e-06,
+        "version": 1
+      },
+      "pixels": [
+        [
+          0,
+          10,
+          20
+        ],
+        [
+          1,
+          11,
+          21
+        ],
+        [
+          2,
+          12,
+          22
+        ],
+        [
+          3,
+          13,
+          23
+        ],
+        [
+          4,
+          14,
+          24
+        ],
+        [
+          5,
+          15,
+          25
+        ]
+      ],
+      "mask": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "tensor": [
+        0.0,
+        10.0,
+        20.0,
+        2.0,
+        12.0,
+        22.0,
+        4.0,
+        14.0,
+        24.0,
+        1.0,
+        11.0,
+        21.0,
+        3.0,
+        13.0,
+        23.0,
+        5.0,
+        15.0,
+        25.0
+      ],
+      "geometry": [
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0"
+      ],
+      "protected_mask": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "profile_digest": "cb1a7c14026808be4192b307c563a8e7b8680be463ef6d5d3276a0e8c95bb887",
+      "tensor_digest": "854b086ab9a720b56ccf6efd2d36099df9f971654a6ae7dee552ef7fb637e271",
+      "coordinate_digest": "674711e5c0c70dc2475a84e5e62da5d533ef6c4b14fb47c356d9489d4dd2dbbe",
+      "qualification_digest": "184b34bb8ccd3aa4f8eff9f4f10c540f00286c17b491cd1c328259c511d7e8cd"
+    },
+    {
+      "profile": {
+        "source_size": [
+          2,
+          3
+        ],
+        "crop": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "target_size": [
+          3,
+          2
+        ],
+        "orientation": 6,
+        "interpolation": "nearest",
+        "color_order": "BGR",
+        "background": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "mean": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "std": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "layout": "CHW",
+        "dtype": "float32",
+        "atol": 1e-06,
+        "version": 1
+      },
+      "pixels": [
+        [
+          0,
+          10,
+          20
+        ],
+        [
+          1,
+          11,
+          21
+        ],
+        [
+          2,
+          12,
+          22
+        ],
+        [
+          3,
+          13,
+          23
+        ],
+        [
+          4,
+          14,
+          24
+        ],
+        [
+          5,
+          15,
+          25
+        ]
+      ],
+      "mask": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "tensor": [
+        24.0,
+        22.0,
+        20.0,
+        25.0,
+        23.0,
+        21.0,
+        14.0,
+        12.0,
+        10.0,
+        15.0,
+        13.0,
+        11.0,
+        4.0,
+        2.0,
+        0.0,
+        5.0,
+        3.0,
+        1.0
+      ],
+      "geometry": [
+        "0",
+        "-1",
+        "3",
+        "1",
+        "0",
+        "0"
+      ],
+      "protected_mask": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "profile_digest": "433566a729ba550ed8a5fb40e3df89e327b7b3c403f0aa1b4445f7cf653b51de",
+      "tensor_digest": "c3a1bcf6b4c930e08b3a731982bac8595ee16a9f95178565fe60590d22f07ae9",
+      "coordinate_digest": "f09831ac1bb2e0c0f71ce73c0f4a44b6e733f309a5669865a97965c122c70230",
+      "qualification_digest": "9c1a976fb407a845d32514a5eb610a2310eedc97bad192c4549a86dbdc5aa0f6"
+    },
+    {
+      "profile": {
+        "source_size": [
+          2,
+          3
+        ],
+        "crop": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "target_size": [
+          3,
+          2
+        ],
+        "orientation": 7,
+        "interpolation": "nearest",
+        "color_order": "RGB",
+        "background": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "mean": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "std": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "layout": "HWC",
+        "dtype": "float32",
+        "atol": 1e-06,
+        "version": 1
+      },
+      "pixels": [
+        [
+          0,
+          10,
+          20
+        ],
+        [
+          1,
+          11,
+          21
+        ],
+        [
+          2,
+          12,
+          22
+        ],
+        [
+          3,
+          13,
+          23
+        ],
+        [
+          4,
+          14,
+          24
+        ],
+        [
+          5,
+          15,
+          25
+        ]
+      ],
+      "mask": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "tensor": [
+        5.0,
+        15.0,
+        25.0,
+        3.0,
+        13.0,
+        23.0,
+        1.0,
+        11.0,
+        21.0,
+        4.0,
+        14.0,
+        24.0,
+        2.0,
+        12.0,
+        22.0,
+        0.0,
+        10.0,
+        20.0
+      ],
+      "geometry": [
+        "0",
+        "-1",
+        "3",
+        "-1",
+        "0",
+        "2"
+      ],
+      "protected_mask": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "profile_digest": "e5df010218e129959ec65457df91369e243b2090b9095cc63f91540c607b03ed",
+      "tensor_digest": "69c9bc518562e7e795044e6a4381e89248448a3e02d2201a0cb950cc41ab3943",
+      "coordinate_digest": "0452845466755af24d9831e7693daff36c6bf966f05b814b7d6b30aa940ce62a",
+      "qualification_digest": "3133ee5a1151f6b4e91be014d34570e8b235720dc8b8955041086a9698440e8e"
+    },
+    {
+      "profile": {
+        "source_size": [
+          2,
+          3
+        ],
+        "crop": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "target_size": [
+          3,
+          2
+        ],
+        "orientation": 8,
+        "interpolation": "nearest",
+        "color_order": "BGR",
+        "background": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "mean": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "std": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "layout": "CHW",
+        "dtype": "float32",
+        "atol": 1e-06,
+        "version": 1
+      },
+      "pixels": [
+        [
+          0,
+          10,
+          20
+        ],
+        [
+          1,
+          11,
+          21
+        ],
+        [
+          2,
+          12,
+          22
+        ],
+        [
+          3,
+          13,
+          23
+        ],
+        [
+          4,
+          14,
+          24
+        ],
+        [
+          5,
+          15,
+          25
+        ]
+      ],
+      "mask": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "tensor": [
+        21.0,
+        23.0,
+        25.0,
+        20.0,
+        22.0,
+        24.0,
+        11.0,
+        13.0,
+        15.0,
+        10.0,
+        12.0,
+        14.0,
+        1.0,
+        3.0,
+        5.0,
+        0.0,
+        2.0,
+        4.0
+      ],
+      "geometry": [
+        "0",
+        "1",
+        "0",
+        "-1",
+        "0",
+        "2"
+      ],
+      "protected_mask": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "profile_digest": "a61d46bc9ca963fbf975ae9a29b8c918d16f77264747627930d2b1c856368427",
+      "tensor_digest": "70301c462973dea01325fcf0685d0931fc93b39ee9d5bfa05f3f6f73bb120fad",
+      "coordinate_digest": "d00607bcdafc2ada678641a0ffc0d21133432e0695bca453cd026a765fb08ebc",
+      "qualification_digest": "a2b4c4a2344ee43f619d371b5e5b3874e38347861bf5f95f285a34ed3b03ffd0"
+    },
+    {
+      "profile": {
+        "source_size": [
+          2,
+          2
+        ],
+        "crop": [
+          0,
+          0,
+          2,
+          2
+        ],
+        "target_size": [
+          3,
+          3
+        ],
+        "orientation": 1,
+        "interpolation": "bilinear",
+        "color_order": "RGB",
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "scale": 0.00392156862745098,
+        "mean": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "std": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "layout": "HWC",
+        "dtype": "float32",
+        "atol": 1e-06,
+        "version": 1
+      },
+      "pixels": [
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          0,
+          255,
+          0,
+          128
+        ],
+        [
+          0,
+          0,
+          255,
+          0
+        ],
+        [
+          255,
+          255,
+          255,
+          255
+        ]
+      ],
+      "mask": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "tensor": [
+        1.0,
+        0.0,
+        0.0,
+        0.7490196228027344,
+        0.5,
+        0.24901960790157318,
+        0.49803921580314636,
+        1.0,
+        0.49803921580314636,
+        1.0,
+        0.5,
+        0.5,
+        0.8745098114013672,
+        0.75,
+        0.6245098114013672,
+        0.7490196228027344,
+        1.0,
+        0.7490196228027344,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": [
+        "3/2",
+        "0",
+        "0",
+        "0",
+        "3/2",
+        "0"
+      ],
+      "protected_mask": [
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "profile_digest": "b997e3044e3dbd9b08a670c44f939197a8bc0751c17d681789dc7c053f40f256",
+      "tensor_digest": "2df39fe2b0343361f218eed31e6570d4c6754db5e842b872fb658e701c1afe0a",
+      "coordinate_digest": "4410c1753a6f18a3a97e0033e6e7fb6af73d850f5d91e1cab439bca373b26b61",
+      "qualification_digest": "d3375bdfef8aa3b7c3bfbb9dbfff3b968d52d9cbb99a81a755ab75273022f182"
+    }
+  ]
+}

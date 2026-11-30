@@ -67,7 +67,7 @@ _SYSTEM_URI_DIAGNOSTICS = (
     "Coding.system must match one of the expected canonical terminology URIs."
 )
 CONCEPT_NORMALIZATION_PROVENANCE_EXTENSION_URL = (
-    "https://openmed.ai/fhir/StructureDefinition/concept-normalization-provenance"
+    "https://medscale.si/fhir/StructureDefinition/concept-normalization-provenance"
 )
 
 

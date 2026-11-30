@@ -1,4 +1,4 @@
-package com.medscale.medscalekit.reactnative
+package si.medscale.medscalekit.reactnative
 
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule

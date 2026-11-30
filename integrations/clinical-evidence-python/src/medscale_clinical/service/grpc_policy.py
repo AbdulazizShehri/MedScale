@@ -69,7 +69,7 @@ from .mtls import (
     principal_for_mtls_identity,
     verify_client_certificate_chain,
 )
-from .proto.generated import openmed_pb2
+from .proto.generated import medscale_pb2
 from .request_limits import request_limits_from_env
 from .runtime import (
     ServiceRuntime,
@@ -83,7 +83,7 @@ from .throttle import (
     TokenBucketRateLimiter,
 )
 
-GRPC_SERVICE_NAME = "medscale_clinical.service.v1.OpenMedService"
+GRPC_SERVICE_NAME = "medscale_clinical.service.v1.MedScaleService"
 MEDSCALE_REASON_METADATA_KEY = "medscale-reason"
 
 CATEGORY_UNAUTHENTICATED = "unauthenticated"
@@ -482,7 +482,7 @@ class GrpcRpcPolicy:
 
     Attributes:
         method: Full gRPC method name, such as
-            ``/medscale_clinical.service.v1.OpenMedService/Analyze``.
+            ``/medscale_clinical.service.v1.MedScaleService/Analyze``.
         scopes: Scopes the authenticated principal must hold.
         requires_authentication: Whether authentication applies when enabled.
         admission: Whether the RPC takes rate and concurrency permits.
@@ -517,12 +517,12 @@ def grpc_rpc_policies(auth: ServiceAuthConfig) -> dict[str, GrpcRpcPolicy]:
 
 
 def validate_grpc_rpc_policies() -> None:
-    """Fail closed when an ``OpenMedService`` RPC has no declared policy.
+    """Fail closed when an ``MedScaleService`` RPC has no declared policy.
 
     Raises:
         ValueError: If the protobuf service declares an undeclared method.
     """
-    service = openmed_pb2.DESCRIPTOR.services_by_name["OpenMedService"]
+    service = medscale_pb2.DESCRIPTOR.services_by_name["MedScaleService"]
     for method in service.methods:
         name = f"/{service.full_name}/{method.name}"
         if name not in GRPC_RPC_ROUTES:

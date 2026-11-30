@@ -27,7 +27,7 @@ apply plugin: "com.android.library"
 apply plugin: "kotlin-android"
 
 android {
-    namespace "com.medscale.medscalekit.reactnative"
+    namespace "si.medscale.medscalekit.reactnative"
     compileSdk safeExtGet("compileSdkVersion", 35)
 
     defaultConfig {
@@ -52,13 +52,13 @@ repositories {
     maven {
         url "https://jitpack.io"
         content {
-            includeGroup "com.github.maziyarpanahi"
+            includeGroup "com.github.AbdulazizShehri"
         }
     }
 }
 
 dependencies {
     implementation "com.facebook.react:react-android:${safeExtGet("reactNativeVersion", "0.77.3")}"
-    implementation safeExtGet("medscalekitAndroidDependency", "com.github.maziyarpanahi:medscale:v3.2.0")
+    implementation safeExtGet("medscalekitAndroidDependency", "si.medscale:medscalekit:0.1.0")
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:${safeExtGet("kotlinxCoroutinesVersion", "1.8.1")}"
 }

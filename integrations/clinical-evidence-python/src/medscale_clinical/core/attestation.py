@@ -300,7 +300,7 @@ def generate_attestation(
             "deidentified_text_hash": audit_report.deidentified_text_hash,
             "audit_repro_hash": audit_report.repro_hash,
             "manifest_hash": audit_report.manifest_hash,
-            "medscale_version": audit_report.openmed_version,
+            "medscale_version": audit_report.medscale_version,
         },
     }
     repro_payload = copy.deepcopy(payload)
@@ -809,7 +809,7 @@ def build_no_egress_attestation(
     skip_reason: str | None = None,
     runner_failure: str | None = None,
     commit: str | None = None,
-    openmed_version: str | None = None,
+    medscale_version: str | None = None,
     generated_at: datetime | str | None = None,
 ) -> NoEgressAttestation:
     """Build a schema-valid, value-free no-egress attestation.
@@ -924,7 +924,7 @@ def build_no_egress_attestation(
         "generated_at": _iso_timestamp(generated_at),
         "volatile_fields": list(NO_EGRESS_VOLATILE_FIELDS),
         "commit": _safe_commit(commit),
-        "medscale_version": _safe_version(openmed_version),
+        "medscale_version": _safe_version(medscale_version),
         "status": status,
         "reason_code": reason,
         "host": {"kind": host_kind},

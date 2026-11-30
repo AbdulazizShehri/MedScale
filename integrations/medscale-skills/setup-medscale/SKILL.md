@@ -9,7 +9,7 @@ metadata:
   version: "1.0"
 ---
 
-# Set up an MedScale de-identification policy
+# Set up a MedScale de-identification policy
 
 Use this skill before a de-identification pipeline when the privacy decisions
 are not already recorded. It creates a small policy document; it does not

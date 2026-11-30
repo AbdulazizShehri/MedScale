@@ -33,7 +33,7 @@ from .systems import canonical_system, system_uri
 
 FREE_VOCAB_SYSTEMS = ("rxnorm", "icd10cm", "loinc", "hpo", "mesh")
 RESTRICTED_VOCAB_SYSTEMS = ("umls", "snomed")
-DEFAULT_CACHE_DIR = Path("~/.cache/openmed/grounding")
+DEFAULT_CACHE_DIR = Path("~/.cache/medscale/grounding")
 SUPPORTED_DATA_SUFFIXES = {".csv", ".jsonl", ".obo", ".rrf", ".tsv", ".txt", ".xml"}
 _CHECKSUM_RE = re.compile(r"\b[a-fA-F0-9]{64}\b")
 _LANGUAGE_ALIAS_KEY_RE = re.compile(

@@ -25,7 +25,7 @@ from ..streaming.transcript.revision_ledger import (
     SpanReference,
 )
 
-CLOCK_VERSION = "medscale_clinical.multimodal.clock-alignment.v1"
+CLOCK_VERSION = "medscale.multimodal.clock-alignment.v1"
 ALIGNMENT_NOTICE = (
     "Temporal alignment for human review only; not clinical verification or "
     "authenticated acquisition. Bounds depend on qualified host clock and timing "

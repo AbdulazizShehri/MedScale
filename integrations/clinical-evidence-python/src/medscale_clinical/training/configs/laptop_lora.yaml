@@ -1,9 +1,9 @@
-schema_version: openmed.training.recipe.v1
+schema_version: medscale.training.recipe.v1
 preset_name: laptop_lora
 mode: B
 clinical_family_targets: [doctype, section, relex_med, relex_ade, link]
 backbone:
-  model_ref: openmed/backbones/laptop-clinical-lora-base
+  model_ref: medscale/backbones/laptop-clinical-lora-base
   revision: policy-spine-v1
   family: encoder-token-classification
 dapt:
@@ -15,7 +15,7 @@ lora:
   alpha: 32
   dropout: 0.05
   target_modules: [query, key, value, output]
-label_set_ref: openmed.core.labels:CANONICAL_LABELS@policy-spine-v1
+label_set_ref: medscale_clinical.core.labels:CANONICAL_LABELS@policy-spine-v1
 loss:
   name: focal_class_weighted
   focal_gamma: 2.0

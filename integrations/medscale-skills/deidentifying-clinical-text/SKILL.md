@@ -139,5 +139,5 @@ assert restored == note
 - HIPAA De-identification, 45 CFR 164.514(b) — Safe Harbor & Expert
   Determination: https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html
 - HHS Safe Harbor 18-identifier guidance: see `auditing-safe-harbor-checklist`.
-- MedScale source: `openmed/core/pii.py` (`deidentify`, `extract_pii`,
+- MedScale source: `medscale_clinical/core/pii.py` (`deidentify`, `extract_pii`,
   `reidentify`, `DeidentificationResult`, `PIIEntity`).

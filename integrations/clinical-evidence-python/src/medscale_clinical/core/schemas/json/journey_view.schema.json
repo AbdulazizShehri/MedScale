@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.dev/schemas/journey_view.schema.json",
+  "$id": "https://medscale.si/schemas/journey_view.schema.json",
   "title": "OpenMed Point-in-Time Journey View",
   "type": "object",
   "additionalProperties": false,

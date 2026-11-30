@@ -1,4 +1,4 @@
-#include "include/medscalekit_flutter/open_med_kit_flutter_plugin.h"
+#include "include/medscalekit_flutter/medscale_kit_flutter_plugin.h"
 
 #include <flutter/standard_method_codec.h>
 

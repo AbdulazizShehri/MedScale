@@ -362,7 +362,7 @@ class DecisionServerBackend:
         self._scope = scope
         self._digest = _endpoint_digest(self._endpoint or self._unix_socket or "")
         self.identity = DecisionBackendIdentity(
-            backend_id=backend_id or f"openmed.decision_server.{self._protocol.value}",
+            backend_id=backend_id or f"medscale.decision_server.{self._protocol.value}",
             kind=DecisionBackendKind.SPECIALIST,
             runtime=f"{self._protocol.value}_server:{scope.value}",
             model_id=model_id,

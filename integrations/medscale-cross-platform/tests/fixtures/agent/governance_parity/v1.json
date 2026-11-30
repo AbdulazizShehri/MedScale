@@ -1,0 +1,641 @@
+{
+  "schema_version": "medscale.tests.agent_governance_parity.v1",
+  "synthetic": true,
+  "now": 1789905600,
+  "valid": [
+    {
+      "kind": "artifact",
+      "json": "{\n  \"artifact_id\": \"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"byte_size\": 9223372036854775807,\n  \"kind\": \"preview\",\n  \"schema_id\": \"medscale.interop.omop.mutation_batch.v1\",\n  \"sha256\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"version\": 1\n}",
+      "canonical_json": "{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}",
+      "digest": "sha256:a5b0904be054d4bbfc1fc96c36315de14a8c65bdc8306e9580f9193a7ce262d6"
+    },
+    {
+      "kind": "handoff",
+      "json": "{\n  \"evidence_references\": [\n    {\n      \"artifact_id\": \"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n      \"byte_size\": 9223372036854775807,\n      \"kind\": \"preview\",\n      \"schema_id\": \"medscale.interop.omop.mutation_batch.v1\",\n      \"sha256\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n      \"version\": 1\n    }\n  ],\n  \"expires_at\": \"2026-09-20T13:00:00Z\",\n  \"issued_at\": \"2026-09-20T11:00:00Z\",\n  \"reason_code\": \"human_gate\",\n  \"requested_decision\": \"review_evidence\",\n  \"run_id\": \"run_dddddddddddddddddddddddddddddddd\",\n  \"schema_version\": \"medscale.agent.reviewer_handoff.v1\",\n  \"workflow_id\": \"workflow:org.medscale/review@1.0.0\"\n}",
+      "canonical_json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00Z\",\"reason_code\":\"human_gate\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.agent.reviewer_handoff.v1\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\"}",
+      "digest": "sha256:8e47e12860b01193ca0ca05a2133abae9bb43f97b1c500ebf23f3a89720d00b5"
+    },
+    {
+      "kind": "receipt",
+      "json": "{\n  \"action_digest\": \"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\n  \"code\": \"approved\",\n  \"schema_version\": \"medscale.agent.approval_receipt.v2\",\n  \"token_digest\": \"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"\n}",
+      "canonical_json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"code\":\"approved\",\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"}",
+      "digest": "sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444"
+    },
+    {
+      "kind": "run",
+      "json": "{\n  \"artifact_digests\": [\n    \"sha256:1111111111111111111111111111111111111111111111111111111111111111\"\n  ],\n  \"duration_seconds\": 1.25,\n  \"outcome_counts\": {\n    \"abstained\": 0,\n    \"failed\": 0,\n    \"policy_denied\": 0,\n    \"review_required\": 1,\n    \"success\": 1\n  },\n  \"schema_version\": \"medscale.agent.run_summary.v1\",\n  \"tool_call_count\": 2,\n  \"workflow_ids\": [\n    \"workflow-a\",\n    \"workflow-b\"\n  ]\n}",
+      "canonical_json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1.25,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "digest": "sha256:8be93f2348b221048a0bec4802ff1a9fc01ac4c4eee3385d7f72c083146622b6"
+    },
+    {
+      "kind": "preview",
+      "json": "{\n  \"batch_digest\": \"sha256:e92b71a81c7ae08a60dbec35b102815e407257d256f237bf4d884d8aa73ba724\",\n  \"is_valid\": true,\n  \"issues\": [],\n  \"mutation_count\": 1,\n  \"mutations\": [\n    {\n      \"field_names\": [\n        \"gender_concept_id\",\n        \"person_id\"\n      ],\n      \"operation\": \"insert\",\n      \"ordinal\": 0,\n      \"reference_count\": 0,\n      \"row_digest\": \"sha256:2dfbf33037bef86f47c16aceac0da3c320db571c7b17d301728c66867eb7a427\",\n      \"table\": \"person\"\n    }\n  ],\n  \"operation_counts\": {\n    \"insert\": 1\n  },\n  \"preview_digest\": \"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\n  \"reference_snapshot_digest\": \"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\n  \"schema\": \"medscale.interop.omop.mutation_batch.v1\"\n}",
+      "canonical_json": "{\"batch_digest\":\"sha256:e92b71a81c7ae08a60dbec35b102815e407257d256f237bf4d884d8aa73ba724\",\"is_valid\":true,\"issues\":[],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"insert\",\"ordinal\":0,\"reference_count\":0,\"row_digest\":\"sha256:2dfbf33037bef86f47c16aceac0da3c320db571c7b17d301728c66867eb7a427\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\"}",
+      "digest": "sha256:09af665aa8da1979a2d2db8be5e67a374ff1c51d21e9656ec8ba3a8397c3c340"
+    },
+    {
+      "kind": "preview",
+      "json": "{\n  \"batch_digest\": \"sha256:fd1d6562b7562c86cb8f987786c30a301c7c51b25287197017bc6560a567c1d8\",\n  \"is_valid\": false,\n  \"issues\": [\n    {\n      \"code\": \"missing_target\",\n      \"field_name\": null,\n      \"ordinal\": 0,\n      \"table\": \"person\"\n    }\n  ],\n  \"mutation_count\": 1,\n  \"mutations\": [\n    {\n      \"field_names\": [\n        \"gender_concept_id\"\n      ],\n      \"operation\": \"update\",\n      \"ordinal\": 0,\n      \"reference_count\": 0,\n      \"row_digest\": \"sha256:1c9a8a9fed8b33e6d191da4cb5db02fea7dd29738798f5ab94aeefb54b80e5fc\",\n      \"table\": \"person\"\n    }\n  ],\n  \"operation_counts\": {\n    \"update\": 1\n  },\n  \"preview_digest\": \"sha256:7463f9f8d39b87813d2e2a968deb236dc926bf0222a8520b3885873a0c1ab812\",\n  \"reference_snapshot_digest\": \"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\n  \"schema\": \"medscale.interop.omop.mutation_batch.v1\"\n}",
+      "canonical_json": "{\"batch_digest\":\"sha256:fd1d6562b7562c86cb8f987786c30a301c7c51b25287197017bc6560a567c1d8\",\"is_valid\":false,\"issues\":[{\"code\":\"missing_target\",\"field_name\":null,\"ordinal\":0,\"table\":\"person\"}],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\"],\"operation\":\"update\",\"ordinal\":0,\"reference_count\":0,\"row_digest\":\"sha256:1c9a8a9fed8b33e6d191da4cb5db02fea7dd29738798f5ab94aeefb54b80e5fc\",\"table\":\"person\"}],\"operation_counts\":{\"update\":1},\"preview_digest\":\"sha256:7463f9f8d39b87813d2e2a968deb236dc926bf0222a8520b3885873a0c1ab812\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\"}",
+      "digest": "sha256:d13525d96932259b715748f9a74999f4b658746e8b71d3ede293b409497459d2"
+    },
+    {
+      "kind": "verification",
+      "json": "{\n  \"action_digest\": \"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\n  \"reason_code\": \"verified\",\n  \"receipt_digest\": \"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\n  \"schema_version\": \"medscale.agent.approval_evidence.v1\",\n  \"status\": \"verified\"\n}",
+      "canonical_json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"verified\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"verified\"}",
+      "digest": "sha256:bb5c19a9fa467cfb04cf351a365e3c844b91d7da41ab7c3ce4d97cfb1d5ceaf2"
+    },
+    {
+      "kind": "artifact",
+      "json": "{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}",
+      "canonical_json": "{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}",
+      "digest": "sha256:a5b0904be054d4bbfc1fc96c36315de14a8c65bdc8306e9580f9193a7ce262d6"
+    },
+    {
+      "kind": "handoff",
+      "json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00Z\",\"reason_code\":\"human_gate\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\"}",
+      "canonical_json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00Z\",\"reason_code\":\"human_gate\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.agent.reviewer_handoff.v1\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\"}",
+      "digest": "sha256:8e47e12860b01193ca0ca05a2133abae9bb43f97b1c500ebf23f3a89720d00b5"
+    },
+    {
+      "kind": "run",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":0,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "canonical_json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":0.0,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "digest": "sha256:ee9f7ff07f91b667379ff461147c4ccccd0e377108c831b6259cb0a74496ba2b"
+    },
+    {
+      "kind": "run",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":-0.0,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "canonical_json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":-0.0,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "digest": "sha256:94b326d9eb89543a8d87fc62f6ecb3590869bdffb77fb90e981948407e829278"
+    },
+    {
+      "kind": "run",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1e-05,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "canonical_json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1e-05,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "digest": "sha256:eeadad038188c831b6e18b923813fa864fcb0e381f74d7ec88525f7e19eef584"
+    },
+    {
+      "kind": "run",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1e-06,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "canonical_json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1e-06,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "digest": "sha256:36541becb0bc15dc8aa41a1fc70181178f0498ee82457b54178b7b357431ff54"
+    },
+    {
+      "kind": "run",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1e-07,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "canonical_json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1e-07,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "digest": "sha256:13be8c9c96ecea396972ab121bc5958202aed70ecec7e26e5451c3c3ce78f972"
+    },
+    {
+      "kind": "run",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":5e-324,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "canonical_json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":5e-324,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "digest": "sha256:6fccf38c9ebfbe1b9fdf78a9a98e3d057fdb27bce9a3f896d034a3052253286e"
+    },
+    {
+      "kind": "run",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":31536000,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "canonical_json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":31536000.0,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "digest": "sha256:d5a060904823149b7ea3a5812c9bea5095778cb4483934038ed400692225e0f8"
+    }
+  ],
+  "negative": [
+    {
+      "kind": "artifact",
+      "name": "unknown-content-field",
+      "json": "{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"private_payload\":\"SYNTHETIC_SECRET_SENTINEL\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "artifact",
+      "name": "unknown-version",
+      "json": "{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":2}",
+      "swift_error": "unsupported_version"
+    },
+    {
+      "kind": "artifact",
+      "name": "missing-field",
+      "json": "{\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "artifact",
+      "name": "duplicate-escaped-key",
+      "json": "{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1,\"\\u0061rtifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}",
+      "swift_error": "duplicate_field"
+    },
+    {
+      "kind": "handoff",
+      "name": "unknown-content-field",
+      "json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00Z\",\"private_payload\":\"SYNTHETIC_SECRET_SENTINEL\",\"reason_code\":\"human_gate\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.agent.reviewer_handoff.v1\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\"}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "handoff",
+      "name": "unknown-version",
+      "json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00Z\",\"reason_code\":\"human_gate\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.unknown.v999\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\"}",
+      "swift_error": "unsupported_version"
+    },
+    {
+      "kind": "handoff",
+      "name": "missing-field",
+      "json": "{\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00Z\",\"reason_code\":\"human_gate\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.agent.reviewer_handoff.v1\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\"}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "handoff",
+      "name": "duplicate-escaped-key",
+      "json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00Z\",\"reason_code\":\"human_gate\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.agent.reviewer_handoff.v1\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\",\"\\u0065vidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}]}",
+      "swift_error": "duplicate_field"
+    },
+    {
+      "kind": "receipt",
+      "name": "unknown-content-field",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"code\":\"approved\",\"private_payload\":\"SYNTHETIC_SECRET_SENTINEL\",\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "receipt",
+      "name": "unknown-version",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"code\":\"approved\",\"schema_version\":\"medscale.unknown.v999\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"}",
+      "swift_error": "unsupported_version"
+    },
+    {
+      "kind": "receipt",
+      "name": "missing-field",
+      "json": "{\"code\":\"approved\",\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "receipt",
+      "name": "duplicate-escaped-key",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"code\":\"approved\",\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\",\"\\u0061ction_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"}",
+      "swift_error": "duplicate_field"
+    },
+    {
+      "kind": "run",
+      "name": "unknown-content-field",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1.25,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"private_payload\":\"SYNTHETIC_SECRET_SENTINEL\",\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "run",
+      "name": "unknown-version",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1.25,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.unknown.v999\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "swift_error": "unsupported_version"
+    },
+    {
+      "kind": "run",
+      "name": "missing-field",
+      "json": "{\"duration_seconds\":1.25,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "run",
+      "name": "duplicate-escaped-key",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1.25,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"],\"\\u0061rtifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"]}",
+      "swift_error": "duplicate_field"
+    },
+    {
+      "kind": "preview",
+      "name": "unknown-content-field",
+      "json": "{\"batch_digest\":\"sha256:e92b71a81c7ae08a60dbec35b102815e407257d256f237bf4d884d8aa73ba724\",\"is_valid\":true,\"issues\":[],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"insert\",\"ordinal\":0,\"reference_count\":0,\"row_digest\":\"sha256:2dfbf33037bef86f47c16aceac0da3c320db571c7b17d301728c66867eb7a427\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"private_payload\":\"SYNTHETIC_SECRET_SENTINEL\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\"}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "preview",
+      "name": "unknown-version",
+      "json": "{\"batch_digest\":\"sha256:e92b71a81c7ae08a60dbec35b102815e407257d256f237bf4d884d8aa73ba724\",\"is_valid\":true,\"issues\":[],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"insert\",\"ordinal\":0,\"reference_count\":0,\"row_digest\":\"sha256:2dfbf33037bef86f47c16aceac0da3c320db571c7b17d301728c66867eb7a427\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.unknown.v999\"}",
+      "swift_error": "unsupported_version"
+    },
+    {
+      "kind": "preview",
+      "name": "missing-field",
+      "json": "{\"is_valid\":true,\"issues\":[],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"insert\",\"ordinal\":0,\"reference_count\":0,\"row_digest\":\"sha256:2dfbf33037bef86f47c16aceac0da3c320db571c7b17d301728c66867eb7a427\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\"}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "preview",
+      "name": "duplicate-escaped-key",
+      "json": "{\"batch_digest\":\"sha256:e92b71a81c7ae08a60dbec35b102815e407257d256f237bf4d884d8aa73ba724\",\"is_valid\":true,\"issues\":[],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"insert\",\"ordinal\":0,\"reference_count\":0,\"row_digest\":\"sha256:2dfbf33037bef86f47c16aceac0da3c320db571c7b17d301728c66867eb7a427\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\",\"\\u0062atch_digest\":\"sha256:e92b71a81c7ae08a60dbec35b102815e407257d256f237bf4d884d8aa73ba724\"}",
+      "swift_error": "duplicate_field"
+    },
+    {
+      "kind": "verification",
+      "name": "unknown-content-field",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"private_payload\":\"SYNTHETIC_SECRET_SENTINEL\",\"reason_code\":\"verified\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"verified\"}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "verification",
+      "name": "unknown-version",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"verified\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.unknown.v999\",\"status\":\"verified\"}",
+      "swift_error": "unsupported_version"
+    },
+    {
+      "kind": "verification",
+      "name": "missing-field",
+      "json": "{\"reason_code\":\"verified\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"verified\"}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "verification",
+      "name": "duplicate-escaped-key",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"verified\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"verified\",\"\\u0061ction_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"}",
+      "swift_error": "duplicate_field"
+    },
+    {
+      "kind": "artifact",
+      "name": "byte_size-invalid",
+      "json": "{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":true,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "artifact",
+      "name": "byte_size-invalid",
+      "json": "{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":1.0,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "artifact",
+      "name": "byte_size-invalid",
+      "json": "{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775808,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "artifact",
+      "name": "byte_size-invalid",
+      "json": "{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":0,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "artifact",
+      "name": "sha256-invalid",
+      "json": "{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "artifact",
+      "name": "kind-invalid",
+      "json": "{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"execute\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "handoff",
+      "name": "expires_at-invalid",
+      "json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T12:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00Z\",\"reason_code\":\"human_gate\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.agent.reviewer_handoff.v1\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\"}",
+      "swift_error": "expired"
+    },
+    {
+      "kind": "handoff",
+      "name": "issued_at-invalid",
+      "json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-02-30T11:00:00Z\",\"reason_code\":\"human_gate\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.agent.reviewer_handoff.v1\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "handoff",
+      "name": "issued_at-invalid",
+      "json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00+00:00\",\"reason_code\":\"human_gate\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.agent.reviewer_handoff.v1\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "handoff",
+      "name": "reason_code-invalid",
+      "json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00Z\",\"reason_code\":\"approved\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.agent.reviewer_handoff.v1\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "handoff",
+      "name": "requested_decision-invalid",
+      "json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00Z\",\"reason_code\":\"human_gate\",\"requested_decision\":\"execute\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.agent.reviewer_handoff.v1\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "handoff",
+      "name": "workflow_id-invalid",
+      "json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00Z\",\"reason_code\":\"human_gate\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.agent.reviewer_handoff.v1\",\"workflow_id\":\"workflow:org.medscale/review@01.0.0\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "handoff",
+      "name": "evidence_references-invalid",
+      "json": "{\"evidence_references\":[{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1},{\"artifact_id\":\"art_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"byte_size\":9223372036854775807,\"kind\":\"preview\",\"schema_id\":\"medscale.interop.omop.mutation_batch.v1\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":1}],\"expires_at\":\"2026-09-20T13:00:00Z\",\"issued_at\":\"2026-09-20T11:00:00Z\",\"reason_code\":\"human_gate\",\"requested_decision\":\"review_evidence\",\"run_id\":\"run_dddddddddddddddddddddddddddddddd\",\"schema_version\":\"medscale.agent.reviewer_handoff.v1\",\"workflow_id\":\"workflow:org.medscale/review@1.0.0\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "receipt",
+      "name": "consumed_at-invalid",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"code\":\"approved\",\"consumed_at\":true,\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "receipt",
+      "name": "consumed_at-invalid",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"code\":\"approved\",\"consumed_at\":1.0,\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "receipt",
+      "name": "consumed_at-invalid",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"code\":\"approved\",\"consumed_at\":1789905660,\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "receipt",
+      "name": "expires_at-invalid",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"code\":\"approved\",\"expires_at\":9223372036854775808,\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "receipt",
+      "name": "reviewer_role-invalid",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"code\":\"approved\",\"reviewer_role\":\"role:org.medscale/reviewer@01.0.0\",\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"}",
+      "swift_error": "invalid_fields"
+    },
+    {
+      "kind": "receipt",
+      "name": "action_digest-invalid",
+      "json": "{\"action_digest\":\"SHA256:2222222222222222222222222222222222222222222222222222222222222222\",\"code\":\"approved\",\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "receipt",
+      "name": "code-invalid",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"code\":\"denied\",\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "run",
+      "name": "workflow_ids-invalid",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1.25,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"z\",\"a\"]}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "run",
+      "name": "workflow_ids-invalid",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1.25,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"a\",\"a\"]}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "run",
+      "name": "artifact_digests-invalid",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1.25,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "run",
+      "name": "duration_seconds-invalid",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":true,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":2,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "run",
+      "name": "tool_call_count-invalid",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1.25,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":1.0,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "run",
+      "name": "tool_call_count-invalid",
+      "json": "{\"artifact_digests\":[\"sha256:1111111111111111111111111111111111111111111111111111111111111111\"],\"duration_seconds\":1.25,\"outcome_counts\":{\"abstained\":0,\"failed\":0,\"policy_denied\":0,\"review_required\":1,\"success\":1},\"schema_version\":\"medscale.agent.run_summary.v1\",\"tool_call_count\":10000001,\"workflow_ids\":[\"workflow-a\",\"workflow-b\"]}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "preview",
+      "name": "count-invalid",
+      "json": "{\"batch_digest\":\"sha256:e92b71a81c7ae08a60dbec35b102815e407257d256f237bf4d884d8aa73ba724\",\"is_valid\":true,\"issues\":[],\"mutation_count\":true,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"insert\",\"ordinal\":0,\"reference_count\":0,\"row_digest\":\"sha256:2dfbf33037bef86f47c16aceac0da3c320db571c7b17d301728c66867eb7a427\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "preview",
+      "name": "valid-invalid",
+      "json": "{\"batch_digest\":\"sha256:e92b71a81c7ae08a60dbec35b102815e407257d256f237bf4d884d8aa73ba724\",\"is_valid\":1,\"issues\":[],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"insert\",\"ordinal\":0,\"reference_count\":0,\"row_digest\":\"sha256:2dfbf33037bef86f47c16aceac0da3c320db571c7b17d301728c66867eb7a427\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "preview",
+      "name": "digest-invalid",
+      "json": "{\"batch_digest\":\"sha256:2222222222222222222222222222222222222222222222222222222222222222\",\"is_valid\":true,\"issues\":[],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"insert\",\"ordinal\":0,\"reference_count\":0,\"row_digest\":\"sha256:2dfbf33037bef86f47c16aceac0da3c320db571c7b17d301728c66867eb7a427\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\"}",
+      "swift_error": "digest_mismatch"
+    },
+    {
+      "kind": "preview",
+      "name": "ordinal-invalid",
+      "json": "{\"batch_digest\":\"sha256:e92b71a81c7ae08a60dbec35b102815e407257d256f237bf4d884d8aa73ba724\",\"is_valid\":true,\"issues\":[],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"insert\",\"ordinal\":1,\"reference_count\":0,\"row_digest\":\"sha256:2dfbf33037bef86f47c16aceac0da3c320db571c7b17d301728c66867eb7a427\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "preview",
+      "name": "operation-invalid",
+      "json": "{\"batch_digest\":\"sha256:e92b71a81c7ae08a60dbec35b102815e407257d256f237bf4d884d8aa73ba724\",\"is_valid\":true,\"issues\":[],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"execute\",\"ordinal\":0,\"reference_count\":0,\"row_digest\":\"sha256:2dfbf33037bef86f47c16aceac0da3c320db571c7b17d301728c66867eb7a427\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "preview",
+      "name": "reference_count-invalid",
+      "json": "{\"batch_digest\":\"sha256:e92b71a81c7ae08a60dbec35b102815e407257d256f237bf4d884d8aa73ba724\",\"is_valid\":true,\"issues\":[],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"insert\",\"ordinal\":0,\"reference_count\":true,\"row_digest\":\"sha256:2dfbf33037bef86f47c16aceac0da3c320db571c7b17d301728c66867eb7a427\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "preview",
+      "name": "row-digest-invalid",
+      "json": "{\"batch_digest\":\"sha256:e92b71a81c7ae08a60dbec35b102815e407257d256f237bf4d884d8aa73ba724\",\"is_valid\":true,\"issues\":[],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"insert\",\"ordinal\":0,\"reference_count\":0,\"row_digest\":\"SYNTHETIC_SECRET_SENTINEL\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "verification",
+      "name": "status-invalid",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"verified\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"refused\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "verification",
+      "name": "reason_code-invalid",
+      "json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"execute\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"verified\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "verification",
+      "name": "action_digest-invalid",
+      "json": "{\"action_digest\":\"SYNTHETIC_SECRET_SENTINEL\",\"reason_code\":\"verified\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"verified\"}",
+      "swift_error": "invalid_metadata"
+    },
+    {
+      "kind": "run",
+      "name": "invalid-json",
+      "json": "NaN",
+      "swift_error": "invalid_json"
+    },
+    {
+      "kind": "run",
+      "name": "invalid-json",
+      "json": "{\"x\":Infinity}",
+      "swift_error": "invalid_json"
+    },
+    {
+      "kind": "run",
+      "name": "invalid-json",
+      "json": "[",
+      "swift_error": "invalid_json"
+    },
+    {
+      "kind": "run",
+      "name": "invalid-json",
+      "json": "{\"x\":1e999}",
+      "swift_error": "invalid_json"
+    },
+    {
+      "kind": "run",
+      "name": "invalid-json",
+      "json": "{\"x\":01}",
+      "swift_error": "invalid_json"
+    },
+    {
+      "kind": "run",
+      "name": "invalid-json",
+      "json": "{\"x\":\"\\ud800\"}",
+      "swift_error": "invalid_json"
+    }
+  ],
+  "receipt_json": "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"code\":\"approved\",\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f1e9b0db3d6a6c7ec4620922cc9718de9a7c542dd712a18a4b1f8d89051f506\"}",
+  "bound_preview_receipt_json": "{\"action_digest\":\"sha256:76a0dff30e50e7626af24a572e21179029fac466d2f63b20569e43a7f3939126\",\"code\":\"approved\",\"schema_version\":\"medscale.agent.approval_receipt.v2\",\"token_digest\":\"sha256:7f47f967538e98cb658c8761a119dd26920f62a3920e166a8f3465c779884812\"}",
+  "changed_preview_json": "{\"batch_digest\":\"sha256:81e80c8d5b2aa1cd56d5d95a3cf1a77c6b46ea1b30b08e4da7e0d4b346e30739\",\"is_valid\":true,\"issues\":[],\"mutation_count\":1,\"mutations\":[{\"field_names\":[\"gender_concept_id\",\"person_id\"],\"operation\":\"insert\",\"ordinal\":0,\"reference_count\":0,\"row_digest\":\"sha256:c7f0dc1ff04a7db2c53d8409c8d7c0130a216b6f3590bda63f7b2e14be2ce27e\",\"table\":\"person\"}],\"operation_counts\":{\"insert\":1},\"preview_digest\":\"sha256:6c20966cbd05e498df0d211da360bde0ff0009bffd4833aa78234281e32b65f2\",\"reference_snapshot_digest\":\"sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"schema\":\"medscale.interop.omop.mutation_batch.v1\"}",
+  "verification_scenarios": [
+    {
+      "name": "recognized",
+      "authority": "recognized",
+      "now": 1789905600,
+      "actions": [
+        "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      ],
+      "roles": [
+        "role:org.medscale/reviewer@1.0.0"
+      ],
+      "expected_json": [
+        "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"verified\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"verified\"}"
+      ]
+    },
+    {
+      "name": "unrecognized",
+      "authority": "unrecognized",
+      "now": 1789905600,
+      "actions": [
+        "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      ],
+      "roles": [
+        "role:org.medscale/reviewer@1.0.0"
+      ],
+      "expected_json": [
+        "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"unrecognized_receipt\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"refused\"}"
+      ]
+    },
+    {
+      "name": "unsupported",
+      "authority": "unsupported",
+      "now": 1789905600,
+      "actions": [
+        "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      ],
+      "roles": [
+        "role:org.medscale/reviewer@1.0.0"
+      ],
+      "expected_json": [
+        "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"unsupported_authority\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"refused\"}"
+      ]
+    },
+    {
+      "name": "throw",
+      "authority": "throw",
+      "now": 1789905600,
+      "actions": [
+        "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      ],
+      "roles": [
+        "role:org.medscale/reviewer@1.0.0"
+      ],
+      "expected_json": [
+        "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"authority_unavailable\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"refused\"}"
+      ]
+    },
+    {
+      "name": "replay",
+      "authority": "recognized",
+      "now": 1789905600,
+      "actions": [
+        "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      ],
+      "roles": [
+        "role:org.medscale/reviewer@1.0.0",
+        "role:org.medscale/reviewer@1.0.0"
+      ],
+      "expected_json": [
+        "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"verified\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"verified\"}",
+        "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"replayed\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"refused\"}"
+      ]
+    },
+    {
+      "name": "changed-action-burns",
+      "authority": "recognized",
+      "now": 1789905600,
+      "actions": [
+        "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      ],
+      "roles": [
+        "role:org.medscale/reviewer@1.0.0",
+        "role:org.medscale/reviewer@1.0.0"
+      ],
+      "expected_json": [
+        "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"action_mismatch\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"refused\"}",
+        "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"replayed\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"refused\"}"
+      ]
+    },
+    {
+      "name": "changed-role-burns",
+      "authority": "recognized",
+      "now": 1789905600,
+      "actions": [
+        "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      ],
+      "roles": [
+        "role:org.medscale/other-reviewer",
+        "role:org.medscale/reviewer@1.0.0"
+      ],
+      "expected_json": [
+        "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"reviewer_role_mismatch\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"refused\"}",
+        "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"replayed\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"refused\"}"
+      ]
+    },
+    {
+      "name": "exclusive-expiry",
+      "authority": "recognized",
+      "now": 1789905660,
+      "actions": [
+        "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      ],
+      "roles": [
+        "role:org.medscale/reviewer@1.0.0"
+      ],
+      "expected_json": [
+        "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"expired\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"refused\"}"
+      ]
+    },
+    {
+      "name": "future-receipt",
+      "authority": "recognized",
+      "now": 1789905599,
+      "actions": [
+        "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      ],
+      "roles": [
+        "role:org.medscale/reviewer@1.0.0"
+      ],
+      "expected_json": [
+        "{\"action_digest\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"reason_code\":\"future_receipt\",\"receipt_digest\":\"sha256:89b989a3ef78ce01aec8e3da31f4ec49faebc24892c399c9fb169e19b1ee6444\",\"schema_version\":\"medscale.agent.approval_evidence.v1\",\"status\":\"refused\"}"
+      ]
+    }
+  ]
+}

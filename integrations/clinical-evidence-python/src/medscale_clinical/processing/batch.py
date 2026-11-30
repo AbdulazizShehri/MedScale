@@ -804,7 +804,7 @@ class BatchProcessor:
     """Process multiple texts efficiently with progress tracking.
 
     Example usage:
-        >>> from medscale import BatchProcessor, OpenMedConfig
+        >>> from medscale import BatchProcessor, MedScaleConfig
         >>> processor = BatchProcessor(model_name="disease_detection_superclinical")
         >>> texts = ["Patient has diabetes.", "No significant findings."]
         >>> result = processor.process_texts(texts)
@@ -836,7 +836,7 @@ class BatchProcessor:
                 Extra kwargs passed via ``**analyze_kwargs`` are passed to
                 the selected function.
             batch_size: Number of documents to process together per batch.
-            config: Optional OpenMedConfig instance.
+            config: Optional MedScaleConfig instance.
             loader: Optional ModelLoader instance to reuse.
             aggregation_strategy: HuggingFace aggregation strategy
                 (``analyze_text`` operation only).
@@ -1740,7 +1740,7 @@ def process_batch(
         texts: Sequence of texts to analyze.
         model_name: Model registry key or HuggingFace identifier.
         ids: Optional identifiers for each text.
-        config: Optional OpenMedConfig instance.
+        config: Optional MedScaleConfig instance.
         progress_callback: Optional callback for progress updates.
         on_progress: Optional PHI-safe callback that receives a
             BatchProgress record after each completed item.

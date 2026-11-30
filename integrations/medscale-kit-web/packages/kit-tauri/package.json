@@ -13,7 +13,7 @@
   "sideEffects": false,
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run typecheck"
+    "test": "npm run typecheck && tsx --test tests/kit_tauri.spec.ts"
   },
   "peerDependencies": {
     "@tauri-apps/api": ">=2.0.0"

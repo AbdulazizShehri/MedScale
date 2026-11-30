@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.life/schemas/clinical_brief_response.schema.json",
+  "$id": "https://medscale.si/schemas/clinical_brief_response.schema.json",
   "title": "OpenMed clinical brief response record",
   "schema_version": 1,
   "type": "object",

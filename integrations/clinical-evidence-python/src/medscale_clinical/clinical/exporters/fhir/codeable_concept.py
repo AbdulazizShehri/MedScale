@@ -35,17 +35,17 @@ __all__ = [
 ]
 
 GROUNDED_CODE_PROVENANCE_EXTENSION_URL = (
-    "https://openmed.ai/fhir/StructureDefinition/grounded-code-provenance"
+    "https://medscale.si/fhir/StructureDefinition/grounded-code-provenance"
 )
 MEDICAL_DEVICE_ASSIST_EXTENSION_URL = (
-    "https://openmed.ai/fhir/StructureDefinition/medical-device-assist"
+    "https://medscale.si/fhir/StructureDefinition/medical-device-assist"
 )
 MEDICAL_DEVICE_ASSIST_ONLY_DISCLAIMER = (
     "Assist-only terminology grounding for human review; not an autonomous "
     "clinical coding, diagnosis, treatment, or billing decision."
 )
 POSTCOORDINATED_CODING_PROVENANCE_EXTENSION_URL = (
-    "https://openmed.ai/fhir/StructureDefinition/snomed-postcoordination-provenance"
+    "https://medscale.si/fhir/StructureDefinition/snomed-postcoordination-provenance"
 )
 _SNOMED_URI = "http://snomed.info/sct"
 _UNAVAILABLE_PROVENANCE = "unavailable"

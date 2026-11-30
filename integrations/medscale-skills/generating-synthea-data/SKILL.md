@@ -1,6 +1,6 @@
 ---
 name: generating-synthea-data
-description: "Generates synthetic but realistic patient records (FHIR R4 bundles, C-CDA documents, CSV) with MITRE Synthea for development, CI fixtures, demos, and leakage-gate test sets — zero real PHI. Use when you need safe, shareable test data for an MedScale pipeline, reproducible fixtures for tests, or a held-out set for de-identification leakage gates, instead of touching real clinical data. Synthea output feeds the FHIR/C-CDA ingestion skills and medscale.eval. Trigger keywords: Synthea, synthetic data, fake patients, test fixtures, demo data, FHIR bundle generator, synthetic EHR, no PHI."
+description: "Generates synthetic but realistic patient records (FHIR R4 bundles, C-CDA documents, CSV) with MITRE Synthea for development, CI fixtures, demos, and leakage-gate test sets — zero real PHI. Use when you need safe, shareable test data for a MedScale pipeline, reproducible fixtures for tests, or a held-out set for de-identification leakage gates, instead of touching real clinical data. Synthea output feeds the FHIR/C-CDA ingestion skills and medscale.eval. Trigger keywords: Synthea, synthetic data, fake patients, test fixtures, demo data, FHIR bundle generator, synthetic EHR, no PHI."
 license: Apache-2.0
 metadata:
   project: MedScale
@@ -22,7 +22,7 @@ measure recall.
 
 ## When to use
 
-- Building or demoing an MedScale ingestion pipeline (FHIR, C-CDA) and need
+- Building or demoing a MedScale ingestion pipeline (FHIR, C-CDA) and need
   shareable input that is safe to commit and pass around.
 - Creating deterministic CI fixtures so tests don't depend on protected data.
 - Producing a leakage-gate test corpus: synthetic notes with *known* fake

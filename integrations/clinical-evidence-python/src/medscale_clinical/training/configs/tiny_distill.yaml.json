@@ -1,7 +1,7 @@
 {
   "backbone": {
     "family": "encoder-token-classification",
-    "model_ref": "openmed/backbones/tiny-direct-identifier-135m",
+    "model_ref": "medscale/backbones/tiny-direct-identifier-135m",
     "revision": "policy-spine-v1"
   },
   "dapt": {
@@ -9,8 +9,8 @@
     "sequence_length": 512
   },
   "hard_negatives_required": true,
-  "head_contract": "openmed.training.directid:DIRECTID_TINY_HEAD_CONTRACT@v1",
-  "label_set_ref": "openmed.core.labels:CANONICAL_LABELS@policy-spine-v1",
+  "head_contract": "medscale.training.directid:DIRECTID_TINY_HEAD_CONTRACT@v1",
+  "label_set_ref": "medscale_clinical.core.labels:CANONICAL_LABELS@policy-spine-v1",
   "lora": {
     "alpha": 16,
     "dropout": 0.05,
@@ -45,6 +45,6 @@
     "allow_fp32_fallback": true,
     "default": "int8"
   },
-  "schema_version": "openmed.training.recipe.v1",
+  "schema_version": "medscale.training.recipe.v1",
   "seed": 3801
 }

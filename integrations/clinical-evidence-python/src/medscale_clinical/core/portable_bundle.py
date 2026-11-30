@@ -41,18 +41,18 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-PORTABLE_BUNDLE_SCHEMA = "medscale_clinical.portable_bundle"
+PORTABLE_BUNDLE_SCHEMA = "medscale.portable_bundle"
 PORTABLE_BUNDLE_SCHEMA_VERSION = 1
-ENVELOPE_SCHEMA = "medscale_clinical.portable_bundle.signatures"
+ENVELOPE_SCHEMA = "medscale.portable_bundle.signatures"
 ENVELOPE_SCHEMA_VERSION = 1
-TRUST_POLICY_SCHEMA = "medscale_clinical.portable_bundle.trust_policy"
+TRUST_POLICY_SCHEMA = "medscale.portable_bundle.trust_policy"
 TRUST_POLICY_SCHEMA_VERSION = 1
-VERIFICATION_SCHEMA = "medscale_clinical.portable_bundle.verification"
+VERIFICATION_SCHEMA = "medscale.portable_bundle.verification"
 VERIFICATION_SCHEMA_VERSION = 1
 
 MANIFEST_FILENAME = "medscale-bundle.json"
 ENVELOPE_FILENAME = "medscale-bundle.sig.json"
-PAYLOAD_TYPE = "application/vnd.medscale_clinical.portable-bundle.v1+json"
+PAYLOAD_TYPE = "application/vnd.medscale.portable-bundle.v1+json"
 SIGNATURE_ALGORITHM = "Ed25519"
 
 DEFAULT_MAX_MANIFEST_BYTES = 1 << 20
@@ -112,7 +112,7 @@ FILE_ROLES = frozenset(
     }
 )
 OFFSET_UNITS = frozenset({"unicode_scalar", "utf16_code_unit", "utf8_byte"})
-BUILTIN_EXTENSIONS = frozenset({"org.medscale_clinical.decision_calibration"})
+BUILTIN_EXTENSIONS = frozenset({"org.medscale.decision_calibration"})
 """Extensions whose content the verifier checks when a reader understands them.
 
 When a name here is in ``understood_extensions`` and present in the manifest,
@@ -607,7 +607,7 @@ class VerificationTarget:
     Args:
         platform: One of :data:`PLATFORMS`.
         sdk_name: Reading SDK, for example ``medscale-python`` or
-            ``openmedkit-swift``.
+            ``medscalekit-swift``.
         sdk_version: Dotted numeric SDK version.
         runtimes: Runtime formats the reader can load.
         os_version: Dotted numeric OS version, or ``None`` when not applicable.

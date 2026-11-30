@@ -1,0 +1,313 @@
+{
+  "draft": {
+    "schema_version": 1,
+    "draft_ref": "urn:uuid:10000000-0000-4000-8000-000000000001",
+    "evidence_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+    "sections": [
+      {
+        "code": "history",
+        "note": "Synthetic patient reports improvement <today> & says \"better\". Caf\u00e9.",
+        "evidence": [
+          {
+            "reference": "urn:uuid:20000000-0000-4000-8000-000000000001",
+            "speaker": "urn:uuid:30000000-0000-4000-8000-000000000001",
+            "start": 0,
+            "end": 12
+          },
+          {
+            "reference": "urn:uuid:20000000-0000-4000-8000-000000000002",
+            "speaker": "urn:uuid:30000000-0000-4000-8000-000000000002",
+            "start": 12,
+            "end": 27
+          }
+        ]
+      },
+      {
+        "code": "plan",
+        "note": "Clinician's reviewed plan: follow up locally.",
+        "evidence": [
+          {
+            "reference": "urn:uuid:20000000-0000-4000-8000-000000000002",
+            "speaker": "urn:uuid:30000000-0000-4000-8000-000000000002",
+            "start": 27,
+            "end": 40
+          }
+        ]
+      }
+    ],
+    "loss_counts": [
+      {
+        "category": "transcript_payload",
+        "count": 1
+      },
+      {
+        "category": "audio_payload",
+        "count": 1
+      },
+      {
+        "category": "review_history",
+        "count": 2
+      }
+    ],
+    "review": {
+      "digest": "204156eda31f4905c630133e8d06a6a38d8d2ae8d9fbd3123d9a09b6038e922e",
+      "reviewer": "urn:uuid:40000000-0000-4000-8000-000000000001"
+    },
+    "correction_pending": false
+  },
+  "digest": "204156eda31f4905c630133e8d06a6a38d8d2ae8d9fbd3123d9a09b6038e922e",
+  "final_document": {
+    "resourceType": "Bundle",
+    "type": "document",
+    "entry": [
+      {
+        "fullUrl": "urn:uuid:fa78c732-d583-5e5b-95f6-28a8b77bb7de",
+        "resource": {
+          "resourceType": "Composition",
+          "id": "ambient-note",
+          "identifier": {
+            "system": "https://medscale.dev/fhir/StructureDefinition/ambient-draft",
+            "value": "urn:uuid:10000000-0000-4000-8000-000000000001"
+          },
+          "status": "final",
+          "type": {
+            "coding": [
+              {
+                "system": "https://medscale.dev/fhir/CodeSystem/document-type",
+                "code": "ambient-note"
+              }
+            ]
+          },
+          "date": "2026-01-02T03:04:05Z",
+          "author": [
+            {
+              "identifier": {
+                "system": "https://medscale.dev/fhir/StructureDefinition/ambient-reviewer",
+                "value": "urn:uuid:40000000-0000-4000-8000-000000000001"
+              }
+            }
+          ],
+          "title": "Reviewed ambient note",
+          "text": {
+            "status": "additional",
+            "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Non-diagnostic ambient note. Explicit clinician confirmation is required before consequential use. This export performs no EHR write.</p></div>"
+          },
+          "extension": [
+            {
+              "url": "https://medscale.dev/fhir/StructureDefinition/ambient-schema",
+              "valueUnsignedInt": 1
+            },
+            {
+              "url": "https://medscale.dev/fhir/StructureDefinition/ambient-draft-digest",
+              "valueString": "204156eda31f4905c630133e8d06a6a38d8d2ae8d9fbd3123d9a09b6038e922e"
+            },
+            {
+              "url": "https://medscale.dev/fhir/StructureDefinition/ambient-evidence-digest",
+              "valueString": "1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "url": "https://medscale.dev/fhir/StructureDefinition/ambient-review-status",
+              "valueCode": "reviewed"
+            },
+            {
+              "url": "https://medscale.dev/fhir/StructureDefinition/ambient-clinician-confirmed",
+              "valueBoolean": true
+            },
+            {
+              "url": "https://medscale.dev/fhir/StructureDefinition/ambient-conversion-loss",
+              "extension": [
+                {
+                  "url": "https://medscale.dev/fhir/StructureDefinition/ambient-category",
+                  "valueCode": "transcript_payload"
+                },
+                {
+                  "url": "https://medscale.dev/fhir/StructureDefinition/ambient-count",
+                  "valueUnsignedInt": 1
+                }
+              ]
+            },
+            {
+              "url": "https://medscale.dev/fhir/StructureDefinition/ambient-conversion-loss",
+              "extension": [
+                {
+                  "url": "https://medscale.dev/fhir/StructureDefinition/ambient-category",
+                  "valueCode": "audio_payload"
+                },
+                {
+                  "url": "https://medscale.dev/fhir/StructureDefinition/ambient-count",
+                  "valueUnsignedInt": 1
+                }
+              ]
+            },
+            {
+              "url": "https://medscale.dev/fhir/StructureDefinition/ambient-conversion-loss",
+              "extension": [
+                {
+                  "url": "https://medscale.dev/fhir/StructureDefinition/ambient-category",
+                  "valueCode": "review_history"
+                },
+                {
+                  "url": "https://medscale.dev/fhir/StructureDefinition/ambient-count",
+                  "valueUnsignedInt": 2
+                }
+              ]
+            }
+          ],
+          "section": [
+            {
+              "code": {
+                "coding": [
+                  {
+                    "system": "https://medscale.dev/fhir/CodeSystem/ambient-section",
+                    "code": "history"
+                  }
+                ]
+              },
+              "text": {
+                "status": "additional",
+                "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Synthetic patient reports improvement &lt;today&gt; &amp; says &quot;better&quot;. Caf\u00e9.</p></div>"
+              },
+              "extension": [
+                {
+                  "url": "https://medscale.dev/fhir/StructureDefinition/ambient-evidence",
+                  "extension": [
+                    {
+                      "url": "https://medscale.dev/fhir/StructureDefinition/ambient-reference",
+                      "valueUri": "urn:uuid:20000000-0000-4000-8000-000000000001"
+                    },
+                    {
+                      "url": "https://medscale.dev/fhir/StructureDefinition/ambient-speaker",
+                      "valueUri": "urn:uuid:30000000-0000-4000-8000-000000000001"
+                    },
+                    {
+                      "url": "https://medscale.dev/fhir/StructureDefinition/ambient-start",
+                      "valueUnsignedInt": 0
+                    },
+                    {
+                      "url": "https://medscale.dev/fhir/StructureDefinition/ambient-end",
+                      "valueUnsignedInt": 12
+                    }
+                  ]
+                },
+                {
+                  "url": "https://medscale.dev/fhir/StructureDefinition/ambient-evidence",
+                  "extension": [
+                    {
+                      "url": "https://medscale.dev/fhir/StructureDefinition/ambient-reference",
+                      "valueUri": "urn:uuid:20000000-0000-4000-8000-000000000002"
+                    },
+                    {
+                      "url": "https://medscale.dev/fhir/StructureDefinition/ambient-speaker",
+                      "valueUri": "urn:uuid:30000000-0000-4000-8000-000000000002"
+                    },
+                    {
+                      "url": "https://medscale.dev/fhir/StructureDefinition/ambient-start",
+                      "valueUnsignedInt": 12
+                    },
+                    {
+                      "url": "https://medscale.dev/fhir/StructureDefinition/ambient-end",
+                      "valueUnsignedInt": 27
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "code": {
+                "coding": [
+                  {
+                    "system": "https://medscale.dev/fhir/CodeSystem/ambient-section",
+                    "code": "plan"
+                  }
+                ]
+              },
+              "text": {
+                "status": "additional",
+                "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Clinician&#x27;s reviewed plan: follow up locally.</p></div>"
+              },
+              "extension": [
+                {
+                  "url": "https://medscale.dev/fhir/StructureDefinition/ambient-evidence",
+                  "extension": [
+                    {
+                      "url": "https://medscale.dev/fhir/StructureDefinition/ambient-reference",
+                      "valueUri": "urn:uuid:20000000-0000-4000-8000-000000000002"
+                    },
+                    {
+                      "url": "https://medscale.dev/fhir/StructureDefinition/ambient-speaker",
+                      "valueUri": "urn:uuid:30000000-0000-4000-8000-000000000002"
+                    },
+                    {
+                      "url": "https://medscale.dev/fhir/StructureDefinition/ambient-start",
+                      "valueUnsignedInt": 27
+                    },
+                    {
+                      "url": "https://medscale.dev/fhir/StructureDefinition/ambient-end",
+                      "valueUnsignedInt": 40
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "urn:uuid:8aff4778-4cca-58f6-b013-a9e2e3bb17ca",
+        "resource": {
+          "resourceType": "Provenance",
+          "id": "ambient-provenance",
+          "target": [
+            {
+              "reference": "urn:uuid:fa78c732-d583-5e5b-95f6-28a8b77bb7de"
+            }
+          ],
+          "recorded": "2026-01-02T03:04:05Z",
+          "activity": {
+            "coding": [
+              {
+                "system": "https://medscale.dev/fhir/CodeSystem/ambient-activity",
+                "code": "reviewed-export"
+              }
+            ]
+          },
+          "agent": [
+            {
+              "who": {
+                "identifier": {
+                  "system": "https://medscale.dev/fhir/StructureDefinition/ambient-reviewer",
+                  "value": "urn:uuid:40000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          ],
+          "entity": [
+            {
+              "role": "source",
+              "what": {
+                "identifier": {
+                  "system": "https://medscale.dev/fhir/StructureDefinition/ambient-transcript-evidence",
+                  "value": "urn:uuid:20000000-0000-4000-8000-000000000001"
+                }
+              }
+            },
+            {
+              "role": "source",
+              "what": {
+                "identifier": {
+                  "system": "https://medscale.dev/fhir/StructureDefinition/ambient-transcript-evidence",
+                  "value": "urn:uuid:20000000-0000-4000-8000-000000000002"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "identifier": {
+      "system": "https://medscale.dev/fhir/StructureDefinition/ambient-draft-digest",
+      "value": "204156eda31f4905c630133e8d06a6a38d8d2ae8d9fbd3123d9a09b6038e922e"
+    },
+    "timestamp": "2026-01-02T03:04:05Z"
+  }
+}

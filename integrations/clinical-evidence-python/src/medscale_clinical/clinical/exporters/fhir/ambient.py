@@ -34,7 +34,7 @@ __all__ = [
     "validate_ambient_document",
 ]
 
-BASE = "https://openmed.dev/fhir/StructureDefinition/ambient-"
+BASE = "https://medscale.dev/fhir/StructureDefinition/ambient-"
 NOTICE = (
     "Non-diagnostic ambient note. Explicit clinician confirmation is required "
     "before consequential use. This export performs no EHR write."
@@ -296,7 +296,7 @@ def _render(
         "type": {
             "coding": [
                 {
-                    "system": "https://openmed.dev/fhir/CodeSystem/document-type",
+                    "system": "https://medscale.dev/fhir/CodeSystem/document-type",
                     "code": "ambient-note",
                 }
             ]
@@ -327,7 +327,7 @@ def _render(
                 "code": {
                     "coding": [
                         {
-                            "system": "https://openmed.dev/fhir/CodeSystem/ambient-section",
+                            "system": "https://medscale.dev/fhir/CodeSystem/ambient-section",
                             "code": section["code"],
                         }
                     ]
@@ -356,7 +356,7 @@ def _render(
         "activity": {
             "coding": [
                 {
-                    "system": "https://openmed.dev/fhir/CodeSystem/ambient-activity",
+                    "system": "https://medscale.dev/fhir/CodeSystem/ambient-activity",
                     "code": "reviewed-export",
                 }
             ]

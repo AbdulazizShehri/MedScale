@@ -762,7 +762,7 @@ def _write_journal(path: Path, journal: TraceRecoveryJournal) -> None:
         if path.is_symlink():
             raise TraceRecoveryError("journal_conflict")
         descriptor, temporary_name = tempfile.mkstemp(
-            prefix=f".openmed-trace-journal-{journal.target_fingerprint[7:23]}-",
+            prefix=f".medscale-trace-journal-{journal.target_fingerprint[7:23]}-",
             suffix=".tmp",
             dir=path.parent,
         )
@@ -921,7 +921,7 @@ def _resolve_journal(target: Path, journal_path: str | Path | None) -> Path:
     if journal_path is None:
         return (
             target.parent
-            / f".openmed-trace-recovery-{_target_fingerprint(target)[7:]}.json"
+            / f".medscale-trace-recovery-{_target_fingerprint(target)[7:]}.json"
         )
     try:
         journal = Path(journal_path).expanduser().absolute()
@@ -938,7 +938,7 @@ def _target_fingerprint(target: Path) -> str:
 
 def _staging_path(target: Path, output_fingerprint: str) -> Path:
     return target.parent / (
-        f".openmed-trace-stage-{_target_fingerprint(target)[7:]}-"
+        f".medscale-trace-stage-{_target_fingerprint(target)[7:]}-"
         f"{output_fingerprint[7:]}.bin"
     )
 

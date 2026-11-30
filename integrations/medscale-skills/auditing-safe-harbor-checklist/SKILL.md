@@ -90,7 +90,7 @@ step (below) is for.
 - **Detect / de-id:** `medscale.extract_pii` (spans) and `medscale.deidentify`
   (rewrite) — see `deidentifying-clinical-text`.
 - **Label mapping:** `medscale.CANONICAL_LABELS`, `medscale.normalize_label`, and
-  `LABEL_TO_HIPAA` / `HIPAA_SAFE_HARBOR_CLASSES` in `openmed/core/labels.py`.
+  `LABEL_TO_HIPAA` / `HIPAA_SAFE_HARBOR_CLASSES` in `medscale_clinical/core/labels.py`.
 - **Signed record + residual risk:** `auditing-deidentification-runs`
   (`audit=True` → `AuditReport.residual_risk`).
 - **Profile choice:** `configuring-privacy-policies` — if you must keep dates or
@@ -122,5 +122,5 @@ step (below) is for.
 - HHS de-identification guidance (incl. the 18 identifiers and "actual
   knowledge"): https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html
 - Local checklist: [references/safe-harbor-identifiers.md](references/safe-harbor-identifiers.md)
-- MedScale source: `openmed/core/labels.py` (`LABEL_TO_HIPAA`,
+- MedScale source: `medscale_clinical/core/labels.py` (`LABEL_TO_HIPAA`,
   `HIPAA_SAFE_HARBOR_CLASSES`, `CANONICAL_LABELS`, `normalize_label`).

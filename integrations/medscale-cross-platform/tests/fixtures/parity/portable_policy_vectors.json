@@ -1,0 +1,2972 @@
+{
+  "schema": "medscale.portable_policy_vectors",
+  "version": 1,
+  "description": "Synthetic portable policy decision vectors (V35-12). All text, names, identifiers, and surrogate keys are invented, non-PHI, and for tests only. Offsets are half-open Unicode scalar offsets. The expected blocks, digests, and consumers are derived by scripts/parity/generate_portable_policies.py --write from the Python reference engine.",
+  "surrogate_test_keys": {
+    "synthetic_test_key_a": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "synthetic_test_key_b": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "synthetic_test_key_short": "0001020304050607",
+    "synthetic_test_key_long": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40"
+  },
+  "decision_cases": [
+    {
+      "id": "threshold_label_floor_edges",
+      "categories": [
+        "threshold",
+        "boundary"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "Seen 2026-03-02 and again 2026-04-09.",
+      "detections": [
+        {
+          "label": "date",
+          "start": 5,
+          "end": 15,
+          "confidence_ppm": 550000
+        },
+        {
+          "label": "date",
+          "start": 26,
+          "end": 36,
+          "confidence_ppm": 549999
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "DATE",
+            "confidence_ppm": 550000,
+            "end": 15,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "date",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "DATE",
+            "confidence_ppm": 549999,
+            "end": 36,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "date",
+            "outcome": "below_threshold",
+            "recognized": true,
+            "start": 26,
+            "strict_upgrade": false
+          }
+        ],
+        "deidentified_text": "Seen [DATE] and again 2026-04-09.",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"Seen [DATE] and again 2026-04-09.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"DATE\",\"confidence_ppm\":550000,\"end\":15,\"label\":\"date\",\"replacement\":\"[DATE]\",\"start\":5}]}",
+        "result_sha256": "a063a64467fabd4d014157491ad6d65ec4ae0f13c22916eedda551a14ace6864"
+      }
+    },
+    {
+      "id": "threshold_default_floor_edges",
+      "categories": [
+        "threshold",
+        "boundary"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "Mail ada.quill@example.test or call 555-014-7721.",
+      "detections": [
+        {
+          "label": "email",
+          "start": 5,
+          "end": 27,
+          "confidence_ppm": 500000
+        },
+        {
+          "label": "phone_number",
+          "start": 36,
+          "end": 48,
+          "confidence_ppm": 499999
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "EMAIL",
+            "confidence_ppm": 500000,
+            "end": 27,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "email",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "PHONE",
+            "confidence_ppm": 499999,
+            "end": 48,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "phone_number",
+            "outcome": "below_threshold",
+            "recognized": true,
+            "start": 36,
+            "strict_upgrade": false
+          }
+        ],
+        "deidentified_text": "Mail [EMAIL] or call 555-014-7721.",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"Mail [EMAIL] or call 555-014-7721.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"EMAIL\",\"confidence_ppm\":500000,\"end\":27,\"label\":\"email\",\"replacement\":\"[EMAIL]\",\"start\":5}]}",
+        "result_sha256": "ada8a528280fa28679c780ac840aec5403b5dd32084e96e0d99ef7df827e53b7"
+      }
+    },
+    {
+      "id": "threshold_escalate_band",
+      "categories": [
+        "threshold",
+        "cascade"
+      ],
+      "profile": "strict_no_leak",
+      "text": "Ref MRN-300417 filed.",
+      "detections": [
+        {
+          "label": "medical_record_number",
+          "start": 4,
+          "end": 14,
+          "confidence_ppm": 600000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "ID_NUM",
+            "confidence_ppm": 600000,
+            "end": 14,
+            "escalate": true,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 50000,
+            "kind": "model",
+            "label": "medical_record_number",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 4,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "Ref [ID_NUM] filed.",
+        "policy_digest": "sha256:222d1ce63111eb4a322f71fc8ec4ad86ea0f5f500e19af6b4868c832707c1082",
+        "result_json": "{\"deidentified_text\":\"Ref [ID_NUM] filed.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"ID_NUM\",\"confidence_ppm\":600000,\"end\":14,\"label\":\"medical_record_number\",\"replacement\":\"[ID_NUM]\",\"start\":4}]}",
+        "result_sha256": "928dfda88b431b7a90465d2128268b99758d3a633f054185d11b7b62f0f255be"
+      }
+    },
+    {
+      "id": "threshold_strict_profile_floors",
+      "categories": [
+        "threshold",
+        "strict_no_leak"
+      ],
+      "profile": "strict_no_leak",
+      "text": "Bo Reed at 04:15, Ivo Lamb at 05:20.",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 7,
+          "confidence_ppm": 80000
+        },
+        {
+          "label": "name",
+          "start": 18,
+          "end": 26,
+          "confidence_ppm": 79999
+        },
+        {
+          "label": "time",
+          "start": 11,
+          "end": 16,
+          "confidence_ppm": 100000
+        },
+        {
+          "label": "time",
+          "start": 30,
+          "end": 35,
+          "confidence_ppm": 99999
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 80000,
+            "end": 7,
+            "escalate": true,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 80000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "TIME",
+            "confidence_ppm": 100000,
+            "end": 16,
+            "escalate": true,
+            "inputs": [
+              2
+            ],
+            "keep_floor_ppm": 100000,
+            "kind": "model",
+            "label": "time",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 11,
+            "strict_upgrade": false,
+            "span": 1
+          },
+          {
+            "action": "mask",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 79999,
+            "end": 26,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 80000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "below_threshold",
+            "recognized": true,
+            "start": 18,
+            "strict_upgrade": false
+          },
+          {
+            "action": "mask",
+            "canonical_label": "TIME",
+            "confidence_ppm": 99999,
+            "end": 35,
+            "escalate": false,
+            "inputs": [
+              3
+            ],
+            "keep_floor_ppm": 100000,
+            "kind": "model",
+            "label": "time",
+            "outcome": "below_threshold",
+            "recognized": true,
+            "start": 30,
+            "strict_upgrade": false
+          }
+        ],
+        "deidentified_text": "[PERSON] at [TIME], Ivo Lamb at 05:20.",
+        "policy_digest": "sha256:222d1ce63111eb4a322f71fc8ec4ad86ea0f5f500e19af6b4868c832707c1082",
+        "result_json": "{\"deidentified_text\":\"[PERSON] at [TIME], Ivo Lamb at 05:20.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":80000,\"end\":7,\"label\":\"name\",\"replacement\":\"[PERSON]\",\"start\":0},{\"action\":\"mask\",\"canonical_label\":\"TIME\",\"confidence_ppm\":100000,\"end\":16,\"label\":\"time\",\"replacement\":\"[TIME]\",\"start\":11}]}",
+        "result_sha256": "2dc98a4a45bf73c11d9982f8299619e7c9a130f209a3709aae8047da33b2ac41"
+      }
+    },
+    {
+      "id": "patient_name_is_person",
+      "categories": [
+        "labels",
+        "regression",
+        "keep"
+      ],
+      "profile": "clinical_minimal_redaction",
+      "text": "Pt Ada Quill, Dr Ivo Lamb, nurse Bo Reed.",
+      "detections": [
+        {
+          "label": "patient_name",
+          "start": 3,
+          "end": 12,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "B-DOCTOR_NAME",
+          "start": 17,
+          "end": 25,
+          "confidence_ppm": 980000
+        },
+        {
+          "label": "NurseName",
+          "start": 33,
+          "end": 40,
+          "confidence_ppm": 970000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 12,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "patient_name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 3,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 980000,
+            "end": 25,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "B-DOCTOR_NAME",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 17,
+            "strict_upgrade": false,
+            "span": 1
+          },
+          {
+            "action": "mask",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 970000,
+            "end": 40,
+            "escalate": false,
+            "inputs": [
+              2
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "NurseName",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 33,
+            "strict_upgrade": false,
+            "span": 2
+          }
+        ],
+        "deidentified_text": "Pt [PERSON], Dr [PERSON], nurse [PERSON].",
+        "policy_digest": "sha256:16c75646ab58dc718679cfbc81d8342cca1fde31fd6a2deb2bc0f64737acd7bf",
+        "result_json": "{\"deidentified_text\":\"Pt [PERSON], Dr [PERSON], nurse [PERSON].\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":12,\"label\":\"patient_name\",\"replacement\":\"[PERSON]\",\"start\":3},{\"action\":\"mask\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":980000,\"end\":25,\"label\":\"B-DOCTOR_NAME\",\"replacement\":\"[PERSON]\",\"start\":17},{\"action\":\"mask\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":970000,\"end\":40,\"label\":\"NurseName\",\"replacement\":\"[PERSON]\",\"start\":33}]}",
+        "result_sha256": "6f8f66929b56d75c9d9db4fa66c3ef133e7186cc3a177c541790e0dfc6e4f453"
+      }
+    },
+    {
+      "id": "unknown_and_nutrition_labels",
+      "categories": [
+        "labels",
+        "unknown_label",
+        "keep"
+      ],
+      "profile": "clinical_minimal_redaction",
+      "text": "Spring visit; diet low-sodium via oral route.",
+      "detections": [
+        {
+          "label": "season_hint",
+          "start": 0,
+          "end": 6,
+          "confidence_ppm": 900000
+        },
+        {
+          "label": "diet_type",
+          "start": 19,
+          "end": 29,
+          "confidence_ppm": 900000
+        },
+        {
+          "label": "FEEDING_ROUTE",
+          "start": 34,
+          "end": 38,
+          "confidence_ppm": 900000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "keep",
+            "canonical_label": "OTHER",
+            "confidence_ppm": 900000,
+            "end": 6,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "season_hint",
+            "outcome": "applied",
+            "recognized": false,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "keep",
+            "canonical_label": "DIET_TYPE",
+            "confidence_ppm": 900000,
+            "end": 29,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "diet_type",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 19,
+            "strict_upgrade": false,
+            "span": 1
+          },
+          {
+            "action": "keep",
+            "canonical_label": "FEEDING_ROUTE",
+            "confidence_ppm": 900000,
+            "end": 38,
+            "escalate": false,
+            "inputs": [
+              2
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "FEEDING_ROUTE",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 34,
+            "strict_upgrade": false,
+            "span": 2
+          }
+        ],
+        "deidentified_text": "Spring visit; diet low-sodium via oral route.",
+        "policy_digest": "sha256:16c75646ab58dc718679cfbc81d8342cca1fde31fd6a2deb2bc0f64737acd7bf",
+        "result_json": "{\"deidentified_text\":\"Spring visit; diet low-sodium via oral route.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"keep\",\"canonical_label\":\"OTHER\",\"confidence_ppm\":900000,\"end\":6,\"label\":\"season_hint\",\"start\":0},{\"action\":\"keep\",\"canonical_label\":\"DIET_TYPE\",\"confidence_ppm\":900000,\"end\":29,\"label\":\"diet_type\",\"start\":19},{\"action\":\"keep\",\"canonical_label\":\"FEEDING_ROUTE\",\"confidence_ppm\":900000,\"end\":38,\"label\":\"FEEDING_ROUTE\",\"start\":34}]}",
+        "result_sha256": "70e5b968665fb6d5055efa8b505756991d843cf117bcf0d0afb15420cf03b5dd"
+      }
+    },
+    {
+      "id": "unknown_label_masked_by_default_profile",
+      "categories": [
+        "labels",
+        "unknown_label"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "Spring visit; diet low-sodium via oral route.",
+      "detections": [
+        {
+          "label": "season_hint",
+          "start": 0,
+          "end": 6,
+          "confidence_ppm": 900000
+        },
+        {
+          "label": "diet_type",
+          "start": 19,
+          "end": 29,
+          "confidence_ppm": 900000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "OTHER",
+            "confidence_ppm": 900000,
+            "end": 6,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "season_hint",
+            "outcome": "applied",
+            "recognized": false,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "DIET_TYPE",
+            "confidence_ppm": 900000,
+            "end": 29,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "diet_type",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 19,
+            "strict_upgrade": false,
+            "span": 1
+          }
+        ],
+        "deidentified_text": "[OTHER] visit; diet [DIET_TYPE] via oral route.",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"[OTHER] visit; diet [DIET_TYPE] via oral route.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"OTHER\",\"confidence_ppm\":900000,\"end\":6,\"label\":\"season_hint\",\"replacement\":\"[OTHER]\",\"start\":0},{\"action\":\"mask\",\"canonical_label\":\"DIET_TYPE\",\"confidence_ppm\":900000,\"end\":29,\"label\":\"diet_type\",\"replacement\":\"[DIET_TYPE]\",\"start\":19}]}",
+        "result_sha256": "658bb9828b7eedda12f5fb651d4f88846bf17121a03a52533cc1c3718e83943d"
+      }
+    },
+    {
+      "id": "identifier_aliases",
+      "categories": [
+        "labels",
+        "keep"
+      ],
+      "profile": "research_limited_dataset",
+      "text": "Passport X1234567, member M-88, ip 10.0.0.7.",
+      "detections": [
+        {
+          "label": "passport_number",
+          "start": 9,
+          "end": 17,
+          "confidence_ppm": 950000
+        },
+        {
+          "label": "member_id",
+          "start": 26,
+          "end": 30,
+          "confidence_ppm": 950000
+        },
+        {
+          "label": "ipv4",
+          "start": 35,
+          "end": 43,
+          "confidence_ppm": 950000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "ID_NUM",
+            "confidence_ppm": 950000,
+            "end": 17,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "passport_number",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 9,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "ID_NUM",
+            "confidence_ppm": 950000,
+            "end": 30,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "member_id",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 26,
+            "strict_upgrade": false,
+            "span": 1
+          },
+          {
+            "action": "mask",
+            "canonical_label": "IP_ADDRESS",
+            "confidence_ppm": 950000,
+            "end": 43,
+            "escalate": false,
+            "inputs": [
+              2
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "ipv4",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 35,
+            "strict_upgrade": false,
+            "span": 2
+          }
+        ],
+        "deidentified_text": "Passport [ID_NUM], member [ID_NUM], ip [IP_ADDRESS].",
+        "policy_digest": "sha256:963fd0bd94efba2cbe7e7f597d83dd41781986c2c78c8b9ca92d7205000b3562",
+        "result_json": "{\"deidentified_text\":\"Passport [ID_NUM], member [ID_NUM], ip [IP_ADDRESS].\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"ID_NUM\",\"confidence_ppm\":950000,\"end\":17,\"label\":\"passport_number\",\"replacement\":\"[ID_NUM]\",\"start\":9},{\"action\":\"mask\",\"canonical_label\":\"ID_NUM\",\"confidence_ppm\":950000,\"end\":30,\"label\":\"member_id\",\"replacement\":\"[ID_NUM]\",\"start\":26},{\"action\":\"mask\",\"canonical_label\":\"IP_ADDRESS\",\"confidence_ppm\":950000,\"end\":43,\"label\":\"ipv4\",\"replacement\":\"[IP_ADDRESS]\",\"start\":35}]}",
+        "result_sha256": "6c3581fd754fc6218a2d04052373d37b548499b45126693eb92a8a945980608e"
+      }
+    },
+    {
+      "id": "profile_keep_versus_mask",
+      "categories": [
+        "keep",
+        "override"
+      ],
+      "profile": "clinical_minimal_redaction",
+      "text": "Ada Quill seen 2026-03-02 for asthma.",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 9,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "date",
+          "start": 15,
+          "end": 25,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "condition",
+          "start": 30,
+          "end": 36,
+          "confidence_ppm": 990000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 9,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "keep",
+            "canonical_label": "DATE",
+            "confidence_ppm": 990000,
+            "end": 25,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "date",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 15,
+            "strict_upgrade": false,
+            "span": 1
+          },
+          {
+            "action": "keep",
+            "canonical_label": "CONDITION",
+            "confidence_ppm": 990000,
+            "end": 36,
+            "escalate": false,
+            "inputs": [
+              2
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "condition",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 30,
+            "strict_upgrade": false,
+            "span": 2
+          }
+        ],
+        "deidentified_text": "[PERSON] seen 2026-03-02 for asthma.",
+        "policy_digest": "sha256:16c75646ab58dc718679cfbc81d8342cca1fde31fd6a2deb2bc0f64737acd7bf",
+        "result_json": "{\"deidentified_text\":\"[PERSON] seen 2026-03-02 for asthma.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":9,\"label\":\"name\",\"replacement\":\"[PERSON]\",\"start\":0},{\"action\":\"keep\",\"canonical_label\":\"DATE\",\"confidence_ppm\":990000,\"end\":25,\"label\":\"date\",\"start\":15},{\"action\":\"keep\",\"canonical_label\":\"CONDITION\",\"confidence_ppm\":990000,\"end\":36,\"label\":\"condition\",\"start\":30}]}",
+        "result_sha256": "e17653634a3b641f72a4a018711b8e135b59a61fdddd717b6fddbba9fdbe732e"
+      }
+    },
+    {
+      "id": "caller_keep_and_mask_overrides",
+      "categories": [
+        "keep",
+        "override"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill seen 2026-03-02 for asthma.",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 9,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "date",
+          "start": 15,
+          "end": 25,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "condition",
+          "start": 30,
+          "end": 36,
+          "confidence_ppm": 990000
+        }
+      ],
+      "overrides": {
+        "CONDITION": "keep",
+        "DATE": "keep",
+        "PERSON": "remove"
+      },
+      "expected": {
+        "decisions": [
+          {
+            "action": "remove",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 9,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "keep",
+            "canonical_label": "DATE",
+            "confidence_ppm": 990000,
+            "end": 25,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "date",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 15,
+            "strict_upgrade": false,
+            "span": 1
+          },
+          {
+            "action": "keep",
+            "canonical_label": "CONDITION",
+            "confidence_ppm": 990000,
+            "end": 36,
+            "escalate": false,
+            "inputs": [
+              2
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "condition",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 30,
+            "strict_upgrade": false,
+            "span": 2
+          }
+        ],
+        "deidentified_text": " seen 2026-03-02 for asthma.",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\" seen 2026-03-02 for asthma.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"remove\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":9,\"label\":\"name\",\"replacement\":\"\",\"start\":0},{\"action\":\"keep\",\"canonical_label\":\"DATE\",\"confidence_ppm\":990000,\"end\":25,\"label\":\"date\",\"start\":15},{\"action\":\"keep\",\"canonical_label\":\"CONDITION\",\"confidence_ppm\":990000,\"end\":36,\"label\":\"condition\",\"start\":30}]}",
+        "result_sha256": "f791510dbaa4fbd4533d812dbcb610b20e1bfda657c117e2804af931fa506e31"
+      }
+    },
+    {
+      "id": "strict_no_leak_refuses_keep_override",
+      "categories": [
+        "keep",
+        "override",
+        "strict_no_leak"
+      ],
+      "profile": "strict_no_leak",
+      "text": "Ada Quill seen 2026-03-02 for asthma.",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 9,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "date",
+          "start": 15,
+          "end": 25,
+          "confidence_ppm": 990000
+        }
+      ],
+      "overrides": {
+        "DATE": "keep"
+      },
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 9,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 80000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "DATE",
+            "confidence_ppm": 990000,
+            "end": 25,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 80000,
+            "kind": "model",
+            "label": "date",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 15,
+            "strict_upgrade": true,
+            "span": 1
+          }
+        ],
+        "deidentified_text": "[PERSON] seen [DATE] for asthma.",
+        "policy_digest": "sha256:222d1ce63111eb4a322f71fc8ec4ad86ea0f5f500e19af6b4868c832707c1082",
+        "result_json": "{\"deidentified_text\":\"[PERSON] seen [DATE] for asthma.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":9,\"label\":\"name\",\"replacement\":\"[PERSON]\",\"start\":0},{\"action\":\"mask\",\"canonical_label\":\"DATE\",\"confidence_ppm\":990000,\"end\":25,\"label\":\"date\",\"replacement\":\"[DATE]\",\"start\":15}]}",
+        "result_sha256": "1b3d073c94197472b431cae2693be1e1466cb01fc1a3a4705f4165acdb8dc330"
+      }
+    },
+    {
+      "id": "redact_and_hash_actions",
+      "categories": [
+        "actions"
+      ],
+      "profile": "hipaa_expert_review_assist",
+      "text": "Ada Quill seen 2026-03-02 for asthma.",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 9,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "date",
+          "start": 15,
+          "end": 25,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "condition",
+          "start": 30,
+          "end": 36,
+          "confidence_ppm": 990000
+        }
+      ],
+      "overrides": {
+        "DATE": "hash"
+      },
+      "expected": {
+        "decisions": [
+          {
+            "action": "redact",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 9,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "hash",
+            "canonical_label": "DATE",
+            "confidence_ppm": 990000,
+            "end": 25,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "date",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 15,
+            "strict_upgrade": false,
+            "span": 1
+          },
+          {
+            "action": "keep",
+            "canonical_label": "CONDITION",
+            "confidence_ppm": 990000,
+            "end": 36,
+            "escalate": false,
+            "inputs": [
+              2
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "condition",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 30,
+            "strict_upgrade": false,
+            "span": 2
+          }
+        ],
+        "deidentified_text": "[PERSON] seen DATE_df548305d3b630dc22355e77 for asthma.",
+        "policy_digest": "sha256:b613b4ec7c7d6efc744db801c319407c03afb72784c1aa6e36cd1be3e1cf1f45",
+        "result_json": "{\"deidentified_text\":\"[PERSON] seen DATE_df548305d3b630dc22355e77 for asthma.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"redact\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":9,\"label\":\"name\",\"replacement\":\"[PERSON]\",\"start\":0},{\"action\":\"hash\",\"canonical_label\":\"DATE\",\"confidence_ppm\":990000,\"end\":25,\"label\":\"date\",\"replacement\":\"DATE_df548305d3b630dc22355e77\",\"start\":15},{\"action\":\"keep\",\"canonical_label\":\"CONDITION\",\"confidence_ppm\":990000,\"end\":36,\"label\":\"condition\",\"start\":30}]}",
+        "result_sha256": "81e36e4f8344aa65d1c5d38a680899910c76feed4dfcd72d8c9b316e14f360ba"
+      }
+    },
+    {
+      "id": "overlap_specificity_wins_union_extent",
+      "categories": [
+        "overlap",
+        "merge"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill called.",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 9,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "first_name",
+          "start": 0,
+          "end": 3,
+          "confidence_ppm": 600000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "FIRST_NAME",
+            "confidence_ppm": 600000,
+            "end": 3,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "first_name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 9,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "overlap_loser",
+            "recognized": true,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "[FIRST_NAME] called.",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"[FIRST_NAME] called.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"FIRST_NAME\",\"confidence_ppm\":600000,\"end\":9,\"label\":\"first_name\",\"replacement\":\"[FIRST_NAME]\",\"start\":0}]}",
+        "result_sha256": "6946b774015b42415932c96b06368c6a8fabbda6dc9b547b184838a4bb3c5031"
+      }
+    },
+    {
+      "id": "overlap_length_breaks_equal_specificity",
+      "categories": [
+        "overlap",
+        "tie"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "Lives 12 Elm Row Northfield.",
+      "detections": [
+        {
+          "label": "location",
+          "start": 6,
+          "end": 16,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "organization",
+          "start": 9,
+          "end": 27,
+          "confidence_ppm": 700000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "LOCATION",
+            "confidence_ppm": 990000,
+            "end": 16,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "location",
+            "outcome": "overlap_loser",
+            "recognized": true,
+            "start": 6,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "ORGANIZATION",
+            "confidence_ppm": 700000,
+            "end": 27,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "organization",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 9,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "Lives [ORGANIZATION].",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"Lives [ORGANIZATION].\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"ORGANIZATION\",\"confidence_ppm\":700000,\"end\":27,\"label\":\"organization\",\"replacement\":\"[ORGANIZATION]\",\"start\":6}]}",
+        "result_sha256": "b7e2779d7152e4b85d524af871f062667daf9dc16ecb97ec6b466bc132b229d8"
+      }
+    },
+    {
+      "id": "overlap_confidence_breaks_equal_length",
+      "categories": [
+        "overlap",
+        "tie"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "Code 7741-22 noted.",
+      "detections": [
+        {
+          "label": "location",
+          "start": 5,
+          "end": 12,
+          "confidence_ppm": 700000
+        },
+        {
+          "label": "id",
+          "start": 5,
+          "end": 12,
+          "confidence_ppm": 800000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "ID_NUM",
+            "confidence_ppm": 800000,
+            "end": 12,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "id",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "LOCATION",
+            "confidence_ppm": 700000,
+            "end": 12,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "location",
+            "outcome": "overlap_loser",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "Code [ID_NUM] noted.",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"Code [ID_NUM] noted.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"ID_NUM\",\"confidence_ppm\":800000,\"end\":12,\"label\":\"id\",\"replacement\":\"[ID_NUM]\",\"start\":5}]}",
+        "result_sha256": "2a4b63296504d568bacdf1f2a00f9c2b07dd1df3d4f957355fa0a124c3cbdb87"
+      }
+    },
+    {
+      "id": "overlap_exact_tie_uses_label_order",
+      "categories": [
+        "overlap",
+        "tie"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "Code 7741-22 noted.",
+      "detections": [
+        {
+          "label": "location",
+          "start": 5,
+          "end": 12,
+          "confidence_ppm": 800000
+        },
+        {
+          "label": "id",
+          "start": 5,
+          "end": 12,
+          "confidence_ppm": 800000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "ID_NUM",
+            "confidence_ppm": 800000,
+            "end": 12,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "id",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "LOCATION",
+            "confidence_ppm": 800000,
+            "end": 12,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "location",
+            "outcome": "overlap_loser",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "Code [ID_NUM] noted.",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"Code [ID_NUM] noted.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"ID_NUM\",\"confidence_ppm\":800000,\"end\":12,\"label\":\"id\",\"replacement\":\"[ID_NUM]\",\"start\":5}]}",
+        "result_sha256": "2a4b63296504d568bacdf1f2a00f9c2b07dd1df3d4f957355fa0a124c3cbdb87"
+      }
+    },
+    {
+      "id": "duplicate_spans_collapse",
+      "categories": [
+        "overlap",
+        "duplicate"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "Call 555-014-7721 now.",
+      "detections": [
+        {
+          "label": "phone",
+          "start": 5,
+          "end": 17,
+          "confidence_ppm": 700000
+        },
+        {
+          "label": "phone_number",
+          "start": 5,
+          "end": 17,
+          "confidence_ppm": 900000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "PHONE",
+            "confidence_ppm": 700000,
+            "end": 17,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "phone",
+            "outcome": "duplicate",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "PHONE",
+            "confidence_ppm": 900000,
+            "end": 17,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "phone_number",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "Call [PHONE] now.",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"Call [PHONE] now.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"PHONE\",\"confidence_ppm\":900000,\"end\":17,\"label\":\"phone_number\",\"replacement\":\"[PHONE]\",\"start\":5}]}",
+        "result_sha256": "4062633b62828602ea06524c49b0c19681c0f0fa5029324a1f0bd6c2555f42ce"
+      }
+    },
+    {
+      "id": "protective_action_beats_keep",
+      "categories": [
+        "overlap",
+        "keep"
+      ],
+      "profile": "clinical_minimal_redaction",
+      "text": "Asthma Ada Quill follow-up.",
+      "detections": [
+        {
+          "label": "condition",
+          "start": 0,
+          "end": 10,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "name",
+          "start": 7,
+          "end": 16,
+          "confidence_ppm": 600000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "keep",
+            "canonical_label": "CONDITION",
+            "confidence_ppm": 990000,
+            "end": 10,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "condition",
+            "outcome": "overlap_loser",
+            "recognized": true,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 600000,
+            "end": 16,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 7,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "[PERSON] follow-up.",
+        "policy_digest": "sha256:16c75646ab58dc718679cfbc81d8342cca1fde31fd6a2deb2bc0f64737acd7bf",
+        "result_json": "{\"deidentified_text\":\"[PERSON] follow-up.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":600000,\"end\":16,\"label\":\"name\",\"replacement\":\"[PERSON]\",\"start\":0}]}",
+        "result_sha256": "9b1cf78d53c8072d6bf7e4cd8fecf63dbe217ab1569188d20807a96332676964"
+      }
+    },
+    {
+      "id": "transitive_cluster_union",
+      "categories": [
+        "overlap",
+        "merge"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "Ids ABC-123-XYZ-9 end.",
+      "detections": [
+        {
+          "label": "id",
+          "start": 4,
+          "end": 9,
+          "confidence_ppm": 900000
+        },
+        {
+          "label": "id",
+          "start": 8,
+          "end": 13,
+          "confidence_ppm": 900000
+        },
+        {
+          "label": "id",
+          "start": 12,
+          "end": 17,
+          "confidence_ppm": 900000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "ID_NUM",
+            "confidence_ppm": 900000,
+            "end": 9,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "id",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 4,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "ID_NUM",
+            "confidence_ppm": 900000,
+            "end": 13,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "id",
+            "outcome": "overlap_loser",
+            "recognized": true,
+            "start": 8,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "ID_NUM",
+            "confidence_ppm": 900000,
+            "end": 17,
+            "escalate": false,
+            "inputs": [
+              2
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "id",
+            "outcome": "overlap_loser",
+            "recognized": true,
+            "start": 12,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "Ids [ID_NUM] end.",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"Ids [ID_NUM] end.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"ID_NUM\",\"confidence_ppm\":900000,\"end\":17,\"label\":\"id\",\"replacement\":\"[ID_NUM]\",\"start\":4}]}",
+        "result_sha256": "41ac2da051805d6d87089e813fa275db8e1a3d93dd6c6d7a51232964cb3b195f"
+      }
+    },
+    {
+      "id": "adjacent_spans_stay_separate",
+      "categories": [
+        "overlap",
+        "boundary"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "2026-03-02555-014-7721",
+      "detections": [
+        {
+          "label": "date",
+          "start": 0,
+          "end": 10,
+          "confidence_ppm": 1000000
+        },
+        {
+          "label": "phone_number",
+          "start": 10,
+          "end": 22,
+          "confidence_ppm": 1000000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "DATE",
+            "confidence_ppm": 1000000,
+            "end": 10,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "date",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "PHONE",
+            "confidence_ppm": 1000000,
+            "end": 22,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "phone_number",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 10,
+            "strict_upgrade": false,
+            "span": 1
+          }
+        ],
+        "deidentified_text": "[DATE][PHONE]",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"[DATE][PHONE]\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"DATE\",\"confidence_ppm\":1000000,\"end\":10,\"label\":\"date\",\"replacement\":\"[DATE]\",\"start\":0},{\"action\":\"mask\",\"canonical_label\":\"PHONE\",\"confidence_ppm\":1000000,\"end\":22,\"label\":\"phone_number\",\"replacement\":\"[PHONE]\",\"start\":10}]}",
+        "result_sha256": "8e6564fb85956207d0254c6b9a660735af1d1d3135f7677a465234a102fb2b80"
+      }
+    },
+    {
+      "id": "balanced_prefers_specific_label",
+      "categories": [
+        "overlap",
+        "arbitration"
+      ],
+      "profile": "gdpr_pseudonymization",
+      "text": "Born 1980-02-03 per chart.",
+      "detections": [
+        {
+          "label": "date",
+          "start": 5,
+          "end": 15,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "date_of_birth",
+          "start": 5,
+          "end": 15,
+          "confidence_ppm": 700000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "replace",
+            "canonical_label": "DATE",
+            "confidence_ppm": 990000,
+            "end": 15,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "date",
+            "outcome": "overlap_loser",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "replace",
+            "canonical_label": "DATE_OF_BIRTH",
+            "confidence_ppm": 700000,
+            "end": 15,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "date_of_birth",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "Born [DATE_OF_BIRTH_REPLACED] per chart.",
+        "policy_digest": "sha256:d10cc4c7e1230f201e04ea30c314161a7b42c53d7f6b6c7b28f704a6da5f8eba",
+        "result_json": "{\"deidentified_text\":\"Born [DATE_OF_BIRTH_REPLACED] per chart.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"replace\",\"canonical_label\":\"DATE_OF_BIRTH\",\"confidence_ppm\":700000,\"end\":15,\"label\":\"date_of_birth\",\"replacement\":\"[DATE_OF_BIRTH_REPLACED]\",\"start\":5}]}",
+        "result_sha256": "d9c867929fc5b17653b8bddb4cb2283954573daf7210935f6bfddea67a27f2ff"
+      }
+    },
+    {
+      "id": "high_recall_union_keeps_strongest_action",
+      "categories": [
+        "overlap",
+        "arbitration",
+        "strict_no_leak"
+      ],
+      "profile": "gdpr_art9_health",
+      "text": "Born 1980-02-03 per chart.",
+      "detections": [
+        {
+          "label": "date",
+          "start": 5,
+          "end": 15,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "date_of_birth",
+          "start": 5,
+          "end": 15,
+          "confidence_ppm": 700000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "DATE",
+            "confidence_ppm": 990000,
+            "end": 15,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 80000,
+            "kind": "model",
+            "label": "date",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "replace",
+            "canonical_label": "DATE_OF_BIRTH",
+            "confidence_ppm": 700000,
+            "end": 15,
+            "escalate": true,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 100000,
+            "kind": "model",
+            "label": "date_of_birth",
+            "outcome": "overlap_loser",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "Born [DATE] per chart.",
+        "policy_digest": "sha256:d8a4acfdfa07a19750a0f095da045379cdcda0c4e20e2cce434217398b6d0cb1",
+        "result_json": "{\"deidentified_text\":\"Born [DATE] per chart.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"DATE\",\"confidence_ppm\":990000,\"end\":15,\"label\":\"date\",\"replacement\":\"[DATE]\",\"start\":5}]}",
+        "result_sha256": "e1f023ae48a94f5429d096b0bd4d89532e17968d850f013fd5c0cb88565f017b"
+      }
+    },
+    {
+      "id": "semantic_unit_merges_model_fragments",
+      "categories": [
+        "semantic",
+        "merge"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "DOB: 01/15/1970 recorded.",
+      "detections": [
+        {
+          "label": "date",
+          "start": 5,
+          "end": 7,
+          "confidence_ppm": 700000
+        },
+        {
+          "label": "date_of_birth",
+          "start": 7,
+          "end": 15,
+          "confidence_ppm": 900000
+        },
+        {
+          "label": "date",
+          "start": 5,
+          "end": 15,
+          "confidence_ppm": 950000,
+          "source": "semantic",
+          "validated": true
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "DATE_OF_BIRTH",
+            "confidence_ppm": 860000,
+            "end": 15,
+            "escalate": false,
+            "inputs": [
+              0,
+              1,
+              2
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "merged",
+            "label": "date_of_birth",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "DOB: [DATE_OF_BIRTH] recorded.",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"DOB: [DATE_OF_BIRTH] recorded.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"DATE_OF_BIRTH\",\"confidence_ppm\":860000,\"end\":15,\"label\":\"date_of_birth\",\"replacement\":\"[DATE_OF_BIRTH]\",\"start\":5}]}",
+        "result_sha256": "84baacc91e3287826ffe608eade00955fa3a68ac244e492c825a57f25a4d5399"
+      }
+    },
+    {
+      "id": "semantic_unit_unvalidated_weighting",
+      "categories": [
+        "semantic",
+        "merge"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "DOB: 01/15/1970 recorded.",
+      "detections": [
+        {
+          "label": "date",
+          "start": 5,
+          "end": 7,
+          "confidence_ppm": 700000
+        },
+        {
+          "label": "date_of_birth",
+          "start": 7,
+          "end": 15,
+          "confidence_ppm": 900000
+        },
+        {
+          "label": "date",
+          "start": 5,
+          "end": 15,
+          "confidence_ppm": 300000,
+          "source": "semantic",
+          "validated": false
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "DATE_OF_BIRTH",
+            "confidence_ppm": 750000,
+            "end": 15,
+            "escalate": false,
+            "inputs": [
+              0,
+              1,
+              2
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "merged",
+            "label": "date_of_birth",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "DOB: [DATE_OF_BIRTH] recorded.",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"DOB: [DATE_OF_BIRTH] recorded.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"DATE_OF_BIRTH\",\"confidence_ppm\":750000,\"end\":15,\"label\":\"date_of_birth\",\"replacement\":\"[DATE_OF_BIRTH]\",\"start\":5}]}",
+        "result_sha256": "bd93676d6327267ad598325f9bb2b99db0af709fb6a61e8b0baa242c304bc04e"
+      }
+    },
+    {
+      "id": "semantic_only_matches",
+      "categories": [
+        "semantic",
+        "semantic_only",
+        "threshold"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "Reach 555-014-7721 or 555-014-7722.",
+      "detections": [
+        {
+          "label": "phone_number",
+          "start": 6,
+          "end": 18,
+          "confidence_ppm": 800000,
+          "source": "semantic"
+        },
+        {
+          "label": "phone_number",
+          "start": 22,
+          "end": 34,
+          "confidence_ppm": 400000,
+          "source": "semantic"
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "PHONE",
+            "confidence_ppm": 800000,
+            "end": 18,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "semantic_only",
+            "label": "phone_number",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 6,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "mask",
+            "canonical_label": "PHONE",
+            "confidence_ppm": 400000,
+            "end": 34,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "semantic_only",
+            "label": "phone_number",
+            "outcome": "below_threshold",
+            "recognized": true,
+            "start": 22,
+            "strict_upgrade": false
+          }
+        ],
+        "deidentified_text": "Reach [PHONE] or 555-014-7722.",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"Reach [PHONE] or 555-014-7722.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"PHONE\",\"confidence_ppm\":800000,\"end\":18,\"label\":\"phone_number\",\"replacement\":\"[PHONE]\",\"start\":6}]}",
+        "result_sha256": "8f520e9f80c726824c8b6b32e0643966af732e3b0c69b575c9341eceefb478cc"
+      }
+    },
+    {
+      "id": "semantic_unit_label_less_specific_than_model",
+      "categories": [
+        "semantic",
+        "merge"
+      ],
+      "profile": "clinical_minimal_redaction",
+      "text": "Unit A-17 wing.",
+      "detections": [
+        {
+          "label": "street_address",
+          "start": 5,
+          "end": 9,
+          "confidence_ppm": 900000
+        },
+        {
+          "label": "location",
+          "start": 5,
+          "end": 14,
+          "confidence_ppm": 900000,
+          "source": "semantic"
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "mask",
+            "canonical_label": "STREET_ADDRESS",
+            "confidence_ppm": 900000,
+            "end": 14,
+            "escalate": false,
+            "inputs": [
+              0,
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "merged",
+            "label": "street_address",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 5,
+            "strict_upgrade": false,
+            "span": 0
+          }
+        ],
+        "deidentified_text": "Unit [STREET_ADDRESS].",
+        "policy_digest": "sha256:16c75646ab58dc718679cfbc81d8342cca1fde31fd6a2deb2bc0f64737acd7bf",
+        "result_json": "{\"deidentified_text\":\"Unit [STREET_ADDRESS].\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"mask\",\"canonical_label\":\"STREET_ADDRESS\",\"confidence_ppm\":900000,\"end\":14,\"label\":\"street_address\",\"replacement\":\"[STREET_ADDRESS]\",\"start\":5}]}",
+        "result_sha256": "eb77f6cc5b68a7b29d6b8c1005941a02af45f7db0aed06baa3b3e72224a28959"
+      }
+    },
+    {
+      "id": "surrogate_reuse_with_test_key",
+      "categories": [
+        "surrogate"
+      ],
+      "profile": "gdpr_pseudonymization",
+      "text": "Ada Quill met Bo Reed; Ada Quill left.",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 9,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "name",
+          "start": 14,
+          "end": 21,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "name",
+          "start": 23,
+          "end": 32,
+          "confidence_ppm": 990000
+        }
+      ],
+      "surrogate_key": "synthetic_test_key_a",
+      "expected": {
+        "decisions": [
+          {
+            "action": "replace",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 9,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "replace",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 21,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 14,
+            "strict_upgrade": false,
+            "span": 1
+          },
+          {
+            "action": "replace",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 32,
+            "escalate": false,
+            "inputs": [
+              2
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 23,
+            "strict_upgrade": false,
+            "span": 2
+          }
+        ],
+        "deidentified_text": "[PERSON_3332949d18deea40] met [PERSON_3fd5cc5b36539c6f]; [PERSON_3332949d18deea40] left.",
+        "policy_digest": "sha256:d10cc4c7e1230f201e04ea30c314161a7b42c53d7f6b6c7b28f704a6da5f8eba",
+        "result_json": "{\"deidentified_text\":\"[PERSON_3332949d18deea40] met [PERSON_3fd5cc5b36539c6f]; [PERSON_3332949d18deea40] left.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"replace\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":9,\"label\":\"name\",\"replacement\":\"[PERSON_3332949d18deea40]\",\"start\":0},{\"action\":\"replace\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":21,\"label\":\"name\",\"replacement\":\"[PERSON_3fd5cc5b36539c6f]\",\"start\":14},{\"action\":\"replace\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":32,\"label\":\"name\",\"replacement\":\"[PERSON_3332949d18deea40]\",\"start\":23}]}",
+        "result_sha256": "b901ff627c33ce23ef7ee8860c341193b340d04968e2cf757eb22c02b193f326"
+      }
+    },
+    {
+      "id": "surrogate_rotates_with_key",
+      "categories": [
+        "surrogate"
+      ],
+      "profile": "gdpr_pseudonymization",
+      "text": "Ada Quill met Bo Reed; Ada Quill left.",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 9,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "name",
+          "start": 14,
+          "end": 21,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "name",
+          "start": 23,
+          "end": 32,
+          "confidence_ppm": 990000
+        }
+      ],
+      "surrogate_key": "synthetic_test_key_b",
+      "expected": {
+        "decisions": [
+          {
+            "action": "replace",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 9,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "replace",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 21,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 14,
+            "strict_upgrade": false,
+            "span": 1
+          },
+          {
+            "action": "replace",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 32,
+            "escalate": false,
+            "inputs": [
+              2
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 23,
+            "strict_upgrade": false,
+            "span": 2
+          }
+        ],
+        "deidentified_text": "[PERSON_c0442bfbc95843fd] met [PERSON_d88f96cf0316046a]; [PERSON_c0442bfbc95843fd] left.",
+        "policy_digest": "sha256:d10cc4c7e1230f201e04ea30c314161a7b42c53d7f6b6c7b28f704a6da5f8eba",
+        "result_json": "{\"deidentified_text\":\"[PERSON_c0442bfbc95843fd] met [PERSON_d88f96cf0316046a]; [PERSON_c0442bfbc95843fd] left.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"replace\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":9,\"label\":\"name\",\"replacement\":\"[PERSON_c0442bfbc95843fd]\",\"start\":0},{\"action\":\"replace\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":21,\"label\":\"name\",\"replacement\":\"[PERSON_d88f96cf0316046a]\",\"start\":14},{\"action\":\"replace\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":32,\"label\":\"name\",\"replacement\":\"[PERSON_c0442bfbc95843fd]\",\"start\":23}]}",
+        "result_sha256": "87c665612c601c530aa59eb60f521a9dd273efcb190b9778b7b8abe0a1b48f47"
+      }
+    },
+    {
+      "id": "replace_without_key_uses_placeholder",
+      "categories": [
+        "surrogate"
+      ],
+      "profile": "gdpr_pseudonymization",
+      "text": "Ada Quill met Bo Reed; Ada Quill left.",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 9,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "name",
+          "start": 14,
+          "end": 21,
+          "confidence_ppm": 990000
+        }
+      ],
+      "expected": {
+        "decisions": [
+          {
+            "action": "replace",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 9,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 0,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "replace",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 21,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 14,
+            "strict_upgrade": false,
+            "span": 1
+          }
+        ],
+        "deidentified_text": "[PERSON_REPLACED] met [PERSON_REPLACED]; Ada Quill left.",
+        "policy_digest": "sha256:d10cc4c7e1230f201e04ea30c314161a7b42c53d7f6b6c7b28f704a6da5f8eba",
+        "result_json": "{\"deidentified_text\":\"[PERSON_REPLACED] met [PERSON_REPLACED]; Ada Quill left.\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"replace\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":9,\"label\":\"name\",\"replacement\":\"[PERSON_REPLACED]\",\"start\":0},{\"action\":\"replace\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":21,\"label\":\"name\",\"replacement\":\"[PERSON_REPLACED]\",\"start\":14}]}",
+        "result_sha256": "2cc499f8d4ba72e9282965b61be7b97317a619414310500e950b6f744472cb8b"
+      }
+    },
+    {
+      "id": "surrogate_unicode_surface",
+      "categories": [
+        "surrogate",
+        "unicode"
+      ],
+      "profile": "gdpr_pseudonymization",
+      "text": "Pat Léa 😀 李华 2026-01-02",
+      "detections": [
+        {
+          "label": "name",
+          "start": 4,
+          "end": 7,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "name",
+          "start": 10,
+          "end": 12,
+          "confidence_ppm": 990000
+        },
+        {
+          "label": "date",
+          "start": 13,
+          "end": 23,
+          "confidence_ppm": 990000
+        }
+      ],
+      "surrogate_key": "synthetic_test_key_a",
+      "expected": {
+        "decisions": [
+          {
+            "action": "replace",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 7,
+            "escalate": false,
+            "inputs": [
+              0
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 4,
+            "strict_upgrade": false,
+            "span": 0
+          },
+          {
+            "action": "replace",
+            "canonical_label": "PERSON",
+            "confidence_ppm": 990000,
+            "end": 12,
+            "escalate": false,
+            "inputs": [
+              1
+            ],
+            "keep_floor_ppm": 500000,
+            "kind": "model",
+            "label": "name",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 10,
+            "strict_upgrade": false,
+            "span": 1
+          },
+          {
+            "action": "replace",
+            "canonical_label": "DATE",
+            "confidence_ppm": 990000,
+            "end": 23,
+            "escalate": false,
+            "inputs": [
+              2
+            ],
+            "keep_floor_ppm": 550000,
+            "kind": "model",
+            "label": "date",
+            "outcome": "applied",
+            "recognized": true,
+            "start": 13,
+            "strict_upgrade": false,
+            "span": 2
+          }
+        ],
+        "deidentified_text": "Pat [PERSON_41fda2358fb133c7] 😀 [PERSON_6c922bd365d53d83] [DATE_f63215926f344f4b]",
+        "policy_digest": "sha256:d10cc4c7e1230f201e04ea30c314161a7b42c53d7f6b6c7b28f704a6da5f8eba",
+        "result_json": "{\"deidentified_text\":\"Pat [PERSON_41fda2358fb133c7] 😀 [PERSON_6c922bd365d53d83] [DATE_f63215926f344f4b]\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[{\"action\":\"replace\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":7,\"label\":\"name\",\"replacement\":\"[PERSON_41fda2358fb133c7]\",\"start\":4},{\"action\":\"replace\",\"canonical_label\":\"PERSON\",\"confidence_ppm\":990000,\"end\":12,\"label\":\"name\",\"replacement\":\"[PERSON_6c922bd365d53d83]\",\"start\":10},{\"action\":\"replace\",\"canonical_label\":\"DATE\",\"confidence_ppm\":990000,\"end\":23,\"label\":\"date\",\"replacement\":\"[DATE_f63215926f344f4b]\",\"start\":13}]}",
+        "result_sha256": "c06de531147d669776f728f2867e82720afde09bb74fc26ad27d5902e73f2495"
+      }
+    },
+    {
+      "id": "empty_input",
+      "categories": [
+        "empty"
+      ],
+      "profile": "hipaa_safe_harbor",
+      "text": "",
+      "detections": [],
+      "expected": {
+        "decisions": [],
+        "deidentified_text": "",
+        "policy_digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "result_json": "{\"deidentified_text\":\"\",\"offset_unit\":\"unicode_scalar\",\"profile\":\"medscale.kit_parity_result\",\"profile_version\":1,\"spans\":[]}",
+        "result_sha256": "c64a9cc2353089a0996564b04475563fbe467163536edff5622421bed94f813d"
+      }
+    }
+  ],
+  "error_cases": [
+    {
+      "id": "detection_label_invalid",
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "9name",
+          "start": 0,
+          "end": 3,
+          "confidence_ppm": 900000
+        }
+      ],
+      "expected": {
+        "code": "detection_label_invalid",
+        "field_path": "$.detections[0].label"
+      }
+    },
+    {
+      "id": "detection_label_whitespace",
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "first name",
+          "start": 0,
+          "end": 3,
+          "confidence_ppm": 900000
+        }
+      ],
+      "expected": {
+        "code": "detection_label_invalid",
+        "field_path": "$.detections[0].label"
+      }
+    },
+    {
+      "id": "detection_start_negative",
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "name",
+          "start": -1,
+          "end": 3,
+          "confidence_ppm": 900000
+        }
+      ],
+      "expected": {
+        "code": "detection_offset_invalid",
+        "field_path": "$.detections[0].start"
+      }
+    },
+    {
+      "id": "detection_empty_span",
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "name",
+          "start": 3,
+          "end": 3,
+          "confidence_ppm": 900000
+        }
+      ],
+      "expected": {
+        "code": "detection_offset_invalid",
+        "field_path": "$.detections[0].end"
+      }
+    },
+    {
+      "id": "detection_past_end",
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "name",
+          "start": 4,
+          "end": 10,
+          "confidence_ppm": 900000
+        }
+      ],
+      "expected": {
+        "code": "detection_offset_out_of_bounds",
+        "field_path": "$.detections[0].end"
+      }
+    },
+    {
+      "id": "detection_confidence_above_scale",
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 3,
+          "confidence_ppm": 1000001
+        }
+      ],
+      "expected": {
+        "code": "detection_confidence_invalid",
+        "field_path": "$.detections[0].confidence_ppm"
+      }
+    },
+    {
+      "id": "detection_confidence_negative",
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 3,
+          "confidence_ppm": -1
+        }
+      ],
+      "expected": {
+        "code": "detection_confidence_invalid",
+        "field_path": "$.detections[0].confidence_ppm"
+      }
+    },
+    {
+      "id": "detection_source_unknown",
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 3,
+          "confidence_ppm": 900000,
+          "source": "regex"
+        }
+      ],
+      "expected": {
+        "code": "detection_source_invalid",
+        "field_path": "$.detections[0].source"
+      }
+    },
+    {
+      "id": "override_label_unknown",
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 3,
+          "confidence_ppm": 900000
+        }
+      ],
+      "overrides": {
+        "NOT_A_LABEL": "keep"
+      },
+      "expected": {
+        "code": "override_label_unknown",
+        "field_path": "$.overrides"
+      }
+    },
+    {
+      "id": "override_alias_is_not_canonical",
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 3,
+          "confidence_ppm": 900000
+        }
+      ],
+      "overrides": {
+        "patient_name": "keep"
+      },
+      "expected": {
+        "code": "override_label_unknown",
+        "field_path": "$.overrides"
+      }
+    },
+    {
+      "id": "override_action_unknown",
+      "profile": "hipaa_safe_harbor",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 3,
+          "confidence_ppm": 900000
+        }
+      ],
+      "overrides": {
+        "PERSON": "obliterate"
+      },
+      "expected": {
+        "code": "override_action_unknown",
+        "field_path": "$.overrides"
+      }
+    },
+    {
+      "id": "surrogate_key_too_short",
+      "profile": "gdpr_pseudonymization",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 3,
+          "confidence_ppm": 900000
+        }
+      ],
+      "surrogate_key": "synthetic_test_key_short",
+      "expected": {
+        "code": "surrogate_key_invalid",
+        "field_path": "$.surrogate_key"
+      }
+    },
+    {
+      "id": "surrogate_key_too_long",
+      "profile": "gdpr_pseudonymization",
+      "text": "Ada Quill",
+      "detections": [
+        {
+          "label": "name",
+          "start": 0,
+          "end": 3,
+          "confidence_ppm": 900000
+        }
+      ],
+      "surrogate_key": "synthetic_test_key_long",
+      "expected": {
+        "code": "surrogate_key_invalid",
+        "field_path": "$.surrogate_key"
+      }
+    }
+  ],
+  "load_cases": [
+    {
+      "id": "load_australia_privacy_act",
+      "profile": "australia_privacy_act",
+      "expected": {
+        "digest": "sha256:be24288cd47ea8c740406803c781e856c92db5d3fbe91f8c03ca34ca58b0828b",
+        "name": "australia_privacy_act",
+        "required_capabilities": [
+          "actions.v1",
+          "labels.portable_taxonomy.v1",
+          "merge.cluster_union.v1",
+          "merge.semantic_units.v1",
+          "surrogate.hmac_sha256.v1",
+          "thresholds.keep_floor.v1"
+        ]
+      }
+    },
+    {
+      "id": "load_canada_pipeda",
+      "profile": "canada_pipeda",
+      "expected": {
+        "digest": "sha256:bbe34066655110a9748a59d65b151fd16fb391aa3e4ed60dbe114a6fae9cb7e6",
+        "name": "canada_pipeda",
+        "required_capabilities": [
+          "actions.v1",
+          "labels.portable_taxonomy.v1",
+          "merge.cluster_union.v1",
+          "merge.semantic_units.v1",
+          "surrogate.hmac_sha256.v1",
+          "thresholds.keep_floor.v1"
+        ]
+      }
+    },
+    {
+      "id": "load_clinical_minimal_redaction",
+      "profile": "clinical_minimal_redaction",
+      "expected": {
+        "digest": "sha256:16c75646ab58dc718679cfbc81d8342cca1fde31fd6a2deb2bc0f64737acd7bf",
+        "name": "clinical_minimal_redaction",
+        "required_capabilities": [
+          "actions.v1",
+          "labels.portable_taxonomy.v1",
+          "merge.cluster_union.v1",
+          "merge.semantic_units.v1",
+          "thresholds.keep_floor.v1"
+        ]
+      }
+    },
+    {
+      "id": "load_gdpr_art9_health",
+      "profile": "gdpr_art9_health",
+      "expected": {
+        "digest": "sha256:d8a4acfdfa07a19750a0f095da045379cdcda0c4e20e2cce434217398b6d0cb1",
+        "name": "gdpr_art9_health",
+        "required_capabilities": [
+          "actions.v1",
+          "labels.portable_taxonomy.v1",
+          "merge.cluster_union.v1",
+          "merge.semantic_units.v1",
+          "surrogate.hmac_sha256.v1",
+          "thresholds.keep_floor.v1"
+        ]
+      }
+    },
+    {
+      "id": "load_gdpr_pseudonymization",
+      "profile": "gdpr_pseudonymization",
+      "expected": {
+        "digest": "sha256:d10cc4c7e1230f201e04ea30c314161a7b42c53d7f6b6c7b28f704a6da5f8eba",
+        "name": "gdpr_pseudonymization",
+        "required_capabilities": [
+          "actions.v1",
+          "labels.portable_taxonomy.v1",
+          "merge.cluster_union.v1",
+          "merge.semantic_units.v1",
+          "surrogate.hmac_sha256.v1",
+          "thresholds.keep_floor.v1"
+        ]
+      }
+    },
+    {
+      "id": "load_hipaa_expert_review_assist",
+      "profile": "hipaa_expert_review_assist",
+      "expected": {
+        "digest": "sha256:b613b4ec7c7d6efc744db801c319407c03afb72784c1aa6e36cd1be3e1cf1f45",
+        "name": "hipaa_expert_review_assist",
+        "required_capabilities": [
+          "actions.v1",
+          "labels.portable_taxonomy.v1",
+          "merge.cluster_union.v1",
+          "merge.semantic_units.v1",
+          "thresholds.keep_floor.v1"
+        ]
+      }
+    },
+    {
+      "id": "load_hipaa_safe_harbor",
+      "profile": "hipaa_safe_harbor",
+      "expected": {
+        "digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "name": "hipaa_safe_harbor",
+        "required_capabilities": [
+          "actions.v1",
+          "labels.portable_taxonomy.v1",
+          "merge.cluster_union.v1",
+          "merge.semantic_units.v1",
+          "thresholds.keep_floor.v1"
+        ]
+      }
+    },
+    {
+      "id": "load_research_limited_dataset",
+      "profile": "research_limited_dataset",
+      "expected": {
+        "digest": "sha256:963fd0bd94efba2cbe7e7f597d83dd41781986c2c78c8b9ca92d7205000b3562",
+        "name": "research_limited_dataset",
+        "required_capabilities": [
+          "actions.v1",
+          "labels.portable_taxonomy.v1",
+          "merge.cluster_union.v1",
+          "merge.semantic_units.v1",
+          "thresholds.keep_floor.v1"
+        ]
+      }
+    },
+    {
+      "id": "load_strict_no_leak",
+      "profile": "strict_no_leak",
+      "expected": {
+        "digest": "sha256:222d1ce63111eb4a322f71fc8ec4ad86ea0f5f500e19af6b4868c832707c1082",
+        "name": "strict_no_leak",
+        "required_capabilities": [
+          "actions.v1",
+          "labels.portable_taxonomy.v1",
+          "merge.cluster_union.v1",
+          "merge.semantic_units.v1",
+          "strict_no_leak.v1",
+          "thresholds.keep_floor.v1"
+        ]
+      }
+    },
+    {
+      "id": "alias_resolves",
+      "profile": "gdpr",
+      "expected": {
+        "digest": "sha256:d10cc4c7e1230f201e04ea30c314161a7b42c53d7f6b6c7b28f704a6da5f8eba",
+        "name": "gdpr_pseudonymization",
+        "required_capabilities": [
+          "actions.v1",
+          "labels.portable_taxonomy.v1",
+          "merge.cluster_union.v1",
+          "merge.semantic_units.v1",
+          "surrogate.hmac_sha256.v1",
+          "thresholds.keep_floor.v1"
+        ]
+      }
+    },
+    {
+      "id": "name_normalizes_case_and_dashes",
+      "profile": " HIPAA-Safe-Harbor ",
+      "expected": {
+        "digest": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+        "name": "hipaa_safe_harbor",
+        "required_capabilities": [
+          "actions.v1",
+          "labels.portable_taxonomy.v1",
+          "merge.cluster_union.v1",
+          "merge.semantic_units.v1",
+          "thresholds.keep_floor.v1"
+        ]
+      }
+    },
+    {
+      "id": "blank_name",
+      "profile": "   ",
+      "expected": {
+        "code": "profile_name_invalid",
+        "field_path": "$.name"
+      }
+    },
+    {
+      "id": "unknown_profile",
+      "profile": "not_a_profile",
+      "expected": {
+        "code": "profile_unknown",
+        "field_path": "$.name"
+      }
+    },
+    {
+      "id": "python_only_profile_refused",
+      "profile": "china_pipl",
+      "expected": {
+        "code": "profile_not_portable",
+        "field_path": "$.name"
+      }
+    },
+    {
+      "id": "python_only_alias_refused",
+      "profile": "uk_ico",
+      "expected": {
+        "code": "profile_not_portable",
+        "field_path": "$.name"
+      }
+    },
+    {
+      "id": "structured_schema_policy_refused",
+      "profile": "fhir_hipaa_safe_harbor",
+      "expected": {
+        "code": "profile_not_portable",
+        "field_path": "$.name"
+      }
+    },
+    {
+      "id": "pinned_digest_mismatch",
+      "profile": "hipaa_safe_harbor",
+      "expected_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "expected": {
+        "code": "digest_mismatch",
+        "field_path": "$.digest"
+      }
+    },
+    {
+      "id": "stale_resource_digest",
+      "profile": "hipaa_safe_harbor",
+      "manifest_patch": {
+        "profiles": {
+          "hipaa_safe_harbor": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      },
+      "expected": {
+        "code": "resource_digest_mismatch",
+        "field_path": "$.profiles"
+      }
+    },
+    {
+      "id": "stale_taxonomy_digest",
+      "profile": "hipaa_safe_harbor",
+      "manifest_patch": {
+        "taxonomy_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "expected": {
+        "code": "taxonomy_digest_mismatch",
+        "field_path": "$.taxonomy_digest"
+      }
+    },
+    {
+      "id": "manifest_version_unsupported",
+      "profile": "hipaa_safe_harbor",
+      "manifest_patch": {
+        "schema_version": 2
+      },
+      "expected": {
+        "code": "manifest_version_unsupported",
+        "field_path": "$.schema_version"
+      }
+    },
+    {
+      "id": "manifest_ir_version_unsupported",
+      "profile": "hipaa_safe_harbor",
+      "manifest_patch": {
+        "ir_version": 2
+      },
+      "expected": {
+        "code": "ir_version_unsupported",
+        "field_path": "$.ir_version"
+      }
+    },
+    {
+      "id": "profile_ir_version_unsupported",
+      "profile": "hipaa_safe_harbor",
+      "profile_patch": {
+        "ir_version": 2
+      },
+      "expected": {
+        "code": "ir_version_unsupported",
+        "field_path": "$.ir_version"
+      }
+    },
+    {
+      "id": "profile_taxonomy_binding_mismatch",
+      "profile": "hipaa_safe_harbor",
+      "profile_patch": {
+        "taxonomy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      "expected": {
+        "code": "taxonomy_digest_mismatch",
+        "field_path": "$.taxonomy_digest"
+      }
+    },
+    {
+      "id": "capability_missing",
+      "profile": "strict_no_leak",
+      "profile_patch": {
+        "required_capabilities": [
+          "actions.v1",
+          "labels.portable_taxonomy.v1",
+          "merge.cluster_union.v1",
+          "merge.semantic_units.v1",
+          "safety_sweep.v1",
+          "strict_no_leak.v1",
+          "thresholds.keep_floor.v1"
+        ]
+      },
+      "expected": {
+        "code": "capability_missing",
+        "field_path": "$.required_capabilities"
+      }
+    },
+    {
+      "id": "merge_algorithm_unsupported",
+      "profile": "hipaa_safe_harbor",
+      "profile_patch": {
+        "merge": {
+          "algorithm": "openmed.portable_merge",
+          "version": 2
+        }
+      },
+      "expected": {
+        "code": "merge_algorithm_unsupported",
+        "field_path": "$.merge"
+      }
+    },
+    {
+      "id": "surrogate_algorithm_unsupported",
+      "profile": "gdpr_pseudonymization",
+      "profile_patch": {
+        "surrogate": {
+          "algorithm": "openmed.portable_surrogate.hmac_sha256",
+          "version": 2
+        }
+      },
+      "expected": {
+        "code": "surrogate_algorithm_unsupported",
+        "field_path": "$.surrogate"
+      }
+    },
+    {
+      "id": "arbitration_mode_unknown",
+      "profile": "hipaa_safe_harbor",
+      "profile_patch": {
+        "arbitration_mode": "best_effort"
+      },
+      "expected": {
+        "code": "profile_invalid",
+        "field_path": "$.arbitration_mode"
+      }
+    },
+    {
+      "id": "actions_incomplete",
+      "profile": "hipaa_safe_harbor",
+      "profile_patch": {
+        "actions": {
+          "PERSON": "mask"
+        }
+      },
+      "expected": {
+        "code": "profile_invalid",
+        "field_path": "$.actions"
+      }
+    },
+    {
+      "id": "default_action_unknown",
+      "profile": "hipaa_safe_harbor",
+      "profile_patch": {
+        "default_action": "obliterate"
+      },
+      "expected": {
+        "code": "profile_invalid",
+        "field_path": "$.default_action"
+      }
+    },
+    {
+      "id": "thresholds_out_of_range",
+      "profile": "hipaa_safe_harbor",
+      "profile_patch": {
+        "thresholds": {
+          "default": {
+            "escalate_below_ppm": 500000,
+            "keep_floor_ppm": 1000001
+          },
+          "labels": {}
+        }
+      },
+      "expected": {
+        "code": "profile_invalid",
+        "field_path": "$.thresholds"
+      }
+    }
+  ],
+  "ir": {
+    "schema": "medscale.portable_policy",
+    "version": 1
+  },
+  "manifest_sha256": "2abce99ec82976800f0a67ff5a77fdf02cca7436c7da9f8d850ff4118b275900",
+  "profiles": {
+    "australia_privacy_act": "sha256:be24288cd47ea8c740406803c781e856c92db5d3fbe91f8c03ca34ca58b0828b",
+    "canada_pipeda": "sha256:bbe34066655110a9748a59d65b151fd16fb391aa3e4ed60dbe114a6fae9cb7e6",
+    "clinical_minimal_redaction": "sha256:16c75646ab58dc718679cfbc81d8342cca1fde31fd6a2deb2bc0f64737acd7bf",
+    "gdpr_art9_health": "sha256:d8a4acfdfa07a19750a0f095da045379cdcda0c4e20e2cce434217398b6d0cb1",
+    "gdpr_pseudonymization": "sha256:d10cc4c7e1230f201e04ea30c314161a7b42c53d7f6b6c7b28f704a6da5f8eba",
+    "hipaa_expert_review_assist": "sha256:b613b4ec7c7d6efc744db801c319407c03afb72784c1aa6e36cd1be3e1cf1f45",
+    "hipaa_safe_harbor": "sha256:efbf832bbcee7e41f699052e46aa8e475d13d6ee86aebc687a2467bffc8b3f69",
+    "research_limited_dataset": "sha256:963fd0bd94efba2cbe7e7f597d83dd41781986c2c78c8b9ca92d7205000b3562",
+    "strict_no_leak": "sha256:222d1ce63111eb4a322f71fc8ec4ad86ea0f5f500e19af6b4868c832707c1082"
+  },
+  "excluded_profiles": {
+    "africa_malabo_baseline": "python_only_profile",
+    "china_pipl": "python_only_profile",
+    "clinical_preserve": "python_only_profile",
+    "eg_pdpl": "python_only_profile",
+    "fhir_hipaa_safe_harbor": "structured_schema_policy",
+    "fhir_research_limited_dataset": "structured_schema_policy",
+    "india_dpdp_act": "python_only_profile",
+    "india_health_id": "python_only_profile",
+    "ke_dpa": "python_only_profile",
+    "ma_law_09_08": "python_only_profile",
+    "ng_ndpa": "python_only_profile",
+    "omop_hipaa_safe_harbor": "structured_schema_policy",
+    "omop_research_limited_dataset": "structured_schema_policy",
+    "uk_ico_anonymisation": "python_only_profile",
+    "za_popia": "python_only_profile"
+  },
+  "taxonomy_digest": "sha256:df1a9b6ccbda1e187aad5979a8fd78366c990c59e10247ec980d8288de9a6cec",
+  "supported_capabilities": [
+    "actions.v1",
+    "labels.portable_taxonomy.v1",
+    "merge.cluster_union.v1",
+    "merge.semantic_units.v1",
+    "strict_no_leak.v1",
+    "surrogate.hmac_sha256.v1",
+    "thresholds.keep_floor.v1"
+  ],
+  "consumers": [
+    {
+      "surface": "python",
+      "test": "tests/unit/parity/test_portable_policy.py",
+      "gate": "pytest"
+    },
+    {
+      "surface": "swift",
+      "test": "swift/Tests/MedScaleKitTests/PortablePolicyVectorTests.swift",
+      "gate": "swift test --filter PortablePolicyVectorTests"
+    },
+    {
+      "surface": "kotlin",
+      "test": "android/medscalekit/src/test/kotlin/si/medscale/medscalekit/policy/PortablePolicyVectorTest.kt",
+      "gate": "--tests '*PortablePolicyVectorTest'"
+    },
+    {
+      "surface": "web",
+      "test": "tests/web/test_portable_policy.spec.ts",
+      "gate": "npm --prefix integrations/medscale-kit-web test"
+    }
+  ]
+}

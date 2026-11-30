@@ -6,7 +6,7 @@ import XCTest
 final class ClinicalBriefFHIRDocumentTests: XCTestCase {
     private func fixture() throws -> (ClinicalBrief, [String: Any]) {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let row = try XCTUnwrap(
             JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "tests/fixtures/clinical/brief_parity/verified.json")))
                 as? [String: Any])

@@ -13,7 +13,7 @@ import XCTest
 final class PortablePolicyVectorTests: XCTestCase {
     static let vectorsPath = "tests/fixtures/parity/portable_policy_vectors.json"
     static let androidPolicies = "android/medscalekit/src/main/assets/policies"
-    static let swiftPolicies = "swift/MedScaleKit/Sources/MedScaleKit/Resources/policies"
+    static let swiftPolicies = "swift/Sources/MedScaleKit/Resources/policies"
 
     func testBundledResourcesAreByteIdenticalAcrossKits() throws {
         let vectors = try Self.vectors()
@@ -273,7 +273,7 @@ final class PortablePolicyVectorTests: XCTestCase {
 
     private static func repositoryBytes(_ path: String) throws -> Data {
         var url = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { url.deleteLastPathComponent() }
+        for _ in 0..<4 { url.deleteLastPathComponent() }
         return try Data(contentsOf: url.appending(path: path))
     }
 

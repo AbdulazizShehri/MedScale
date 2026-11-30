@@ -56,7 +56,7 @@ SUPPORTED_DECISION_SCHEMA_VERSIONS: Final = (
 )
 DECISION_POLICY_VERSION: Final = "1.0.0"
 DECISION_COMPATIBILITY_POLICY: Final = "same_major"
-DEFAULT_CALIBRATION_ID: Final = "medscale_clinical.synthetic.fixed_option.v1"
+DEFAULT_CALIBRATION_ID: Final = "medscale.synthetic.fixed_option.v1"
 DEFAULT_CALIBRATION_VERSION: Final = "1.0.0"
 DEFAULT_QUESTION_ID: Final = "decision"
 MAX_INPUT_CHARS: Final = 8192
@@ -900,10 +900,10 @@ class DeterministicDecisionBackend:
     """Conservative dependency-free fallback for explicit lexical choices."""
 
     identity = DecisionBackendIdentity(
-        backend_id="medscale_clinical.deterministic.fixed_option.v1",
+        backend_id="medscale.deterministic.fixed_option.v1",
         kind=DecisionBackendKind.DETERMINISTIC,
         runtime="python",
-        model_id="openmed/deterministic-fixed-option",
+        model_id="medscale/deterministic-fixed-option",
         revision="1.0.0",
         license_id="Apache-2.0",
         deterministic=True,
@@ -2076,7 +2076,7 @@ def decision_request_schema() -> dict[str, Any]:
     )
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": f"https://openmed.dev/schemas/decision-request/{DECISION_SCHEMA_VERSION}",
+        "$id": f"https://medscale.si/schemas/decision-request/{DECISION_SCHEMA_VERSION}",
         "title": "MedScale Fixed-Option Decision Request",
         "type": "object",
         "additionalProperties": False,
@@ -2448,7 +2448,7 @@ def decision_result_schema() -> dict[str, Any]:
     extension_fields = list(_RESULT_EXTENSION_DEFAULTS)
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": f"https://openmed.dev/schemas/decision-result/{DECISION_SCHEMA_VERSION}",
+        "$id": f"https://medscale.si/schemas/decision-result/{DECISION_SCHEMA_VERSION}",
         "title": "MedScale Fixed-Option Decision Result",
         "type": "object",
         "additionalProperties": False,

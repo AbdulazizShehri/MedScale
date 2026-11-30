@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass, replace
 from enum import Enum
 from typing import Any
 
-REVISION_SCHEMA_VERSION = "medscale_clinical.transcript.revisions.v1"
+REVISION_SCHEMA_VERSION = "medscale.transcript.revisions.v1"
 MAX_TEXT_LENGTH = 65_536
 MAX_TOKENS = 4096
 MAX_REVISIONS = 4096

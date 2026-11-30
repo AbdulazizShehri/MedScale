@@ -238,7 +238,7 @@ class BatchRunManifest:
     shard_count: int
     document_count: int
     plan_fingerprint: str
-    openmed_version: str
+    medscale_version: str
     shards: tuple[ShardRecord, ...]
     schema_version: int = RUN_MANIFEST_SCHEMA_VERSION
 
@@ -368,7 +368,7 @@ class BatchRunManifest:
             "shard_count": self.shard_count,
             "document_count": self.document_count,
             "plan_fingerprint": self.plan_fingerprint,
-            "medscale_version": self.openmed_version,
+            "medscale_version": self.medscale_version,
             "shards": [record.to_dict() for record in self.shards],
         }
 
@@ -405,7 +405,7 @@ class BatchRunManifest:
                 shard_count=_required_integer(payload, "shard_count"),
                 document_count=_required_integer(payload, "document_count"),
                 plan_fingerprint=_required_str(payload, "plan_fingerprint"),
-                openmed_version=_required_str(payload, "medscale_version"),
+                medscale_version=_required_str(payload, "medscale_version"),
                 shards=tuple(
                     ShardRecord.from_dict(_mapping(entry, "shard"))
                     for entry in raw_shards
@@ -552,7 +552,7 @@ def build_run_manifest(
         shard_count=plan.shard_count,
         document_count=plan.document_count,
         plan_fingerprint=plan.fingerprint,
-        openmed_version=__version__,
+        medscale_version=__version__,
         shards=tuple(
             ShardRecord(
                 shard_id=shard.shard_id,

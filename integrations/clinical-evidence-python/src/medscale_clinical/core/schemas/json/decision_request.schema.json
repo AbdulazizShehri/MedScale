@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.dev/schemas/decision-request/1.2.0",
+  "$id": "https://medscale.si/schemas/decision-request/1.2.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "allOf": [
@@ -226,7 +226,7 @@
   ],
   "properties": {
     "calibration_id": {
-      "default": "openmed.synthetic.fixed_option.v1",
+      "default": "medscale.synthetic.fixed_option.v1",
       "pattern": "^[a-z][a-z0-9_.:/-]{0,127}$",
       "type": "string"
     },

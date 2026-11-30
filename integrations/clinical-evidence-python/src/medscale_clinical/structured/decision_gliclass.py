@@ -726,7 +726,7 @@ class GLiClassDecisionBackend(EncoderDecisionBackend):
         if not isinstance(runtime, str) or not runtime.strip():
             raise TypeError("runner must declare its runtime")
         variant = getattr(runner, "variant", None)
-        default_id = f"openmed.gliclass.v4.{runtime}"
+        default_id = f"medscale.gliclass.v4.{runtime}"
         if isinstance(variant, str) and variant:
             default_id = f"{default_id}.{variant}"
         if license_id is None:

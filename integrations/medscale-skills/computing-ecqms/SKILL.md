@@ -121,5 +121,5 @@ enter QDM.
 - MADiE (Measure Authoring Development Integrated Environment):
   https://madie.cms.gov/
 - Open-source CQL engine (HL7 cqframework): https://github.com/cqframework/clinical_quality_language
-- MedScale source: `openmed/processing/` (`analyze_text`), `medscale.clinical`
+- MedScale source: `medscale_clinical/processing/` (`analyze_text`), `medscale.clinical`
   (temporality).

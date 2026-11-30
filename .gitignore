@@ -7,6 +7,8 @@ Cargo.lock.bak
 apps/desktop-tauri/node_modules/
 apps/desktop-tauri/dist/
 integrations/medscale-sdk-ts/dist/
+integrations/medscale-kit-web/packages/kit-electron/dist/
+integrations/medscale-kit-web/packages/*/node_modules/
 apps/desktop-tauri/src-tauri/target/
 apps/desktop-tauri/src-tauri/gen/
 

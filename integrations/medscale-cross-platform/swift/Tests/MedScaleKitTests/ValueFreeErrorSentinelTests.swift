@@ -10,7 +10,7 @@ import XCTest
 
 /// Sentinel gate for value-free MedScaleKit errors.
 ///
-/// Every error type declared under `swift/MedScaleKit/Sources` is enumerated
+/// Every error type declared under `swift/Sources` is enumerated
 /// from source. Each declared case needs a sample here, and every sample and
 /// every driven failure is rendered through `localizedDescription`,
 /// `description`, `String(reflecting:)`, the bridged `NSError` and the

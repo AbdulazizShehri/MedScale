@@ -279,7 +279,7 @@ __all__ = [
     "GraphState",
     "OpenMedDeidentifyNode",
     "OpenMedReidentifyNode",
-    "OpenMedSpan",
+    "MedScaleSpan",
     "Reidentifier",
     "ReidentifyNode",
     "bind_state_graph",

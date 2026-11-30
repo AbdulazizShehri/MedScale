@@ -32,19 +32,19 @@ SDC_QUESTIONNAIRE_RESPONSE_PROFILE = (
     "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaireresponse"
 )
 MEDSCALE_CONFIDENCE_EXTENSION = (
-    "https://openmed.dev/fhir/StructureDefinition/extraction-confidence"
+    "https://medscale.si/fhir/StructureDefinition/extraction-confidence"
 )
 MEDSCALE_PROVENANCE_EXTENSION = (
-    "https://openmed.dev/fhir/StructureDefinition/source-provenance"
+    "https://medscale.si/fhir/StructureDefinition/source-provenance"
 )
 MEDSCALE_REVIEW_EXTENSION = (
-    "https://openmed.dev/fhir/StructureDefinition/review-required"
+    "https://medscale.si/fhir/StructureDefinition/review-required"
 )
 MEDSCALE_WARNING_EXTENSION = (
-    "https://openmed.dev/fhir/StructureDefinition/review-warning"
+    "https://medscale.si/fhir/StructureDefinition/review-warning"
 )
 MEDSCALE_SDC_VERSION_EXTENSION = (
-    "https://openmed.dev/fhir/StructureDefinition/sdc-version"
+    "https://medscale.si/fhir/StructureDefinition/sdc-version"
 )
 _ALLOWED_TYPES = frozenset(
     {
@@ -307,7 +307,7 @@ def to_questionnaire(
         "resourceType": "Questionnaire",
         "id": questionnaire_id,
         "meta": _meta(SDC_QUESTIONNAIRE_PROFILE),
-        "url": url or f"https://openmed.dev/fhir/Questionnaire/{questionnaire_id}",
+        "url": url or f"https://medscale.si/fhir/Questionnaire/{questionnaire_id}",
         "version": version,
         "status": status,
         "title": title,

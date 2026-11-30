@@ -30,7 +30,7 @@ _COMPARED_FIELDS: Final = (
     "schema_digest",
 )
 _FIELD_ORDER: Final = {field: index for index, field in enumerate(_COMPARED_FIELDS)}
-_VALIDATION_CAPABILITY: Final = "capability:org.openmed/catalog-diff@1.0.0"
+_VALIDATION_CAPABILITY: Final = "capability:org.medscale/catalog-diff@1.0.0"
 _VALIDATION_DIGEST: Final = "sha256:" + "0" * 64
 
 CatalogInput = ToolInventory | Mapping[str, Any]
@@ -325,7 +325,7 @@ def _validate_field_value(field: str, value: str, field_name: str) -> None:
         schema_digest = value
     try:
         ToolInventoryRecord(
-            tool_id="tool:org.openmed/catalog-diff",
+            tool_id="tool:org.medscale/catalog-diff",
             version="1.0.0",
             capability_class=capability_class,
             side_effect_class=side_effect_class,

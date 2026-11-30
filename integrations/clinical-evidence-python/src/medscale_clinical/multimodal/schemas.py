@@ -67,19 +67,19 @@ __all__ = [
 MULTIMODAL_SCHEMA_DIALECT: Final = "https://json-schema.org/draft/2020-12/schema"
 
 MANIFEST_SCHEMA_ID: Final = (
-    "https://openmed.ai/schemas/multimodal/asset-manifest-v1.schema.json"
+    "https://medscale.si/schemas/multimodal/asset-manifest-v1.schema.json"
 )
 BATCH_SCHEMA_ID: Final = (
-    "https://openmed.ai/schemas/multimodal/asset-batch-v1.schema.json"
+    "https://medscale.si/schemas/multimodal/asset-batch-v1.schema.json"
 )
 ABSTENTION_SCHEMA_ID: Final = (
-    "https://openmed.ai/schemas/multimodal/abstention-record-v1.schema.json"
+    "https://medscale.si/schemas/multimodal/abstention-record-v1.schema.json"
 )
 PROCESSING_SUMMARY_SCHEMA_ID: Final = (
-    "https://openmed.ai/schemas/multimodal/processing-summary-v1.schema.json"
+    "https://medscale.si/schemas/multimodal/processing-summary-v1.schema.json"
 )
 PROVIDER_RESULT_SCHEMA_ID: Final = (
-    "https://openmed.ai/schemas/multimodal/provider-result-v1.schema.json"
+    "https://medscale.si/schemas/multimodal/provider-result-v1.schema.json"
 )
 
 MULTIMODAL_SCHEMA_NAMES: Final = (

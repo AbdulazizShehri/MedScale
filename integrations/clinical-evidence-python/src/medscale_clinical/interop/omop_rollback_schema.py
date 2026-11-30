@@ -11,7 +11,7 @@ from .omop.mutation_batch import MAX_BATCH_MUTATIONS, MutationOperation
 from .omop_rollback_manifest import OMOP_ROLLBACK_MANIFEST_SCHEMA, RollbackStrategy
 
 OMOP_ROLLBACK_MANIFEST_JSON_SCHEMA_ID = (
-    "https://openmed.ai/schemas/interop/omop-rollback-manifest-v1.schema.json"
+    "https://medscale.si/schemas/interop/omop-rollback-manifest-v1.schema.json"
 )
 
 # These are the standard OMOP tables for which MedScale's staged mutation API

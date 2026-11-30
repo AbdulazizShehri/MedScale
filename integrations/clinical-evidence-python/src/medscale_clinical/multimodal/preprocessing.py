@@ -154,7 +154,7 @@ class PreprocessingProfile:
 
     @property
     def digest(self) -> str:
-        """Hash the versioned binary operator identity, shared with OpenMedKit."""
+        """Hash the versioned binary operator identity, shared with MedScaleKit."""
         integers = (
             self.version,
             *self.source_size,
@@ -163,7 +163,7 @@ class PreprocessingProfile:
             self.orientation,
             *self.background,
         )
-        data = b"medscale_clinical.preprocessing.v1\0" + struct.pack("<13I", *integers)
+        data = b"medscale.preprocessing.v1\0" + struct.pack("<13I", *integers)
         data += (
             "\0".join(
                 (self.interpolation, self.color_order, self.layout, self.dtype)
@@ -465,7 +465,7 @@ def qualify_profile(
     if not _sha(runtime_digest):
         _fail("runtime_digest_invalid")
     count = math.prod(profile.source_size)
-    identity = bytearray(b"medscale_clinical.preprocessing.vectors.v1\0")
+    identity = bytearray(b"medscale.preprocessing.vectors.v1\0")
     for channels in (3, 4):
         pixels = tuple(
             tuple((i * 37 + c * 71) % 256 for c in range(3))

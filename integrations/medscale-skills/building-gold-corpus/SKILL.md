@@ -135,5 +135,5 @@ print(len(fixtures), "fixtures;", sum(len(f.gold_spans) for f in fixtures), "spa
   https://www.i2b2.org/NLP/ and https://n2c2.dbmi.hms.harvard.edu/
 - MAE/MAI and inter-annotator agreement for span tasks (Cohen's κ, span F1):
   https://aclanthology.org/J96-2004/ (Carletta, on κ for NLP)
-- MedScale fixture loader: `openmed/eval/harness.py` (`load_fixtures`,
+- MedScale fixture loader: `medscale_clinical/eval/harness.py` (`load_fixtures`,
   `BenchmarkFixture.from_mapping`).

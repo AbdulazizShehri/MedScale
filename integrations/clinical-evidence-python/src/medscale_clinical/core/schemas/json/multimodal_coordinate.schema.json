@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.dev/schemas/v3/ingest/multimodal-coordinate.schema.json",
+  "$id": "https://medscale.si/schemas/v3/ingest/multimodal-coordinate.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
     "dimensions": {

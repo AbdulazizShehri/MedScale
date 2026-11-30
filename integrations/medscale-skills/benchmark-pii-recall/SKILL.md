@@ -1,6 +1,6 @@
 ---
 name: benchmark-pii-recall
-description: "Benchmark an MedScale PII model with synthetic gold spans and report label-aware exact-span and grapheme recall without emitting identifier surfaces. Use when an agent must compare a model, threshold, backend, or quantized artifact and enforce a recall floor before release."
+description: "Benchmark a MedScale PII model with synthetic gold spans and report label-aware exact-span and grapheme recall without emitting identifier surfaces. Use when an agent must compare a model, threshold, backend, or quantized artifact and enforce a recall floor before release."
 ---
 
 # Benchmark PII recall

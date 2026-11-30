@@ -6,7 +6,7 @@ import XCTest
 final class DocumentIntakeParityTests: XCTestCase {
     private func corpus() throws -> [String: Any] {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let data = try Data(contentsOf: root.appending(path: "tests/fixtures/parity/document_intake_v1.json"))
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
     }

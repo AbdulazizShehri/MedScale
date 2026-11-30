@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # Modified from maziyarpanahi/openmed@5b79cae5 (openmed/core/kit_parity.py): renamed package/symbols to medscale_clinical / MedScale.
-"""Versioned OpenMedKit kit-parity result profile.
+"""Versioned MedScaleKit kit-parity result profile.
 
-Every OpenMedKit surface (Python, Swift, Kotlin, the TypeScript web package,
+Every MedScaleKit surface (Python, Swift, Kotlin, the TypeScript web package,
 and the React Native and Electron projections) can project its native
 de-identification result into one small, value-free record and serialize it to
 the same canonical JSON bytes. ``tests/fixtures/parity/kit_parity_vectors.json``
 holds the shared golden vectors; this module is the Python reference
 implementation of the profile.
 
-Profile ``medscale_clinical.kit_parity_result`` version 1:
+Profile ``medscale.kit_parity_result`` version 1:
 
 * Offsets are half-open ``[start, end)`` Unicode scalar (code point) offsets
   into the exact, unnormalized source text. UTF-8 and UTF-16 offsets are
@@ -49,7 +49,7 @@ from .labels import CANONICAL_LABELS
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from .pii import DeidentificationResult, PIIEntity
 
-PROFILE_NAME: Final = "medscale_clinical.kit_parity_result"
+PROFILE_NAME: Final = "medscale.kit_parity_result"
 PROFILE_VERSION: Final = 1
 SUPPORTED_PROFILE_VERSIONS: Final[frozenset[int]] = frozenset({PROFILE_VERSION})
 OFFSET_UNIT: Final = "unicode_scalar"

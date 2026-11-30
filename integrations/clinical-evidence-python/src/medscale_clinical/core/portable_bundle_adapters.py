@@ -63,10 +63,10 @@ LOSS_UNKNOWN = "unknown"
 LOSS_ARTIFACT_SKIPPED = "artifact_format_not_portable"
 
 DEFAULT_APPLE_PLATFORMS = (("ios", "17.0"), ("macos", "14.0"))
-"""Minimum Apple OS versions declared by OpenMedKit's Swift package."""
+"""Minimum Apple OS versions declared by MedScaleKit's Swift package."""
 
 DEFAULT_ANDROID_MIN_SDK = "26"
-"""Minimum Android API level declared by the OpenMedKit Android library."""
+"""Minimum Android API level declared by the MedScaleKit Android library."""
 
 DEFAULT_SDK_RANGE = ("4.0.0", "5.0.0")
 """Default compatible SDK range for adapter-built manifests."""
@@ -286,7 +286,7 @@ def manifest_from_onnx(
     model: Mapping[str, Any] | None = None,
     license_id: str | None = None,
     export_provenance: Mapping[str, Any] | None = None,
-    sdks: Sequence[str] = ("medscale-python", "openmedkit-android", "openmedkit-web"),
+    sdks: Sequence[str] = ("medscale-python", "medscalekit-android", "medscale-kit-web"),
     skip_unsupported: bool = False,
     decoder: tuple[str, int] | None = None,
     policy_range: tuple[int, int] = (1, 2),
@@ -400,7 +400,7 @@ def manifest_from_mlx(
     license_id: str | None = None,
     export_provenance: Mapping[str, Any] | None = None,
     precision: str | None = None,
-    sdks: Sequence[str] = ("medscale-python", "openmedkit-swift"),
+    sdks: Sequence[str] = ("medscale-python", "medscalekit-swift"),
     decoder: tuple[str, int] | None = None,
     policy_range: tuple[int, int] = (1, 2),
 ) -> PortableManifestDraft:
@@ -509,7 +509,7 @@ def manifest_from_coreml(
     model: Mapping[str, Any] | None = None,
     license_id: str | None = None,
     export_provenance: Mapping[str, Any] | None = None,
-    sdks: Sequence[str] = ("openmedkit-swift",),
+    sdks: Sequence[str] = ("medscalekit-swift",),
     decoder: tuple[str, int] | None = None,
     policy_range: tuple[int, int] = (1, 2),
 ) -> PortableManifestDraft:
@@ -791,7 +791,7 @@ def _assemble(
         },
         "provenance": {"export_record": None, "source_digest": source_digest},
         "runtimes": runtimes,
-        "schema": "medscale_clinical.portable_bundle",
+        "schema": "medscale.portable_bundle",
         "schema_version": 1,
         "segmenter": segmenter,
         "tokenizer": tokenizer,

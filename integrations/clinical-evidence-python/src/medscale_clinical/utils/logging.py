@@ -49,7 +49,7 @@ def get_logger(name: str) -> logging.Logger:
     """
     if name == "medscale_clinical" or name.startswith("medscale."):
         return logging.getLogger(name)
-    return logging.getLogger(f"openmed.{name}")
+    return logging.getLogger(f"medscale.{name}")
 
 
 class MedScaleLogger:

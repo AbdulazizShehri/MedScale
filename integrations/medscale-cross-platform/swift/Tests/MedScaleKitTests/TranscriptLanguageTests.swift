@@ -6,7 +6,7 @@ import XCTest
 final class TranscriptLanguageTests: XCTestCase {
     func testSharedPythonSwiftSyntheticLanguageDecisions() throws {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let data = try Data(contentsOf: root.appending(path: "tests/fixtures/multimodal/transcript_language.json"))
         let cases = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
         for item in cases {

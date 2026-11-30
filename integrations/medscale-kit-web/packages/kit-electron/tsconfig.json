@@ -5,11 +5,20 @@
     "moduleResolution": "Bundler",
     "rootDir": "../..",
     "paths": {
-      "@medscale/kit-web": ["../../src/index.ts"],
-      "medscale": ["../../src/index.ts"]
+      "@medscale/kit-web": [
+        "../../src/index.ts"
+      ],
+      "medscale": [
+        "../../src/index.ts"
+      ]
     },
-    "lib": ["ES2022", "DOM"],
-    "types": ["node"],
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "types": [
+      "node"
+    ],
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
@@ -21,5 +30,8 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts"
+  ]
 }

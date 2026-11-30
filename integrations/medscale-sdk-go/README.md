@@ -129,7 +129,7 @@ func main() {
 	// The same route accepts an OpenAI-compatible Decisions body and answers
 	// in that shape. Model must name the model the service decides with.
 	answers, err := client.OpenAIDecisions(ctx, medscale.OpenAIDecisionsRequest{
-		Model: "openmed/deterministic-fixed-option",
+		Model: "medscale/deterministic-fixed-option",
 		Input: "Synthetic review priority is urgent.",
 		Questions: []medscale.JSONObject{
 			{"type": "predicate", "name": "urgent"},

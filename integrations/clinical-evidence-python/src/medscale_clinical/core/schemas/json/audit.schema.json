@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.dev/schemas/v1/audit.schema.json",
+  "$id": "https://medscale.si/schemas/v1/audit.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {

@@ -35,7 +35,7 @@ final class DocumentRedactionContractTests: XCTestCase {
         let masks: [DocumentRedactionMask] = [.span(0..<4), .box(page: 0, box: box(1, 2, 3, 4.5))]
         let request = DocumentRedactionRequest(report: report, masks: masks)
         // The same vector is asserted by Android's DocumentRedactionExportTest.
-        XCTAssertEqual(request.binding, "9e1f9f4ea6a29afb6aeaddae7371b52ea919ae6e800b19c320d8b5a688eb2d4d")
+        XCTAssertEqual(request.binding, "6928553e9eba19dc4d257969bd387371987ba83bbf9e7c29adea8fd541509a20")
         XCTAssertEqual(DocumentRedactionRequest(report: report, masks: masks.reversed() + masks).binding, request.binding)
         XCTAssertNotEqual(DocumentRedactionRequest(report: report, masks: [.span(0..<4)]).binding, request.binding)
         XCTAssertNotEqual(DocumentRedactionRequest(report: report, masks: masks, policy: DocumentRedactionPolicy(padding: 3)).binding, request.binding)
@@ -84,7 +84,7 @@ final class DocumentRedactionContractTests: XCTestCase {
 
     func testForwardTransformReproducesSharedIntakeVectors() throws {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let data = try Data(contentsOf: root.appending(path: "tests/fixtures/parity/document_intake_v1.json"))
         let corpus = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         var checked = 0

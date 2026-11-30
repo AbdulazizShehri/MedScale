@@ -68,7 +68,7 @@ _CLINICAL_DOCUMENT_COMPOSITION_PROFILE = (
     "http://hl7.org/fhir/uv/fhir-clinical-document/StructureDefinition/"
     "clinical-document-composition|1.1.0"
 )
-_IDENTIFIER_SYSTEM = "https://openmed.dev/fhir/sid/pseudonymous-identifier"
+_IDENTIFIER_SYSTEM = "https://medscale.si/fhir/sid/pseudonymous-identifier"
 _DEFAULT_DATE = "2026-01-01T00:00:00Z"
 
 
@@ -402,7 +402,7 @@ def build_ipa_patient_access(
         bundle_type="searchset",
     )
     bundle["total"] = len(bundle["entry"])
-    bundle["link"] = [{"relation": "self", "url": f"urn:openmed:ipa:{document_id}"}]
+    bundle["link"] = [{"relation": "self", "url": f"urn:medscale:ipa:{document_id}"}]
     if validate_output:
         _raise_if_invalid(bundle, FHIRVersion.R4, "ipa")
     return bundle
@@ -778,11 +778,11 @@ def _stable_id(document_id: str, resource_type: str, value: str) -> str:
     digest = hashlib.sha256(
         f"{document_id}\x1f{resource_type}\x1f{value}".encode()
     ).hexdigest()[:24]
-    return f"openmed-{digest}"
+    return f"medscale-{digest}"
 
 
 def _stable_identifier(document_id: str, system: str, value: str) -> str:
     digest = hashlib.sha256(
         f"{document_id}\x1f{system}\x1f{value}".encode()
     ).hexdigest()[:24]
-    return f"openmed-id-{digest}"
+    return f"medscale-id-{digest}"

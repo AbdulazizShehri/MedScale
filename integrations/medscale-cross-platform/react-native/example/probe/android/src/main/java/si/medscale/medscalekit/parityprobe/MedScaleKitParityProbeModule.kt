@@ -1,4 +1,4 @@
-package com.medscale.medscalekit.parityprobe
+package si.medscale.medscalekit.parityprobe
 
 import android.content.pm.ApplicationInfo
 import android.os.Build
@@ -8,11 +8,11 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.module.annotations.ReactModule
-import com.medscale.medscalekit.EntityPrediction
-import com.medscale.medscalekit.MedScaleBackend
-import com.medscale.medscalekit.MedScaleKit
-import com.medscale.medscalekit.UnicodeOffsetContract
-import com.medscale.medscalekit.policy.PolicyProfiles
+import si.medscale.medscalekit.EntityPrediction
+import si.medscale.medscalekit.MedScaleBackend
+import si.medscale.medscalekit.MedScaleKit
+import si.medscale.medscalekit.UnicodeOffsetContract
+import si.medscale.medscalekit.policy.PolicyProfiles
 import java.io.File
 import java.security.MessageDigest
 import java.security.SecureRandom

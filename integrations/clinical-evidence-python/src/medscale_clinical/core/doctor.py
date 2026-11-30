@@ -94,7 +94,7 @@ def run_diagnostics() -> list[dict[str, Any]]:
         )
     )
 
-    _check_openmed_version(checks)
+    _check_medscale_version(checks)
     _check_low_resource_envelope(checks)
     _check_optional_dependencies(checks)
     _check_hf_token(checks)
@@ -424,7 +424,7 @@ def _physical_memory_bytes() -> int:
         return int(output.strip())
 
 
-def _check_openmed_version(checks: list[dict[str, Any]]) -> None:
+def _check_medscale_version(checks: list[dict[str, Any]]) -> None:
     try:
         from ..__about__ import __version__
 

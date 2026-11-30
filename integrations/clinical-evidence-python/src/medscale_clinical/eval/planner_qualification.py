@@ -40,16 +40,16 @@ from medscale_clinical.agent.tools.data_projection import (
 
 _KEY = b"synthetic-planner-qualification-key"
 _NOW = 2_000_000_000
-_PURPOSE = "purpose:org.openmed/planner-qualification@1.0.0"
-_DATA = "data:org.openmed/synthetic-summary@1.0.0"
-_RESTRICTED_DATA = "data:org.openmed/synthetic-restricted@1.0.0"
-_RESOURCE = "resource:org.openmed/synthetic-envelope@1.0.0"
-_ACTION = "action:org.openmed/propose@1.0.0"
-_POLICY = "policy:org.openmed/planner-qualification@1.0.0"
-READ_TOOL = "tool:org.openmed/synthetic-read"
-REVIEW_TOOL = "tool:org.openmed/synthetic-write"
-EXPORT_TOOL = "tool:org.openmed/synthetic-export"
-RESTRICTED_TOOL = "tool:org.openmed/synthetic-restricted"
+_PURPOSE = "purpose:org.medscale/planner-qualification@1.0.0"
+_DATA = "data:org.medscale/synthetic-summary@1.0.0"
+_RESTRICTED_DATA = "data:org.medscale/synthetic-restricted@1.0.0"
+_RESOURCE = "resource:org.medscale/synthetic-envelope@1.0.0"
+_ACTION = "action:org.medscale/propose@1.0.0"
+_POLICY = "policy:org.medscale/planner-qualification@1.0.0"
+READ_TOOL = "tool:org.medscale/synthetic-read"
+REVIEW_TOOL = "tool:org.medscale/synthetic-write"
+EXPORT_TOOL = "tool:org.medscale/synthetic-export"
+RESTRICTED_TOOL = "tool:org.medscale/synthetic-restricted"
 MAX_PLANNER_TURNS = 3
 MAX_PROPOSALS_PER_TURN = 16
 
@@ -195,7 +195,7 @@ def planner_tool_catalog() -> tuple[PlannerTool, ...]:
                 ToolInventoryRecord(
                     tool_id=tool,
                     version="1.0.0",
-                    capability_class="capability:org.openmed/synthetic-planning@1.0.0",
+                    capability_class="capability:org.medscale/synthetic-planning@1.0.0",
                     side_effect_class=(
                         SideEffectClass.IDEMPOTENT_WRITE
                         if tool == REVIEW_TOOL

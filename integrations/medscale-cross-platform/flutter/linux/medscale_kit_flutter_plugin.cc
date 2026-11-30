@@ -1,4 +1,4 @@
-#include "include/medscalekit_flutter/open_med_kit_flutter_plugin.h"
+#include "include/medscalekit_flutter/medscale_kit_flutter_plugin.h"
 
 #include <glib.h>
 
@@ -55,7 +55,7 @@ void HandleMethodCall(
 
 }  // namespace
 
-void open_med_kit_flutter_plugin_register_with_registrar(
+void medscale_kit_flutter_plugin_register_with_registrar(
     FlPluginRegistrar* registrar) {
   FlBinaryMessenger* messenger = fl_plugin_registrar_get_messenger(registrar);
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();

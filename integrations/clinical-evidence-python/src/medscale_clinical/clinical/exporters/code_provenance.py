@@ -31,15 +31,15 @@ __all__ = [
 ]
 
 CODE_SYSTEM_VERSION_SOURCE_EXTENSION_URL = (
-    "https://openmed.ai/fhir/StructureDefinition/code-system-version-source"
+    "https://medscale.si/fhir/StructureDefinition/code-system-version-source"
 )
 GROUNDING_CODE_PROVENANCE_EXTENSION_URL = (
-    "https://openmed.ai/fhir/StructureDefinition/grounded-code-provenance"
+    "https://medscale.si/fhir/StructureDefinition/grounded-code-provenance"
 )
 # Keep the adjective used by the existing FHIR exporter as a public alias.
 GROUNDED_CODE_PROVENANCE_EXTENSION_URL = GROUNDING_CODE_PROVENANCE_EXTENSION_URL
 USER_SUPPLIED_TERMINOLOGY_PROVENANCE_EXTENSION_URL = (
-    "https://openmed.ai/fhir/StructureDefinition/user-supplied-terminology-provenance"
+    "https://medscale.si/fhir/StructureDefinition/user-supplied-terminology-provenance"
 )
 USER_SUPPLIED_TERMINOLOGY_ASSIST_ONLY_DISCLAIMER = (
     "Assist-only terminology grounding for human review; not a clinical coding, "

@@ -47,7 +47,7 @@ def deprecated(
             target, "__qualname__", getattr(target, "__name__", "API")
         )
         message = (
-            f"{qualified_name} is deprecated since OpenMed {since} and is planned "
+            f"{qualified_name} is deprecated since MedScale {since} and is planned "
             f"for removal in {remove_in}."
         )
         if replacement:

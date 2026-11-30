@@ -885,7 +885,7 @@ class _MedScaleBindings {
     final ffi.DynamicLibrary library = _library(explicitPath);
     final int abi = library.lookupFunction<_Uint32Native, _Uint32Dart>(
         'medscale_ffi_abi_version')();
-    if (abi != openMedKitFfiAbiVersion) {
+    if (abi != medScaleKitFfiAbiVersion) {
       throw const MedScaleFfiException(
         3,
         'the native library ABI does not match these bindings',

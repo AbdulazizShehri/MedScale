@@ -232,7 +232,7 @@ function safeErrorMessage(code: SidecarErrorCode): string {
     case "SIDECAR_ARTIFACT_INCOMPATIBLE":
       return "The MedScale sidecar bundle is not compatible with this host.";
     case "SIDECAR_ARTIFACT_MISMATCH":
-      return "An MedScale sidecar artifact does not match its manifest.";
+      return "A MedScale sidecar artifact does not match its manifest.";
     case "SIDECAR_ARTIFACT_MISSING":
       return "A required MedScale sidecar artifact is missing.";
     case "SIDECAR_MANIFEST_INVALID":

@@ -75,7 +75,7 @@ class FHIRWriteLabelPolicy:
 
     security_system: str = "http://terminology.hl7.org/CodeSystem/v3-ObservationValue"
     security_code: str = "AIAST"
-    tag_system: str = "https://openmed.ai/fhir/CodeSystem/write-origin"
+    tag_system: str = "https://medscale.si/fhir/CodeSystem/write-origin"
     tag_code: str = "machine-generated"
     attesting_roles: frozenset[str] = frozenset()
 

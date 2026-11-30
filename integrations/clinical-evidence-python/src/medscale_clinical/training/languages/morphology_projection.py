@@ -11,7 +11,7 @@ occurrence, or emits a span that cuts through an affix or a grapheme cluster.
 :func:`project_labels` matches each projected base form (lemma) against the
 target text through a caller-supplied :class:`MorphologyProfile`. Every
 emitted label is a half-open Unicode code-point span into the exact,
-unnormalized source text (see ``openmed/core/decoding/OFFSET_CONTRACT.md``)
+unnormalized source text (see ``medscale_clinical/core/decoding/OFFSET_CONTRACT.md``)
 together with the matching extended-grapheme and UTF-8 byte coordinates.
 Projections that cannot be resolved to exactly one grapheme-safe span are
 routed to review with a controlled reason code instead of being emitted as

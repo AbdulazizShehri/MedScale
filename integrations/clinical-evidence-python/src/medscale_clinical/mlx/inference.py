@@ -1329,7 +1329,7 @@ def _resolve_mlx_model(
         )
 
     # On-the-fly conversion
-    mlx_cache = Path(cache_dir or "~/.cache/openmed/mlx").expanduser()
+    mlx_cache = Path(cache_dir or "~/.cache/medscale/mlx").expanduser()
     safe_name = full_model_id.replace("/", "_")
     output_dir = mlx_cache / safe_name
 

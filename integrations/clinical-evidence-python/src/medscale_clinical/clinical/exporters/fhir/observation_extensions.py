@@ -44,7 +44,7 @@ FHIR_R4 = "R4"
 FHIR_R5 = "R5"
 _FHIR_VERSIONS = frozenset({FHIR_R4, FHIR_R5})
 
-OBSERVATION_EXTENSION_BASE_URL = "https://openmed.ai/fhir/StructureDefinition/"
+OBSERVATION_EXTENSION_BASE_URL = "https://medscale.si/fhir/StructureDefinition/"
 OBSERVATION_UNKNOWN_STATE_EXTENSION_URL = (
     f"{OBSERVATION_EXTENSION_BASE_URL}observation-unknown-state"
 )

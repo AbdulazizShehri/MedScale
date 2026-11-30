@@ -16,7 +16,7 @@ from dataclasses import asdict, dataclass
 from enum import Enum
 from typing import Any
 
-SCHEMA_VERSION = "medscale_clinical.multimodal.fused-evidence.v1"
+SCHEMA_VERSION = "medscale.multimodal.fused-evidence.v1"
 MAX_NODES = 1024
 MAX_EDGES = 4096
 _MAX_COORDINATE = 2**31 - 1

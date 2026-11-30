@@ -91,7 +91,7 @@ _DEFAULT_SYSTEM_PRIORITY: tuple[str, ...] = (
 )
 
 _GROUNDING_ASSIST_EXTENSION_URL = (
-    "https://openmed.ai/fhir/StructureDefinition/medical-device-assist"
+    "https://medscale.si/fhir/StructureDefinition/medical-device-assist"
 )
 _GROUNDING_ASSIST_ONLY_DISCLAIMER = (
     "Assist-only terminology grounding for human review; not an autonomous "

@@ -43,7 +43,7 @@ _LAZY_IMPORTS = {
     "adeidentify": ".aio",
     "aextract_pii": ".aio",
     "ModelLoader": ".core",
-    "OpenMedConfig": ".core",
+    "MedScaleConfig": ".core",
     "ModelCachePolicy": ".core",
     "load_model": ".core",
     "BackendSpec": ".core.capabilities",
@@ -54,7 +54,7 @@ _LAZY_IMPORTS = {
     "is_backend_available": ".core.capabilities",
     "require_backend": ".core.capabilities",
     "ERROR_CODES": ".core.errors",
-    "OpenMedError": ".core.errors",
+    "MedScaleError": ".core.errors",
     "InputError": ".core.errors",
     "ConfigurationError": ".core.errors",
     "CapabilityError": ".core.errors",
@@ -162,8 +162,8 @@ _LAZY_IMPORTS = {
     "SubjectResolutionError": ".core.surrogate_vault",
     "VaultConsistencyReport": ".core.surrogate_vault",
     "VaultRotationResult": ".core.surrogate_vault",
-    "OpenMedMLXLanguageModel": ".mlx.lm",
-    "OpenMedPagedKVCache": ".mlx.lm",
+    "MedScaleMLXLanguageModel": ".mlx.lm",
+    "MedScalePagedKVCache": ".mlx.lm",
     "PagedKVCacheConfig": ".mlx.lm",
     "PagedKVCachePlan": ".mlx.lm",
     "PagedKVCacheStats": ".mlx.lm",
@@ -448,7 +448,7 @@ def analyze_text(
             checkpoint defaults to ``["disease"]``.
         threshold: Native extraction threshold, defaulting to 0.5. The final
             ``confidence_threshold`` filter applies independently afterwards.
-        config: Optional :class:`~medscale_clinical.core.config.OpenMedConfig` instance.
+        config: Optional :class:`~medscale_clinical.core.config.MedScaleConfig` instance.
         loader: Reuse an existing :class:`~medscale_clinical.core.models.ModelLoader`.
         aggregation_strategy: Hugging Face aggregation strategy (``"simple"`` by
             default). Set to ``None`` to work with raw token outputs.
@@ -899,7 +899,7 @@ __all__ = [
     "__version__",
     "ModelLoader",
     "load_model",
-    "OpenMedConfig",
+    "MedScaleConfig",
     "ModelCachePolicy",
     "OnnxEntity",
     "OnnxModel",
@@ -970,8 +970,8 @@ __all__ = [
     "explain",
     "ExplainReport",
     "generate_text",
-    "OpenMedMLXLanguageModel",
-    "OpenMedPagedKVCache",
+    "MedScaleMLXLanguageModel",
+    "MedScalePagedKVCache",
     "PagedKVCacheConfig",
     "PagedKVCachePlan",
     "PagedKVCacheStats",
@@ -1007,7 +1007,7 @@ __all__ = [
     "DeidentificationResult",
     # Structured public error taxonomy
     "ERROR_CODES",
-    "OpenMedError",
+    "MedScaleError",
     "InputError",
     "ConfigurationError",
     "CapabilityError",

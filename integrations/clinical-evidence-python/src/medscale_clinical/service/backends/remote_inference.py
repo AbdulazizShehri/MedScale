@@ -145,17 +145,17 @@ class RemoteInferenceSettings:
 
     @classmethod
     def from_config(cls, config: Any) -> "RemoteInferenceSettings":
-        """Build settings from an :class:`~medscale_clinical.OpenMedConfig`."""
+        """Build settings from an :class:`~medscale_clinical.MedScaleConfig`."""
 
         endpoint = getattr(config, "remote_inference_endpoint", None)
         model_name = getattr(config, "remote_inference_model_name", None)
         if not endpoint:
             raise ValueError(
-                "backend='remote' requires remote_inference_endpoint in OpenMedConfig"
+                "backend='remote' requires remote_inference_endpoint in MedScaleConfig"
             )
         if not model_name:
             raise ValueError(
-                "backend='remote' requires remote_inference_model_name in OpenMedConfig"
+                "backend='remote' requires remote_inference_model_name in MedScaleConfig"
             )
         return cls(
             endpoint=str(endpoint),

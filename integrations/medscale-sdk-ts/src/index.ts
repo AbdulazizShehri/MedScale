@@ -77,7 +77,6 @@ export type PIILanguage =
   | "xh"
   | "zh"
   | "uk"
-  | "ur"
   | "cs"
   | "el"
   | "vi";
@@ -386,7 +385,7 @@ export interface OpenAIDecisionsReview {
 export interface OpenAIDecisionsResponse {
   model: string;
   answers: OpenAIDecisionsAnswer[];
-  openmed?: OpenAIDecisionsReview;
+  medscale?: OpenAIDecisionsReview;
 }
 
 export interface DeidentifyJobDocument {
