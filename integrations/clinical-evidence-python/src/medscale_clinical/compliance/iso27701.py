@@ -204,7 +204,7 @@ def _default_controls() -> tuple[ControlEvidence, ...]:
     )
     offline_flag = _pointer(
         "config-flag",
-        "MEDSCALE_OFFLINE / OpenMedConfig.local_only",
+        "MEDSCALE_OFFLINE / MedScaleConfig.local_only",
         "Selects cache-only execution and fail-closed network blocking.",
     )
     offline_guard = _pointer(
@@ -215,7 +215,7 @@ def _default_controls() -> tuple[ControlEvidence, ...]:
     )
     key_lifecycle = _pointer(
         "implementation",
-        "openmed/core/surrogate_vault.py::SurrogateVault.rotate",
+        "medscale_clinical/core/surrogate_vault.py::SurrogateVault.rotate",
         "Rotates locally derived vault epochs and migrates encrypted entries.",
     )
     key_revocation_guard = _pointer(

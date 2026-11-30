@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "matrix": "openmedkit-support-matrix",
+  "matrix": "medscalekit-support-matrix",
   "release": "v4.0",
   "state": "frozen",
   "frozen_on": "2026-11-07",
   "sources": {
     "families": "docs/export-matrix.md",
-    "tiers": "openmed.eval.tiers.TIERS"
+    "tiers": "medscale_clinical.eval.tiers.TIERS"
   },
   "surfaces": [
     {
@@ -17,13 +17,13 @@
     },
     {
       "id": "swift",
-      "name": "Swift OpenMedKit",
+      "name": "Swift MedScaleKit",
       "epic_scope": "P0",
       "support_claim": "supported"
     },
     {
       "id": "android",
-      "name": "Kotlin and Android OpenMedKit",
+      "name": "Kotlin and Android MedScaleKit",
       "epic_scope": "P0",
       "support_claim": "experimental-only"
     },
@@ -157,7 +157,7 @@
       "version": "5.10",
       "sources": [
         "Package.swift",
-        "swift/OpenMedKit/Package.swift"
+        "swift/MedScaleKit/Package.swift"
       ]
     },
     {
@@ -168,7 +168,7 @@
       "version": "17",
       "sources": [
         "Package.swift",
-        "swift/OpenMedKit/Package.swift"
+        "swift/MedScaleKit/Package.swift"
       ]
     },
     {
@@ -179,7 +179,7 @@
       "version": "14",
       "sources": [
         "Package.swift",
-        "swift/OpenMedKit/Package.swift"
+        "swift/MedScaleKit/Package.swift"
       ]
     },
     {
@@ -190,7 +190,7 @@
       "version": "10",
       "sources": [
         "Package.swift",
-        "swift/OpenMedKit/Package.swift"
+        "swift/MedScaleKit/Package.swift"
       ]
     },
     {
@@ -201,7 +201,7 @@
       "version": "1",
       "sources": [
         "Package.swift",
-        "swift/OpenMedKit/Package.swift"
+        "swift/MedScaleKit/Package.swift"
       ]
     },
     {
@@ -211,7 +211,7 @@
       "platform": "android",
       "version": "26",
       "sources": [
-        "android/openmedkit/build.gradle.kts"
+        "android/medscalekit/build.gradle.kts"
       ]
     },
     {
@@ -221,7 +221,7 @@
       "platform": "android",
       "version": "35",
       "sources": [
-        "android/openmedkit/build.gradle.kts"
+        "android/medscalekit/build.gradle.kts"
       ]
     },
     {
@@ -231,7 +231,7 @@
       "platform": "android",
       "version": "35",
       "sources": [
-        "android/openmedkit/build.gradle.kts"
+        "android/medscalekit/build.gradle.kts"
       ]
     },
     {
@@ -241,7 +241,7 @@
       "platform": "react-native",
       "version": "0.77",
       "sources": [
-        "js/openmedkit-react-native/package.json"
+        "js/medscalekit-react-native/package.json"
       ]
     },
     {
@@ -251,7 +251,7 @@
       "platform": "node",
       "version": "20",
       "sources": [
-        "js/openmedkit-web/package.json"
+        "js/medscale-kit-web/package.json"
       ]
     },
     {
@@ -261,7 +261,7 @@
       "platform": "android",
       "version": "26",
       "sources": [
-        "js/openmedkit-flutter/android/build.gradle"
+        "js/medscalekit-flutter/android/build.gradle"
       ]
     },
     {
@@ -271,7 +271,7 @@
       "platform": "android",
       "version": "35",
       "sources": [
-        "js/openmedkit-flutter/android/build.gradle"
+        "js/medscalekit-flutter/android/build.gradle"
       ]
     },
     {
@@ -281,7 +281,7 @@
       "platform": "ios",
       "version": "13.0",
       "sources": [
-        "js/openmedkit-flutter/ios/openmedkit_flutter.podspec"
+        "js/medscalekit-flutter/ios/medscalekit_flutter.podspec"
       ]
     },
     {
@@ -291,7 +291,7 @@
       "platform": "macos",
       "version": "11.0",
       "sources": [
-        "js/openmedkit-flutter/macos/openmedkit_flutter.podspec"
+        "js/medscalekit-flutter/macos/medscalekit_flutter.podspec"
       ]
     },
     {
@@ -301,7 +301,7 @@
       "platform": "electron",
       "version": "30",
       "sources": [
-        "js/openmedkit-electron/package.json"
+        "js/medscalekit-electron/package.json"
       ]
     },
     {
@@ -311,8 +311,8 @@
       "platform": "tauri",
       "version": "2.0.0",
       "sources": [
-        "js/openmedkit-tauri/package.json",
-        "js/openmedkit-tauri/src-tauri/Cargo.toml"
+        "js/medscalekit-tauri/package.json",
+        "js/medscalekit-tauri/src-tauri/Cargo.toml"
       ]
     }
   ],
@@ -369,7 +369,7 @@
       "version": "0.32.3",
       "pinning": "exact",
       "sources": [
-        "swift/OpenMedKit/Package.swift"
+        "swift/MedScaleKit/Package.swift"
       ]
     },
     {
@@ -411,7 +411,7 @@
       "version": ">=1.20.0",
       "pinning": "minimum",
       "sources": [
-        "js/openmedkit-web/package.json"
+        "js/medscale-kit-web/package.json"
       ]
     },
     {
@@ -422,7 +422,7 @@
       "version": ">=3.0.0",
       "pinning": "minimum",
       "sources": [
-        "js/openmedkit-web/package.json"
+        "js/medscale-kit-web/package.json"
       ]
     },
     {
@@ -433,7 +433,7 @@
       "version": "1.25.1",
       "pinning": "exact",
       "sources": [
-        "js/openmedkit-flutter/android/build.gradle"
+        "js/medscalekit-flutter/android/build.gradle"
       ]
     },
     {
@@ -444,7 +444,7 @@
       "version": "1.20.0",
       "pinning": "exact",
       "sources": [
-        "js/openmedkit-flutter/ios/openmedkit_flutter.podspec"
+        "js/medscalekit-flutter/ios/medscalekit_flutter.podspec"
       ]
     },
     {
@@ -455,7 +455,7 @@
       "version": "1.20.0",
       "pinning": "exact",
       "sources": [
-        "js/openmedkit-flutter/macos/openmedkit_flutter.podspec"
+        "js/medscalekit-flutter/macos/medscalekit_flutter.podspec"
       ]
     },
     {
@@ -466,7 +466,7 @@
       "version": "unpinned",
       "pinning": "unpinned",
       "sources": [
-        "js/openmedkit-flutter/native/CMakeLists.txt"
+        "js/medscalekit-flutter/native/CMakeLists.txt"
       ]
     },
     {
@@ -556,8 +556,8 @@
       ],
       "refs": [
         ".github/workflows/swift-test.yml",
-        "swift/OpenMedKit/Tests/OpenMedKitTests/OffsetContractParityTests.swift",
-        "swift/OpenMedKit/Tests/OpenMedKitTests/OpenMedMLXTests.swift"
+        "swift/MedScaleKit/Tests/MedScaleKitTests/OffsetContractParityTests.swift",
+        "swift/MedScaleKit/Tests/MedScaleKitTests/OpenMedMLXTests.swift"
       ],
       "note": "Root package build and tests on a macOS arm64 runner; MLX compute tests skip when the runner exposes no usable Metal device."
     },
@@ -581,7 +581,7 @@
       ],
       "refs": [
         ".github/workflows/swift-test.yml",
-        "swift/OpenMedKit/Tests/OpenMedKitTests/WatchVisionParityTests.swift"
+        "swift/MedScaleKit/Tests/MedScaleKitTests/WatchVisionParityTests.swift"
       ],
       "note": "Nano budget, selection and redaction-offset parity tests on a watchOS Simulator; no Core ML model is evaluated."
     },
@@ -594,7 +594,7 @@
       ],
       "refs": [
         ".github/workflows/swift-test.yml",
-        "swift/OpenMedKit/Tests/OpenMedKitTests/WatchVisionParityTests.swift"
+        "swift/MedScaleKit/Tests/MedScaleKitTests/WatchVisionParityTests.swift"
       ],
       "note": "Nano budget, selection and redaction-offset parity tests on a visionOS Simulator; no Core ML model is evaluated."
     },
@@ -607,7 +607,7 @@
       ],
       "refs": [
         ".github/workflows/android-ci.yml",
-        "android/openmedkit/src/test/kotlin/com/openmed/openmedkit/parity/OffsetContractParityTest.kt"
+        "android/medscalekit/src/test/kotlin/com/openmed/medscalekit/parity/OffsetContractParityTest.kt"
       ],
       "note": "Assembles the AAR and runs offset-contract parity on the JVM; ONNX Runtime does not execute."
     },
@@ -634,7 +634,7 @@
       ],
       "refs": [
         ".github/workflows/flutter-ci.yml",
-        "js/openmedkit-flutter/test/openmedkit_ffi_test.dart"
+        "js/medscalekit-flutter/test/medscalekit_ffi_test.dart"
       ],
       "note": "Dart FFI tests against the synthetic fixture session plus Android and Linux consumer builds; ONNX Runtime does not execute."
     }
@@ -1306,7 +1306,7 @@
         "#3936",
         "#3716"
       ],
-      "note": "The bridge forwards to Swift OpenMedKit; autolinking is not packaged."
+      "note": "The bridge forwards to Swift MedScaleKit; autolinking is not packaged."
     },
     {
       "id": "react-native-ios-coreml",
@@ -1370,7 +1370,7 @@
         "#3936",
         "#3938"
       ],
-      "note": "The bridge forwards to Android OpenMedKit."
+      "note": "The bridge forwards to Android MedScaleKit."
     },
     {
       "id": "web-chromium-webgpu",
@@ -2421,7 +2421,7 @@
       ],
       "status": "unsupported",
       "reason": "runtime-unavailable",
-      "note": "OpenMedKit excludes NNAPI below API 27."
+      "note": "MedScaleKit excludes NNAPI below API 27."
     },
     {
       "id": "android-qnn-standard-aar",
@@ -2736,7 +2736,7 @@
       "related": [
         "#3713"
       ],
-      "note": "Swift OpenMedKit has no OCR adapter; hosts must extract text first."
+      "note": "Swift MedScaleKit has no OCR adapter; hosts must extract text first."
     },
     {
       "id": "document-intake-extension-download",
@@ -2847,7 +2847,7 @@
       ],
       "status": "unsupported",
       "reason": "runtime-not-linked",
-      "note": "The plugin links ONNX Runtime only; use Swift OpenMedKit for Core ML."
+      "note": "The plugin links ONNX Runtime only; use Swift MedScaleKit for Core ML."
     },
     {
       "id": "flutter-onnx-unexported-families",

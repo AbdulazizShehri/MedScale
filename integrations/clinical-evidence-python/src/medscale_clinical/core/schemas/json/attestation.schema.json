@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.dev/schemas/v1/attestation.schema.json",
+  "$id": "https://medscale.si/schemas/v1/attestation.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
@@ -270,7 +270,7 @@
           "pattern": "^sha256:[0-9a-f]{64}$",
           "type": "string"
         },
-        "openmed_version": {
+        "medscale_version": {
           "minLength": 1,
           "type": "string"
         }
@@ -282,7 +282,7 @@
         "deidentified_text_hash",
         "audit_repro_hash",
         "manifest_hash",
-        "openmed_version"
+        "medscale_version"
       ],
       "type": "object"
     },

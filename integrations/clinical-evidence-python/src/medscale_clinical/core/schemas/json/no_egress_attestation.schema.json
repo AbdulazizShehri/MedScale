@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.dev/schemas/v1/no_egress_attestation.schema.json",
+  "$id": "https://medscale.si/schemas/v1/no_egress_attestation.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "OpenMed OS-enforced no-egress attestation",
   "description": "Value-free evidence that a synthetic service workflow ran inside an operating-system network boundary that blocked every external-egress negative control. Every string is a controlled identifier, a digest, a version, or a declared timestamp.",
@@ -11,7 +11,7 @@
     "generated_at",
     "volatile_fields",
     "commit",
-    "openmed_version",
+    "medscale_version",
     "status",
     "reason_code",
     "host",
@@ -46,7 +46,7 @@
       "pattern": "^(unknown|[0-9a-f]{40}|[0-9a-f]{64})$",
       "type": "string"
     },
-    "openmed_version": {
+    "medscale_version": {
       "pattern": "^(unknown|[0-9][0-9A-Za-z.+-]{0,63})$",
       "type": "string"
     },

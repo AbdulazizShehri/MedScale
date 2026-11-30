@@ -64,7 +64,7 @@ data class PolicyThreshold(
 
 /**
  * Portable label taxonomy shared by every bundled profile, generated from
- * `openmed/core/labels.py`.
+ * `medscale_clinical/core/labels.py`.
  */
 data class PolicyTaxonomy(
     val labels: List<String>,
@@ -155,7 +155,7 @@ data class PolicyManifest(
 /**
  * Loader for the bundled portable policy profiles.
  *
- * Profiles are generated from `openmed/core/policies` by
+ * Profiles are generated from `medscale_clinical/core/policies` by
  * `scripts/parity/generate_portable_policies.py` and shipped as byte-identical
  * assets. Loading verifies the manifest, the profile and taxonomy digests,
  * the IR version, and the required capabilities, and fails closed with a

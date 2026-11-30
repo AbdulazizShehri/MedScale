@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.dev/schemas/journey-deployment-health-v1.json",
+  "$id": "https://medscale.si/schemas/journey-deployment-health-v1.json",
   "title": "Journey deployment health",
   "type": "object",
   "additionalProperties": false,

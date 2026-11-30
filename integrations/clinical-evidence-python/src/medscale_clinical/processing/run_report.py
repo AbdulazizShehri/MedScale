@@ -340,7 +340,7 @@ class BatchRunReport:
     run_id: str
     plan_fingerprint: str
     algorithm: str
-    openmed_version: str
+    medscale_version: str
     generated_at: float
     created_at: float
     updated_at: float
@@ -369,7 +369,7 @@ class BatchRunReport:
             "run_id": self.run_id,
             "plan_fingerprint": self.plan_fingerprint,
             "algorithm": self.algorithm,
-            "medscale_version": self.openmed_version,
+            "medscale_version": self.medscale_version,
             "generated_at": self.generated_at,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
@@ -408,7 +408,7 @@ class BatchRunReport:
             f"| State | `{self.run_state}` |",
             f"| Plan fingerprint | `{self.plan_fingerprint}` |",
             f"| Algorithm | `{self.algorithm}` |",
-            f"| OpenMed | `{self.openmed_version}` |",
+            f"| OpenMed | `{self.medscale_version}` |",
             f"| Shards | {self.shard_count} |",
             f"| Documents | {self.document_count} |",
             f"| Attempts | {self.total_attempts} |",
@@ -561,7 +561,7 @@ def build_run_report(
             pattern=_HEX_DIGEST,
         ),
         algorithm=manifest.algorithm,
-        openmed_version=manifest.openmed_version,
+        medscale_version=manifest.medscale_version,
         generated_at=generated_at,
         created_at=manifest.created_at,
         updated_at=manifest.updated_at,

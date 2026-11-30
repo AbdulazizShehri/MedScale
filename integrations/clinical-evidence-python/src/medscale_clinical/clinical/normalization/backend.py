@@ -155,17 +155,17 @@ class TerminologyBackend(Protocol):
 SYNTHETIC_CODE_SYSTEMS: tuple[CodeSystemMetadata, ...] = (
     CodeSystemMetadata(
         system_id="synthetic-condition",
-        uri="https://openmed.ai/fhir/CodeSystem/synthetic-condition",
+        uri="https://medscale.si/fhir/CodeSystem/synthetic-condition",
         version="2026.06-synthetic",
     ),
     CodeSystemMetadata(
         system_id="synthetic-observation",
-        uri="https://openmed.ai/fhir/CodeSystem/synthetic-observation",
+        uri="https://medscale.si/fhir/CodeSystem/synthetic-observation",
         version="2026.06-synthetic",
     ),
     CodeSystemMetadata(
         system_id="synthetic-treatment",
-        uri="https://openmed.ai/fhir/CodeSystem/synthetic-treatment",
+        uri="https://medscale.si/fhir/CodeSystem/synthetic-treatment",
         version="2026.06-synthetic",
     ),
 )

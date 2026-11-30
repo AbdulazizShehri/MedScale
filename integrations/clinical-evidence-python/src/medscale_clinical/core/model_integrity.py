@@ -90,7 +90,7 @@ class ModelIntegrityError(RuntimeError):
             f"artifact and run `hf download {model_id} --cache-dir "
             "~/.cache/medscale --force-download`, then retry. "
             "Report suspected tampering at "
-            "https://openmed.life/security/disclosure-policy/."
+            "https://medscale.si/security/disclosure-policy/."
         )
 
 

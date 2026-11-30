@@ -27,7 +27,7 @@ x-medscale-security: &medscale-security
   pids_limit: 512
 
 x-postgres-ca-bundle: &postgres-ca-bundle >-
-  ${MEDSCALE_POSTGRES_TLS_DIR:?set MEDSCALE_POSTGRES_TLS_DIR}/ca.crt:/run/openmed/postgres-tls/ca.crt:ro
+  ${MEDSCALE_POSTGRES_TLS_DIR:?set MEDSCALE_POSTGRES_TLS_DIR}/ca.crt:/run/medscale/postgres-tls/ca.crt:ro
 
 x-medscale-environment: &medscale-environment
   MEDSCALE_PROFILE: "${MEDSCALE_PROFILE:-prod}"
@@ -43,7 +43,7 @@ x-medscale-environment: &medscale-environment
   TRANSFORMERS_CACHE: /cache/huggingface/transformers
   MEDSCALE_CACHE_DIR: /cache/medscale
   MEDSCALE_JOURNEY_ARTIFACT_ROOT: /cache/artifacts
-  MEDSCALE_JOURNEY_POSTGRES_SSLROOTCERT: /run/openmed/postgres-tls/ca.crt
+  MEDSCALE_JOURNEY_POSTGRES_SSLROOTCERT: /run/medscale/postgres-tls/ca.crt
   MEDSCALE_JOURNEY_SCHEMA: "${MEDSCALE_JOURNEY_SCHEMA:-medscale_journey}"
 
 x-medscale-journey-environment: &medscale-journey-environment
@@ -71,9 +71,9 @@ services:
       - -c
       - ssl_min_protocol_version=TLSv1.2
       - -c
-      - ssl_cert_file=/run/openmed/postgres-tls/server.crt
+      - ssl_cert_file=/run/medscale/postgres-tls/server.crt
       - -c
-      - ssl_key_file=/run/openmed/postgres-tls/server.key
+      - ssl_key_file=/run/medscale/postgres-tls/server.key
     environment:
       POSTGRES_DB: medscale
       POSTGRES_USER: medscale
@@ -85,9 +85,9 @@ services:
     volumes:
       - medscale-postgres:/var/lib/postgresql/data
       - >-
-        ${MEDSCALE_POSTGRES_TLS_DIR:?set MEDSCALE_POSTGRES_TLS_DIR}/server.crt:/run/openmed/postgres-tls/server.crt:ro
+        ${MEDSCALE_POSTGRES_TLS_DIR:?set MEDSCALE_POSTGRES_TLS_DIR}/server.crt:/run/medscale/postgres-tls/server.crt:ro
       - >-
-        ${MEDSCALE_POSTGRES_TLS_DIR:?set MEDSCALE_POSTGRES_TLS_DIR}/server.key:/run/openmed/postgres-tls/server.key:ro
+        ${MEDSCALE_POSTGRES_TLS_DIR:?set MEDSCALE_POSTGRES_TLS_DIR}/server.key:/run/medscale/postgres-tls/server.key:ro
     networks:
       - medscale-internal
     restart: unless-stopped

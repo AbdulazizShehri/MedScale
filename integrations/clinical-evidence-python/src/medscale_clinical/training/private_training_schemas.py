@@ -86,7 +86,7 @@ def build_federated_round_lifecycle_schema() -> dict[str, Any]:
 
     return {
         "$schema": PRIVATE_TRAINING_SCHEMA_DIALECT,
-        "$id": f"urn:openmed:training:federated_round_lifecycle:{FEDERATED_ROUND_SCHEMA_VERSION}",
+        "$id": f"urn:medscale:training:federated_round_lifecycle:{FEDERATED_ROUND_SCHEMA_VERSION}",
         "type": "object",
         "additionalProperties": False,
         "required": ["schema_version", "state"],
@@ -108,7 +108,7 @@ def build_federated_round_schedule_schema() -> dict[str, Any]:
 
     return {
         "$schema": PRIVATE_TRAINING_SCHEMA_DIALECT,
-        "$id": f"urn:openmed:training:federated_round_schedule:{FEDERATED_SCHEDULE_SCHEMA_VERSION}",
+        "$id": f"urn:medscale:training:federated_round_schedule:{FEDERATED_SCHEDULE_SCHEMA_VERSION}",
         "type": "object",
         "additionalProperties": False,
         "required": [
@@ -161,7 +161,7 @@ def build_federated_round_status_schema() -> dict[str, Any]:
 
     return {
         "$schema": PRIVATE_TRAINING_SCHEMA_DIALECT,
-        "$id": f"urn:openmed:training:federated_round_status:{FEDERATED_ROUND_STATUS_SCHEMA_VERSION}",
+        "$id": f"urn:medscale:training:federated_round_status:{FEDERATED_ROUND_STATUS_SCHEMA_VERSION}",
         "type": "object",
         "additionalProperties": False,
         "required": [
@@ -280,7 +280,7 @@ def build_federated_update_metadata_schema() -> dict[str, Any]:
 
     return {
         "$schema": PRIVATE_TRAINING_SCHEMA_DIALECT,
-        "$id": f"urn:openmed:training:federated_update_metadata:{FEDERATED_UPDATE_METADATA_SCHEMA_VERSION}",
+        "$id": f"urn:medscale:training:federated_update_metadata:{FEDERATED_UPDATE_METADATA_SCHEMA_VERSION}",
         "type": "object",
         "additionalProperties": False,
         "required": sorted(_UPDATE_FIELDS),
@@ -345,7 +345,7 @@ def build_federated_aggregate_metric_schema() -> dict[str, Any]:
 
     return {
         "$schema": PRIVATE_TRAINING_SCHEMA_DIALECT,
-        "$id": f"urn:openmed:training:federated_aggregate_metric:{FEDERATED_METRIC_SCHEMA_VERSION}",
+        "$id": f"urn:medscale:training:federated_aggregate_metric:{FEDERATED_METRIC_SCHEMA_VERSION}",
         "type": "object",
         "additionalProperties": False,
         "required": [

@@ -195,7 +195,7 @@ def write_triton_model_repository(
 
     model_dir.mkdir(parents=True, exist_ok=True)
     temporary_version = Path(
-        tempfile.mkdtemp(prefix=f".{version_name}.openmed-", dir=model_dir)
+        tempfile.mkdtemp(prefix=f".{version_name}.medscale-", dir=model_dir)
     )
     temporary_config: Path | None = None
     created_version = False

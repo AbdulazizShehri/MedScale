@@ -793,7 +793,7 @@ def _normalize_columnar_qi_value(column: str, value: Any) -> str:
 
 
 def _part_dir(output_path: Path) -> Path:
-    return output_path.with_name(f".{output_path.name}.openmed-parts")
+    return output_path.with_name(f".{output_path.name}.medscale-parts")
 
 
 def _part_path(part_dir: Path, input_format: ColumnarFormat, group_index: int) -> Path:

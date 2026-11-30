@@ -29,7 +29,7 @@ from .approvals.tokens import (
     _validate_reviewer_role,
 )
 
-APPROVAL_EVIDENCE_SCHEMA_VERSION: Final = "medscale_clinical.agent.approval_evidence.v1"
+APPROVAL_EVIDENCE_SCHEMA_VERSION: Final = "medscale.agent.approval_evidence.v1"
 MAX_APPROVAL_EVIDENCE_BYTES: Final = 65_536
 _FIELDS = frozenset(
     {"schema_version", "status", "reason_code", "action_digest", "receipt_digest"}

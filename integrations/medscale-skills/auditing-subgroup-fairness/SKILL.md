@@ -1,6 +1,6 @@
 ---
 name: auditing-subgroup-fairness
-description: "Audit an MedScale NER or de-identification model for performance disparities across demographic subgroups (sex, age band, race/ethnicity when available) using medscale.eval.fairness_report. Use when the user wants per-subgroup recall and leakage, wants to check whether de-identification under-protects a group, wants to surface a documentation gap where subgroup data is missing, or needs equalized-odds-style disparity numbers for a clinical model. Trigger on \"fairness\", \"subgroup\", \"bias audit\", \"disparity\", \"equalized odds\", \"under-protected group\", \"per-group recall\", or \"STANDING Together\" for an MedScale model."
+description: "Audit a MedScale NER or de-identification model for performance disparities across demographic subgroups (sex, age band, race/ethnicity when available) using medscale.eval.fairness_report. Use when the user wants per-subgroup recall and leakage, wants to check whether de-identification under-protects a group, wants to surface a documentation gap where subgroup data is missing, or needs equalized-odds-style disparity numbers for a clinical model. Trigger on \"fairness\", \"subgroup\", \"bias audit\", \"disparity\", \"equalized odds\", \"under-protected group\", \"per-group recall\", or \"STANDING Together\" for a MedScale model."
 license: Apache-2.0
 metadata:
   project: MedScale
@@ -116,5 +116,5 @@ model card.
   (equalized odds): https://arxiv.org/abs/1610.02413
 - Chen et al., *Ethical ML in Health Care* (subgroup performance in clinical NLP):
   https://doi.org/10.1146/annurev-biodatasci-092820-114757
-- MedScale source of truth: `openmed/eval/fairness.py`
+- MedScale source of truth: `medscale_clinical/eval/fairness.py`
   (`fairness_report`, `FairnessReport`, `FairnessGroupMetrics`).

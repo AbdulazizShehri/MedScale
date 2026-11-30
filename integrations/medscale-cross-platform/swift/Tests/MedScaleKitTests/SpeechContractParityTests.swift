@@ -6,7 +6,7 @@ import XCTest
 final class SpeechContractParityTests: XCTestCase {
     private func corpus() throws -> [String: Any] {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "tests/fixtures/parity/speech_contract_v1.json"))) as? [String: Any])
     }
 

@@ -1,6 +1,6 @@
 ---
 name: scaffolding-smart-on-fhir
-description: "Scaffold a SMART-on-FHIR app (SMART App Launch v2 — EHR launch and standalone launch, OAuth2 PKCE, scopes, token handling, fhirContext) so an MedScale-powered tool can run inside Epic or Cerner/Oracle Health. Covers the .well-known/smart-configuration discovery, authorize/token sequence, scopes like patient/DocumentReference.rs and launch/patient, and fetching clinical notes the app then de-identifies and runs NER on locally with MedScale. Use when the user wants to embed MedScale inside an EHR, mentions SMART on FHIR, OAuth2 launch, scopes, Epic/Cerner app, or clinician-facing FHIR app. Pairs adjacent."
+description: "Scaffold a SMART-on-FHIR app (SMART App Launch v2 — EHR launch and standalone launch, OAuth2 PKCE, scopes, token handling, fhirContext) so a MedScale-powered tool can run inside Epic or Cerner/Oracle Health. Covers the .well-known/smart-configuration discovery, authorize/token sequence, scopes like patient/DocumentReference.rs and launch/patient, and fetching clinical notes the app then de-identifies and runs NER on locally with MedScale. Use when the user wants to embed MedScale inside an EHR, mentions SMART on FHIR, OAuth2 launch, scopes, Epic/Cerner app, or clinician-facing FHIR app. Pairs adjacent."
 license: Apache-2.0
 metadata:
   project: MedScale
@@ -11,7 +11,7 @@ metadata:
 
 # Scaffolding SMART on FHIR
 
-To put an MedScale-powered tool *inside* a clinician's EHR (Epic, Cerner/Oracle
+To put a MedScale-powered tool *inside* a clinician's EHR (Epic, Cerner/Oracle
 Health), you build a **SMART on FHIR** app: a web app the EHR launches with an
 OAuth2 flow, granting scoped, time-limited access to the patient's FHIR data.
 The app fetches the clinical notes, then runs MedScale **on-device** (de-id +

@@ -507,7 +507,7 @@ class ManagedBundleImporterTest {
 
         // Source scan: the managed import, archive, cache, and verifier code
         // reference no networking API at all.
-        val sources = File(module, "src/main/kotlin/com/openmed/openmedkit")
+        val sources = File(module, "src/main/kotlin/si/medscale/medscalekit")
         for (path in listOf(
             "managed/ManagedBundleImporter.kt", "managed/BundleArchive.kt", "managed/ManagedHandoffAdapters.kt",
             "cache/BundleGenerationCache.kt", "bundle/PortableBundle.kt",

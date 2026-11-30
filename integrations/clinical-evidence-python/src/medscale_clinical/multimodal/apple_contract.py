@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Modified from maziyarpanahi/openmed@5b79cae5 (openmed/multimodal/apple_contract.py): renamed package/symbols to medscale_clinical / MedScale.
-"""Versioned, value-free projections shared with OpenMedKit.
+"""Versioned, value-free projections shared with MedScaleKit.
 
 These protected wire packets preserve source coordinates and review holds. They
 are not clinical approvals, custody attestations or operational log records.

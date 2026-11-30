@@ -1693,7 +1693,7 @@ def _follow_up_care_plan(
     document_id: str,
     advisory: str,
 ) -> dict[str, Any]:
-    resource_id = f"openmed-follow-up-{index}-{mention.start}-{mention.end}"
+    resource_id = f"medscale-follow-up-{index}-{mention.start}-{mention.end}"
     return {
         "resourceType": "CarePlan",
         "id": resource_id,

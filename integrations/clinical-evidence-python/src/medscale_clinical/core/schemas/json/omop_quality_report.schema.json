@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.life/schemas/omop_quality_report.schema.json",
+  "$id": "https://medscale.si/schemas/omop_quality_report.schema.json",
   "title": "OpenMed OMOP quality report",
   "schema_version": "1.0.0",
   "type": "object",

@@ -54,12 +54,12 @@ from .portable_bundle import (
     content_id,
 )
 
-EXECUTION_PLAN_SCHEMA = "medscale_clinical.execution_plan"
+EXECUTION_PLAN_SCHEMA = "medscale.execution_plan"
 EXECUTION_PLAN_SCHEMA_VERSION = 1
-EXECUTION_CONSTRAINTS_SCHEMA = "medscale_clinical.execution_constraints"
+EXECUTION_CONSTRAINTS_SCHEMA = "medscale.execution_constraints"
 EXECUTION_CONSTRAINTS_SCHEMA_VERSION = 1
 RESOLVER_VERSION = 1
-EXECUTION_EXTENSION = "org.medscale_clinical.execution"
+EXECUTION_EXTENSION = "org.medscale.execution"
 """Manifest extension that declares providers and qualifications per runtime."""
 EXECUTION_EXTENSION_VERSION = 1
 

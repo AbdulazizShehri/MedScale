@@ -37,7 +37,7 @@ GROUNDING_EXPORT = "grounding_export_roundtrip"
 FHIR_R4_VERSION = "4.0.1"
 # The official validator rejects unresolved custom extensions unless their
 # exact URL domain is allowlisted. Keep that exception scoped to MedScale.
-_OPENMED_FHIR_EXTENSION_BASE_URL = "https://openmed.ai/fhir/StructureDefinition/"
+_OPENMED_FHIR_EXTENSION_BASE_URL = "https://medscale.si/fhir/StructureDefinition/"
 DEFAULT_GROUNDING_EXPORT_FIXTURE = (
     Path(__file__).resolve().parents[1]
     / "golden"

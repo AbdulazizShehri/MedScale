@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.dev/schemas/v3/training/journey-specialist-training.schema.json",
+  "$id": "https://medscale.si/schemas/v3/training/journey-specialist-training.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
     "controlled": {

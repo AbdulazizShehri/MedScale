@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.dev/schemas/v4/models/portable-bundle-trust-policy.schema.json",
+  "$id": "https://medscale.si/schemas/v4/models/portable-bundle-trust-policy.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "OpenMed portable-bundle offline trust policy",
   "description": "Caller-controlled trust roots. Keys are RFC 8037 OKP Ed25519 JWKs with validity windows; overlapping windows support rotation. OpenMed never ships production trust roots.",
@@ -15,7 +15,7 @@
   ],
   "properties": {
     "schema": {
-      "const": "openmed.portable_bundle.trust_policy"
+      "const": "medscale.portable_bundle.trust_policy"
     },
     "schema_version": {
       "const": 1

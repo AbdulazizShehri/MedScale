@@ -36,16 +36,16 @@ __all__ = [
     "to_provenance",
 ]
 
-_OPENMED_SOFTWARE_SYSTEM = "https://openmed.dev/fhir/sid/software"
-_OPENMED_REPRO_HASH_SYSTEM = "https://openmed.dev/fhir/sid/reproducibility-hash"
-_OPENMED_ACTIVITY_SYSTEM = "https://openmed.dev/fhir/CodeSystem/audit-activity"
+_MEDSCALE_SOFTWARE_SYSTEM = "https://medscale.si/fhir/sid/software"
+_MEDSCALE_REPRO_HASH_SYSTEM = "https://medscale.si/fhir/sid/reproducibility-hash"
+_MEDSCALE_ACTIVITY_SYSTEM = "https://medscale.si/fhir/CodeSystem/audit-activity"
 _PROVENANCE_PARTICIPANT_SYSTEM = (
     "http://terminology.hl7.org/CodeSystem/provenance-participant-type"
 )
-_AUDIT_EVENT_TYPE_SYSTEM = "https://openmed.dev/fhir/CodeSystem/audit-event-type"
+_AUDIT_EVENT_TYPE_SYSTEM = "https://medscale.si/fhir/CodeSystem/audit-event-type"
 _AUDIT_SOURCE_TYPE_SYSTEM = "http://terminology.hl7.org/CodeSystem/security-source-type"
-_WRITE_OUTCOME_SYSTEM = "https://openmed.dev/fhir/CodeSystem/governed-write-outcome"
-_WRITE_ROLE_SYSTEM = "https://openmed.dev/fhir/CodeSystem/governed-reviewer-role"
+_WRITE_OUTCOME_SYSTEM = "https://medscale.si/fhir/CodeSystem/governed-write-outcome"
+_WRITE_ROLE_SYSTEM = "https://medscale.si/fhir/CodeSystem/governed-reviewer-role"
 _OPAQUE_REFERENCE_RE = re.compile(
     r"urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\Z"
 )
@@ -357,12 +357,12 @@ def to_provenance(
         "activity": {
             "coding": [
                 {
-                    "system": _OPENMED_ACTIVITY_SYSTEM,
+                    "system": _MEDSCALE_ACTIVITY_SYSTEM,
                     "code": "de-identify",
                     "display": "De-identify",
                 },
                 {
-                    "system": _OPENMED_ACTIVITY_SYSTEM,
+                    "system": _MEDSCALE_ACTIVITY_SYSTEM,
                     "code": "transform",
                     "display": "Transform",
                 },
@@ -417,12 +417,12 @@ def to_audit_event(
         },
         "subtype": [
             {
-                "system": _OPENMED_ACTIVITY_SYSTEM,
+                "system": _MEDSCALE_ACTIVITY_SYSTEM,
                 "code": "de-identify",
                 "display": "De-identify",
             },
             {
-                "system": _OPENMED_ACTIVITY_SYSTEM,
+                "system": _MEDSCALE_ACTIVITY_SYSTEM,
                 "code": "transform",
                 "display": "Transform",
             },
@@ -485,11 +485,11 @@ def _target_reference(ref: str | Mapping[str, Any]) -> dict[str, Any]:
 
 def _software_reference(report: AuditReport) -> dict[str, Any]:
     display = "medscale_clinical"
-    if report.openmed_version:
-        display = f"{display} {report.openmed_version}"
+    if report.medscale_version:
+        display = f"{display} {report.medscale_version}"
     return {
         "type": "Device",
-        "identifier": {"system": _OPENMED_SOFTWARE_SYSTEM, "value": "medscale_clinical"},
+        "identifier": {"system": _MEDSCALE_SOFTWARE_SYSTEM, "value": "medscale_clinical"},
         "display": display,
     }
 
@@ -498,7 +498,7 @@ def _openmed_role() -> dict[str, Any]:
     return {
         "coding": [
             {
-                "system": _OPENMED_ACTIVITY_SYSTEM,
+                "system": _MEDSCALE_ACTIVITY_SYSTEM,
                 "code": "de-identification-software",
                 "display": "De-identification software",
             }
@@ -509,7 +509,7 @@ def _openmed_role() -> dict[str, Any]:
 
 def _repro_identifier(report: AuditReport) -> dict[str, str]:
     return {
-        "system": _OPENMED_REPRO_HASH_SYSTEM,
+        "system": _MEDSCALE_REPRO_HASH_SYSTEM,
         "value": report.repro_hash,
     }
 

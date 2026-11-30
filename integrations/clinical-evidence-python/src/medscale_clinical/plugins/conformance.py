@@ -517,7 +517,7 @@ def _probe_recognizer(
             return (
                 _runtime_failure(
                     metadata,
-                    "recognize() must return only OpenMedSpan objects",
+                    "recognize() must return only MedScaleSpan objects",
                 ),
             )
         if span.start < 0 or span.end > len(_PROBE_TEXT):

@@ -7,7 +7,7 @@ The runtime contracts in :mod:`medscale_clinical.clinical.brief`,
 :mod:`medscale_clinical.clinical.sdoh_evidence` serialize PHI-free records: controlled
 codes, counts, offsets, opaque references, and digests. Non-Python consumers
 cannot import those validators, so this module publishes the same contracts as
-Draft 2020-12 JSON Schema files under ``openmed/core/schemas/json/`` and pins
+Draft 2020-12 JSON Schema files under ``medscale_clinical/core/schemas/json/`` and pins
 each one in a committed fingerprint snapshot.
 
 The schemas describe *serialized records*, not the dataclasses that produce
@@ -60,7 +60,7 @@ CLINICAL_RECORD_SCHEMA_FILENAMES: Final[Mapping[str, str]] = MappingProxyType(
 
 CLINICAL_RECORD_SCHEMA_IDS: Final[Mapping[str, str]] = MappingProxyType(
     {
-        name: f"https://openmed.life/schemas/clinical_{name}.schema.json"
+        name: f"https://medscale.si/schemas/clinical_{name}.schema.json"
         for name in CLINICAL_RECORD_SCHEMA_NAMES
     }
 )

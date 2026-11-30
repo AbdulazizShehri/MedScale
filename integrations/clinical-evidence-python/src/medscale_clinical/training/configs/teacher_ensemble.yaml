@@ -1,4 +1,4 @@
-schema_version: "openmed.training.teacher_ensemble.v1"
+schema_version: "medscale.training.teacher_ensemble.v1"
 families:
   ClinicalPrivacy:
     family: "ClinicalPrivacy"

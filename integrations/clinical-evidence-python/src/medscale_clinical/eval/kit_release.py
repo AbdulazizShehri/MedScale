@@ -1010,7 +1010,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
         description=(
-            "Build or verify a signed, fail-closed v4.0 OpenMedKit release packet."
+            "Build or verify a signed, fail-closed v4.0 MedScaleKit release packet."
         )
     )
     mode = parser.add_mutually_exclusive_group(required=True)

@@ -2076,7 +2076,7 @@ def _build_audit_report(
             deidentified_text=deidentified_text,
             spans=pii_entities,
         ),
-        openmed_version=__version__,
+        medscale_version=__version__,
         manifest_hash=manifest_hash(),
         document_length=len(original_text),
         input_hash=hash_text(original_text),
@@ -3041,7 +3041,7 @@ def _placeholder_label(entity: PIIEntity) -> str:
 
     Placeholders name the canonical label (``[PERSON]``, ``[DATE]``) rather
     than the raw detector label (``[patient_name]``), so Python output matches
-    the OpenMedKit kits and never echoes a model-specific label vocabulary.
+    the MedScaleKit kits and never echoes a model-specific label vocabulary.
     """
     from .labels import normalize_label
 

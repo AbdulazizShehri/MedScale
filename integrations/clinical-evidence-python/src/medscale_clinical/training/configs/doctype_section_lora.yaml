@@ -1,9 +1,9 @@
-schema_version: openmed.training.recipe.v1
+schema_version: medscale.training.recipe.v1
 preset_name: doctype_section_lora
 mode: B
 clinical_family_targets: [doctype, section]
 backbone:
-  model_ref: openmed/backbones/laptop-clinical-lora-base
+  model_ref: medscale/backbones/laptop-clinical-lora-base
   revision: policy-spine-v1
   family: encoder-dual-classification
 dapt:
@@ -15,9 +15,9 @@ lora:
   alpha: 32
   dropout: 0.05
   target_modules: [query, key, value, output]
-label_set_ref: openmed.training.recipe:DOCTYPE_SECTION_LABEL_SET@v1
+label_set_ref: medscale.training.recipe:DOCTYPE_SECTION_LABEL_SET@v1
 head_contract:
-  schema_version: openmed.training.doctype_section_head.v1
+  schema_version: medscale.training.doctype_section_head.v1
   section_bio:
     task: token_classification
     encoding: BIO

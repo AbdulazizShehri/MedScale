@@ -64,7 +64,7 @@ from .grpc_security import (
     bind_grpc_listener,
     resolve_grpc_listener,
 )
-from .proto.generated import openmed_pb2, openmed_pb2_grpc
+from .proto.generated import medscale_pb2, medscale_pb2_grpc
 from .runtime import ModelNotServedError, ServiceRuntime
 from .schemas import AnalyzeRequest, PIIDeidentifyRequest, PIIExtractRequest
 
@@ -74,7 +74,7 @@ GRPC_RETRY_PUSHBACK_METADATA_KEY = "grpc-retry-pushback-ms"
 GRPC_RETRYABLE_METADATA_KEY = "medscale-retryable"
 
 
-class MedScaleGrpcServicer(openmed_pb2_grpc.MedScaleServiceServicer):
+class MedScaleGrpcServicer(medscale_pb2_grpc.MedScaleServiceServicer):
     """Synchronous grpcio servicer backed by the shared service runtime."""
 
     def __init__(
@@ -209,7 +209,7 @@ class MedScaleGrpcServicer(openmed_pb2_grpc.MedScaleServiceServicer):
             self.admission.record_terminated_stream()
             _abort_shutting_down(context, self.admission.retry_after_seconds)
 
-    def _analyze(self, request) -> openmed_pb2.AnalyzeResponse:
+    def _analyze(self, request) -> medscale_pb2.AnalyzeResponse:
         self.limits.check_text(request.text)
         payload = _parse_request(_analyze_request_from_proto, request)
         return _analyze_response(
@@ -220,7 +220,7 @@ class MedScaleGrpcServicer(openmed_pb2_grpc.MedScaleServiceServicer):
             )
         )
 
-    def _extract(self, request) -> openmed_pb2.ExtractResponse:
+    def _extract(self, request) -> medscale_pb2.ExtractResponse:
         self.limits.check_text(request.text)
         payload = _parse_request(_extract_request_from_proto, request)
         return _extract_response(
@@ -231,7 +231,7 @@ class MedScaleGrpcServicer(openmed_pb2_grpc.MedScaleServiceServicer):
             )
         )
 
-    def _deidentify(self, request) -> openmed_pb2.DeidentifyResponse:
+    def _deidentify(self, request) -> medscale_pb2.DeidentifyResponse:
         self.limits.check_text(request.text)
         payload = _parse_request(_deidentify_request_from_proto, request)
         return _deidentify_response(
@@ -373,11 +373,11 @@ def create_grpc_server(
         options=(*policy.limits.server_options(), *options),
     )
     servicer = MedScaleGrpcServicer(runtime, limits=policy.limits, admission=admission)
-    openmed_pb2_grpc.add_MedScaleServiceServicer_to_server(servicer, server)
+    medscale_pb2_grpc.add_MedScaleServiceServicer_to_server(servicer, server)
     readiness = ReadinessGrpcServer(
         server,
         servicer.runtime,
-        openmed_pb2.DESCRIPTOR.services_by_name["OpenMedService"].full_name,
+        medscale_pb2.DESCRIPTOR.services_by_name["MedScaleService"].full_name,
     )
     try:
         coordinator = resolve_drain_coordinator(servicer.runtime)
@@ -620,8 +620,8 @@ def _optional_text(message, field_name: str) -> str | None:
     return None
 
 
-def _analyze_response(payload: Mapping[str, Any]) -> openmed_pb2.AnalyzeResponse:
-    response = openmed_pb2.AnalyzeResponse(
+def _analyze_response(payload: Mapping[str, Any]) -> medscale_pb2.AnalyzeResponse:
+    response = medscale_pb2.AnalyzeResponse(
         text=str(payload.get("text") or ""),
         model_name=str(payload.get("model_name") or ""),
         timestamp=str(payload.get("timestamp") or ""),
@@ -631,12 +631,12 @@ def _analyze_response(payload: Mapping[str, Any]) -> openmed_pb2.AnalyzeResponse
     response.entities.extend(
         _entity_prediction(entity) for entity in payload.get("entities") or ()
     )
-    response.spans.extend(_openmed_span(span) for span in payload.get("spans") or ())
+    response.spans.extend(_medscale_span(span) for span in payload.get("spans") or ())
     return response
 
 
-def _extract_response(payload: Mapping[str, Any]) -> openmed_pb2.ExtractResponse:
-    response = openmed_pb2.ExtractResponse(
+def _extract_response(payload: Mapping[str, Any]) -> medscale_pb2.ExtractResponse:
+    response = medscale_pb2.ExtractResponse(
         text=str(payload.get("text") or ""),
         model_name=str(payload.get("model_name") or ""),
         timestamp=str(payload.get("timestamp") or ""),
@@ -646,14 +646,14 @@ def _extract_response(payload: Mapping[str, Any]) -> openmed_pb2.ExtractResponse
     response.entities.extend(
         _entity_prediction(entity) for entity in payload.get("entities") or ()
     )
-    response.spans.extend(_openmed_span(span) for span in payload.get("spans") or ())
+    response.spans.extend(_medscale_span(span) for span in payload.get("spans") or ())
     return response
 
 
 def _deidentify_response(
     payload: Mapping[str, Any],
-) -> openmed_pb2.DeidentifyResponse:
-    response = openmed_pb2.DeidentifyResponse(
+) -> medscale_pb2.DeidentifyResponse:
+    response = medscale_pb2.DeidentifyResponse(
         original_text=str(payload.get("original_text") or ""),
         deidentified_text=str(payload.get("deidentified_text") or ""),
         method=str(payload.get("method") or ""),
@@ -664,28 +664,28 @@ def _deidentify_response(
     response.pii_entities.extend(
         _pii_entity(entity) for entity in payload.get("pii_entities") or ()
     )
-    response.spans.extend(_openmed_span(span) for span in payload.get("spans") or ())
+    response.spans.extend(_medscale_span(span) for span in payload.get("spans") or ())
     mapping = payload.get("mapping")
     if isinstance(mapping, Mapping):
         response.mapping.CopyFrom(_struct_from_mapping(mapping))
     return response
 
 
-def _stream_response(event: Any) -> openmed_pb2.DeidentifyStreamResponse:
-    response = openmed_pb2.DeidentifyStreamResponse(
+def _stream_response(event: Any) -> medscale_pb2.DeidentifyStreamResponse:
+    response = medscale_pb2.DeidentifyStreamResponse(
         redacted_text=str(getattr(event, "redacted_text", "")),
         final=bool(getattr(event, "final", False)),
     )
-    response.spans.extend(_openmed_span(span) for span in getattr(event, "spans", ()))
+    response.spans.extend(_medscale_span(span) for span in getattr(event, "spans", ()))
     audit_record = getattr(event, "audit_record", None)
     if isinstance(audit_record, Mapping):
         response.audit_record.CopyFrom(_struct_from_mapping(audit_record))
     return response
 
 
-def _entity_prediction(item: Any) -> openmed_pb2.EntityPrediction:
+def _entity_prediction(item: Any) -> medscale_pb2.EntityPrediction:
     data = _plain_mapping(item)
-    message = openmed_pb2.EntityPrediction(
+    message = medscale_pb2.EntityPrediction(
         text=str(data.get("text") or ""),
         label=str(data.get("label") or ""),
         confidence=float(data.get("confidence") or 0.0),
@@ -696,9 +696,9 @@ def _entity_prediction(item: Any) -> openmed_pb2.EntityPrediction:
     return message
 
 
-def _pii_entity(item: Any) -> openmed_pb2.PIIEntity:
+def _pii_entity(item: Any) -> medscale_pb2.PIIEntity:
     data = _plain_mapping(item)
-    message = openmed_pb2.PIIEntity(
+    message = medscale_pb2.PIIEntity(
         text=str(data.get("text") or ""),
         label=str(data.get("label") or ""),
         entity_type=str(data.get("entity_type") or data.get("label") or ""),
@@ -718,9 +718,9 @@ def _pii_entity(item: Any) -> openmed_pb2.PIIEntity:
     return message
 
 
-def _openmed_span(item: Any) -> openmed_pb2.MedScaleSpan:
+def _medscale_span(item: Any) -> medscale_pb2.MedScaleSpan:
     data = _plain_mapping(item)
-    message = openmed_pb2.MedScaleSpan(
+    message = medscale_pb2.MedScaleSpan(
         schema_version=int(data.get("schema_version") or 1),
         doc_id=str(data.get("doc_id") or ""),
         start=int(data.get("start") or 0),
@@ -797,7 +797,7 @@ __all__ = [
     "GRPC_RETRYABLE_METADATA_KEY",
     "GRPC_RETRY_PUSHBACK_METADATA_KEY",
     "GrpcDrainParticipant",
-    "OpenMedGrpcServicer",
+    "MedScaleGrpcServicer",
     "create_grpc_server",
     "serve",
 ]

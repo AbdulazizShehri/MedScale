@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.dev/schemas/decision-openai-response/1.2.0",
+  "$id": "https://medscale.si/schemas/decision-openai-response/1.2.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {

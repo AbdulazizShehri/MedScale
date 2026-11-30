@@ -326,7 +326,7 @@ def _handle_bundle(args: argparse.Namespace) -> int:
         f"Payload: {result.total_size_bytes} bytes "
         f"across {result.artifact_count} artifacts\n"
     )
-    sys.stdout.write(f"Verify before transfer: openmed airgap verify {result.path}\n")
+    sys.stdout.write(f"Verify before transfer: medscale airgap verify {result.path}\n")
     return 0
 
 
@@ -925,14 +925,14 @@ fi
 mkdir -p "$MODEL_TARGET"
 cp -R "$MODEL_SOURCE/." "$MODEL_TARGET/"
 
-# OpenMed 1.x uses ~/.cache/openmed by default while Transformers uses the
+# OpenMed 1.x uses ~/.cache/medscale by default while Transformers uses the
 # standard Hub cache above. Bridge each repository without duplicating blobs.
-OPENMED_CACHE=${{OPENMED_AIRGAP_CACHE:-"${{HOME:?HOME must be set}}/.cache/openmed"}}
-if [ "$OPENMED_CACHE" != "$MODEL_TARGET" ]; then
-  mkdir -p "$OPENMED_CACHE"
+MEDSCALE_CACHE=${{MEDSCALE_AIRGAP_CACHE:-"${{HOME:?HOME must be set}}/.cache/medscale"}}
+if [ "$MEDSCALE_CACHE" != "$MODEL_TARGET" ]; then
+  mkdir -p "$MEDSCALE_CACHE"
   for MODEL_REPO in "$MODEL_TARGET"/models--*; do
     [ -e "$MODEL_REPO" ] || continue
-    OPENMED_REPO="$OPENMED_CACHE/$(basename -- "$MODEL_REPO")"
+    OPENMED_REPO="$MEDSCALE_CACHE/$(basename -- "$MODEL_REPO")"
     if [ ! -e "$OPENMED_REPO" ]; then
       ln -s "$MODEL_REPO" "$OPENMED_REPO"
     elif [ ! -L "$OPENMED_REPO" ]; then
@@ -977,7 +977,7 @@ Included model snapshots:
 Verify the copied kit before disconnecting:
 
 ```console
-openmed airgap verify /path/to/openmed-airgap
+medscale airgap verify /path/to/openmed-airgap
 ```
 
 Copy the whole directory or archive to removable media. Do not edit files after
@@ -998,7 +998,7 @@ The installer uses only `pip install --no-index --find-links wheels/`, copies th
 bundled snapshots into `HF_HUB_CACHE`, `$HF_HOME/hub`, or the default
 `$HOME/.cache/huggingface/hub` cache, and links those repositories into
 OpenMed's default model cache without duplicating the model blobs. Set
-`OPENMED_AIRGAP_CACHE` during installation if OpenMed is configured with a
+`MEDSCALE_AIRGAP_CACHE` during installation if OpenMed is configured with a
 different `cache_dir`.
 
 ## Synthetic safety check

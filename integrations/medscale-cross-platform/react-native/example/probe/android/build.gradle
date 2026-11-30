@@ -12,7 +12,7 @@ apply plugin: "com.android.library"
 apply plugin: "kotlin-android"
 
 android {
-    namespace "com.medscale.medscalekit.parityprobe"
+    namespace "si.medscale.medscalekit.parityprobe"
     compileSdk safeExtGet("compileSdkVersion", 35)
 
     defaultConfig {

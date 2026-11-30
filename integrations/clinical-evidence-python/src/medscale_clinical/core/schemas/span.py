@@ -130,7 +130,7 @@ class MedScaleSpan:
         return json.dumps(self.to_dict(), indent=indent, sort_keys=True)
 
     @classmethod
-    def from_dict(cls, payload: Mapping[str, Any]) -> "OpenMedSpan":
+    def from_dict(cls, payload: Mapping[str, Any]) -> "MedScaleSpan":
         """Deserialize a span from a JSON-compatible dictionary."""
 
         data = dict(payload)
@@ -155,7 +155,7 @@ class MedScaleSpan:
         )
 
     @classmethod
-    def from_json(cls, text: str) -> "OpenMedSpan":
+    def from_json(cls, text: str) -> "MedScaleSpan":
         """Deserialize a span from JSON text."""
 
         return cls.from_dict(json.loads(text))
@@ -354,7 +354,7 @@ __all__ = [
     "ACTION_VALUES",
     "CURRENT_SCHEMA_VERSION",
     "SCHEMA_NAMES",
-    "OpenMedSpan",
+    "MedScaleSpan",
     "SchemaDriftResult",
     "build_schema_snapshot",
     "compare_all_schema_drift",

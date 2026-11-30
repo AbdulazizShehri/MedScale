@@ -2,7 +2,7 @@ package si.medscale.medscalekit.bundle
 
 /**
  * Value-free reason codes for decision calibration profiles in signed bundles.
- * Mirrors `DecisionCalibrationReason` in `openmed/core/portable_bundle_calibration.py`.
+ * Mirrors `DecisionCalibrationReason` in `medscale_clinical/core/portable_bundle_calibration.py`.
  */
 enum class DecisionCalibrationReason(val code: String) {
     BUNDLE_UNVERIFIED("calibration_bundle_unverified"),
@@ -182,7 +182,7 @@ class DecisionCalibrationSelection(
 /**
  * Reader for the `org.medscale.decision_calibration` portable-bundle extension.
  *
- * Mirrors `openmed/core/portable_bundle_calibration.py`: the same checks run in
+ * Mirrors `medscale_clinical/core/portable_bundle_calibration.py`: the same checks run in
  * the same order and produce the same result for
  * `tests/fixtures/portable_bundle_calibration`. It performs no network access
  * and no logging, never runs a model, and reports only reason codes,

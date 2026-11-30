@@ -1,0 +1,2876 @@
+{
+  "extension": "org.medscale.decision_calibration",
+  "extension_version": 1,
+  "golden": {
+    "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+    "manifest": "golden",
+    "profile_digests": [
+      "sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6",
+      "sha256:8601eb3e314b4190a8594dde95cd13bf0371aa23a629f9cb3b32a50c4602c357",
+      "sha256:fae7116b42a2271582de2e9e7de632ebc4f98753ddfb45d2de60772d3da854f0",
+      "sha256:a639a038e43259a9119e81d270fc14ca5b6b34dea3f3b32e301df0a634d2bc12"
+    ],
+    "runtime_digests": {
+      "coreml-fp16": "sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913",
+      "onnx-fp32": "sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267",
+      "onnx-int8": "sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b"
+    }
+  },
+  "manifests": {
+    "binding_duplicated_across_profiles": {
+      "at": 2332,
+      "base": "golden",
+      "delete": 133,
+      "insert": ",{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{\"temperature_ppm\":1250000},\"profile_digest\":\"sha256:7a7d134b936bf6b79cd46c910bb2e0d2aec440d6d08e89a99b102c79f82b17cf"
+    },
+    "calibration_id_invalid": {
+      "at": 753,
+      "base": "golden",
+      "delete": 547,
+      "insert": "Triage\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:54df707998f5c1aa7ef68cf7f80b47ed74a16f326662112515d3f90adc34cc8a"
+    },
+    "critical_extension_absent": {
+      "at": 685,
+      "base": "golden",
+      "delete": 4737,
+      "insert": ""
+    },
+    "dataset_digest_invalid": {
+      "at": 1236,
+      "base": "golden",
+      "delete": 169,
+      "insert": "024fcd8917da68fb3928c5dc60d8ffbe52e9e1c8fb2fd1806fcebe9bc8dc1cac\",\"provenance\":{\"dataset_digest\":\"sha256:00"
+    },
+    "decision_schema_empty_range": {
+      "at": 819,
+      "base": "golden",
+      "delete": 481,
+      "insert": "1.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:4c956afdf8c7799ae7792c8241888590a43226f8bf740b02daf28fe51a138109"
+    },
+    "decision_schema_inverted": {
+      "at": 819,
+      "base": "golden",
+      "delete": 481,
+      "insert": "0.9.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:82e06d913dd1b0f97274a5f500baf5c3a8cfd32daf188e99a330237e577fabd0"
+    },
+    "evaluation_digest_mismatch": {
+      "at": 1236,
+      "base": "golden",
+      "delete": 310,
+      "insert": "4b19223540dee55e182f97dedda3af1180983250d4a7c57be42d8c33ef768e6a\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:e9b69db06b6b2ca1597b3fd5cd4d97028493700cbdd5d435fc9eacc6894ff180"
+    },
+    "evaluation_path_empty": {
+      "at": 1236,
+      "base": "golden",
+      "delete": 227,
+      "insert": "cd62f5947ca3ac1f18ba1f291624ed4668b8e9b8479d3728847083e45964a8b7\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\""
+    },
+    "evaluation_path_outside_bundle": {
+      "at": 1237,
+      "base": "golden",
+      "delete": 221,
+      "insert": "c7c27a2573079d22add9f75b218afcea8f019e7dfb8c8f368fa06506131e62e\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"../outside"
+    },
+    "evaluation_undeclared": {
+      "at": 1237,
+      "base": "golden",
+      "delete": 221,
+      "insert": "62d4712a65db1b8d0be3afa6e238391bed28d9c6b4bba96edfc0515ea718f7c\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/missing"
+    },
+    "extension_missing": {
+      "at": 490,
+      "base": "golden",
+      "delete": 4932,
+      "insert": "],\"decoder\":{\"contract_version\":1,\"kind\":\"fixed-option\"},\"evidence\":[{\"kind\":\"decision-calibration\",\"path\":\"evidence/decision-calibration.json\"}],\"extensions\":{"
+    },
+    "extension_not_object": {
+      "at": 721,
+      "base": "golden",
+      "delete": 4701,
+      "insert": "[]"
+    },
+    "extension_unknown_member": {
+      "at": 723,
+      "base": "golden",
+      "delete": 0,
+      "insert": "default_profile\":\"medscale.synthetic.triage.v1\",\""
+    },
+    "golden": {
+      "text": "{\"bundle\":{\"expires_at\":\"2027-05-01T00:00:00Z\",\"id\":\"medscale.synthetic.tiny-decision\",\"issued_at\":\"2026-10-01T00:00:00Z\",\"sequence\":3,\"version\":\"1.0.0\"},\"calibration\":null,\"compatibility\":{\"sdks\":[{\"max_exclusive\":\"5.0.0\",\"min\":\"4.0.0\",\"name\":\"medscale-python\"},{\"max_exclusive\":\"5.0.0\",\"min\":\"4.0.0\",\"name\":\"medscalekit-android\"},{\"max_exclusive\":\"5.0.0\",\"min\":\"4.0.0\",\"name\":\"medscalekit-swift\"},{\"max_exclusive\":\"5.0.0\",\"min\":\"4.0.0\",\"name\":\"medscale-kit-web\"}]},\"critical_extensions\":[\"org.medscale.decision_calibration\"],\"decoder\":{\"contract_version\":1,\"kind\":\"fixed-option\"},\"evidence\":[{\"kind\":\"decision-calibration\",\"path\":\"evidence/decision-calibration.json\"}],\"extensions\":{\"org.medscale.decision_calibration\":{\"profiles\":[{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"temperature_scaling\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b\",\"id\":\"onnx-int8\"}]},\"parameters\":{\"temperature_ppm\":1250000},\"profile_digest\":\"sha256:8601eb3e314b4190a8594dde95cd13bf0371aa23a629f9cb3b32a50c4602c357\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":750000,\"minimum_margin_ppm\":200000,\"multi_label_threshold_ppm\":750000},\"version\":\"1.1.0\"},{\"calibration_id\":\"medscale.synthetic.screening.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.1.0\"},\"method\":\"platt_scaling\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{\"intercept_ppm\":250000,\"slope_ppm\":-1800000},\"profile_digest\":\"sha256:fae7116b42a2271582de2e9e7de632ebc4f98753ddfb45d2de60772d3da854f0\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:83b3f8fa05af21b7025cfd786a12f36718beb8417b6b89d87d317d059ed0c6e0\",\"kind\":\"questions\"},\"thresholds\":{\"minimum_confidence_ppm\":650000,\"minimum_margin_ppm\":100000,\"multi_label_threshold_ppm\":600000},\"version\":\"2.0.0\"},{\"calibration_id\":\"medscale.synthetic.labels.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"isotonic_regression\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"},{\"digest\":\"sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b\",\"id\":\"onnx-int8\"}]},\"parameters\":{\"points\":[{\"input_ppm\":0,\"output_ppm\":0},{\"input_ppm\":250000,\"output_ppm\":100000},{\"input_ppm\":500000,\"output_ppm\":450000},{\"input_ppm\":750000,\"output_ppm\":800000},{\"input_ppm\":1000000,\"output_ppm\":1000000}]},\"profile_digest\":\"sha256:a639a038e43259a9119e81d270fc14ca5b6b34dea3f3b32e301df0a634d2bc12\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:f3e4b61751f084e8fecc72fae9147ad3ebd0a6a9bec00cf23d98eef6130b4355\",\"kind\":\"labels\"},\"thresholds\":{\"minimum_confidence_ppm\":800000,\"minimum_margin_ppm\":250000,\"multi_label_threshold_ppm\":800000},\"version\":\"1.2.3\"}],\"schema_version\":1}},\"files\":[{\"executable\":false,\"media_type\":\"text/plain\",\"path\":\"LICENSE\",\"role\":\"license\",\"sha256\":\"sha256:cfb668dd2a9b4c8a7a02b3b21916b3ba6f85fc2ac3c55ecd6974d3b459ed2c39\",\"size_bytes\":61},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"config.json\",\"role\":\"config\",\"sha256\":\"sha256:207a9a1b228a50d872f4970995ba235da3b6735af9c974cef755d1d9f8ea5bab\",\"size_bytes\":54},{\"executable\":false,\"media_type\":\"application/vnd.apple.coreml\",\"path\":\"coreml/model.mlpackage/Data/com.apple.CoreML/model.mlmodel\",\"role\":\"graph\",\"sha256\":\"sha256:2c15692ae9397076eee67544849c50666d58d709b498026a9beea7be152551c2\",\"size_bytes\":44},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"coreml/model.mlpackage/Manifest.json\",\"role\":\"graph\",\"sha256\":\"sha256:cb8daed7b30399a1c3c8b83b3b7bee4b774a30fc389afc1d375e4c23a3cc4ae8\",\"size_bytes\":19},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"evidence/decision-calibration.json\",\"role\":\"evidence\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\",\"size_bytes\":59},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"id2label.json\",\"role\":\"labels\",\"sha256\":\"sha256:f3e4b61751f084e8fecc72fae9147ad3ebd0a6a9bec00cf23d98eef6130b4355\",\"size_bytes\":34},{\"executable\":false,\"media_type\":\"application/onnx\",\"path\":\"onnx/model.onnx\",\"role\":\"graph\",\"sha256\":\"sha256:75388663c4995e8d174da2681674f581f9a5a74ff840f6b6261762b9d51efa6f\",\"size_bytes\":41},{\"executable\":false,\"media_type\":\"application/onnx\",\"path\":\"onnx/model_int8.onnx\",\"role\":\"graph\",\"sha256\":\"sha256:822965a9ec80e2758900e2fcb5e3810c6e1886beef02f0081657d9e87879b75c\",\"size_bytes\":41},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"policy/default.json\",\"role\":\"policy\",\"sha256\":\"sha256:569ac3e4ce2e364d1c7e6dd798dfb036604d1e565bde828d0dd000e149d72565\",\"size_bytes\":38},{\"executable\":false,\"media_type\":\"application/json\",\"path\":\"tokenizer.json\",\"role\":\"tokenizer\",\"sha256\":\"sha256:7faea6c4f2a2d888a6e146093e130e5544ec396e4def33ead72385d7f0cd4efe\",\"size_bytes\":35}],\"labels\":{\"count\":3,\"path\":\"id2label.json\",\"scheme\":\"fixed-option\"},\"licenses\":[{\"files\":[\"LICENSE\"],\"id\":\"apache-2.0\"}],\"model\":{\"architecture\":\"bert\",\"family\":\"decision\",\"id\":\"OpenMed/synthetic-tiny-decision\",\"languages\":[\"en\"],\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"task\":\"text-classification\"},\"offsets\":{\"contract_version\":1,\"unit\":\"unicode_scalar\"},\"policy\":{\"max_version_exclusive\":2,\"min_version\":1,\"path\":\"policy/default.json\"},\"provenance\":{\"export_record\":null,\"source_digest\":\"sha256:5bd4cd9488d1ef2ce8465a39018219753477a7db43819814ae133e5324b7c191\"},\"runtimes\":[{\"entrypoint\":\"coreml/model.mlpackage/Manifest.json\",\"fallback\":\"onnx-fp32\",\"files\":[\"coreml/model.mlpackage/Data/com.apple.CoreML/model.mlmodel\",\"coreml/model.mlpackage/Manifest.json\",\"config.json\"],\"format\":\"coreml\",\"id\":\"coreml-fp16\",\"min_memory_bytes\":268435456,\"min_storage_bytes\":1048576,\"platforms\":[{\"max_os_exclusive\":null,\"min_os\":\"17.0\",\"platform\":\"ios\"},{\"max_os_exclusive\":null,\"min_os\":\"14.0\",\"platform\":\"macos\"}],\"precision\":\"fp16\"},{\"entrypoint\":\"onnx/model_int8.onnx\",\"fallback\":\"onnx-fp32\",\"files\":[\"config.json\",\"onnx/model_int8.onnx\"],\"format\":\"onnx\",\"id\":\"onnx-int8\",\"min_memory_bytes\":134217728,\"min_storage_bytes\":1048576,\"platforms\":[{\"max_os_exclusive\":null,\"min_os\":\"26\",\"platform\":\"android\"},{\"max_os_exclusive\":null,\"min_os\":null,\"platform\":\"web\"},{\"max_os_exclusive\":null,\"min_os\":null,\"platform\":\"linux\"}],\"precision\":\"int8\"},{\"entrypoint\":\"onnx/model.onnx\",\"fallback\":null,\"files\":[\"config.json\",\"onnx/model.onnx\"],\"format\":\"onnx\",\"id\":\"onnx-fp32\",\"min_memory_bytes\":268435456,\"min_storage_bytes\":2097152,\"platforms\":[{\"max_os_exclusive\":null,\"min_os\":\"26\",\"platform\":\"android\"},{\"max_os_exclusive\":null,\"min_os\":\"17.0\",\"platform\":\"ios\"},{\"max_os_exclusive\":null,\"min_os\":\"14.0\",\"platform\":\"macos\"},{\"max_os_exclusive\":null,\"min_os\":null,\"platform\":\"linux\"},{\"max_os_exclusive\":null,\"min_os\":null,\"platform\":\"web\"}],\"precision\":\"fp32\"}],\"schema\":\"medscale.portable_bundle\",\"schema_version\":1,\"segmenter\":null,\"tokenizer\":{\"contract_version\":1,\"files\":[\"tokenizer.json\"],\"kind\":\"wordpiece\"}}"
+    },
+    "isotonic_inputs_not_increasing": {
+      "at": 4645,
+      "base": "golden",
+      "delete": 203,
+      "insert": "250000,\"output_ppm\":450000},{\"input_ppm\":750000,\"output_ppm\":800000},{\"input_ppm\":1000000,\"output_ppm\":1000000}]},\"profile_digest\":\"sha256:0a3310cf7b029db41ee79e7b9593cc4c418f7ccc5ccf3d3f8139a15317cc9fe0"
+    },
+    "isotonic_outputs_decreasing": {
+      "at": 4665,
+      "base": "golden",
+      "delete": 183,
+      "insert": "50000},{\"input_ppm\":750000,\"output_ppm\":800000},{\"input_ppm\":1000000,\"output_ppm\":1000000}]},\"profile_digest\":\"sha256:c8c958838c9dee87fb51ac30cd5fe3bab184ebfa160bc5870eb8f56edddfd4be"
+    },
+    "isotonic_point_out_of_range": {
+      "at": 4754,
+      "base": "golden",
+      "delete": 94,
+      "insert": "1}]},\"profile_digest\":\"sha256:d4e425a5e41d1d70e3596c4b058fb21ae36432e14d317bdb0dcda0ab8a38185e"
+    },
+    "isotonic_single_point": {
+      "at": 4590,
+      "base": "golden",
+      "delete": 258,
+      "insert": "]},\"profile_digest\":\"sha256:a05817b7a9e83502f6aabe3a0d154a0c84979ea6fa00629cee17f92b9e5e5ef1"
+    },
+    "labels_scope_mismatch": {
+      "at": 4784,
+      "base": "golden",
+      "delete": 470,
+      "insert": "5d4a5a852848f76b69e9d0f4bff287bab76734e339ec6c51479f4b2a20e782eb\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:ea356a6defc054a479e05f0d0cba193a3bc4162982ef1196ef29d45c29dc9d49"
+    },
+    "labels_scope_without_label_map": {
+      "at": 7458,
+      "base": "golden",
+      "delete": 58,
+      "insert": "null"
+    },
+    "malformed_noncritical_not_understood": {
+      "at": 490,
+      "base": "golden",
+      "delete": 4911,
+      "insert": "],\"decoder\":{\"contract_version\":1,\"kind\":\"fixed-option\"},\"evidence\":[{\"kind\":\"decision-calibration\",\"path\":\"evidence/decision-calibration.json\"}],\"extensions\":{\"org.medscale.decision_calibration\":{\"profiles\":["
+    },
+    "malformed_understood": {
+      "at": 734,
+      "base": "golden",
+      "delete": 4667,
+      "insert": ""
+    },
+    "manifest_not_canonical": {
+      "at": 1,
+      "base": "golden",
+      "delete": 9559,
+      "insert": "\n \"bundle\": {\n  \"expires_at\": \"2027-05-01T00:00:00Z\",\n  \"id\": \"medscale.synthetic.tiny-decision\",\n  \"issued_at\": \"2026-10-01T00:00:00Z\",\n  \"sequence\": 3,\n  \"version\": \"1.0.0\"\n },\n \"calibration\": null,\n \"compatibility\": {\n  \"sdks\": [\n   {\n    \"max_exclusive\": \"5.0.0\",\n    \"min\": \"4.0.0\",\n    \"name\": \"medscale-python\"\n   },\n   {\n    \"max_exclusive\": \"5.0.0\",\n    \"min\": \"4.0.0\",\n    \"name\": \"medscalekit-android\"\n   },\n   {\n    \"max_exclusive\": \"5.0.0\",\n    \"min\": \"4.0.0\",\n    \"name\": \"medscalekit-swift\"\n   },\n   {\n    \"max_exclusive\": \"5.0.0\",\n    \"min\": \"4.0.0\",\n    \"name\": \"medscale-kit-web\"\n   }\n  ]\n },\n \"critical_extensions\": [\n  \"org.medscale.decision_calibration\"\n ],\n \"decoder\": {\n  \"contract_version\": 1,\n  \"kind\": \"fixed-option\"\n },\n \"evidence\": [\n  {\n   \"kind\": \"decision-calibration\",\n   \"path\": \"evidence/decision-calibration.json\"\n  }\n ],\n \"extensions\": {\n  \"org.medscale.decision_calibration\": {\n   \"profiles\": [\n    {\n     \"calibration_id\": \"medscale.synthetic.triage.v1\",\n     \"decision_schema\": {\n      \"max_exclusive\": \"2.0.0\",\n      \"min\": \"1.0.0\"\n     },\n     \"method\": \"deterministic_margin\",\n     \"model\": {\n      \"id\": \"OpenMed/synthetic-tiny-decision\",\n      \"revision\": \"89abcdef0123456789abcdef0123456789abcdef\",\n      \"runtimes\": [\n       {\n        \"digest\": \"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\n        \"id\": \"coreml-fp16\"\n       },\n       {\n        \"digest\": \"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\n        \"id\": \"onnx-fp32\"\n       }\n      ]\n     },\n     \"parameters\": {},\n     \"profile_digest\": \"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\n     \"provenance\": {\n      \"dataset_digest\": \"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\n      \"evaluation\": {\n       \"path\": \"evidence/decision-calibration.json\",\n       \"sha256\": \"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"\n      },\n      \"in_domain_digest\": \"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\n      \"out_of_domain_digest\": \"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"\n     },\n     \"scope\": {\n      \"digest\": \"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\n      \"kind\": \"options\"\n     },\n     \"thresholds\": {\n      \"minimum_confidence_ppm\": 700000,\n      \"minimum_margin_ppm\": 150000,\n      \"multi_label_threshold_ppm\": 700000\n     },\n     \"version\": \"1.0.0\"\n    },\n    {\n     \"calibration_id\": \"medscale.synthetic.triage.v1\",\n     \"decision_schema\": {\n      \"max_exclusive\": \"2.0.0\",\n      \"min\": \"1.0.0\"\n     },\n     \"method\": \"temperature_scaling\",\n     \"model\": {\n      \"id\": \"OpenMed/synthetic-tiny-decision\",\n      \"revision\": \"89abcdef0123456789abcdef0123456789abcdef\",\n      \"runtimes\": [\n       {\n        \"digest\": \"sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b\",\n        \"id\": \"onnx-int8\"\n       }\n      ]\n     },\n     \"parameters\": {\n      \"temperature_ppm\": 1250000\n     },\n     \"profile_digest\": \"sha256:8601eb3e314b4190a8594dde95cd13bf0371aa23a629f9cb3b32a50c4602c357\",\n     \"provenance\": {\n      \"dataset_digest\": \"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\n      \"evaluation\": null,\n      \"in_domain_digest\": \"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\n      \"out_of_domain_digest\": \"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"\n     },\n     \"scope\": {\n      \"digest\": \"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\n      \"kind\": \"options\"\n     },\n     \"thresholds\": {\n      \"minimum_confidence_ppm\": 750000,\n      \"minimum_margin_ppm\": 200000,\n      \"multi_label_threshold_ppm\": 750000\n     },\n     \"version\": \"1.1.0\"\n    },\n    {\n     \"calibration_id\": \"medscale.synthetic.screening.v1\",\n     \"decision_schema\": {\n      \"max_exclusive\": \"2.0.0\",\n      \"min\": \"1.1.0\"\n     },\n     \"method\": \"platt_scaling\",\n     \"model\": {\n      \"id\": \"OpenMed/synthetic-tiny-decision\",\n      \"revision\": \"89abcdef0123456789abcdef0123456789abcdef\",\n      \"runtimes\": [\n       {\n        \"digest\": \"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\n        \"id\": \"onnx-fp32\"\n       }\n      ]\n     },\n     \"parameters\": {\n      \"intercept_ppm\": 250000,\n      \"slope_ppm\": -1800000\n     },\n     \"profile_digest\": \"sha256:fae7116b42a2271582de2e9e7de632ebc4f98753ddfb45d2de60772d3da854f0\",\n     \"provenance\": {\n      \"dataset_digest\": \"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\n      \"evaluation\": null,\n      \"in_domain_digest\": \"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\n      \"out_of_domain_digest\": \"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"\n     },\n     \"scope\": {\n      \"digest\": \"sha256:83b3f8fa05af21b7025cfd786a12f36718beb8417b6b89d87d317d059ed0c6e0\",\n      \"kind\": \"questions\"\n     },\n     \"thresholds\": {\n      \"minimum_confidence_ppm\": 650000,\n      \"minimum_margin_ppm\": 100000,\n      \"multi_label_threshold_ppm\": 600000\n     },\n     \"version\": \"2.0.0\"\n    },\n    {\n     \"calibration_id\": \"medscale.synthetic.labels.v1\",\n     \"decision_schema\": {\n      \"max_exclusive\": \"2.0.0\",\n      \"min\": \"1.0.0\"\n     },\n     \"method\": \"isotonic_regression\",\n     \"model\": {\n      \"id\": \"OpenMed/synthetic-tiny-decision\",\n      \"revision\": \"89abcdef0123456789abcdef0123456789abcdef\",\n      \"runtimes\": [\n       {\n        \"digest\": \"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\n        \"id\": \"onnx-fp32\"\n       },\n       {\n        \"digest\": \"sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b\",\n        \"id\": \"onnx-int8\"\n       }\n      ]\n     },\n     \"parameters\": {\n      \"points\": [\n       {\n        \"input_ppm\": 0,\n        \"output_ppm\": 0\n       },\n       {\n        \"input_ppm\": 250000,\n        \"output_ppm\": 100000\n       },\n       {\n        \"input_ppm\": 500000,\n        \"output_ppm\": 450000\n       },\n       {\n        \"input_ppm\": 750000,\n        \"output_ppm\": 800000\n       },\n       {\n        \"input_ppm\": 1000000,\n        \"output_ppm\": 1000000\n       }\n      ]\n     },\n     \"profile_digest\": \"sha256:a639a038e43259a9119e81d270fc14ca5b6b34dea3f3b32e301df0a634d2bc12\",\n     \"provenance\": {\n      \"dataset_digest\": \"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\n      \"evaluation\": null,\n      \"in_domain_digest\": \"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\n      \"out_of_domain_digest\": \"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"\n     },\n     \"scope\": {\n      \"digest\": \"sha256:f3e4b61751f084e8fecc72fae9147ad3ebd0a6a9bec00cf23d98eef6130b4355\",\n      \"kind\": \"labels\"\n     },\n     \"thresholds\": {\n      \"minimum_confidence_ppm\": 800000,\n      \"minimum_margin_ppm\": 250000,\n      \"multi_label_threshold_ppm\": 800000\n     },\n     \"version\": \"1.2.3\"\n    }\n   ],\n   \"schema_version\": 1\n  }\n },\n \"files\": [\n  {\n   \"executable\": false,\n   \"media_type\": \"text/plain\",\n   \"path\": \"LICENSE\",\n   \"role\": \"license\",\n   \"sha256\": \"sha256:cfb668dd2a9b4c8a7a02b3b21916b3ba6f85fc2ac3c55ecd6974d3b459ed2c39\",\n   \"size_bytes\": 61\n  },\n  {\n   \"executable\": false,\n   \"media_type\": \"application/json\",\n   \"path\": \"config.json\",\n   \"role\": \"config\",\n   \"sha256\": \"sha256:207a9a1b228a50d872f4970995ba235da3b6735af9c974cef755d1d9f8ea5bab\",\n   \"size_bytes\": 54\n  },\n  {\n   \"executable\": false,\n   \"media_type\": \"application/vnd.apple.coreml\",\n   \"path\": \"coreml/model.mlpackage/Data/com.apple.CoreML/model.mlmodel\",\n   \"role\": \"graph\",\n   \"sha256\": \"sha256:2c15692ae9397076eee67544849c50666d58d709b498026a9beea7be152551c2\",\n   \"size_bytes\": 44\n  },\n  {\n   \"executable\": false,\n   \"media_type\": \"application/json\",\n   \"path\": \"coreml/model.mlpackage/Manifest.json\",\n   \"role\": \"graph\",\n   \"sha256\": \"sha256:cb8daed7b30399a1c3c8b83b3b7bee4b774a30fc389afc1d375e4c23a3cc4ae8\",\n   \"size_bytes\": 19\n  },\n  {\n   \"executable\": false,\n   \"media_type\": \"application/json\",\n   \"path\": \"evidence/decision-calibration.json\",\n   \"role\": \"evidence\",\n   \"sha256\": \"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\",\n   \"size_bytes\": 59\n  },\n  {\n   \"executable\": false,\n   \"media_type\": \"application/json\",\n   \"path\": \"id2label.json\",\n   \"role\": \"labels\",\n   \"sha256\": \"sha256:f3e4b61751f084e8fecc72fae9147ad3ebd0a6a9bec00cf23d98eef6130b4355\",\n   \"size_bytes\": 34\n  },\n  {\n   \"executable\": false,\n   \"media_type\": \"application/onnx\",\n   \"path\": \"onnx/model.onnx\",\n   \"role\": \"graph\",\n   \"sha256\": \"sha256:75388663c4995e8d174da2681674f581f9a5a74ff840f6b6261762b9d51efa6f\",\n   \"size_bytes\": 41\n  },\n  {\n   \"executable\": false,\n   \"media_type\": \"application/onnx\",\n   \"path\": \"onnx/model_int8.onnx\",\n   \"role\": \"graph\",\n   \"sha256\": \"sha256:822965a9ec80e2758900e2fcb5e3810c6e1886beef02f0081657d9e87879b75c\",\n   \"size_bytes\": 41\n  },\n  {\n   \"executable\": false,\n   \"media_type\": \"application/json\",\n   \"path\": \"policy/default.json\",\n   \"role\": \"policy\",\n   \"sha256\": \"sha256:569ac3e4ce2e364d1c7e6dd798dfb036604d1e565bde828d0dd000e149d72565\",\n   \"size_bytes\": 38\n  },\n  {\n   \"executable\": false,\n   \"media_type\": \"application/json\",\n   \"path\": \"tokenizer.json\",\n   \"role\": \"tokenizer\",\n   \"sha256\": \"sha256:7faea6c4f2a2d888a6e146093e130e5544ec396e4def33ead72385d7f0cd4efe\",\n   \"size_bytes\": 35\n  }\n ],\n \"labels\": {\n  \"count\": 3,\n  \"path\": \"id2label.json\",\n  \"scheme\": \"fixed-option\"\n },\n \"licenses\": [\n  {\n   \"files\": [\n    \"LICENSE\"\n   ],\n   \"id\": \"apache-2.0\"\n  }\n ],\n \"model\": {\n  \"architecture\": \"bert\",\n  \"family\": \"decision\",\n  \"id\": \"OpenMed/synthetic-tiny-decision\",\n  \"languages\": [\n   \"en\"\n  ],\n  \"revision\": \"89abcdef0123456789abcdef0123456789abcdef\",\n  \"task\": \"text-classification\"\n },\n \"offsets\": {\n  \"contract_version\": 1,\n  \"unit\": \"unicode_scalar\"\n },\n \"policy\": {\n  \"max_version_exclusive\": 2,\n  \"min_version\": 1,\n  \"path\": \"policy/default.json\"\n },\n \"provenance\": {\n  \"export_record\": null,\n  \"source_digest\": \"sha256:5bd4cd9488d1ef2ce8465a39018219753477a7db43819814ae133e5324b7c191\"\n },\n \"runtimes\": [\n  {\n   \"entrypoint\": \"coreml/model.mlpackage/Manifest.json\",\n   \"fallback\": \"onnx-fp32\",\n   \"files\": [\n    \"coreml/model.mlpackage/Data/com.apple.CoreML/model.mlmodel\",\n    \"coreml/model.mlpackage/Manifest.json\",\n    \"config.json\"\n   ],\n   \"format\": \"coreml\",\n   \"id\": \"coreml-fp16\",\n   \"min_memory_bytes\": 268435456,\n   \"min_storage_bytes\": 1048576,\n   \"platforms\": [\n    {\n     \"max_os_exclusive\": null,\n     \"min_os\": \"17.0\",\n     \"platform\": \"ios\"\n    },\n    {\n     \"max_os_exclusive\": null,\n     \"min_os\": \"14.0\",\n     \"platform\": \"macos\"\n    }\n   ],\n   \"precision\": \"fp16\"\n  },\n  {\n   \"entrypoint\": \"onnx/model_int8.onnx\",\n   \"fallback\": \"onnx-fp32\",\n   \"files\": [\n    \"config.json\",\n    \"onnx/model_int8.onnx\"\n   ],\n   \"format\": \"onnx\",\n   \"id\": \"onnx-int8\",\n   \"min_memory_bytes\": 134217728,\n   \"min_storage_bytes\": 1048576,\n   \"platforms\": [\n    {\n     \"max_os_exclusive\": null,\n     \"min_os\": \"26\",\n     \"platform\": \"android\"\n    },\n    {\n     \"max_os_exclusive\": null,\n     \"min_os\": null,\n     \"platform\": \"web\"\n    },\n    {\n     \"max_os_exclusive\": null,\n     \"min_os\": null,\n     \"platform\": \"linux\"\n    }\n   ],\n   \"precision\": \"int8\"\n  },\n  {\n   \"entrypoint\": \"onnx/model.onnx\",\n   \"fallback\": null,\n   \"files\": [\n    \"config.json\",\n    \"onnx/model.onnx\"\n   ],\n   \"format\": \"onnx\",\n   \"id\": \"onnx-fp32\",\n   \"min_memory_bytes\": 268435456,\n   \"min_storage_bytes\": 2097152,\n   \"platforms\": [\n    {\n     \"max_os_exclusive\": null,\n     \"min_os\": \"26\",\n     \"platform\": \"android\"\n    },\n    {\n     \"max_os_exclusive\": null,\n     \"min_os\": \"17.0\",\n     \"platform\": \"ios\"\n    },\n    {\n     \"max_os_exclusive\": null,\n     \"min_os\": \"14.0\",\n     \"platform\": \"macos\"\n    },\n    {\n     \"max_os_exclusive\": null,\n     \"min_os\": null,\n     \"platform\": \"linux\"\n    },\n    {\n     \"max_os_exclusive\": null,\n     \"min_os\": null,\n     \"platform\": \"web\"\n    }\n   ],\n   \"precision\": \"fp32\"\n  }\n ],\n \"schema\": \"medscale.portable_bundle\",\n \"schema_version\": 1,\n \"segmenter\": null,\n \"tokenizer\": {\n  \"contract_version\": 1,\n  \"files\": [\n   \"tokenizer.json\"\n  ],\n  \"kind\": \"wordpiece\"\n }\n"
+    },
+    "margin_exceeds_confidence": {
+      "at": 1236,
+      "base": "golden",
+      "delete": 687,
+      "insert": "970e61a539d4c5e5f5100d885db67ea66cc045e97614de62fedd860941c72362\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":700001"
+    },
+    "method_unknown": {
+      "at": 851,
+      "base": "golden",
+      "delete": 449,
+      "insert": "histogram_binning\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:db836f15cc30da05d21479d640441c336784d80f2e9973af6626b4e65fd69557"
+    },
+    "model_id_mismatch": {
+      "at": 906,
+      "base": "golden",
+      "delete": 394,
+      "insert": "other-model\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:05da7d2d1449c3b5c6de17c868d62a87396587d35d75fb8822292579c8d06c5c"
+    },
+    "model_revision_invalid": {
+      "at": 935,
+      "base": "golden",
+      "delete": 365,
+      "insert": "ABCDEF89ABCDEF89ABCDEF89ABCDEF89ABCDEF\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:7f5ba83905032b0711eb68043704e50677bd8f38dc6051ab2c73024cbfd8255c"
+    },
+    "model_revision_mismatch_understood": {
+      "at": 7691,
+      "base": "golden",
+      "delete": 39,
+      "insert": "fffffffffffffffffffffffffffffffffffffff"
+    },
+    "model_revision_unpinned": {
+      "at": 4275,
+      "base": "golden",
+      "delete": 573,
+      "insert": "null,\"runtimes\":[{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"},{\"digest\":\"sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b\",\"id\":\"onnx-int8\"}]},\"parameters\":{\"points\":[{\"input_ppm\":0,\"output_ppm\":0},{\"input_ppm\":250000,\"output_ppm\":100000},{\"input_ppm\":500000,\"output_ppm\":450000},{\"input_ppm\":750000,\"output_ppm\":800000},{\"input_ppm\":1000000,\"output_ppm\":1000000}]},\"profile_digest\":\"sha256:b836d1ebbc5593e7d8f7ef4805048e450c693307b18ed65fd7bd50afc6c1ce0d"
+    },
+    "model_runtime_duplicate": {
+      "at": 1192,
+      "base": "golden",
+      "delete": 108,
+      "insert": ",{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"}]},\"parameters\":{},\"profile_digest\":\"sha256:95b16e056c7ad9fe4f25a2cc86858c9adf79597d9cdfd9b567edffb747d45211"
+    },
+    "model_runtimes_empty": {
+      "at": 987,
+      "base": "golden",
+      "delete": 313,
+      "insert": "]},\"parameters\":{},\"profile_digest\":\"sha256:aefc228089c1a1fc7f1f6ba901535f416e1f8769139111aad635c3974fb84eca"
+    },
+    "noncritical_not_understood": {
+      "at": 490,
+      "base": "golden",
+      "delete": 35,
+      "insert": ""
+    },
+    "parameters_for_other_method": {
+      "at": 1209,
+      "base": "golden",
+      "delete": 91,
+      "insert": "\"temperature_ppm\":1000000},\"profile_digest\":\"sha256:4a948c26fb55c1a68917c5c392e5d6ce1946af116c83bf801cb006fd9cb48dd8"
+    },
+    "platt_intercept_out_of_range": {
+      "at": 3403,
+      "base": "golden",
+      "delete": 118,
+      "insert": "-100000001,\"slope_ppm\":-1800000},\"profile_digest\":\"sha256:4a6cfd84afee623b0f13fe3bc3cc7af1bcec06d126f77c0078bc675dc2e83f45"
+    },
+    "platt_slope_zero": {
+      "at": 3422,
+      "base": "golden",
+      "delete": 99,
+      "insert": "0},\"profile_digest\":\"sha256:3270e0185f7863c8d29cc699ae1ea1b34cb30f0017f7064221bfd9eacf1c6a64"
+    },
+    "profile_digest_mismatch": {
+      "at": 3988,
+      "base": "golden",
+      "delete": 2,
+      "insert": "90"
+    },
+    "profile_digest_mismatch_understood": {
+      "at": 1889,
+      "base": "golden",
+      "delete": 1,
+      "insert": "5"
+    },
+    "profile_missing_field": {
+      "at": 1236,
+      "base": "golden",
+      "delete": 611,
+      "insert": "d013706761665e88051d485abb54ceaff656b285debeb4c58d73da50df390e06\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc"
+    },
+    "profile_not_object": {
+      "at": 5401,
+      "base": "golden",
+      "delete": 0,
+      "insert": ",\"medscale.synthetic.triage.v1\""
+    },
+    "profile_unknown_field": {
+      "at": 1196,
+      "base": "golden",
+      "delete": 104,
+      "insert": "notes\":\"synthetic\",\"parameters\":{},\"profile_digest\":\"sha256:04f2cec9b56331aa94ef6a92005af4ff09e9e0146c5934664955ef86a98c164b"
+    },
+    "profiles_not_array": {
+      "at": 733,
+      "base": "golden",
+      "delete": 4669,
+      "insert": "{}"
+    },
+    "profiles_too_many": {
+      "at": 2096,
+      "base": "golden",
+      "delete": 3303,
+      "insert": "deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"},{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0"
+    },
+    "runtime_precision_changed": {
+      "at": 8892,
+      "base": "golden",
+      "delete": 1,
+      "insert": "4"
+    },
+    "runtime_undeclared": {
+      "at": 2321,
+      "base": "golden",
+      "delete": 144,
+      "insert": "tflite-int8\"}]},\"parameters\":{\"temperature_ppm\":1250000},\"profile_digest\":\"sha256:60289b619ac7c0deaaf17a753bbc64c2ab77b4835cde1cf69bf4af6122383996"
+    },
+    "scope_digest_invalid": {
+      "at": 1236,
+      "base": "golden",
+      "delete": 594,
+      "insert": "4ecf99eb76661225720182ab0440dce2b1ba2f5386d76652b3b212ff5027e315\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:XYZ"
+    },
+    "scope_kind_unknown": {
+      "at": 1236,
+      "base": "golden",
+      "delete": 611,
+      "insert": "bb1c067d9e450013724563175d69b8dd207849a4df7dcd15b1c1fbd7566abc99\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"labelset"
+    },
+    "stale_weights_understood": {
+      "at": 6776,
+      "base": "golden",
+      "delete": 81,
+      "insert": "9e02a4eb976e191f5ce7551e2d8f5263d1b25ec180c2a7fcd9fc9d2552347fac\",\"size_bytes\":54"
+    },
+    "temperature_too_large": {
+      "at": 2368,
+      "base": "golden",
+      "delete": 97,
+      "insert": "00000001},\"profile_digest\":\"sha256:f3538d7ef392a8dc6fee60c9c39b98e213fc9569ab0b68c6f83560805bf681fc"
+    },
+    "temperature_zero": {
+      "at": 2367,
+      "base": "golden",
+      "delete": 98,
+      "insert": "0},\"profile_digest\":\"sha256:846d9b447cbff6145bfd56b53e76ea18654e3b6b5a24d1ac2f63a74e61687262"
+    },
+    "threshold_above_scale": {
+      "at": 1236,
+      "base": "golden",
+      "delete": 722,
+      "insert": "00afb393f02e283142c647e4d51269166ca3e8cedc8c11e704c5904399d416cf\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":1000001"
+    },
+    "threshold_boolean": {
+      "at": 1236,
+      "base": "golden",
+      "delete": 659,
+      "insert": "06eea9a45cff7583987079f39446a2e2c6fead04d4bcc571aca0044286399f29\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":true"
+    },
+    "threshold_negative": {
+      "at": 1236,
+      "base": "golden",
+      "delete": 687,
+      "insert": "ac48feb2faf56b23b89eca5b9509da8ca6d66cb67df809e21287cd787c064a21\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":-1"
+    },
+    "version_missing": {
+      "at": 5402,
+      "base": "golden",
+      "delete": 19,
+      "insert": ""
+    },
+    "version_not_semver": {
+      "at": 1237,
+      "base": "golden",
+      "delete": 737,
+      "insert": "db1314be77aae800c15a26aa4b212105058fe01a74a290f22046e2d367969b4\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1"
+    },
+    "version_string": {
+      "at": 5420,
+      "base": "golden",
+      "delete": 1,
+      "insert": "\"1\""
+    },
+    "version_unsupported": {
+      "at": 5420,
+      "base": "golden",
+      "delete": 1,
+      "insert": "2"
+    }
+  },
+  "notice": "TEST-ONLY vectors. Verification cases are signed with the TEST-ONLY keys of tests/fixtures/portable_bundle; never trust them in production.",
+  "now": "2026-11-07T00:00:00Z",
+  "read_cases": [
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": true,
+        "profiles": [
+          "{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"}",
+          "{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"temperature_scaling\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b\",\"id\":\"onnx-int8\"}]},\"parameters\":{\"temperature_ppm\":1250000},\"profile_digest\":\"sha256:8601eb3e314b4190a8594dde95cd13bf0371aa23a629f9cb3b32a50c4602c357\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":750000,\"minimum_margin_ppm\":200000,\"multi_label_threshold_ppm\":750000},\"version\":\"1.1.0\"}",
+          "{\"calibration_id\":\"medscale.synthetic.screening.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.1.0\"},\"method\":\"platt_scaling\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{\"intercept_ppm\":250000,\"slope_ppm\":-1800000},\"profile_digest\":\"sha256:fae7116b42a2271582de2e9e7de632ebc4f98753ddfb45d2de60772d3da854f0\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:83b3f8fa05af21b7025cfd786a12f36718beb8417b6b89d87d317d059ed0c6e0\",\"kind\":\"questions\"},\"thresholds\":{\"minimum_confidence_ppm\":650000,\"minimum_margin_ppm\":100000,\"multi_label_threshold_ppm\":600000},\"version\":\"2.0.0\"}",
+          "{\"calibration_id\":\"medscale.synthetic.labels.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"isotonic_regression\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"},{\"digest\":\"sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b\",\"id\":\"onnx-int8\"}]},\"parameters\":{\"points\":[{\"input_ppm\":0,\"output_ppm\":0},{\"input_ppm\":250000,\"output_ppm\":100000},{\"input_ppm\":500000,\"output_ppm\":450000},{\"input_ppm\":750000,\"output_ppm\":800000},{\"input_ppm\":1000000,\"output_ppm\":1000000}]},\"profile_digest\":\"sha256:a639a038e43259a9119e81d270fc14ca5b6b34dea3f3b32e301df0a634d2bc12\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:f3e4b61751f084e8fecc72fae9147ad3ebd0a6a9bec00cf23d98eef6130b4355\",\"kind\":\"labels\"},\"thresholds\":{\"minimum_confidence_ppm\":800000,\"minimum_margin_ppm\":250000,\"multi_label_threshold_ppm\":800000},\"version\":\"1.2.3\"}"
+        ],
+        "reason": null
+      },
+      "id": "valid",
+      "manifest": "golden",
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:7e7e0d08d54ee15bba523d9e9c9765c14379fa0813ebec08a1bb5c9646d70283",
+        "ok": true,
+        "profiles": [
+          "{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"}",
+          "{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"temperature_scaling\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b\",\"id\":\"onnx-int8\"}]},\"parameters\":{\"temperature_ppm\":1250000},\"profile_digest\":\"sha256:8601eb3e314b4190a8594dde95cd13bf0371aa23a629f9cb3b32a50c4602c357\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":750000,\"minimum_margin_ppm\":200000,\"multi_label_threshold_ppm\":750000},\"version\":\"1.1.0\"}",
+          "{\"calibration_id\":\"medscale.synthetic.screening.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.1.0\"},\"method\":\"platt_scaling\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{\"intercept_ppm\":250000,\"slope_ppm\":-1800000},\"profile_digest\":\"sha256:fae7116b42a2271582de2e9e7de632ebc4f98753ddfb45d2de60772d3da854f0\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:83b3f8fa05af21b7025cfd786a12f36718beb8417b6b89d87d317d059ed0c6e0\",\"kind\":\"questions\"},\"thresholds\":{\"minimum_confidence_ppm\":650000,\"minimum_margin_ppm\":100000,\"multi_label_threshold_ppm\":600000},\"version\":\"2.0.0\"}",
+          "{\"calibration_id\":\"medscale.synthetic.labels.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"isotonic_regression\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"},{\"digest\":\"sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b\",\"id\":\"onnx-int8\"}]},\"parameters\":{\"points\":[{\"input_ppm\":0,\"output_ppm\":0},{\"input_ppm\":250000,\"output_ppm\":100000},{\"input_ppm\":500000,\"output_ppm\":450000},{\"input_ppm\":750000,\"output_ppm\":800000},{\"input_ppm\":1000000,\"output_ppm\":1000000}]},\"profile_digest\":\"sha256:a639a038e43259a9119e81d270fc14ca5b6b34dea3f3b32e301df0a634d2bc12\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:f3e4b61751f084e8fecc72fae9147ad3ebd0a6a9bec00cf23d98eef6130b4355\",\"kind\":\"labels\"},\"thresholds\":{\"minimum_confidence_ppm\":800000,\"minimum_margin_ppm\":250000,\"multi_label_threshold_ppm\":800000},\"version\":\"1.2.3\"}"
+        ],
+        "reason": null
+      },
+      "id": "valid_noncritical",
+      "manifest": "noncritical_not_understood",
+      "verification": {
+        "content_id": "sha256:7e7e0d08d54ee15bba523d9e9c9765c14379fa0813ebec08a1bb5c9646d70283",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": true,
+        "profiles": [
+          "{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"deterministic_margin\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913\",\"id\":\"coreml-fp16\"},{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{},\"profile_digest\":\"sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":{\"path\":\"evidence/decision-calibration.json\",\"sha256\":\"sha256:a0856ca953249d44b1dea3ff82b50e019672cf55e017fc194c70bba5c7a48d1d\"},\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":700000,\"minimum_margin_ppm\":150000,\"multi_label_threshold_ppm\":700000},\"version\":\"1.0.0\"}",
+          "{\"calibration_id\":\"medscale.synthetic.triage.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"temperature_scaling\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b\",\"id\":\"onnx-int8\"}]},\"parameters\":{\"temperature_ppm\":1250000},\"profile_digest\":\"sha256:8601eb3e314b4190a8594dde95cd13bf0371aa23a629f9cb3b32a50c4602c357\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09\",\"kind\":\"options\"},\"thresholds\":{\"minimum_confidence_ppm\":750000,\"minimum_margin_ppm\":200000,\"multi_label_threshold_ppm\":750000},\"version\":\"1.1.0\"}",
+          "{\"calibration_id\":\"medscale.synthetic.screening.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.1.0\"},\"method\":\"platt_scaling\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"}]},\"parameters\":{\"intercept_ppm\":250000,\"slope_ppm\":-1800000},\"profile_digest\":\"sha256:fae7116b42a2271582de2e9e7de632ebc4f98753ddfb45d2de60772d3da854f0\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:83b3f8fa05af21b7025cfd786a12f36718beb8417b6b89d87d317d059ed0c6e0\",\"kind\":\"questions\"},\"thresholds\":{\"minimum_confidence_ppm\":650000,\"minimum_margin_ppm\":100000,\"multi_label_threshold_ppm\":600000},\"version\":\"2.0.0\"}",
+          "{\"calibration_id\":\"medscale.synthetic.labels.v1\",\"decision_schema\":{\"max_exclusive\":\"2.0.0\",\"min\":\"1.0.0\"},\"method\":\"isotonic_regression\",\"model\":{\"id\":\"OpenMed/synthetic-tiny-decision\",\"revision\":\"89abcdef0123456789abcdef0123456789abcdef\",\"runtimes\":[{\"digest\":\"sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267\",\"id\":\"onnx-fp32\"},{\"digest\":\"sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b\",\"id\":\"onnx-int8\"}]},\"parameters\":{\"points\":[{\"input_ppm\":0,\"output_ppm\":0},{\"input_ppm\":250000,\"output_ppm\":100000},{\"input_ppm\":500000,\"output_ppm\":450000},{\"input_ppm\":750000,\"output_ppm\":800000},{\"input_ppm\":1000000,\"output_ppm\":1000000}]},\"profile_digest\":\"sha256:a639a038e43259a9119e81d270fc14ca5b6b34dea3f3b32e301df0a634d2bc12\",\"provenance\":{\"dataset_digest\":\"sha256:e6ba269a02316160c51387b026b4781634f70e101d602a7c18aa4caec12a8351\",\"evaluation\":null,\"in_domain_digest\":\"sha256:e31d3ae68ef6a6326a7a6075384a35bba16c199c6da64427387250f2fd9c6c3d\",\"out_of_domain_digest\":\"sha256:bdb65d232df8851078028dc69339a88625c2a2802cb59cb7d1dc28fa7536b5cc\"},\"scope\":{\"digest\":\"sha256:f3e4b61751f084e8fecc72fae9147ad3ebd0a6a9bec00cf23d98eef6130b4355\",\"kind\":\"labels\"},\"thresholds\":{\"minimum_confidence_ppm\":800000,\"minimum_margin_ppm\":250000,\"multi_label_threshold_ppm\":800000},\"version\":\"1.2.3\"}"
+        ],
+        "reason": null
+      },
+      "id": "valid_files_not_verified",
+      "manifest": "golden",
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_bundle_unverified"
+      },
+      "id": "verification_failed",
+      "manifest": "golden",
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "signature_invalid",
+        "valid_signatures": 0
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_bundle_unverified"
+      },
+      "id": "verification_for_other_manifest",
+      "manifest": "golden",
+      "verification": {
+        "content_id": "sha256:7e7e0d08d54ee15bba523d9e9c9765c14379fa0813ebec08a1bb5c9646d70283",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:cb42804ce465d7010cd303c2a76aa499c64e2b1a348cad849cddd2f232172c7b",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_bundle_unverified"
+      },
+      "id": "manifest_not_canonical",
+      "manifest": "manifest_not_canonical",
+      "verification": {
+        "content_id": "sha256:cb42804ce465d7010cd303c2a76aa499c64e2b1a348cad849cddd2f232172c7b",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:9a876abf150402ef0efeadf186ba76ec76a1fa72f885ed1068f864dedf526899",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_extension_missing"
+      },
+      "id": "extension_missing",
+      "manifest": "extension_missing",
+      "verification": {
+        "content_id": "sha256:9a876abf150402ef0efeadf186ba76ec76a1fa72f885ed1068f864dedf526899",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:1404ae40f838ab2a876f1a61c190d98116127db935e8ed5ba59d224b8dabfc08",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "extension_not_object",
+      "manifest": "extension_not_object",
+      "verification": {
+        "content_id": "sha256:1404ae40f838ab2a876f1a61c190d98116127db935e8ed5ba59d224b8dabfc08",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:d7baf72a1136756901e8bb271aa8cd0380bd85f801558ffd08eeae7eea765d2e",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "version_missing",
+      "manifest": "version_missing",
+      "verification": {
+        "content_id": "sha256:d7baf72a1136756901e8bb271aa8cd0380bd85f801558ffd08eeae7eea765d2e",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:23210ce43d0a75b393d146871cd0601022ef786db5c05659eae712caf4591648",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "version_string",
+      "manifest": "version_string",
+      "verification": {
+        "content_id": "sha256:23210ce43d0a75b393d146871cd0601022ef786db5c05659eae712caf4591648",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:4fbf69e5fbe7aa24c8bb45c197773300f9e06615d435e328536eba0a5c820672",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_version_unsupported"
+      },
+      "id": "version_unsupported",
+      "manifest": "version_unsupported",
+      "verification": {
+        "content_id": "sha256:4fbf69e5fbe7aa24c8bb45c197773300f9e06615d435e328536eba0a5c820672",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:59e653fa7517122429cc2d2ebe804ab61f06c026a6433af16ee27c3a9c8d0e5b",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "extension_unknown_member",
+      "manifest": "extension_unknown_member",
+      "verification": {
+        "content_id": "sha256:59e653fa7517122429cc2d2ebe804ab61f06c026a6433af16ee27c3a9c8d0e5b",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:639eca3a84ca1fc3560e0ae19181ba557dc5b0b1c9ec97d7e0c0ad61aabc3ed8",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "profiles_empty",
+      "manifest": "malformed_understood",
+      "verification": {
+        "content_id": "sha256:639eca3a84ca1fc3560e0ae19181ba557dc5b0b1c9ec97d7e0c0ad61aabc3ed8",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:778186848b9ca0db5fd96e9b37dea3dc617140e0c64cdbc6cd04ec679b92a5cc",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "profiles_not_array",
+      "manifest": "profiles_not_array",
+      "verification": {
+        "content_id": "sha256:778186848b9ca0db5fd96e9b37dea3dc617140e0c64cdbc6cd04ec679b92a5cc",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:f3d0da9b01399c0f642f62e761bdc4e16e1af22c240984dedfcce7724dc42e6d",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "profiles_too_many",
+      "manifest": "profiles_too_many",
+      "verification": {
+        "content_id": "sha256:f3d0da9b01399c0f642f62e761bdc4e16e1af22c240984dedfcce7724dc42e6d",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:dddc7312559f2c06f9527c25cd028fd4cefadf81b265bef233f8ffafd7b48796",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "profile_not_object",
+      "manifest": "profile_not_object",
+      "verification": {
+        "content_id": "sha256:dddc7312559f2c06f9527c25cd028fd4cefadf81b265bef233f8ffafd7b48796",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:4e9f1e7b0881180fafb45a201a50af613813c853634437d813114ef64f85dfce",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "profile_unknown_field",
+      "manifest": "profile_unknown_field",
+      "verification": {
+        "content_id": "sha256:4e9f1e7b0881180fafb45a201a50af613813c853634437d813114ef64f85dfce",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:bcb5e14cd9c7f632e9241ae839275a7cfd201ccee0a5352486246c40d9cf4885",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "profile_missing_field",
+      "manifest": "profile_missing_field",
+      "verification": {
+        "content_id": "sha256:bcb5e14cd9c7f632e9241ae839275a7cfd201ccee0a5352486246c40d9cf4885",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:5a478b481c47f3364d611f5ee8c3156729f3b3b716e0038a9a761591df886f2d",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "calibration_id_invalid",
+      "manifest": "calibration_id_invalid",
+      "verification": {
+        "content_id": "sha256:5a478b481c47f3364d611f5ee8c3156729f3b3b716e0038a9a761591df886f2d",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:e117d01659583dc29d212b8d1f4a9c0993764d861dfe4d127b3e89b85420fe6e",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "version_not_semver",
+      "manifest": "version_not_semver",
+      "verification": {
+        "content_id": "sha256:e117d01659583dc29d212b8d1f4a9c0993764d861dfe4d127b3e89b85420fe6e",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:78fb94dd092cb0f9d7d47050647b95f146f5fbe9c38cdd58ccfb08f6fd6049d9",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "method_unknown",
+      "manifest": "method_unknown",
+      "verification": {
+        "content_id": "sha256:78fb94dd092cb0f9d7d47050647b95f146f5fbe9c38cdd58ccfb08f6fd6049d9",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:e5ddad1b9f5d7a39fe211f7ec05867ff4ae47db8997af6cf383b6d89a360b912",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "parameters_for_other_method",
+      "manifest": "parameters_for_other_method",
+      "verification": {
+        "content_id": "sha256:e5ddad1b9f5d7a39fe211f7ec05867ff4ae47db8997af6cf383b6d89a360b912",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:c1870e981fbdd2ae700ff0b00439b01c5cfbd349eb0204c504c1175fdfba724f",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "temperature_zero",
+      "manifest": "temperature_zero",
+      "verification": {
+        "content_id": "sha256:c1870e981fbdd2ae700ff0b00439b01c5cfbd349eb0204c504c1175fdfba724f",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:603ed1164ebdad81f5b995b755443af391669ea70efe608488510912d196b722",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "temperature_too_large",
+      "manifest": "temperature_too_large",
+      "verification": {
+        "content_id": "sha256:603ed1164ebdad81f5b995b755443af391669ea70efe608488510912d196b722",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:f648972b788b263ab9ea9cda6ccb9e71c791da2f784f06f507023f58929166d6",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "platt_slope_zero",
+      "manifest": "platt_slope_zero",
+      "verification": {
+        "content_id": "sha256:f648972b788b263ab9ea9cda6ccb9e71c791da2f784f06f507023f58929166d6",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:ded91522552a043cb1bbec9f377579040e75c92b5cd19eff311c1375d31044d4",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "platt_intercept_out_of_range",
+      "manifest": "platt_intercept_out_of_range",
+      "verification": {
+        "content_id": "sha256:ded91522552a043cb1bbec9f377579040e75c92b5cd19eff311c1375d31044d4",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:6babd10de3c9ab61354ec1c701db75c74b399b70a0871d183d09a516ae93af55",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "isotonic_single_point",
+      "manifest": "isotonic_single_point",
+      "verification": {
+        "content_id": "sha256:6babd10de3c9ab61354ec1c701db75c74b399b70a0871d183d09a516ae93af55",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:d229168d2d1540e904c7bf84b6f922fa125167bd23e86c83be550a9ef0e7598e",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "isotonic_inputs_not_increasing",
+      "manifest": "isotonic_inputs_not_increasing",
+      "verification": {
+        "content_id": "sha256:d229168d2d1540e904c7bf84b6f922fa125167bd23e86c83be550a9ef0e7598e",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:c4294b272adc6d5b62b3488158d8d183f5e147abf7be884f007a2068448bd32e",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "isotonic_outputs_decreasing",
+      "manifest": "isotonic_outputs_decreasing",
+      "verification": {
+        "content_id": "sha256:c4294b272adc6d5b62b3488158d8d183f5e147abf7be884f007a2068448bd32e",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:1da6ee91bd484694c6da2070af82d0448a80941a65bf5f54b1a409a31608785a",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "isotonic_point_out_of_range",
+      "manifest": "isotonic_point_out_of_range",
+      "verification": {
+        "content_id": "sha256:1da6ee91bd484694c6da2070af82d0448a80941a65bf5f54b1a409a31608785a",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:5c64a582aa38ad6b064161140deb69b9968d9073ff2272bcea1bbed806dfe52b",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "threshold_above_scale",
+      "manifest": "threshold_above_scale",
+      "verification": {
+        "content_id": "sha256:5c64a582aa38ad6b064161140deb69b9968d9073ff2272bcea1bbed806dfe52b",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:81dfd731ac378d07d11e7948af14c47ca10d442d6dd7e67fa1cd99d4e21e2907",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "threshold_negative",
+      "manifest": "threshold_negative",
+      "verification": {
+        "content_id": "sha256:81dfd731ac378d07d11e7948af14c47ca10d442d6dd7e67fa1cd99d4e21e2907",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:5d3cd685be9f9bc7051ab72e1b013c73ebbc7bdebc68aefaf589bb43bc3f1821",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "threshold_boolean",
+      "manifest": "threshold_boolean",
+      "verification": {
+        "content_id": "sha256:5d3cd685be9f9bc7051ab72e1b013c73ebbc7bdebc68aefaf589bb43bc3f1821",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:3ce55ab49099bae68a34b3805e3e6eb96bd5879aab17d71dff605e54157fa494",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "margin_exceeds_confidence",
+      "manifest": "margin_exceeds_confidence",
+      "verification": {
+        "content_id": "sha256:3ce55ab49099bae68a34b3805e3e6eb96bd5879aab17d71dff605e54157fa494",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:4cf1a6c1e9f31d0973b775fed9b28c8b430d4a560371ca3a22b609e672f5679a",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "scope_kind_unknown",
+      "manifest": "scope_kind_unknown",
+      "verification": {
+        "content_id": "sha256:4cf1a6c1e9f31d0973b775fed9b28c8b430d4a560371ca3a22b609e672f5679a",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:4af4c22072a58b588d33857fc4a0e8831c32aebd8a5ba361972d11a81d209cc3",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "scope_digest_invalid",
+      "manifest": "scope_digest_invalid",
+      "verification": {
+        "content_id": "sha256:4af4c22072a58b588d33857fc4a0e8831c32aebd8a5ba361972d11a81d209cc3",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:c5eed27e907d534c1b6658663f17c0d75ab5f522db5d1e350df822d147a5855c",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "model_revision_invalid",
+      "manifest": "model_revision_invalid",
+      "verification": {
+        "content_id": "sha256:c5eed27e907d534c1b6658663f17c0d75ab5f522db5d1e350df822d147a5855c",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:6dc846789985ca6e3f2c724150f925302b976c60f6a32a2553ae286ed59484f6",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "model_runtimes_empty",
+      "manifest": "model_runtimes_empty",
+      "verification": {
+        "content_id": "sha256:6dc846789985ca6e3f2c724150f925302b976c60f6a32a2553ae286ed59484f6",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:87843b3866819d7ea11f0df6156b990126c9aa3d035be8610d6be13f1ce6dc36",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "model_runtime_duplicate",
+      "manifest": "model_runtime_duplicate",
+      "verification": {
+        "content_id": "sha256:87843b3866819d7ea11f0df6156b990126c9aa3d035be8610d6be13f1ce6dc36",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:69c2c23545986b7364e35b685ce37ea0fbc06e17d458fffa2f2a0fa3c44c76c2",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "decision_schema_inverted",
+      "manifest": "decision_schema_inverted",
+      "verification": {
+        "content_id": "sha256:69c2c23545986b7364e35b685ce37ea0fbc06e17d458fffa2f2a0fa3c44c76c2",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:5f2bfee9a940de75811ecf4a972a729a95041f3d6f083b240a8b631bcb522d23",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "decision_schema_empty_range",
+      "manifest": "decision_schema_empty_range",
+      "verification": {
+        "content_id": "sha256:5f2bfee9a940de75811ecf4a972a729a95041f3d6f083b240a8b631bcb522d23",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:eab3c583f9dc3459f10e071adf8596b3a6aeba23275e04489553213954a6df0c",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "dataset_digest_invalid",
+      "manifest": "dataset_digest_invalid",
+      "verification": {
+        "content_id": "sha256:eab3c583f9dc3459f10e071adf8596b3a6aeba23275e04489553213954a6df0c",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:7fbcfc536f46c1cb3f19de66cf149fc41d15b80c654d9728495c614db7c072b3",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "evaluation_path_empty",
+      "manifest": "evaluation_path_empty",
+      "verification": {
+        "content_id": "sha256:7fbcfc536f46c1cb3f19de66cf149fc41d15b80c654d9728495c614db7c072b3",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:d7f9fac7d36fbac0e45b514b2ce8b7ea34644a0febd8d72fcbb2e142a495642e",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "evaluation_path_outside_bundle",
+      "manifest": "evaluation_path_outside_bundle",
+      "verification": {
+        "content_id": "sha256:d7f9fac7d36fbac0e45b514b2ce8b7ea34644a0febd8d72fcbb2e142a495642e",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:fdbee7c419fa80e5d335748e20309d1b85d2fa62e83991054acf0f5755cd38d5",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_malformed"
+      },
+      "id": "binding_duplicated_across_profiles",
+      "manifest": "binding_duplicated_across_profiles",
+      "verification": {
+        "content_id": "sha256:fdbee7c419fa80e5d335748e20309d1b85d2fa62e83991054acf0f5755cd38d5",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:269fddc9b19fcaf058c2868f0adb24abd622bcb85b8ba66193e773699364140e",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_digest_mismatch"
+      },
+      "id": "profile_digest_mismatch",
+      "manifest": "profile_digest_mismatch",
+      "verification": {
+        "content_id": "sha256:269fddc9b19fcaf058c2868f0adb24abd622bcb85b8ba66193e773699364140e",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:c49de6dd115f1475b24f6be75fd9b83b55843ca9652d486eb52c6a9af32dba62",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_model_mismatch"
+      },
+      "id": "model_id_mismatch",
+      "manifest": "model_id_mismatch",
+      "verification": {
+        "content_id": "sha256:c49de6dd115f1475b24f6be75fd9b83b55843ca9652d486eb52c6a9af32dba62",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:4ec2b57c3e1fcfcfcb8998343a3fbfc23057a3d2a98bff444d5963d55516bc56",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_model_mismatch"
+      },
+      "id": "model_revision_mismatch",
+      "manifest": "model_revision_mismatch_understood",
+      "verification": {
+        "content_id": "sha256:4ec2b57c3e1fcfcfcb8998343a3fbfc23057a3d2a98bff444d5963d55516bc56",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:f28635954160027ffc2d0df83202c9abd4ffa5ef96c49b4989f5b065633db427",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_model_mismatch"
+      },
+      "id": "model_revision_unpinned",
+      "manifest": "model_revision_unpinned",
+      "verification": {
+        "content_id": "sha256:f28635954160027ffc2d0df83202c9abd4ffa5ef96c49b4989f5b065633db427",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:bb05b431174c5deb0644443a94bb05177abeaeb737bfd8c93dabdb33d53e5c72",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_runtime_mismatch"
+      },
+      "id": "runtime_undeclared",
+      "manifest": "runtime_undeclared",
+      "verification": {
+        "content_id": "sha256:bb05b431174c5deb0644443a94bb05177abeaeb737bfd8c93dabdb33d53e5c72",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:ec7073f856988c1cf8eb92b828c4597a75a3645044ce91d7b400087f77327b67",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_runtime_mismatch"
+      },
+      "id": "runtime_weights_stale",
+      "manifest": "stale_weights_understood",
+      "verification": {
+        "content_id": "sha256:ec7073f856988c1cf8eb92b828c4597a75a3645044ce91d7b400087f77327b67",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:4da70c69e945d274c4f19568892dd3c1db7f6f025953054514ae6b1b341531dd",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_runtime_mismatch"
+      },
+      "id": "runtime_precision_changed",
+      "manifest": "runtime_precision_changed",
+      "verification": {
+        "content_id": "sha256:4da70c69e945d274c4f19568892dd3c1db7f6f025953054514ae6b1b341531dd",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:6531121d1f5e1d6d9f96daf550e76b8cf242350ae53f5c95883cf62d845b8d11",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_scope_mismatch"
+      },
+      "id": "labels_scope_mismatch",
+      "manifest": "labels_scope_mismatch",
+      "verification": {
+        "content_id": "sha256:6531121d1f5e1d6d9f96daf550e76b8cf242350ae53f5c95883cf62d845b8d11",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:1ff716a8ca3241bdbeef42593fbbfdbbed9fa27923884781db6b95394091f92a",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_scope_mismatch"
+      },
+      "id": "labels_scope_without_label_map",
+      "manifest": "labels_scope_without_label_map",
+      "verification": {
+        "content_id": "sha256:1ff716a8ca3241bdbeef42593fbbfdbbed9fa27923884781db6b95394091f92a",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:61e3de9a79ec07f24408582e4fe6724f23b03050c27baeba610e37d660f546ab",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_evidence_mismatch"
+      },
+      "id": "evaluation_undeclared",
+      "manifest": "evaluation_undeclared",
+      "verification": {
+        "content_id": "sha256:61e3de9a79ec07f24408582e4fe6724f23b03050c27baeba610e37d660f546ab",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:5e7bfc5310373b28f6f7aa06f60be9bd77bfa506eb06f10b6f654e18fd217ff0",
+        "ok": false,
+        "profiles": [],
+        "reason": "calibration_evidence_mismatch"
+      },
+      "id": "evaluation_digest_mismatch",
+      "manifest": "evaluation_digest_mismatch",
+      "verification": {
+        "content_id": "sha256:5e7bfc5310373b28f6f7aa06f60be9bd77bfa506eb06f10b6f654e18fd217ff0",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    }
+  ],
+  "reason_codes": [
+    "calibration_bundle_unverified",
+    "calibration_extension_missing",
+    "calibration_malformed",
+    "calibration_version_unsupported",
+    "calibration_digest_mismatch",
+    "calibration_model_mismatch",
+    "calibration_runtime_mismatch",
+    "calibration_scope_mismatch",
+    "calibration_evidence_mismatch",
+    "calibration_profile_missing",
+    "calibration_runtime_unbound",
+    "calibration_schema_incompatible",
+    "calibration_pin_mismatch",
+    "calibration_request_invalid"
+  ],
+  "resolve_cases": [
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": true,
+        "profile_digest": "sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6",
+        "reason": null
+      },
+      "id": "triage_fp32",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": true,
+        "profile_digest": "sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6",
+        "reason": null
+      },
+      "id": "triage_coreml",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": "sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913",
+        "runtime_id": "coreml-fp16",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": true,
+        "profile_digest": "sha256:8601eb3e314b4190a8594dde95cd13bf0371aa23a629f9cb3b32a50c4602c357",
+        "reason": null
+      },
+      "id": "triage_int8_quantized_profile",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-int8",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": true,
+        "profile_digest": "sha256:fae7116b42a2271582de2e9e7de632ebc4f98753ddfb45d2de60772d3da854f0",
+        "reason": null
+      },
+      "id": "screening_questions",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.screening.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": "sha256:83b3f8fa05af21b7025cfd786a12f36718beb8417b6b89d87d317d059ed0c6e0",
+        "scope_kind": "questions"
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": true,
+        "profile_digest": "sha256:a639a038e43259a9119e81d270fc14ca5b6b34dea3f3b32e301df0a634d2bc12",
+        "reason": null
+      },
+      "id": "labels_fully_pinned",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.labels.v1",
+        "decision_schema_version": "1.0.0",
+        "model_id": "OpenMed/synthetic-tiny-decision",
+        "model_revision": "89abcdef0123456789abcdef0123456789abcdef",
+        "profile_digest": "sha256:a639a038e43259a9119e81d270fc14ca5b6b34dea3f3b32e301df0a634d2bc12",
+        "runtime_digest": "sha256:9bda3d7db40cb8a9be1b8e20588444b8953fcd47d274a9bd0dea1cf34bb6d34b",
+        "runtime_id": "onnx-int8",
+        "scope_digest": "sha256:f3e4b61751f084e8fecc72fae9147ad3ebd0a6a9bec00cf23d98eef6130b4355",
+        "scope_kind": "labels"
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_bundle_unverified"
+      },
+      "id": "files_not_verified",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_bundle_unverified"
+      },
+      "id": "verification_failed",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "signature_invalid",
+        "valid_signatures": 0
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:9a876abf150402ef0efeadf186ba76ec76a1fa72f885ed1068f864dedf526899",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_extension_missing"
+      },
+      "id": "extension_missing",
+      "manifest": "extension_missing",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:9a876abf150402ef0efeadf186ba76ec76a1fa72f885ed1068f864dedf526899",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b8ac2e038c32b42138d08fa087e1fdcca2f20a9e474934f9f95695b46047669c",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_digest_mismatch"
+      },
+      "id": "extension_digest_mismatch",
+      "manifest": "profile_digest_mismatch_understood",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b8ac2e038c32b42138d08fa087e1fdcca2f20a9e474934f9f95695b46047669c",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_profile_missing"
+      },
+      "id": "profile_missing",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.unknown.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_runtime_unbound"
+      },
+      "id": "runtime_unbound",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.screening.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-int8",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_runtime_unbound"
+      },
+      "id": "runtime_not_declared",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "tflite-int8",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_model_mismatch"
+      },
+      "id": "loaded_model_id_mismatch",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": "OpenMed/synthetic-other-model",
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_model_mismatch"
+      },
+      "id": "loaded_model_revision_mismatch",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": "ffffffffffffffffffffffffffffffffffffffff",
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_model_mismatch"
+      },
+      "id": "loaded_runtime_digest_mismatch",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": "sha256:7c445b8467c65b9fe17dca9511b9141b33086541a3b3a358a9c7985e793ac913",
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_schema_incompatible"
+      },
+      "id": "decision_schema_below_range",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.screening.v1",
+        "decision_schema_version": "1.0.9",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_schema_incompatible"
+      },
+      "id": "decision_schema_at_max",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "2.0.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_schema_incompatible"
+      },
+      "id": "decision_schema_numeric_order",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "10.0.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_scope_mismatch"
+      },
+      "id": "scope_digest_mismatch",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": "sha256:5e31c5409a71aa87327068b3e5fffda18377aa7bed9b3c26360621410b5906fc",
+        "scope_kind": "options"
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_scope_mismatch"
+      },
+      "id": "scope_kind_mismatch",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": "sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09",
+        "scope_kind": "questions"
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": false,
+        "profile_digest": null,
+        "reason": "calibration_pin_mismatch"
+      },
+      "id": "pin_mismatch",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": "sha256:8601eb3e314b4190a8594dde95cd13bf0371aa23a629f9cb3b32a50c4602c357",
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "ok": true,
+        "profile_digest": "sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6",
+        "reason": null
+      },
+      "id": "pin_match",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": "sha256:326b437fedb389129d7ef03640fb5790bf91aa33088bab38b63a6bd402d167b6",
+        "runtime_digest": "sha256:5d50cb8a2f39c1bb4c3d61050933c689a20e1099571408e4f98cec6e1875c267",
+        "runtime_id": "onnx-fp32",
+        "scope_digest": "sha256:29ff15c1eccbc7c25823b53b41d3c56c90361f01fac020bd8392f903f2cdbe09",
+        "scope_kind": "options"
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "error": "calibration_request_invalid"
+      },
+      "id": "request_calibration_id_invalid",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "Triage",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "error": "calibration_request_invalid"
+      },
+      "id": "request_runtime_id_invalid",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "ONNX",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "error": "calibration_request_invalid"
+      },
+      "id": "request_schema_version_invalid",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "error": "calibration_request_invalid"
+      },
+      "id": "request_model_revision_invalid",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": "main",
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "error": "calibration_request_invalid"
+      },
+      "id": "request_scope_without_digest",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": "options"
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "error": "calibration_request_invalid"
+      },
+      "id": "request_scope_kind_invalid",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": null,
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": "sha256:f3e4b61751f084e8fecc72fae9147ad3ebd0a6a9bec00cf23d98eef6130b4355",
+        "scope_kind": "labelset"
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    },
+    {
+      "expected": {
+        "error": "calibration_request_invalid"
+      },
+      "id": "request_profile_digest_invalid",
+      "manifest": "golden",
+      "request": {
+        "calibration_id": "medscale.synthetic.triage.v1",
+        "decision_schema_version": "1.1.0",
+        "model_id": null,
+        "model_revision": null,
+        "profile_digest": "sha256:00",
+        "runtime_digest": null,
+        "runtime_id": "onnx-fp32",
+        "scope_digest": null,
+        "scope_kind": null
+      },
+      "verification": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      }
+    }
+  ],
+  "schema": "medscale.portable_bundle.decision_calibration.vectors",
+  "synthetic_only": true,
+  "target": {
+    "memory_bytes": null,
+    "os_version": "26",
+    "platform": "android",
+    "policy_version": 1,
+    "runtimes": [
+      "onnx",
+      "ort"
+    ],
+    "sdk_name": "medscalekit-android",
+    "sdk_version": "4.0.0",
+    "storage_bytes": null
+  },
+  "test_only_keys": true,
+  "tree": [
+    {
+      "path": "LICENSE",
+      "text": "Synthetic decision-calibration fixture.\nLicensed Apache-2.0.\n"
+    },
+    {
+      "path": "config.json",
+      "text": "{\"model_type\":\"bert\",\"num_labels\":3,\"synthetic\":true}\n"
+    },
+    {
+      "path": "coreml/model.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+      "text": "synthetic coreml decision graph placeholder\n"
+    },
+    {
+      "path": "coreml/model.mlpackage/Manifest.json",
+      "text": "{\"synthetic\":true}\n"
+    },
+    {
+      "path": "evidence/decision-calibration.json",
+      "text": "{\"contains_source_text\":false,\"slices\":0,\"synthetic\":true}\n"
+    },
+    {
+      "path": "id2label.json",
+      "text": "{\"0\":\"no\",\"1\":\"unsure\",\"2\":\"yes\"}\n"
+    },
+    {
+      "path": "onnx/model.onnx",
+      "text": "synthetic fp32 onnx decision placeholder\n"
+    },
+    {
+      "path": "onnx/model_int8.onnx",
+      "text": "synthetic int8 onnx decision placeholder\n"
+    },
+    {
+      "path": "policy/default.json",
+      "text": "{\"policy_version\":1,\"synthetic\":true}\n"
+    },
+    {
+      "path": "tokenizer.json",
+      "text": "{\"synthetic\":true,\"version\":\"1.0\"}\n"
+    }
+  ],
+  "trust_policy": {
+    "keys": [
+      {
+        "crv": "Ed25519",
+        "kid": "medscale-test-root-a",
+        "kty": "OKP",
+        "not_after": "2027-07-01T00:00:00Z",
+        "not_before": "2026-01-01T00:00:00Z",
+        "status": "active",
+        "x": "dHixmo-jFJ9r5rbOI2y-jFmestpx26zYnx5O5TCsFBQ"
+      }
+    ],
+    "revoked_content_ids": [],
+    "schema": "medscale.portable_bundle.trust_policy",
+    "schema_version": 1,
+    "threshold": 1
+  },
+  "verification_cases": [
+    {
+      "envelope": "{\"content_id\":\"sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"AT6HbRIJ8zaLyFqD6TmXjSMLlHEbGM91F8F__m0Q2X_y5EcYMGs4Jy4quV5tnWmmNGHi_nhwJvUwel9f3f_lDA\"}]}",
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "understood_valid",
+      "manifest": "golden",
+      "tree_set": [],
+      "understood_extensions": [
+        "org.medscale.decision_calibration"
+      ]
+    },
+    {
+      "envelope": "{\"content_id\":\"sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"AT6HbRIJ8zaLyFqD6TmXjSMLlHEbGM91F8F__m0Q2X_y5EcYMGs4Jy4quV5tnWmmNGHi_nhwJvUwel9f3f_lDA\"}]}",
+      "expected": {
+        "content_id": "sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "unknown_critical_extension",
+        "valid_signatures": 1
+      },
+      "id": "critical_not_understood",
+      "manifest": "golden",
+      "tree_set": [],
+      "understood_extensions": []
+    },
+    {
+      "envelope": "{\"content_id\":\"sha256:7e7e0d08d54ee15bba523d9e9c9765c14379fa0813ebec08a1bb5c9646d70283\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"3rMPgK-UBqNHHfbw4APQheP6c6W4cOpnHvlfX3_-43uDLFV7YIfAJuMXXso7ocjZ1upFW0HEu1GR4LwwHpFzAg\"}]}",
+      "expected": {
+        "content_id": "sha256:7e7e0d08d54ee15bba523d9e9c9765c14379fa0813ebec08a1bb5c9646d70283",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "noncritical_not_understood",
+      "manifest": "noncritical_not_understood",
+      "tree_set": [],
+      "understood_extensions": []
+    },
+    {
+      "envelope": "{\"content_id\":\"sha256:7e7e0d08d54ee15bba523d9e9c9765c14379fa0813ebec08a1bb5c9646d70283\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"3rMPgK-UBqNHHfbw4APQheP6c6W4cOpnHvlfX3_-43uDLFV7YIfAJuMXXso7ocjZ1upFW0HEu1GR4LwwHpFzAg\"}]}",
+      "expected": {
+        "content_id": "sha256:7e7e0d08d54ee15bba523d9e9c9765c14379fa0813ebec08a1bb5c9646d70283",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "noncritical_understood",
+      "manifest": "noncritical_not_understood",
+      "tree_set": [],
+      "understood_extensions": [
+        "org.medscale.decision_calibration"
+      ]
+    },
+    {
+      "envelope": "{\"content_id\":\"sha256:639eca3a84ca1fc3560e0ae19181ba557dc5b0b1c9ec97d7e0c0ad61aabc3ed8\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"Vw3iSN7h-b0BNTilYF83Zqweshcpb5LLhftyxcjpnj5MfYDwoqoMYWonFP7mGqEulIBSR_SRGJDAsDAvmdR-AQ\"}]}",
+      "expected": {
+        "content_id": "sha256:639eca3a84ca1fc3560e0ae19181ba557dc5b0b1c9ec97d7e0c0ad61aabc3ed8",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "extension_invalid",
+        "valid_signatures": 1
+      },
+      "id": "malformed_understood",
+      "manifest": "malformed_understood",
+      "tree_set": [],
+      "understood_extensions": [
+        "org.medscale.decision_calibration"
+      ]
+    },
+    {
+      "envelope": "{\"content_id\":\"sha256:53e31dd8777d0b34b1b996e2982c71127fac36a90705eae68069a1ca31eea3c8\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"gcUipjjuKNkXFnet5dxG5008KMwKFhVIbSGgKCZ_fyVcUebFQte1ITk1xHfMqrKwwKdrGdl6G1JWcyZHkZEfCw\"}]}",
+      "expected": {
+        "content_id": "sha256:53e31dd8777d0b34b1b996e2982c71127fac36a90705eae68069a1ca31eea3c8",
+        "eligible_runtimes": [
+          1,
+          2
+        ],
+        "files_checked": 10,
+        "files_verified": true,
+        "ok": true,
+        "reason": null,
+        "valid_signatures": 1
+      },
+      "id": "malformed_noncritical_not_understood",
+      "manifest": "malformed_noncritical_not_understood",
+      "tree_set": [],
+      "understood_extensions": []
+    },
+    {
+      "envelope": "{\"content_id\":\"sha256:53e31dd8777d0b34b1b996e2982c71127fac36a90705eae68069a1ca31eea3c8\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"gcUipjjuKNkXFnet5dxG5008KMwKFhVIbSGgKCZ_fyVcUebFQte1ITk1xHfMqrKwwKdrGdl6G1JWcyZHkZEfCw\"}]}",
+      "expected": {
+        "content_id": "sha256:53e31dd8777d0b34b1b996e2982c71127fac36a90705eae68069a1ca31eea3c8",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "extension_invalid",
+        "valid_signatures": 1
+      },
+      "id": "malformed_noncritical_understood",
+      "manifest": "malformed_noncritical_not_understood",
+      "tree_set": [],
+      "understood_extensions": [
+        "org.medscale.decision_calibration"
+      ]
+    },
+    {
+      "envelope": "{\"content_id\":\"sha256:b8ac2e038c32b42138d08fa087e1fdcca2f20a9e474934f9f95695b46047669c\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"HJGJM6r38XppUqJ5c_v2Cfbi_EBTL1b2OwKidLpAZxBqm79fe0lIuWO1NrsXpANuxY4_FyLf85Un7wx6-r1yAg\"}]}",
+      "expected": {
+        "content_id": "sha256:b8ac2e038c32b42138d08fa087e1fdcca2f20a9e474934f9f95695b46047669c",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "extension_invalid",
+        "valid_signatures": 1
+      },
+      "id": "profile_digest_mismatch_understood",
+      "manifest": "profile_digest_mismatch_understood",
+      "tree_set": [],
+      "understood_extensions": [
+        "org.medscale.decision_calibration"
+      ]
+    },
+    {
+      "envelope": "{\"content_id\":\"sha256:4ec2b57c3e1fcfcfcb8998343a3fbfc23057a3d2a98bff444d5963d55516bc56\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"G-0_d1wPJyNGjtdEyqQkfJR2UfBS8RkYN1E82868nauP0rIbS9BdlnmTpvmtfj2etxV-ON-SompBwUlti_2rAQ\"}]}",
+      "expected": {
+        "content_id": "sha256:4ec2b57c3e1fcfcfcb8998343a3fbfc23057a3d2a98bff444d5963d55516bc56",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "extension_invalid",
+        "valid_signatures": 1
+      },
+      "id": "model_revision_mismatch_understood",
+      "manifest": "model_revision_mismatch_understood",
+      "tree_set": [],
+      "understood_extensions": [
+        "org.medscale.decision_calibration"
+      ]
+    },
+    {
+      "envelope": "{\"content_id\":\"sha256:ec7073f856988c1cf8eb92b828c4597a75a3645044ce91d7b400087f77327b67\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"kG_weRbWqevGOGGB0G8mw1FH2o4kQS6aT2YHQABnnqpd3zUukrRD7WPvHXKh95Sl8Rse4EHKfpHxW-9VhDugBA\"}]}",
+      "expected": {
+        "content_id": "sha256:ec7073f856988c1cf8eb92b828c4597a75a3645044ce91d7b400087f77327b67",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "extension_invalid",
+        "valid_signatures": 1
+      },
+      "id": "stale_weights_understood",
+      "manifest": "stale_weights_understood",
+      "tree_set": [
+        {
+          "path": "onnx/model.onnx",
+          "text": "synthetic fp32 onnx decision placeholder, re-exported\n"
+        }
+      ],
+      "understood_extensions": [
+        "org.medscale.decision_calibration"
+      ]
+    },
+    {
+      "envelope": "{\"content_id\":\"sha256:58db878a23f27ae911c7207d62dfffda221dcf31bcb0af0aa9a59e312462b2c1\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"HEV7ri7ZGdxvFvvsnPX-Oms321wQ2zLOBnpzXDc5L3K_w1PSS0lhI4MY_SVZT0QE3bypC4t8yO35sVA4BiOlBw\"}]}",
+      "expected": {
+        "content_id": "sha256:58db878a23f27ae911c7207d62dfffda221dcf31bcb0af0aa9a59e312462b2c1",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "manifest_malformed",
+        "valid_signatures": 1
+      },
+      "id": "critical_extension_absent",
+      "manifest": "critical_extension_absent",
+      "tree_set": [],
+      "understood_extensions": [
+        "org.medscale.decision_calibration"
+      ]
+    },
+    {
+      "envelope": "{\"content_id\":\"sha256:b1cfc4e37186c948b64a8fdc0bd8f028c0d47a9c7ced86c7cb9e05bc8e7eabde\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"AT6HbRIJ8zaLyFqD6TmXjSMLlHEbGM91F8F__m0Q2X_y5EcYMGs4Jy4quV5tnWmmNGHi_nhwJvUwel9f3f_lDA\"}]}",
+      "expected": {
+        "content_id": "sha256:b8ac2e038c32b42138d08fa087e1fdcca2f20a9e474934f9f95695b46047669c",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "content_id_mismatch",
+        "valid_signatures": 0
+      },
+      "id": "threshold_edited_after_signing",
+      "manifest": "profile_digest_mismatch_understood",
+      "tree_set": [],
+      "understood_extensions": [
+        "org.medscale.decision_calibration"
+      ]
+    },
+    {
+      "envelope": "{\"content_id\":\"sha256:b8ac2e038c32b42138d08fa087e1fdcca2f20a9e474934f9f95695b46047669c\",\"schema\":\"medscale.portable_bundle.signatures\",\"schema_version\":1,\"signatures\":[{\"alg\":\"Ed25519\",\"kid\":\"medscale-test-root-a\",\"sig\":\"AT6HbRIJ8zaLyFqD6TmXjSMLlHEbGM91F8F__m0Q2X_y5EcYMGs4Jy4quV5tnWmmNGHi_nhwJvUwel9f3f_lDA\"}]}",
+      "expected": {
+        "content_id": "sha256:b8ac2e038c32b42138d08fa087e1fdcca2f20a9e474934f9f95695b46047669c",
+        "eligible_runtimes": [],
+        "files_checked": 0,
+        "files_verified": false,
+        "ok": false,
+        "reason": "signature_invalid",
+        "valid_signatures": 0
+      },
+      "id": "threshold_edited_relabelled",
+      "manifest": "profile_digest_mismatch_understood",
+      "tree_set": [],
+      "understood_extensions": [
+        "org.medscale.decision_calibration"
+      ]
+    }
+  ],
+  "version": 1
+}

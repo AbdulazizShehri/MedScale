@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.dev/schemas/v1/service_job_record.schema.json",
+  "$id": "https://medscale.si/schemas/v1/service_job_record.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
@@ -773,6 +773,6 @@
     "expires_at"
   ],
   "schema_version": 1,
-  "title": "OpenMedServiceJobRecord",
+  "title": "MedScaleServiceJobRecord",
   "type": "object"
 }

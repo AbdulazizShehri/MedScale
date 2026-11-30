@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.dev/schemas/v4/runtimes/execution-constraints.schema.json",
+  "$id": "https://medscale.si/schemas/v4/runtimes/execution-constraints.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "OpenMed execution-plan caller constraints",
   "description": "Caller policy applied by the execution-plan resolver. local_only must be true for a plan; false resolves to remote_execution_unsupported.",

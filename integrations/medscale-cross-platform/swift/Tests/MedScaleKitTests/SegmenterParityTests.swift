@@ -32,7 +32,7 @@ final class SegmenterParityTests: XCTestCase {
             at: resourceDirectory,
             withIntermediateDirectories: true
         )
-        let sourceDirectory = root.appending(path: "openmed/processing/resources/segmenter")
+        let sourceDirectory = root.deletingLastPathComponent().appending(path: "clinical-evidence-python/src/medscale_clinical/processing/resources/segmenter")
         let resources = [
             ("han_words.txt", "han_dictionary", "MIT"),
             ("indic_rules.json", "indic_break_rules", "ICU"),
@@ -77,7 +77,7 @@ final class SegmenterParityTests: XCTestCase {
 
     private func repositoryRoot() -> URL {
         var url = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { url.deleteLastPathComponent() }
+        for _ in 0..<4 { url.deleteLastPathComponent() }
         return url
     }
 }

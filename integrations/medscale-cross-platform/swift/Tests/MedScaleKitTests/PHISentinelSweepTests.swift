@@ -307,9 +307,9 @@ final class PHISentinelSweepTests: XCTestCase {
         let bundle = try directory("caches/Model.mlmodelc")
         try write(Data(sentinel.plantedValue.utf8), to: bundle.appending(path: "coremldata.bin"))
         try write(Data("weights".utf8), to: bundle.appending(path: "\(sentinel.plantedValue).bin"))
-        let cached = try directory("caches/OpenMed/MLXModels/repo")
+        let cached = try directory("caches/MedScale/MLXModels/repo")
         try write(Data(sentinel.plantedValue.utf8), to: cached.appending(path: "tokenizer.json"))
-        let lookalike = try directory("documents/OpenMed/MLXModels/repo")
+        let lookalike = try directory("documents/MedScale/MLXModels/repo")
         try write(Data(sentinel.plantedValue.utf8), to: lookalike.appending(path: "tokenizer.json"))
 
         let report = try PHISentinelSweep(

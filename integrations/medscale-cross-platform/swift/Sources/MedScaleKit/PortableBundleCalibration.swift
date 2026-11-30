@@ -3,7 +3,7 @@ import Foundation
 /// Value-free reason codes for decision calibration profiles in signed bundles.
 ///
 /// Mirrors `DecisionCalibrationReason` in
-/// `openmed/core/portable_bundle_calibration.py`.
+/// `medscale_clinical/core/portable_bundle_calibration.py`.
 public enum DecisionCalibrationReason: String, CaseIterable, Sendable {
     case bundleUnverified = "calibration_bundle_unverified"
     case extensionMissing = "calibration_extension_missing"
@@ -212,7 +212,7 @@ public struct DecisionCalibrationSelection: Equatable, Sendable {
 
 /// Reader for the `org.medscale.decision_calibration` portable-bundle extension.
 ///
-/// Mirrors `openmed/core/portable_bundle_calibration.py`: the same checks run in
+/// Mirrors `medscale_clinical/core/portable_bundle_calibration.py`: the same checks run in
 /// the same order and produce the same result for
 /// `tests/fixtures/portable_bundle_calibration`. It never touches the network,
 /// never runs a model, and reports only reason codes, identifiers, and digests.

@@ -285,7 +285,7 @@ public struct ExecutionPlan: Equatable, Sendable {
 
 /// Resolves deterministic execution plans for signed portable bundles.
 ///
-/// Mirrors `openmed/core/execution_plan.py`: the same checks in the same order
+/// Mirrors `medscale_clinical/core/execution_plan.py`: the same checks in the same order
 /// produce byte-identical plans for `tests/fixtures/device_capabilities`.
 /// Resolution is pure: it opens no network connection and loads no model.
 public enum ExecutionPlanResolver {

@@ -10,7 +10,7 @@ import XCTest
 final class DecisionRuntimeParityTests: XCTestCase {
     private func fixture() throws -> [String: AgentJSON] {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let data = try Data(contentsOf: root.appending(path: "tests/fixtures/parity/decision_encoder_v1.json"))
         guard case .object(let values) = try AgentJSON.parse(data) else {
             throw XCTSkip("fixture is not an object")
@@ -113,7 +113,7 @@ final class DecisionRuntimeParityTests: XCTestCase {
             encoder: MedScaleCoreMLDecisionEncoder(model: TinyCoreMLModel(spec: TinyEncoderSpec(corpus["encoder"]), fault: nil)),
             tokenizer: WordLevelTokenizer(corpus["tokenizer"]),
             identity: MedScaleDecisionBackendIdentity(
-                backendID: "medscale.tests.tiny", runtime: "coreml", modelID: "openmed/tiny", revision: "1.0.0",
+                backendID: "medscale.tests.tiny", runtime: "coreml", modelID: "medscale/tiny", revision: "1.0.0",
                 licenseID: "Apache-2.0"),
             clock: {
                 now += 10

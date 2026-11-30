@@ -98,7 +98,7 @@ class DocumentStreamResult:
 
     @property
     def spans(self) -> tuple[MedScaleSpan, ...]:
-        """Return canonical :class:`OpenMedSpan` records with global offsets."""
+        """Return canonical :class:`MedScaleSpan` records with global offsets."""
 
         return self._spans
 

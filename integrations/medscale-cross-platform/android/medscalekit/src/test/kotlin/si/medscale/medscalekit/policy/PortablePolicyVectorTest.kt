@@ -42,7 +42,7 @@ class PortablePolicyVectorTest {
 
         val files = manifest.profiles.keys.map { "$it.json" } +
             listOf(PolicyProfiles.MANIFEST_FILE, PolicyProfiles.TAXONOMY_FILE)
-        val swiftDirectory = repositoryRoot().resolve("swift/MedScaleKit/Sources/MedScaleKit/Resources/policies")
+        val swiftDirectory = repositoryRoot().resolve("swift/Sources/MedScaleKit/Resources/policies")
         for (file in files) {
             val bundled = requireNotNull(PolicyProfiles.bundledResource(file)) { file }
             assertContentEquals(swiftDirectory.resolve(file).readBytes(), bundled, file)
@@ -261,7 +261,7 @@ class PortablePolicyVectorTest {
 
     private fun repositoryRoot(): File {
         var directory: File? = File(System.getProperty("user.dir")).absoluteFile
-        while (directory != null && !directory.resolve("pyproject.toml").isFile) {
+        while (directory != null && !directory.resolve("swift/Package.swift").isFile) {
             directory = directory.parentFile
         }
         return requireNotNull(directory) { "repository root not found" }

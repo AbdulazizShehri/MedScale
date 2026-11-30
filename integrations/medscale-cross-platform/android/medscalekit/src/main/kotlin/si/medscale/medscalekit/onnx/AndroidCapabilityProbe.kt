@@ -32,7 +32,7 @@ data class AndroidCapabilityInputs(
 /**
  * Maps Android accelerator and platform probes into the shared profile.
  *
- * Mirrors `profile_from_android_probe` in `openmed/core/device_capabilities.py`.
+ * Mirrors `profile_from_android_probe` in `medscale_clinical/core/device_capabilities.py`.
  */
 object AndroidCapabilityProbe {
     private const val NNAPI_MIN_SDK = 27

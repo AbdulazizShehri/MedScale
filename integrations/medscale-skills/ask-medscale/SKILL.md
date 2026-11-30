@@ -43,7 +43,7 @@ Apply these rules in order:
    list of alternatives; conjunctions have no special meaning. Do not add
    synonyms or infer cues from the payload. This stage order and row order
    break every tie.
-5. If no row matches, use [building-with-medscale](../building-with-openmed/SKILL.md)
+5. If no row matches, use [building-with-medscale](../building-with-medscale/SKILL.md)
    as the orientation fallback.
 
 Route output should contain only the selected category, skill identifier,
@@ -147,7 +147,7 @@ Use the privacy override and the fixed handoff order for ambiguous requests:
   safety statement does not count as a safe marker, so start at
   [deidentifying-clinical-text](../deidentifying-clinical-text/SKILL.md).
 - **“Which MedScale workflow fits?”** Use the orientation fallback
-  [building-with-medscale](../building-with-openmed/SKILL.md), then re-route once
+  [building-with-medscale](../building-with-medscale/SKILL.md), then re-route once
   the goal and sensitivity status are explicit.
 
 These are routing examples only. Keep all demonstrations synthetic or

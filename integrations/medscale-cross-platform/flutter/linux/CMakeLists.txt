@@ -5,7 +5,7 @@ project(${PROJECT_NAME} LANGUAGES C CXX)
 set(PLUGIN_NAME "medscalekit_flutter_plugin")
 
 add_library(${PLUGIN_NAME} SHARED
-  "open_med_kit_flutter_plugin.cc"
+  "medscale_kit_flutter_plugin.cc"
 )
 apply_standard_settings(${PLUGIN_NAME})
 set_target_properties(${PLUGIN_NAME} PROPERTIES

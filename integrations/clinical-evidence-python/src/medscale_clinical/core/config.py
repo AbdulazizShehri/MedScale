@@ -111,7 +111,7 @@ def _validate_config_mapping(
 
 
 def _config_validation_view(data: Mapping[str, Any]) -> Dict[str, Any]:
-    """Return the values as ``OpenMedConfig.__post_init__`` normalizes them.
+    """Return the values as ``MedScaleConfig.__post_init__`` normalizes them.
 
     Validation must run before dataclass construction so malformed mappings do
     not reach field-specific operations or value-bearing legacy exceptions.
@@ -551,7 +551,7 @@ class MedScaleConfig:
         configure_offline_mode(self)
 
     @classmethod
-    def from_dict(cls, config_dict: Dict[str, Any]) -> "OpenMedConfig":
+    def from_dict(cls, config_dict: Dict[str, Any]) -> "MedScaleConfig":
         """Create config from a schema-validated dictionary."""
 
         _validate_config_mapping(_config_validation_view(config_dict))
@@ -560,7 +560,7 @@ class MedScaleConfig:
         return config
 
     @classmethod
-    def from_profile(cls, profile_name: str, **overrides: Any) -> "OpenMedConfig":
+    def from_profile(cls, profile_name: str, **overrides: Any) -> "MedScaleConfig":
         """Create config from a named profile.
 
         Args:
@@ -568,7 +568,7 @@ class MedScaleConfig:
             **overrides: Additional config values to override.
 
         Returns:
-            OpenMedConfig instance with profile settings applied.
+            MedScaleConfig instance with profile settings applied.
 
         Raises:
             ValueError: If the profile doesn't exist.
@@ -651,14 +651,14 @@ class MedScaleConfig:
 
         _validate_config_mapping({**self.to_dict(), "hf_token": self.hf_token})
 
-    def with_profile(self, profile_name: str) -> "OpenMedConfig":
+    def with_profile(self, profile_name: str) -> "MedScaleConfig":
         """Return a new config with profile settings applied.
 
         Args:
             profile_name: Name of the profile to apply.
 
         Returns:
-            New OpenMedConfig with profile settings merged.
+            New MedScaleConfig with profile settings merged.
         """
         # Start with current values
         current = self.to_dict()
@@ -962,7 +962,7 @@ def load_config_with_profile(
         config_path: Optional path to config file.
 
     Returns:
-        OpenMedConfig instance.
+        MedScaleConfig instance.
     """
     # Start with base config
     try:

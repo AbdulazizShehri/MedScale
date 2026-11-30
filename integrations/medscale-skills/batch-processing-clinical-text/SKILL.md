@@ -1,6 +1,6 @@
 ---
 name: batch-processing-clinical-text
-description: "Run large-scale batch NER, PII extraction, or de-identification over many clinical notes on-device with MedScale, with sharding, checkpointing, resumability, and append-only JSONL output. Use when the user needs to process a corpus or folder of notes, de-identify a dataset, run NER over thousands of documents, build a resumable batch pipeline, or stream results to JSONL without holding everything in memory. Covers process_batch / BatchProcessor / BatchItem / BatchResult, the operation= selector (analyze_text | extract_pii | deidentify), iter_process streaming, the PHI-safe on_progress callback, chunking long documents, and no-PHI logging. Produces a resumable batch runner over an MedScale model."
+description: "Run large-scale batch NER, PII extraction, or de-identification over many clinical notes on-device with MedScale, with sharding, checkpointing, resumability, and append-only JSONL output. Use when the user needs to process a corpus or folder of notes, de-identify a dataset, run NER over thousands of documents, build a resumable batch pipeline, or stream results to JSONL without holding everything in memory. Covers process_batch / BatchProcessor / BatchItem / BatchResult, the operation= selector (analyze_text | extract_pii | deidentify), iter_process streaming, the PHI-safe on_progress callback, chunking long documents, and no-PHI logging. Produces a resumable batch runner over a MedScale model."
 license: Apache-2.0
 metadata:
   project: MedScale
@@ -39,7 +39,7 @@ for item in result.get_successful_results():
 ```
 
 `process_batch(...)` is a thin wrapper over `BatchProcessor`. Real signatures
-(`openmed/processing/batch.py`):
+(`medscale_clinical/processing/batch.py`):
 
 - `process_batch(texts, model_name="disease_detection_superclinical", ids=None, config=None, progress_callback=None, on_progress=None, **kwargs) -> BatchResult`
 - `BatchProcessor(model_name=..., operation="analyze_text", batch_size=8, continue_on_error=True, **analyze_kwargs)`
@@ -179,6 +179,6 @@ each entity's `start`/`end` so spans point into the original document.
 - JSON Lines (newline-delimited JSON): https://jsonlines.org/
 - HIPAA de-identification (when batching PHI removal), 45 CFR 164.514(b):
   https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html
-- MedScale source: `openmed/processing/batch.py` (`process_batch`,
+- MedScale source: `medscale_clinical/processing/batch.py` (`process_batch`,
   `BatchProcessor`, `BatchItem`, `BatchItemResult`, `BatchResult`,
   `BatchProgress`, `iter_process`).

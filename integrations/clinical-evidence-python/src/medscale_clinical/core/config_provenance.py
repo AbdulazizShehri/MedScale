@@ -179,7 +179,7 @@ class ConfigurationResolution:
 def default_config_values() -> dict[str, Any]:
     """Return MedScale dataclass defaults without applying environment values.
 
-    ``OpenMedConfig()`` applies environment overrides during construction.  A
+    ``MedScaleConfig()`` applies environment overrides during construction.  A
     precedence audit needs an uncontaminated default layer, so this helper
     reads the dataclass field defaults directly instead.
     """

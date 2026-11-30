@@ -6,7 +6,7 @@ module.exports = {
       android: {
         sourceDir: "android",
         packageImportPath:
-          "import com.medscale.medscalekit.parityprobe.MedScaleKitParityProbePackage;",
+          "import si.medscale.medscalekit.parityprobe.MedScaleKitParityProbePackage;",
         packageInstance: "new MedScaleKitParityProbePackage()",
       },
     },

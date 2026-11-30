@@ -17,7 +17,7 @@ syntax = "proto3";
 // Wire-compatible subset of the KServe V2 inference protocol. A local package
 // prevents descriptor collisions when another KServe client is installed. The
 // transport invokes the standard inference.GRPCInferenceService RPC path.
-package openmed.kserve.v2;
+package medscale.kserve.v2;
 
 message ModelInferRequest {
   message InferInputTensor {

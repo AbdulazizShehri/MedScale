@@ -1,5 +1,5 @@
 {
-  "$id": "https://openmed.life/schemas/deploy/reference-deployment.schema.json",
+  "$id": "https://medscale.si/schemas/deploy/reference-deployment.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "MedScale reference deployment declaration",
   "description": "Declares the reference topology, supported transports, replica modes, durable components with recovery objectives, and unsupported deployments for one release line. Values are controlled codes and repository-relative references only.",

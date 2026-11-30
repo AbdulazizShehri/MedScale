@@ -41,8 +41,8 @@ from .validate import validate_resource
 SDOH_FHIR_IG_VERSION = "2.3.0"
 SDOH_FHIR_US_CORE_VERSION = "7.0.0"
 _DOMAIN_SYSTEM = "http://hl7.org/fhir/us/sdoh-clinicalcare/CodeSystem/SDOHCC-CodeSystemTemporaryCodes"
-_SECURITY_SYSTEM = "https://openmed.dev/fhir/CodeSystem/sdoh-sensitive-use"
-_EXTENSION = "https://openmed.dev/fhir/StructureDefinition/sdoh-evidence"
+_SECURITY_SYSTEM = "https://medscale.si/fhir/CodeSystem/sdoh-sensitive-use"
+_EXTENSION = "https://medscale.si/fhir/StructureDefinition/sdoh-evidence"
 _DOMAIN_CODES = {
     "food_insecurity": "food-insecurity",
     "housing": "housing-instability",

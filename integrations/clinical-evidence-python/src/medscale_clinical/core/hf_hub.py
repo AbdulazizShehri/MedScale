@@ -165,7 +165,7 @@ def prefetch_model(
     allow_patterns: str | Sequence[str] | None = None,
     cache_dir: Optional[str] = None,
     org: str = DEFAULT_ORG,
-    config: "OpenMedConfig | None" = None,
+    config: "MedScaleConfig | None" = None,
     retries: int = DEFAULT_RETRIES,
     max_bandwidth: int | None = None,
     progress_callback: Callable[[DownloadProgress], None] | None = None,
@@ -191,7 +191,7 @@ def prefetch_model(
         cache_dir: Optional explicit cache directory. Defaults to the standard
             Hugging Face cache (``HF_HOME`` / ``HF_HUB_CACHE``).
         org: Organization used to qualify a bare name.
-        config: Optional :class:`~medscale_clinical.core.config.OpenMedConfig` used to
+        config: Optional :class:`~medscale_clinical.core.config.MedScaleConfig` used to
             detect ``local_only`` mode.
         retries: Number of retries after the initial attempt for transient
             network failures. Defaults to five. Permanent HTTP errors such as

@@ -10,7 +10,7 @@ public result surfaces returned by MedScale helpers:
 - :class:`medscale_clinical.core.pii.DeidentificationResult` (from :func:`medscale_clinical.deidentify`)
 - lists of :class:`medscale_clinical.processing.outputs.EntityPrediction` /
   :class:`medscale_clinical.core.pii.PIIEntity`
-- lists of :class:`medscale_clinical.core.schemas.span.OpenMedSpan`
+- lists of :class:`medscale_clinical.core.schemas.span.MedScaleSpan`
 - plain ``list[dict]`` span payloads (the legacy ``entities`` list)
 
 IPython is an *optional* dependency imported lazily: rendering the HTML string
@@ -344,7 +344,7 @@ def render_spans_html(
         spans: An optional sequence of spans. Each item may be an
             :class:`~medscale_clinical.processing.outputs.EntityPrediction`,
             :class:`~medscale_clinical.core.pii.PIIEntity`,
-            :class:`~medscale_clinical.core.schemas.span.OpenMedSpan`, or a plain ``dict``
+            :class:`~medscale_clinical.core.schemas.span.MedScaleSpan`, or a plain ``dict``
             with ``start``/``end`` offsets and a label field. When omitted, the
             spans are read from ``text_or_result``.
         title: Optional heading rendered above the highlighted text.

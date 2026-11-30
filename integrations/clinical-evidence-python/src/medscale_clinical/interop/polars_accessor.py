@@ -110,9 +110,9 @@ def assess_release(
     """Return the aggregate-safe release assessment for a Polars DataFrame."""
 
     _ensure_polars_frame(frame)
-    from medscale_clinical.risk import assess_release as openmed_assess_release
+    from medscale_clinical.risk import assess_release as medscale_assess_release
 
-    return openmed_assess_release(frame, policy)
+    return medscale_assess_release(frame, policy)
 
 
 def anonymize_release(
@@ -128,9 +128,9 @@ def anonymize_release(
     """
 
     _ensure_polars_frame(frame)
-    from medscale_clinical.risk import anonymize_release as openmed_anonymize_release
+    from medscale_clinical.risk import anonymize_release as medscale_anonymize_release
 
-    return openmed_anonymize_release(frame, policy, hierarchies=hierarchies)
+    return medscale_anonymize_release(frame, policy, hierarchies=hierarchies)
 
 
 def extract_frame(
@@ -312,9 +312,9 @@ def _load_deidentifier() -> Deidentifier:
 
 
 def _load_risk_report() -> RiskReporter:
-    from medscale_clinical.risk import risk_report as openmed_risk_report
+    from medscale_clinical.risk import risk_report as medscale_risk_report
 
-    return openmed_risk_report
+    return medscale_risk_report
 
 
 def ensure_registered() -> None:

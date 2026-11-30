@@ -441,7 +441,7 @@ class Entity:
         )
 
 
-@strawberry.type(name="OpenMedSpan")
+@strawberry.type(name="MedScaleSpan")
 class MedScaleSpanType:
     """Canonical MedScale span fields exposed for selective retrieval."""
 

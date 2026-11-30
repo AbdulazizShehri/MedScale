@@ -509,7 +509,7 @@ def decode_token_spans(
 ) -> list[dict[str, Any]]:
     """Decode argmax BIO/BILOU token spans exactly like the browser runtime.
 
-    The rules mirror ``decodeWebGpuTokenSpans`` in ``openmedkit-web`` so a
+    The rules mirror ``decodeWebGpuTokenSpans`` in ``medscale-kit-web`` so a
     Python decode of the reference can be compared with the browser decode.
 
     Args:

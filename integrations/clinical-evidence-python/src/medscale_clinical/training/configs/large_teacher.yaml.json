@@ -1,7 +1,7 @@
 {
   "backbone": {
     "family": "encoder-token-classification",
-    "model_ref": "openmed/backbones/large-clinical-teacher",
+    "model_ref": "medscale/backbones/large-clinical-teacher",
     "revision": "policy-spine-v1"
   },
   "clinical_family_targets": [
@@ -10,12 +10,12 @@
     "link"
   ],
   "dapt": {
-    "corpus_ref": "openmed.eval.datasets:load_clinical_phi_manifest@openmed-clinicalprivacy-tier0",
+    "corpus_ref": "medscale_clinical.eval.datasets:load_clinical_phi_manifest@openmed-clinicalprivacy-tier0",
     "sequence_length": 2048
   },
   "hard_negatives_required": true,
-  "head_contract": "openmed.training.clinical_privacy:CLINICAL_PRIVACY_TIER0_CONTRACT@v1",
-  "label_set_ref": "openmed.core.labels:CANONICAL_LABELS@policy-spine-v1",
+  "head_contract": "medscale.training.clinical_privacy:CLINICAL_PRIVACY_TIER0_CONTRACT@v1",
+  "label_set_ref": "medscale_clinical.core.labels:CANONICAL_LABELS@policy-spine-v1",
   "lora": {
     "alpha": 64,
     "dropout": 0.05,
@@ -68,6 +68,6 @@
     "allow_fp32_fallback": true,
     "default": "bf16"
   },
-  "schema_version": "openmed.training.recipe.v1",
+  "schema_version": "medscale.training.recipe.v1",
   "seed": 3803
 }

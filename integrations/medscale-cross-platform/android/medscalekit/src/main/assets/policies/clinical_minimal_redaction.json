@@ -218,7 +218,7 @@
     "algorithm": "medscale.portable_surrogate.hmac_sha256",
     "version": 1
   },
-  "taxonomy_digest": "sha256:7bed76c52805c7692ca7324701692601bb683c013d643f968663fba65c4d9087",
+  "taxonomy_digest": "sha256:df1a9b6ccbda1e187aad5979a8fd78366c990c59e10247ec980d8288de9a6cec",
   "threshold_profile": "balanced",
   "thresholds": {
     "default": {

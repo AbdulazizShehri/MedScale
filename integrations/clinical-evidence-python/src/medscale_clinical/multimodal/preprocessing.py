@@ -154,7 +154,7 @@ class PreprocessingProfile:
 
     @property
     def digest(self) -> str:
-        """Hash the versioned binary operator identity, shared with OpenMedKit."""
+        """Hash the versioned binary operator identity, shared with MedScaleKit."""
         integers = (
             self.version,
             *self.source_size,

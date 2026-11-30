@@ -7,7 +7,7 @@ members, and the covered entity must have no actual knowledge that the residual
 information could re-identify the individual.
 
 Each row maps the Safe Harbor category to the MedScale HIPAA class
-(`openmed/core/labels.py` → `HIPAA_SAFE_HARBOR_CLASSES`) and to the
+(`medscale_clinical/core/labels.py` → `HIPAA_SAFE_HARBOR_CLASSES`) and to the
 `CANONICAL_LABELS` that MedScale detects for it (`LABEL_TO_HIPAA`). The
 **Gaps / cautions** column flags where automated detection needs human review.
 
@@ -53,5 +53,5 @@ Set** under a Data Use Agreement (45 CFR 164.514(e)). See
 
 - 45 CFR 164.514(b)(2): https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-E/section-164.514
 - HHS de-identification guidance: https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html
-- MedScale mapping: `openmed/core/labels.py` (`LABEL_TO_HIPAA`,
+- MedScale mapping: `medscale_clinical/core/labels.py` (`LABEL_TO_HIPAA`,
   `HIPAA_SAFE_HARBOR_CLASSES`, `CANONICAL_LABELS`).

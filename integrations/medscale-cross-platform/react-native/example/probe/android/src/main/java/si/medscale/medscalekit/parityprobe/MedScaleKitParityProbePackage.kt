@@ -1,4 +1,4 @@
-package com.medscale.medscalekit.parityprobe
+package si.medscale.medscalekit.parityprobe
 
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule

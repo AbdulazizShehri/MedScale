@@ -21,17 +21,17 @@
         "advisory": "Decision scores are assistive review evidence, not a diagnosis, treatment recommendation, enrollment decision, or autonomous clinical action.",
         "autonomous_action": false,
         "backend": {
-          "backend_id": "openmed.deterministic.fixed_option.v1",
+          "backend_id": "medscale.deterministic.fixed_option.v1",
           "deterministic": true,
           "kind": "deterministic",
           "license_id": "Apache-2.0",
           "local": true,
-          "model_id": "openmed/deterministic-fixed-option",
+          "model_id": "medscale/deterministic-fixed-option",
           "revision": "1.0.0",
           "runtime": "python"
         },
         "calibration": {
-          "calibration_id": "openmed.synthetic.fixed_option.v1",
+          "calibration_id": "medscale.synthetic.fixed_option.v1",
           "in_domain_digest": "sha256:a6a2e0596c95b0568fe8871c99774fb1edc5b1db6de692e86172df952642dd6c",
           "method": "deterministic_margin",
           "minimum_confidence": 0.7,
@@ -118,17 +118,17 @@
         "advisory": "Decision scores are assistive review evidence, not a diagnosis, treatment recommendation, enrollment decision, or autonomous clinical action.",
         "autonomous_action": false,
         "backend": {
-          "backend_id": "openmed.deterministic.fixed_option.v1",
+          "backend_id": "medscale.deterministic.fixed_option.v1",
           "deterministic": true,
           "kind": "deterministic",
           "license_id": "Apache-2.0",
           "local": true,
-          "model_id": "openmed/deterministic-fixed-option",
+          "model_id": "medscale/deterministic-fixed-option",
           "revision": "1.0.0",
           "runtime": "python"
         },
         "calibration": {
-          "calibration_id": "openmed.synthetic.fixed_option.v1",
+          "calibration_id": "medscale.synthetic.fixed_option.v1",
           "in_domain_digest": "sha256:a6a2e0596c95b0568fe8871c99774fb1edc5b1db6de692e86172df952642dd6c",
           "method": "deterministic_margin",
           "minimum_confidence": 0.7,
@@ -247,7 +247,7 @@
       "name": "openai_question_set",
       "request": {
         "input": "Synthetic review priority is urgent; severity is high.",
-        "model": "openmed/deterministic-fixed-option",
+        "model": "medscale/deterministic-fixed-option",
         "questions": [
           {
             "choices": [
@@ -323,7 +323,7 @@
             "type": "score"
           }
         ],
-        "model": "openmed/deterministic-fixed-option",
+        "model": "medscale/deterministic-fixed-option",
         "medscale": {
           "access": {
             "allowed": true,
@@ -335,17 +335,17 @@
           "advisory": "Decision scores are assistive review evidence, not a diagnosis, treatment recommendation, enrollment decision, or autonomous clinical action.",
           "autonomous_action": false,
           "backend": {
-            "backend_id": "openmed.deterministic.fixed_option.v1",
+            "backend_id": "medscale.deterministic.fixed_option.v1",
             "deterministic": true,
             "kind": "deterministic",
             "license_id": "Apache-2.0",
             "local": true,
-            "model_id": "openmed/deterministic-fixed-option",
+            "model_id": "medscale/deterministic-fixed-option",
             "revision": "1.0.0",
             "runtime": "python"
           },
           "calibration": {
-            "calibration_id": "openmed.synthetic.fixed_option.v1",
+            "calibration_id": "medscale.synthetic.fixed_option.v1",
             "in_domain_digest": "sha256:a6a2e0596c95b0568fe8871c99774fb1edc5b1db6de692e86172df952642dd6c",
             "method": "deterministic_margin",
             "minimum_confidence": 0.7,
@@ -414,7 +414,7 @@
       "request": {
         "input_text": "Synthetic review priority is urgent.",
         "mode": "fixed_choice",
-        "model": "openmed/deterministic-fixed-option",
+        "model": "medscale/deterministic-fixed-option",
         "options": [
           "urgent",
           "routine"
@@ -463,7 +463,7 @@
       "request": {
         "input": "Synthetic review priority is urgent.",
         "media": [],
-        "model": "openmed/deterministic-fixed-option",
+        "model": "medscale/deterministic-fixed-option",
         "questions": [
           {
             "choices": [
@@ -485,6 +485,6 @@
     }
   ],
   "decision_schema_version": "1.2.0",
-  "description": "Synthetic POST /v1/decisions exchanges shared by the Python, TypeScript and Go clients. OpenMed requests receive OpenMed results, OpenAI-compatible bodies receive OpenAI-compatible responses, and bodies without exactly one shape are refused with a controlled code. 'typed' marks requests a typed client can express. Regenerate with the live service after an intentional contract change.",
+  "description": "Synthetic POST /v1/decisions exchanges shared by the Python, TypeScript and Go clients. MedScale requests receive MedScale results, OpenAI-compatible bodies receive OpenAI-compatible responses, and bodies without exactly one shape are refused with a controlled code. 'typed' marks requests a typed client can express. Regenerate with the live service after an intentional contract change.",
   "fixture_version": 1
 }

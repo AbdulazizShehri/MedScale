@@ -1,8 +1,8 @@
 name: medscalekit_flutter
 description: Local-first Flutter FFI bindings for MedScale token classification.
 version: 0.1.0
-homepage: https://github.com/maziyarpanahi/openmed
-repository: https://github.com/maziyarpanahi/openmed
+homepage: https://github.com/AbdulazizShehri/MedScale
+repository: https://github.com/AbdulazizShehri/MedScale
 publish_to: none
 
 environment:

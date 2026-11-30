@@ -19,7 +19,7 @@ use std::{
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-const PARITY_VECTORS: &str = include_str!("../../../../tests/fixtures/parity/offset_contract.json");
+const PARITY_VECTORS: &str = include_str!("../../../../../medscale-cross-platform/tests/fixtures/parity/offset_contract.json");
 const RESPONSE_LIMIT_BYTES: usize = 64_000_000;
 const SYNTHETIC_NAME: &str = "Rowan Hale";
 

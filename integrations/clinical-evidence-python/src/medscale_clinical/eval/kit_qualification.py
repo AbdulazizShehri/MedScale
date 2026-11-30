@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Modified from maziyarpanahi/openmed@5b79cae5 (openmed/eval/kit_qualification.py): renamed package/symbols to medscale_clinical / MedScale.
-"""Real-device qualification collector for the frozen OpenMedKit support matrix.
+"""Real-device qualification collector for the frozen MedScaleKit support matrix.
 
 The support matrix (:mod:`medscale_clinical.eval.kit_support_matrix`) only lets a cell be
 ``supported`` when it names an evidence record. This module produces the
@@ -1995,7 +1995,7 @@ def propose_matrix_updates(
         "reviews": reviews,
         "notice": (
             "Review before applying. Apply to a copy with apply_matrix_proposal, "
-            "then regenerate docs/openmedkit-support-matrix.md and run "
+            "then regenerate docs/medscalekit-support-matrix.md and run "
             "scripts/release/check_kit_support_matrix.py."
         ),
     }

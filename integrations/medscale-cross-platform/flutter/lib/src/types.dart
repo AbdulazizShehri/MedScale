@@ -3,11 +3,11 @@
 import 'dart:async';
 
 /// Name shared by the Dart API and every native platform registrar.
-const String openMedKitFlutterChannelName =
+const String medScaleKitFlutterChannelName =
     'org.medscale.medscalekit_flutter/platform';
 
 /// Current native C ABI expected by these Dart bindings.
-const int openMedKitFfiAbiVersion = 2;
+const int medScaleKitFfiAbiVersion = 2;
 
 /// One half-open token offset into the source text, measured in Unicode scalars.
 class MedScaleTokenOffset {

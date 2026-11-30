@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 DATA_FILE = Path(__file__).with_name("data") / "africa_context_terms.json"
-DATA_SOURCE = "openmed/core/data/africa_context_terms.json"
+DATA_SOURCE = "medscale_clinical/core/data/africa_context_terms.json"
 SUPPORTED_SCHEMA_VERSION = 1
 
 _TERM_PLACEHOLDER_RE = re.compile(r"\{([a-z][a-z0-9_]*)\}")

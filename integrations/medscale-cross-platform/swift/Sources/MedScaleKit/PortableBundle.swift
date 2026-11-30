@@ -227,7 +227,7 @@ public struct PortableBundleVerification: Equatable, Sendable {
 
 /// Offline reader for signed MedScale portable model bundles.
 ///
-/// Mirrors `openmed/core/portable_bundle.py`: the same checks run in the same
+/// Mirrors `medscale_clinical/core/portable_bundle.py`: the same checks run in the same
 /// order and produce the same result for `tests/fixtures/portable_bundle`.
 /// Verification uses CryptoKit only, never touches the network, never executes
 /// bundled content, and reports only reason codes, digests, counts, and indexes.

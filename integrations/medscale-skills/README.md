@@ -9,8 +9,8 @@ Portable [Agent Skills](https://agentskills.io) for building with **MedScale** �
 The same `SKILL.md` folders work unchanged in **Claude Code**, **OpenAI Codex**, **OpenCode**, and compatible clients of the [open standard](https://agentskills.io). The installer uses each client's documented skills directory plus the cross-client `~/.agents/skills` convention:
 
 ```bash
-git clone https://github.com/AbdulazizShehri/MedScale.git && cd MedScale
-cp -r integrations/medscale-skills/*/ ~/.agents/skills/
+git clone https://github.com/AbdulazizShehri/MedScale && cd MedScale
+./install-skills.sh          # -> Claude Code, Codex, OpenCode, and ~/.agents/skills
 ```
 
 Or target one agent:
@@ -25,7 +25,7 @@ Or target one agent:
 No clone? Copy the folders directly with `cp -r skills/*/ ~/.claude/skills/` (swap the path per agent). Claude Code users can also install as a plugin, no clone needed:
 
 ```text
-/plugin marketplace add maziyarpanahi/openmed
+/plugin marketplace add AbdulazizShehri/MedScale
 /plugin install medscale-skills@medscale-skills
 ```
 
@@ -51,7 +51,7 @@ meds = medscale.analyze_text(
 
 → The sample is synthetic. After the one-time model download, inference runs locally. Keep real PHI out of cloud-agent prompts, logs, and copied examples.
 
-New here? Start with **[building-with-medscale](building-with-openmed/SKILL.md)** — it maps every task to the right skill and the real MedScale API.
+New here? Start with **[building-with-medscale](building-with-medscale/SKILL.md)** — it maps every task to the right skill and the real MedScale API.
 
 ## Catalog
 
@@ -61,15 +61,15 @@ Legend: `→ before` runs upstream of MedScale, `after →` consumes its output,
 
 | Skill | What it does | Pairs |
 | --- | --- | --- |
-| [`ask-medscale`](ask-openmed/SKILL.md) | Choose the first MedScale workflow skill for an intake, privacy, extraction, exchange, or verification request using deterministic local r…. | ↔ adjacent |
-| [`building-with-medscale`](building-with-openmed/SKILL.md) | Orient and bootstrap any project that uses MedScale, the on-device clinical and biomedical NLP library, for named-entity recognition, PHI …. | ↔ adjacent |
+| [`ask-medscale`](ask-medscale/SKILL.md) | Choose the first MedScale workflow skill for an intake, privacy, extraction, exchange, or verification request using deterministic local …. | ↔ adjacent |
+| [`building-with-medscale`](building-with-medscale/SKILL.md) | Orient and bootstrap any project that uses MedScale, the on-device clinical and biomedical NLP library, for named-entity recognition, PHI…. | ↔ adjacent |
 | [`choosing-medscale-models`](choosing-medscale-models/SKILL.md) | Discover and pick the right MedScale model for a clinical or biomedical task, domain, or language. | ↔ adjacent |
 | [`deidentifying-clinical-text`](deidentifying-clinical-text/SKILL.md) | Remove, mask, or replace PHI/PII in clinical free text on-device with MedScale's deidentify(). | ↔ adjacent |
 | [`extracting-clinical-entities`](extracting-clinical-entities/SKILL.md) | Run clinical and biomedical named-entity recognition on medical text with MedScale's analyze_text. | ↔ adjacent |
 | [`extracting-pii-entities`](extracting-pii-entities/SKILL.md) | Detect PHI/PII spans in clinical text with MedScale's extract_pii without altering the text. | ↔ adjacent |
 | [`loading-medscale-models`](loading-medscale-models/SKILL.md) | Load MedScale clinical/biomedical NER models from the Hugging Face Hub or a local path and reuse them efficiently across calls. | ↔ adjacent |
 | [`reidentifying-text`](reidentifying-text/SKILL.md) | Reversibly de-identify clinical text with MedScale and later restore the original PHI from a saved mapping. | ↔ adjacent |
-| [`running-zeroshot-ner`](running-zeroshot-ner/SKILL.md) | Extract arbitrary, custom entity types from clinical or biomedical text with no fine-tuning using MedScale's GLiNER / GLiNER2 zero-shot su…. | ↔ adjacent |
+| [`running-zeroshot-ner`](running-zeroshot-ner/SKILL.md) | Extract arbitrary, custom entity types from clinical or biomedical text with no fine-tuning using MedScale's GLiNER / GLiNER2 zero-shot s…. | ↔ adjacent |
 
 ### Data ingestion — feed clinical text into MedScale
 
@@ -86,15 +86,15 @@ Legend: `→ before` runs upstream of MedScale, `after →` consumes its output,
 | Skill | What it does | Pairs |
 | --- | --- | --- |
 | [`auditing-deid-leakage`](auditing-deid-leakage/SKILL.md) | Adversarially scan already-de-identified clinical text for residual identifiers and emit a leakage report that blocks release on any hit. | after → |
-| [`auditing-deidentification-runs`](auditing-deidentification-runs/SKILL.md) | Produce a signed, reproducible, no-PHI audit trail for an MedScale de-identification run via deidentify(audit=True). | after → |
+| [`auditing-deidentification-runs`](auditing-deidentification-runs/SKILL.md) | Produce a signed, reproducible, no-PHI audit trail for a MedScale de-identification run via deidentify(audit=True). | after → |
 | [`auditing-safe-harbor-checklist`](auditing-safe-harbor-checklist/SKILL.md) | Verify MedScale de-identified output against all 18 HIPAA Safe Harbor identifier categories and report residual re-identification risk. | after → |
 | [`configuring-privacy-policies`](configuring-privacy-policies/SKILL.md) | Select and customize MedScale's seven bundled privacy policy profiles for de-identification, and build custom surrogate generators. | ↔ adjacent |
 | [`deidentifying-multilingual-text`](deidentifying-multilingual-text/SKILL.md) | De-identify non-English clinical text on-device with MedScale by passing lang= and locale= to deidentify(). | ↔ adjacent |
-| [`generating-synthetic-surrogates`](generating-synthetic-surrogates/SKILL.md) | Replace detected PHI with realistic, type-matched fake values in MedScale so clinical notes stay readable and parseable instead of full of…. | after → |
-| [`pseudonymizing-for-gdpr`](pseudonymizing-for-gdpr/SKILL.md) | Apply GDPR-grade pseudonymization to clinical or personal text with MedScale, keeping a separately-held re-linkage key so the data can be …. | after → |
-| [`reviewing-reidentification-risk`](reviewing-reidentification-risk/SKILL.md) | Run expert-determination-style quasi-identifier risk scoring (k-anonymity, l-diversity) plus MedScale's empirical re-identification attack…. | after → |
-| [`setup-medscale`](setup-openmed/SKILL.md) | Collect a bounded set of de-identification policy decisions and write a deterministic, reviewable DEID-POLICY.md from the versioned local…. | ↔ adjacent |
-| [`shifting-clinical-dates`](shifting-clinical-dates/SKILL.md) | Apply consistent per-patient date shifting in MedScale that preserves intervals between events while satisfying HIPAA Safe Harbor's date rule. | after → |
+| [`generating-synthetic-surrogates`](generating-synthetic-surrogates/SKILL.md) | Replace detected PHI with realistic, type-matched fake values in MedScale so clinical notes stay readable and parseable instead of full o…. | after → |
+| [`pseudonymizing-for-gdpr`](pseudonymizing-for-gdpr/SKILL.md) | Apply GDPR-grade pseudonymization to clinical or personal text with MedScale, keeping a separately-held re-linkage key so the data can be…. | after → |
+| [`reviewing-reidentification-risk`](reviewing-reidentification-risk/SKILL.md) | Run expert-determination-style quasi-identifier risk scoring (k-anonymity, l-diversity) plus MedScale's empirical re-identification attac…. | after → |
+| [`setup-medscale`](setup-medscale/SKILL.md) | Collect a bounded set of de-identification policy decisions and write a deterministic, reviewable DEID-POLICY.md from the versioned local…. | ↔ adjacent |
+| [`shifting-clinical-dates`](shifting-clinical-dates/SKILL.md) | Apply consistent per-patient date shifting in MedScale that preserves intervals between events while satisfying HIPAA Safe Harbor's date …. | after → |
 
 ### Clinical NLP — refine MedScale output
 
@@ -102,8 +102,8 @@ Legend: `→ before` runs upstream of MedScale, `after →` consumes its output,
 | --- | --- | --- |
 | [`extracting-sdoh`](extracting-sdoh/SKILL.md) | Extracts social determinants of health (SDOH) — housing instability, food insecurity, unemployment, transportation barriers, social isola…. | after → |
 | [`parsing-lab-values`](parsing-lab-values/SKILL.md) | Parse laboratory values and reference ranges from clinical text and flag results as low, normal, high, or critical with MedScale. | after → |
-| [`reconciling-problem-lists`](reconciling-problem-lists/SKILL.md) | Deduplicate and reconcile MedScale-extracted conditions into one clean active problem list with clinical status (active / resolved / histo…. | after → |
-| [`resolving-clinical-context`](resolving-clinical-context/SKILL.md) | Assign negation, temporality, and uncertainty (the ConText axes) to clinical entities extracted by MedScale, so \"denies chest pain\" is n…. | after → |
+| [`reconciling-problem-lists`](reconciling-problem-lists/SKILL.md) | Deduplicate and reconcile MedScale-extracted conditions into one clean active problem list with clinical status (active / resolved / hist…. | after → |
+| [`resolving-clinical-context`](resolving-clinical-context/SKILL.md) | Assign negation, temporality, and uncertainty (the ConText axes) to clinical entities extracted by MedScale, so \"denies chest pain\" is …. | after → |
 | [`segmenting-clinical-sections`](segmenting-clinical-sections/SKILL.md) | Split a clinical note into canonical sections (Chief Complaint, HPI, PMH, Medications, Allergies, Assessment & Plan, etc.) before running…. | → before |
 | [`summarizing-clinical-notes`](summarizing-clinical-notes/SKILL.md) | Produces structured, citation-anchored summaries of clinical notes — one-liner, hospital course, and problem-oriented views — where every…. | after → |
 
@@ -111,21 +111,21 @@ Legend: `→ before` runs upstream of MedScale, `after →` consumes its output,
 
 | Skill | What it does | Pairs |
 | --- | --- | --- |
-| [`coding-hcc-risk-adjustment`](coding-hcc-risk-adjustment/SKILL.md) | Maps chronic conditions extracted by MedScale to CMS-HCC V28 risk-adjustment categories and estimates a RAF (Risk Adjustment Factor) score…. | after → |
-| [`coding-icd10`](coding-icd10/SKILL.md) | Suggests candidate ICD-10-CM diagnosis codes (and ICD-10-PCS procedure codes) for diagnoses and procedures extracted by MedScale, with rat…. | after → |
-| [`linking-umls-concepts`](linking-umls-concepts/SKILL.md) | Links entities extracted by MedScale to UMLS Metathesaurus CUIs using the USER'S OWN UTS API key, with nothing from the Metathesaurus bund…. | after → |
-| [`mapping-loinc`](mapping-loinc/SKILL.md) | Maps laboratory and clinical observation names extracted by MedScale to LOINC codes using the public Regenstrief LOINC and FHIR terminolog…. | after → |
-| [`mapping-to-snomed`](mapping-to-snomed/SKILL.md) | Maps clinical concept spans extracted by MedScale to SNOMED CT concepts through a USER-SUPPLIED terminology server (the user's own Ontoser…. | after → |
+| [`coding-hcc-risk-adjustment`](coding-hcc-risk-adjustment/SKILL.md) | Maps chronic conditions extracted by MedScale to CMS-HCC V28 risk-adjustment categories and estimates a RAF (Risk Adjustment Factor) scor…. | after → |
+| [`coding-icd10`](coding-icd10/SKILL.md) | Suggests candidate ICD-10-CM diagnosis codes (and ICD-10-PCS procedure codes) for diagnoses and procedures extracted by MedScale, with ra…. | after → |
+| [`linking-umls-concepts`](linking-umls-concepts/SKILL.md) | Links entities extracted by MedScale to UMLS Metathesaurus CUIs using the USER'S OWN UTS API key, with nothing from the Metathesaurus bun…. | after → |
+| [`mapping-loinc`](mapping-loinc/SKILL.md) | Maps laboratory and clinical observation names extracted by MedScale to LOINC codes using the public Regenstrief LOINC and FHIR terminolo…. | after → |
+| [`mapping-to-snomed`](mapping-to-snomed/SKILL.md) | Maps clinical concept spans extracted by MedScale to SNOMED CT concepts through a USER-SUPPLIED terminology server (the user's own Ontose…. | after → |
 | [`normalizing-rxnorm`](normalizing-rxnorm/SKILL.md) | Normalizes drug mentions extracted by MedScale to RxNorm RxCUIs using the free public RxNav/RxNorm REST API. | after → |
 
 ### FHIR & interoperability
 
 | Skill | What it does | Pairs |
 | --- | --- | --- |
-| [`assembling-fhir-bundles`](assembling-fhir-bundles/SKILL.md) | Package multiple FHIR R4 resources produced from MedScale output into a single valid transaction Bundle ready to POST to an EHR, using Ope…. | after → |
-| [`bridging-presidio-and-spacy`](bridging-presidio-and-spacy/SKILL.md) | Combine MedScale clinical NLP with Microsoft Presidio, spaCy, or LangChain through MedScale's built-in interop adapter registry (medscale.in…. | ↔ adjacent |
-| [`exporting-bulk-fhir`](exporting-bulk-fhir/SKILL.md) | Kick off and harvest a FHIR Bulk Data $export (system-, group-, or patient-level) and stream the resulting NDJSON into a batch MedScale de…. | → before |
-| [`exporting-to-fhir`](exporting-to-fhir/SKILL.md) | Convert MedScale NER output (entities from medscale.analyze_text) into FHIR R4 resources — Condition, MedicationStatement, Observation — us…. | after → |
+| [`assembling-fhir-bundles`](assembling-fhir-bundles/SKILL.md) | Package multiple FHIR R4 resources produced from MedScale output into a single valid transaction Bundle ready to POST to an EHR, using Me…. | after → |
+| [`bridging-presidio-and-spacy`](bridging-presidio-and-spacy/SKILL.md) | Combine MedScale clinical NLP with Microsoft Presidio, spaCy, or LangChain through MedScale's built-in interop adapter registry (medscale…. | ↔ adjacent |
+| [`exporting-bulk-fhir`](exporting-bulk-fhir/SKILL.md) | Kick off and harvest a FHIR Bulk Data $export (system-, group-, or patient-level) and stream the resulting NDJSON into a batch MedScale d…. | → before |
+| [`exporting-to-fhir`](exporting-to-fhir/SKILL.md) | Convert MedScale NER output (entities from medscale.analyze_text) into FHIR R4 resources — Condition, MedicationStatement, Observation — …. | after → |
 | [`querying-terminology-service`](querying-terminology-service/SKILL.md) | Call a user-supplied FHIR terminology server ($validate-code, $expand, $lookup, $translate) to validate and expand clinical codes without…. | ↔ adjacent |
 | [`scaffolding-smart-on-fhir`](scaffolding-smart-on-fhir/SKILL.md) | Scaffold a SMART-on-FHIR app (SMART App Launch v2 — EHR launch and standalone launch, OAuth2 PKCE, scopes, token handling, fhirContext) s…. | ↔ adjacent |
 | [`validating-us-core`](validating-us-core/SKILL.md) | Validate FHIR R4 resources and Bundles against US Core / USCDI profiles with the official HL7 FHIR validator before submitting to an EHR. | after → |
@@ -134,12 +134,12 @@ Legend: `→ before` runs upstream of MedScale, `after →` consumes its output,
 
 | Skill | What it does | Pairs |
 | --- | --- | --- |
-| [`auditing-subgroup-fairness`](auditing-subgroup-fairness/SKILL.md) | Audit an MedScale NER or de-identification model for performance disparities across demographic subgroups (sex, age band, race/ethnicity w…. | ↔ adjacent |
-| [`authoring-model-cards`](authoring-model-cards/SKILL.md) | Generate a model card for an MedScale clinical NER or de-identification model documenting intended use, quantitative metrics, subgroup per…. | after → |
-| [`benchmarking-clinical-ner`](benchmarking-clinical-ner/SKILL.md) | Score an MedScale clinical or biomedical NER model against a user-supplied gold corpus with entity-level precision, recall, and F1, then b…. | ↔ adjacent |
-| [`building-gold-corpus`](building-gold-corpus/SKILL.md) | Scaffold a synthetic gold-standard annotation project for evaluating MedScale NER and de-identification models — label schema, annotation …. | ↔ adjacent |
-| [`evaluating-with-leakage-gates`](evaluating-with-leakage-gates/SKILL.md) | Evaluate an MedScale de-identification or clinical NER model against the leakage-first release gates G1a through G8, which gate releases o…. | ↔ adjacent |
-| [`gating-deid-leakage`](gating-deid-leakage/SKILL.md) | Add a CI gate that fails the build when an MedScale de-identification model's recall on a held-out PHI set drops below threshold or any cr…. | ↔ adjacent |
+| [`auditing-subgroup-fairness`](auditing-subgroup-fairness/SKILL.md) | Audit a MedScale NER or de-identification model for performance disparities across demographic subgroups (sex, age band, race/ethnicity w…. | ↔ adjacent |
+| [`authoring-model-cards`](authoring-model-cards/SKILL.md) | Generate a model card for a MedScale clinical NER or de-identification model documenting intended use, quantitative metrics, subgroup per…. | after → |
+| [`benchmarking-clinical-ner`](benchmarking-clinical-ner/SKILL.md) | Score a MedScale clinical or biomedical NER model against a user-supplied gold corpus with entity-level precision, recall, and F1, then b…. | ↔ adjacent |
+| [`building-gold-corpus`](building-gold-corpus/SKILL.md) | Scaffold a synthetic gold-standard annotation project for evaluating MedScale NER and de-identification models — label schema, annotation…. | ↔ adjacent |
+| [`evaluating-with-leakage-gates`](evaluating-with-leakage-gates/SKILL.md) | Evaluate a MedScale de-identification or clinical NER model against the leakage-first release gates G1a through G8, which gate releases o…. | ↔ adjacent |
+| [`gating-deid-leakage`](gating-deid-leakage/SKILL.md) | Add a CI gate that fails the build when a MedScale de-identification model's recall on a held-out PHI set drops below threshold or any cr…. | ↔ adjacent |
 
 ### Research & genomics
 
@@ -163,7 +163,7 @@ Legend: `→ before` runs upstream of MedScale, `after →` consumes its output,
 
 | Skill | What it does | Pairs |
 | --- | --- | --- |
-| [`auditing-part11-trails`](auditing-part11-trails/SKILL.md) | Generates and verifies 21 CFR Part 11-style audit trails — who/what/when, electronic signatures, and tamper-evidence — for MedScale pipeli…. | ↔ adjacent |
+| [`auditing-part11-trails`](auditing-part11-trails/SKILL.md) | Generates and verifies 21 CFR Part 11-style audit trails — who/what/when, electronic signatures, and tamper-evidence — for MedScale pipel…. | ↔ adjacent |
 | [`checking-hipaa-compliance`](checking-hipaa-compliance/SKILL.md) | Runs a HIPAA Privacy and Security Rule checklist over a data pipeline and produces a gap report before deploying MedScale on PHI. | ↔ adjacent |
 
 ### Safety & pharmacovigilance
@@ -172,40 +172,40 @@ Legend: `→ before` runs upstream of MedScale, `after →` consumes its output,
 | --- | --- | --- |
 | [`detecting-pv-signals`](detecting-pv-signals/SKILL.md) | Computes disproportionality signals — PRR, ROR, EBGM, and IC (BCPNN) — over FAERS / OpenFDA drug-event data to flag potential safety signals. | ↔ adjacent |
 | [`querying-openfda-labels`](querying-openfda-labels/SKILL.md) | Looks up FDA drug labels, NDC directory entries, indications, boxed warnings, and recalls/enforcement actions via the free public OpenFDA…. | ↔ adjacent |
-| [`reporting-adverse-events`](reporting-adverse-events/SKILL.md) | Structures adverse-event mentions that MedScale extracts into FAERS / ICH E2B(R3) reportable fields — suspect drug, reaction (MedDRA PT), …. | after → |
+| [`reporting-adverse-events`](reporting-adverse-events/SKILL.md) | Structures adverse-event mentions that MedScale extracts into FAERS / ICH E2B(R3) reportable fields — suspect drug, reaction (MedDRA PT),…. | after → |
 
 ### Analytics & reporting
 
 | Skill | What it does | Pairs |
 | --- | --- | --- |
-| [`building-patient-timelines`](building-patient-timelines/SKILL.md) | Assemble a chronological patient timeline from MedScale-extracted clinical events, normalizing dates and resolving relative time expressio…. | after → |
+| [`building-patient-timelines`](building-patient-timelines/SKILL.md) | Assemble a chronological patient timeline from MedScale-extracted clinical events, normalizing dates and resolving relative time expressi…. | after → |
 | [`computing-ecqms`](computing-ecqms/SKILL.md) | Compute electronic clinical quality measures (eCQMs) over structured data using CQL/QDM logic, lifting note-derived numerator and exclusi…. | after → |
-| [`etl-to-omop-cdm`](etl-to-omop-cdm/SKILL.md) | Map MedScale-extracted, terminology-coded conditions, drugs, and measurements into OMOP CDM v5.4 clinical tables (condition_occurrence, dr…. | after → |
+| [`etl-to-omop-cdm`](etl-to-omop-cdm/SKILL.md) | Map MedScale-extracted, terminology-coded conditions, drugs, and measurements into OMOP CDM v5.4 clinical tables (condition_occurrence, d…. | after → |
 
 ### Deployment & ops
 
 | Skill | What it does | Pairs |
 | --- | --- | --- |
-| [`batch-processing-clinical-text`](batch-processing-clinical-text/SKILL.md) | Run large-scale batch NER, PII extraction, or de-identification over many clinical notes on-device with MedScale, with sharding, checkpoin…. | ↔ adjacent |
-| [`deploying-medscale-mcp`](deploying-medscale-mcp/SKILL.md) | Run MedScale's Model Context Protocol (MCP) server so coding agents (Claude Code, Codex) and chat clients can call clinical NER, PII extra…. | ↔ adjacent |
-| [`enforcing-nophi-logging`](enforcing-nophi-logging/SKILL.md) | Add a logging and telemetry guard that scrubs or blocks PHI from logs, traces, and error reports around an MedScale deployment. | ↔ adjacent |
-| [`running-medscale-ondevice`](running-medscale-ondevice/SKILL.md) | Run MedScale models fully on-device with the MLX (Apple Silicon), CoreML (iOS/macOS), or ONNX/WebGPU (cross-platform/browser) backends, in…. | ↔ adjacent |
-| [`serving-medscale-rest-api`](serving-medscale-rest-api/SKILL.md) | Stand up MedScale's FastAPI REST service for clinical NER, PII extraction, and de-identification, with health checks, model keep-alive/unl…. | ↔ adjacent |
+| [`batch-processing-clinical-text`](batch-processing-clinical-text/SKILL.md) | Run large-scale batch NER, PII extraction, or de-identification over many clinical notes on-device with MedScale, with sharding, checkpoi…. | ↔ adjacent |
+| [`deploying-medscale-mcp`](deploying-medscale-mcp/SKILL.md) | Run MedScale's Model Context Protocol (MCP) server so coding agents (Claude Code, Codex) and chat clients can call clinical NER, PII extr…. | ↔ adjacent |
+| [`enforcing-nophi-logging`](enforcing-nophi-logging/SKILL.md) | Add a logging and telemetry guard that scrubs or blocks PHI from logs, traces, and error reports around a MedScale deployment. | ↔ adjacent |
+| [`running-medscale-ondevice`](running-medscale-ondevice/SKILL.md) | Run MedScale models fully on-device with the MLX (Apple Silicon), CoreML (iOS/macOS), or ONNX/WebGPU (cross-platform/browser) backends, i…. | ↔ adjacent |
+| [`serving-medscale-rest-api`](serving-medscale-rest-api/SKILL.md) | Stand up MedScale's FastAPI REST service for clinical NER, PII extraction, and de-identification, with health checks, model keep-alive/un…. | ↔ adjacent |
 
 ### uncategorized
 
 | Skill | What it does | Pairs |
 | --- | --- | --- |
-| [`benchmark-pii-recall`](benchmark-pii-recall/SKILL.md) | Benchmark an MedScale PII model with synthetic gold spans and report label-aware exact-span and grapheme recall without emitting identifie…. |  |
-| [`deidentify-a-dataset`](deidentify-a-dataset/SKILL.md) | De-identify selected free-text columns in a local CSV, JSONL, or Parquet dataset with MedScale and produce a separate redacted dataset plu…. |  |
-| [`extract-clinical-entities-to-fhir`](extract-clinical-entities-to-fhir/SKILL.md) | Extract clinical entities from synthetic or already de-identified text with MedScale and map them into deterministic FHIR R4 resources and…. |  |
-| [`pick-a-pii-model`](pick-a-pii-model/SKILL.md) | Select an on-device MedScale PII model from the committed registry by language, runtime format, and size budget, then require recall valid…. |  |
+| [`benchmark-pii-recall`](benchmark-pii-recall/SKILL.md) | Benchmark a MedScale PII model with synthetic gold spans and report label-aware exact-span and grapheme recall without emitting identifie…. |  |
+| [`deidentify-a-dataset`](deidentify-a-dataset/SKILL.md) | De-identify selected free-text columns in a local CSV, JSONL, or Parquet dataset with MedScale and produce a separate redacted dataset pl…. |  |
+| [`extract-clinical-entities-to-fhir`](extract-clinical-entities-to-fhir/SKILL.md) | Extract clinical entities from synthetic or already de-identified text with MedScale and map them into deterministic FHIR R4 resources an…. |  |
+| [`pick-a-pii-model`](pick-a-pii-model/SKILL.md) | Select an on-device MedScale PII model from the committed registry by language, runtime format, and size budget, then require recall vali…. |  |
 
 ## Authoring & validation
 
 Every skill follows the open spec: kebab-case folder name matching `name`, a `description` that states *what it does and when to use it*, a body under 500 lines, and detail pushed into `references/`. Validate and regenerate this catalog with:
 
 ```bash
-python skills/build_catalog.py --check   # CI gate
-python skills/build_catalog.py           # rewrite README + marketplace
+python integrations/medscale-skills/build_catalog.py --check   # CI gate
+python integrations/medscale-skills/build_catalog.py           # rewrite README + marketplace
 ```

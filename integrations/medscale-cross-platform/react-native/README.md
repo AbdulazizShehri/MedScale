@@ -34,7 +34,7 @@ The package ships what the React Native CLI needs to autolink both platforms:
   autolinking.
 - `ios/MedScaleKitRN.m`, the Objective-C export file that registers the Swift
   `MedScaleKitRN` class and its four promise methods with `RCT_EXTERN_MODULE`.
-- `android/build.gradle` (namespace `com.medscale.medscalekit.reactnative`) and
+- `android/build.gradle` (namespace `si.medscale.medscalekit.reactnative`) and
   `MedScaleKitRnPackage`, which registers `MedScaleKitRnModule` as
   `MedScaleKitRN`.
 - `react-native.config.js`, which names the Android package import and
@@ -45,7 +45,7 @@ The package ships what the React Native CLI needs to autolink both platforms:
 
 MedScaleKit is a Swift package, not a CocoaPods pod. The podspec calls React
 Native's `spm_dependency` helper, which adds the `MedScaleKit` product from
-`https://github.com/maziyarpanahi/openmed.git` (up to the next major version
+`https://github.com/AbdulazizShehri/MedScale.git` (up to the next major version
 from 3.2.0) to this pod's target during `pod install`. In the app's `Podfile`:
 
 ```ruby
@@ -71,7 +71,7 @@ dependencyResolutionManagement {
         mavenCentral()
         maven {
             url "https://jitpack.io"
-            content { includeGroup "com.github.maziyarpanahi" }
+            content { includeGroup "com.github.AbdulazizShehri" }
         }
     }
 }
@@ -83,7 +83,7 @@ These `rootProject.ext` properties override the module defaults:
 | --- | --- |
 | `compileSdkVersion` | `35` |
 | `reactNativeVersion` | `0.77.3` |
-| `medscalekitAndroidDependency` | `com.github.maziyarpanahi:medscale:v3.2.0` |
+| `medscalekitAndroidDependency` | `si.medscale:medscalekit:0.1.0` |
 | `kotlinxCoroutinesVersion` | `1.8.1` |
 
 Newer MedScaleKit Android AARs package the NDK's `libc++_shared.so`, which the

@@ -166,7 +166,7 @@ final class OffsetContractParityTests: XCTestCase {
 
     private func repositoryRoot() -> URL {
         var url = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { url.deleteLastPathComponent() }
+        for _ in 0..<4 { url.deleteLastPathComponent() }
         return url
     }
 }

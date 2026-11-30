@@ -601,7 +601,7 @@ def discover_transport_surface(
     from .auth import ROUTE_POLICIES
     from .graphql_schema import GRAPHQL_FIELD_SCOPES
     from .grpc_policy import GRPC_FAILURES, GRPC_RPC_ROUTES
-    from .proto.generated import openmed_pb2
+    from .proto.generated import medscale_pb2
 
     root = Path(service_root) if service_root is not None else SERVICE_SOURCE_ROOT
     rest_codes = frozenset(discover_service_error_categories(root))
@@ -631,7 +631,7 @@ def discover_transport_surface(
     )
     grpc_requests: dict[str, frozenset[str]] = {}
     grpc_responses: dict[str, frozenset[str]] = {}
-    service = openmed_pb2.DESCRIPTOR.services_by_name["OpenMedService"]
+    service = medscale_pb2.DESCRIPTOR.services_by_name["MedScaleService"]
     for method in service.methods:
         name = f"/{service.full_name}/{method.name}"
         grpc_requests[name] = frozenset(_proto_paths(method.input_type))

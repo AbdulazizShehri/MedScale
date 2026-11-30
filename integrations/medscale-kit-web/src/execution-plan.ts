@@ -1,7 +1,7 @@
 /**
  * Deterministic execution plans for signed portable model bundles.
  *
- * Mirrors `openmed/core/execution_plan.py`: the same checks in the same order,
+ * Mirrors `medscale_clinical/core/execution_plan.py`: the same checks in the same order,
  * producing byte-identical plan documents for the shared vectors in
  * `tests/fixtures/device_capabilities/`. A plan lists only `(runtime,
  * provider)` steps declared by the signed bundle; when nothing qualifies the

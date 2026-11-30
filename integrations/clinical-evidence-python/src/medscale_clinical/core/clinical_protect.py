@@ -26,7 +26,7 @@ from .labels import (
 T = TypeVar("T")
 
 DATA_FILE = Path(__file__).with_name("data") / "clinical_protect_terms.txt"
-PROTECTION_SOURCE = "openmed/core/data/clinical_protect_terms.txt"
+PROTECTION_SOURCE = "medscale_clinical/core/data/clinical_protect_terms.txt"
 PROTECTION_VERSION = "clinical-protect-terms-v4"
 
 _PROTECTED_CANONICAL_LABELS = frozenset(

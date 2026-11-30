@@ -7,7 +7,7 @@ import XCTest
 final class AgentGovernanceTests: XCTestCase {
     private func fixture() throws -> [String: Any] {
         var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
+        for _ in 0..<4 { root.deleteLastPathComponent() }
         let data = try Data(contentsOf: root.appending(path: "tests/fixtures/agent/governance_parity/v1.json"))
         let values = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(values["schema_version"] as? String, "medscale.tests.agent_governance_parity.v1")
@@ -18,7 +18,7 @@ final class AgentGovernanceTests: XCTestCase {
     private func localCustody(_ receipt: AgentApprovalReceipt, now: Int64) throws -> AgentReceiptCustody {
         try AgentReceiptCustody(
             receiptDigest: receipt.receiptDigest,
-            reviewerRole: "role:org.openmed/reviewer@1.0.0", consumedAt: now, expiresAt: now + 60)
+            reviewerRole: "role:org.medscale/reviewer@1.0.0", consumedAt: now, expiresAt: now + 60)
     }
 
     private func canonical(kind: String, data: Data, now: Int64) throws -> Data {
@@ -113,7 +113,7 @@ final class AgentGovernanceTests: XCTestCase {
         let now = try XCTUnwrap(values["now"] as? Int64)
         let receipt = try AgentApprovalReceipt.parse(Data(try XCTUnwrap(values["receipt_json"] as? String).utf8))
         let verifier = AgentLocalApprovalEvidenceVerifier(clock: { now })
-        let result = try verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.openmed/reviewer@1.0.0")
+        let result = try verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.medscale/reviewer@1.0.0")
         XCTAssertEqual(result.reasonCode, .unsupportedAuthority)
         XCTAssertFalse(result.authorizesClinicalAction)
     }
@@ -130,8 +130,8 @@ final class AgentGovernanceTests: XCTestCase {
         let now = try XCTUnwrap(values["now"] as? Int64)
         let custody = try localCustody(receipt, now: now)
         let verifier = AgentLocalApprovalEvidenceVerifier(authority: { $0 == digest ? .recognized(custody) : .unrecognized }, clock: { now })
-        XCTAssertEqual(try verifier.verify(receipt, actionDigest: changed.previewDigest, reviewerRole: "role:org.openmed/reviewer@1.0.0").reasonCode, .actionMismatch)
-        XCTAssertEqual(try verifier.verify(receipt, actionDigest: preview.previewDigest, reviewerRole: "role:org.openmed/reviewer@1.0.0").reasonCode, .replayed)
+        XCTAssertEqual(try verifier.verify(receipt, actionDigest: changed.previewDigest, reviewerRole: "role:org.medscale/reviewer@1.0.0").reasonCode, .actionMismatch)
+        XCTAssertEqual(try verifier.verify(receipt, actionDigest: preview.previewDigest, reviewerRole: "role:org.medscale/reviewer@1.0.0").reasonCode, .replayed)
     }
 
     func testCustodyReceivesOnlyCanonicalDigestAndRejectsChangedReceipt() throws {
@@ -145,8 +145,8 @@ final class AgentGovernanceTests: XCTestCase {
         var fields = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         fields["token_digest"] = "sha256:" + String(repeating: "0", count: 64)
         let changed = try AgentApprovalReceipt.parse(JSONSerialization.data(withJSONObject: fields))
-        XCTAssertEqual(try verifier.verify(changed, actionDigest: receipt.actionDigest, reviewerRole: "role:org.openmed/reviewer@1.0.0").reasonCode, .unrecognizedReceipt)
-        XCTAssertEqual(try verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.openmed/reviewer@1.0.0").reasonCode, .verified)
+        XCTAssertEqual(try verifier.verify(changed, actionDigest: receipt.actionDigest, reviewerRole: "role:org.medscale/reviewer@1.0.0").reasonCode, .unrecognizedReceipt)
+        XCTAssertEqual(try verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.medscale/reviewer@1.0.0").reasonCode, .verified)
     }
 
     func testExpiryIsCheckedAgainAfterCustodyLookup() throws {
@@ -156,7 +156,7 @@ final class AgentGovernanceTests: XCTestCase {
         let clock = StepClock([now, now + 60])
         let custody = try localCustody(receipt, now: now)
         let verifier = AgentLocalApprovalEvidenceVerifier(authority: { _ in .recognized(custody) }, clock: { clock.next() })
-        XCTAssertEqual(try verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.openmed/reviewer@1.0.0").reasonCode, .expired)
+        XCTAssertEqual(try verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.medscale/reviewer@1.0.0").reasonCode, .expired)
     }
 
     func testReplayStoreFailuresDoNotExposePrivateExceptions() throws {
@@ -165,7 +165,7 @@ final class AgentGovernanceTests: XCTestCase {
         let now = try XCTUnwrap(values["now"] as? Int64)
         let custody = try localCustody(receipt, now: now)
         let verifier = AgentLocalApprovalEvidenceVerifier(authority: { _ in .recognized(custody) }, replayStore: FailedStore(), clock: { now })
-        let result = try verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.openmed/reviewer@1.0.0")
+        let result = try verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.medscale/reviewer@1.0.0")
         XCTAssertEqual(result.reasonCode, .nonceStoreUnavailable)
         XCTAssertFalse(result.description.contains("SYNTHETIC_SECRET_SENTINEL"))
     }
@@ -175,7 +175,7 @@ final class AgentGovernanceTests: XCTestCase {
         let receipt = try AgentApprovalReceipt.parse(Data(try XCTUnwrap(values["receipt_json"] as? String).utf8))
         for clock: @Sendable () throws -> Int64 in [{ -1 }, { throw TestFailure.privateText }] {
             let verifier = AgentLocalApprovalEvidenceVerifier(clock: clock)
-            XCTAssertEqual(try verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.openmed/reviewer@1.0.0").reasonCode, .clockUnavailable)
+            XCTAssertEqual(try verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.medscale/reviewer@1.0.0").reasonCode, .clockUnavailable)
         }
     }
 
@@ -187,7 +187,7 @@ final class AgentGovernanceTests: XCTestCase {
         let verifier = AgentLocalApprovalEvidenceVerifier(authority: { _ in .recognized(custody) }, clock: { now })
         let results = Results()
         DispatchQueue.concurrentPerform(iterations: 64) { _ in
-            if let result = try? verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.openmed/reviewer@1.0.0") { results.append(result.reasonCode) }
+            if let result = try? verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.medscale/reviewer@1.0.0") { results.append(result.reasonCode) }
         }
         XCTAssertEqual(results.values.filter { $0 == .verified }.count, 1)
         XCTAssertEqual(results.values.filter { $0 == .replayed }.count, 63)
@@ -240,9 +240,9 @@ final class AgentGovernanceTests: XCTestCase {
         let receipt = try AgentApprovalReceipt.parse(Data(try XCTUnwrap(values["receipt_json"] as? String).utf8))
         let other = try AgentReceiptCustody(
             receiptDigest: "sha256:" + String(repeating: "0", count: 64),
-            reviewerRole: "role:org.openmed/reviewer@1.0.0", consumedAt: now, expiresAt: now + 60)
+            reviewerRole: "role:org.medscale/reviewer@1.0.0", consumedAt: now, expiresAt: now + 60)
         let verifier = AgentLocalApprovalEvidenceVerifier(authority: { _ in .recognized(other) }, clock: { now })
-        let result = try verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.openmed/reviewer@1.0.0")
+        let result = try verifier.verify(receipt, actionDigest: receipt.actionDigest, reviewerRole: "role:org.medscale/reviewer@1.0.0")
         XCTAssertEqual(result.reasonCode, .unrecognizedReceipt)
         XCTAssertFalse(result.authorizesClinicalAction)
     }

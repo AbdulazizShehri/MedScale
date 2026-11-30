@@ -682,7 +682,7 @@ class WebhookDispatcher:
     def _start_worker_locked(self) -> None:
         thread = threading.Thread(
             target=self._work,
-            name=f"openmed-webhook-{len(self._threads)}",
+            name=f"medscale-webhook-{len(self._threads)}",
             daemon=True,
         )
         self._threads.append(thread)

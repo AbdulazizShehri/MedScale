@@ -46,7 +46,7 @@ lds = medscale.deidentify(note, policy="research_limited_dataset")
 
 ## The seven bundled profiles
 
-Each profile lives in `openmed/core/policies/<name>.json`. Summary of what each
+Each profile lives in `medscale_clinical/core/policies/<name>.json`. Summary of what each
 actually configures:
 
 | Profile | Default action | Quasi-identifiers | Mapping | Safety sweep | Use case |
@@ -152,4 +152,4 @@ custom labels against `medscale.CANONICAL_LABELS`.
 - HIPAA Limited Data Set, 45 CFR 164.514(e).
 - GDPR pseudonymization, Regulation (EU) 2016/679 Art. 4(5) & Art. 25.
 - PIPEDA (Canada): https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/
-- MedScale source: `openmed/core/policies/*.json`, `openmed/core/anonymizer/`.
+- MedScale source: `medscale_clinical/core/policies/*.json`, `medscale_clinical/core/anonymizer/`.

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "corpus_version": "openmed-synthetic-boilerplate-v1",
+  "corpus_version": "medscale-synthetic-boilerplate-v1",
   "provenance": {
     "source": "OpenMed synthetic clinical template phrases",
     "license": "Apache-2.0",

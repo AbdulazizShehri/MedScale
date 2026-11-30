@@ -373,10 +373,10 @@ def _validate_config_against_schema(config: Mapping[str, object]) -> None:
         schema = json.loads(_config_schema_path().read_text(encoding="utf-8"))
         properties = schema["properties"]
     except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
-        raise ScaffoldError("The bundled OpenMedConfig schema is invalid.") from exc
+        raise ScaffoldError("The bundled MedScaleConfig schema is invalid.") from exc
 
     if not isinstance(properties, Mapping):
-        raise ScaffoldError("The bundled OpenMedConfig schema is invalid.")
+        raise ScaffoldError("The bundled MedScaleConfig schema is invalid.")
 
     errors: list[str] = []
     if schema.get("additionalProperties") is False:
@@ -448,7 +448,7 @@ def _readme_template(preset_name: str, preset: _Preset) -> str:
 
         ## Files
 
-        - `openmed.toml` — cache-only OpenMedConfig values validated against the
+        - `medscale.toml` — cache-only MedScaleConfig values validated against the
           bundled JSON Schema.
         - `pipeline.py` — a persona-specific starter over synthetic input.
         - `.env.example` — offline environment defaults with no secret fields.
@@ -516,7 +516,7 @@ def render_project_scaffold(preset: str = "researcher") -> dict[str, str]:
 def _atomic_write(path: Path, content: str) -> None:
     descriptor, temporary_name = tempfile.mkstemp(
         dir=path.parent,
-        prefix=f".{path.name}.openmed-init-",
+        prefix=f".{path.name}.medscale-init-",
         text=True,
     )
     temporary_path = Path(temporary_name)

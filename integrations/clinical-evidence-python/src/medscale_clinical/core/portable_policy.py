@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Modified from maziyarpanahi/openmed@5b79cae5 (openmed/core/portable_policy.py): renamed package/symbols to medscale_clinical / MedScale.
-"""Portable OpenMedKit policy subset: canonical IR, digests, and decisions.
+"""Portable MedScaleKit policy subset: canonical IR, digests, and decisions.
 
 The Python policy runtime (:mod:`medscale_clinical.core.policy`) is richer than what the
 on-device kits can execute. This module declares the bounded *portable subset*
@@ -46,21 +46,21 @@ from typing import Any, Final
 from . import kit_parity
 from .kit_parity import KitParityResult, KitParitySpan
 
-IR_SCHEMA: Final = "medscale_clinical.portable_policy"
+IR_SCHEMA: Final = "medscale.portable_policy"
 IR_VERSION: Final = 1
-MANIFEST_SCHEMA: Final = "medscale_clinical.portable_policy_manifest"
+MANIFEST_SCHEMA: Final = "medscale.portable_policy_manifest"
 MANIFEST_VERSION: Final = 1
-TAXONOMY_SCHEMA: Final = "medscale_clinical.portable_taxonomy"
+TAXONOMY_SCHEMA: Final = "medscale.portable_taxonomy"
 TAXONOMY_VERSION: Final = 1
 
 MANIFEST_FILE: Final = "portable_policy_manifest.json"
 TAXONOMY_FILE: Final = "portable_policy_taxonomy.json"
 
-MERGE_ALGORITHM: Final = "medscale_clinical.portable_merge"
+MERGE_ALGORITHM: Final = "medscale.portable_merge"
 MERGE_VERSION: Final = 1
-SURROGATE_ALGORITHM: Final = "medscale_clinical.portable_surrogate.hmac_sha256"
+SURROGATE_ALGORITHM: Final = "medscale.portable_surrogate.hmac_sha256"
 SURROGATE_VERSION: Final = 1
-SURROGATE_DOMAIN: Final = b"medscale_clinical.portable_surrogate.v1"
+SURROGATE_DOMAIN: Final = b"medscale.portable_surrogate.v1"
 SURROGATE_KEY_MIN_BYTES: Final = 16
 SURROGATE_KEY_MAX_BYTES: Final = 64
 SURROGATE_TOKEN_BYTES: Final = 8

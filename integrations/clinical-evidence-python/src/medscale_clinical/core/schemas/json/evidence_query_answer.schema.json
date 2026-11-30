@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.dev/schemas/v3/agent/evidence-query-answer.schema.json",
+  "$id": "https://medscale.si/schemas/v3/agent/evidence-query-answer.schema.json",
   "title": "OpenMed cited evidence query answer",
   "schema_version": "1.0.0",
   "type": "object",

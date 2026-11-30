@@ -133,5 +133,5 @@ different patients → different offsets (cross-patient dates cannot be aligned)
 
 - HIPAA Safe Harbor date rule, 45 CFR 164.514(b)(2)(i)(C): https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-E/section-164.514
 - HHS de-identification guidance (dates & ages >89): https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html
-- MedScale source: `openmed/core/pii.py` (`deidentify(method="shift_dates")`,
+- MedScale source: `medscale_clinical/core/pii.py` (`deidentify(method="shift_dates")`,
   `_shift_date`, `_random_nonzero_shift`).

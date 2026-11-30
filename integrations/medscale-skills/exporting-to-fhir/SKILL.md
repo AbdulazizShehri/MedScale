@@ -33,14 +33,14 @@ MedScale deliberately ships the *purely mechanical* pieces and leaves clinical
 judgement to you. The verified entry points:
 
 ```python
-# CodeableConcept builder — openmed/clinical/exporters/codeable_concept_simple.py
+# CodeableConcept builder — medscale_clinical/clinical/exporters/codeable_concept_simple.py
 from medscale.clinical.exporters.codeable_concept_simple import (
     system_uri,        # vocab id -> canonical HL7 system URI
     coding,            # (system, code, display) -> Coding dict
     codeable_concept,  # [Coding, ...] -> CodeableConcept dict (deterministic order)
 )
 
-# Bundle + reference + OperationOutcome — openmed/clinical/exporters/fhir/
+# Bundle + reference + OperationOutcome — medscale_clinical/clinical/exporters/fhir/
 from medscale.clinical.exporters.fhir import (
     to_bundle,                 # [resource, ...] -> R4 transaction Bundle
     deterministic_fullurl,     # (doc_id, index) -> stable urn:uuid

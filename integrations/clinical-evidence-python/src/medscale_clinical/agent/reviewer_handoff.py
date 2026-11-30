@@ -25,7 +25,7 @@ from .correlation import CorrelationIdError, RunId
 from .identifiers import GovernanceIdError, WorkflowId
 from .outcomes import OutcomeClass, allowed_reason_codes
 
-REVIEWER_HANDOFF_SCHEMA_VERSION: Final = "medscale_clinical.agent.reviewer_handoff.v1"
+REVIEWER_HANDOFF_SCHEMA_VERSION: Final = "medscale.agent.reviewer_handoff.v1"
 MAX_HANDOFF_EVIDENCE_REFERENCES: Final = 64
 
 _TIMESTAMP_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")

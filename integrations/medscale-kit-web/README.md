@@ -10,19 +10,19 @@ but inference does not send clinical text to a hosted API.
 For MedScale models loaded through Transformers.js:
 
 ```bash
-npm install medscale @huggingface/transformers
+npm install @medscale/kit-web @huggingface/transformers
 ```
 
 For direct ONNX Runtime Web sessions:
 
 ```bash
-npm install medscale onnxruntime-web
+npm install @medscale/kit-web onnxruntime-web
 ```
 
 ## Run an MedScale ONNX Model
 
 ```ts
-import { deidentify } from "medscale";
+import { deidentify } from "@medscale/kit-web";
 
 const result = await deidentify(
   "Patient Alice Nguyen was seen in cardiology.",
@@ -37,12 +37,12 @@ Without a `model` or `pipeline` option, `deidentify()` and `extractPii()` load
 `DEFAULT_MODEL_ID`) at the commit pinned by `DEFAULT_MODEL_REVISION`: the root
 INT8 artifact of a 33M-parameter clinical PII model, about 70 MB, served
 through Transformers.js. Pass `model` to pick any other public
-`MedScale/<model>-onnx-android` repository, or load one yourself:
+`OpenMed/<model>-onnx-android` repository, or load one yourself:
 
 ```ts
-import { deidentify, loadOnnxModel } from "medscale";
+import { deidentify, loadOnnxModel } from "@medscale/kit-web";
 
-const model = await loadOnnxModel("MedScale/<model>-onnx-android");
+const model = await loadOnnxModel("OpenMed/<model>-onnx-android");
 const result = await deidentify(
   "Patient Alice Nguyen was seen in cardiology.",
   { pipeline: model },
@@ -98,7 +98,7 @@ of the package-wide setting. A custom `modelLoader` still receives only local
 references, but what it or a supplied `pipeline` fetches is up to your code.
 
 ```ts
-import { deidentify, setOfflineOnly } from "medscale";
+import { deidentify, setOfflineOnly } from "@medscale/kit-web";
 
 setOfflineOnly(true);
 
@@ -190,11 +190,11 @@ paths and selects the strongest execution path available:
 import {
   deidentify,
   loadOrtWebTokenClassificationPipeline,
-} from "medscale";
+} from "@medscale/kit-web";
 
 const pipeline = await loadOrtWebTokenClassificationPipeline({
-  modelPath: "/models/openmed/model.onnx",
-  assetPath: "/models/openmed/onnxruntime/",
+  modelPath: "/models/medscale/model.onnx",
+  assetPath: "/models/medscale/onnxruntime/",
   tokenize: tokenizeClinicalNote,
   decode: decodeTokenClassificationOutputs,
 });
@@ -214,14 +214,14 @@ For a typed `run(tokens) -> logits` contract with a real adapter probe and
 separate WebGPU/WASM artifacts:
 
 ```ts
-import { loadWebGpuTokenClassificationSession } from "medscale";
+import { loadWebGpuTokenClassificationSession } from "@medscale/kit-web";
 
 const session = await loadWebGpuTokenClassificationSession({
   modelPath: {
-    webgpu: "/models/openmed/model.webgpu.onnx",
-    wasm: "/models/openmed/model.onnx",
+    webgpu: "/models/medscale/model.webgpu.onnx",
+    wasm: "/models/medscale/model.onnx",
   },
-  assetPath: "/models/openmed/onnxruntime/",
+  assetPath: "/models/medscale/onnxruntime/",
 });
 
 const logits = await session.run({
@@ -282,7 +282,7 @@ redaction on the host.
 
 ```ts
 // medscale.worker.ts, bundled as a module worker
-import { loadOnnxModel, serveInferenceWorker } from "medscale";
+import { loadOnnxModel, serveInferenceWorker } from "@medscale/kit-web";
 
 serveInferenceWorker({
   async load(spec) {
@@ -295,7 +295,7 @@ serveInferenceWorker({
 ```
 
 ```ts
-import { createInferenceWorkerClient, deidentify } from "medscale";
+import { createInferenceWorkerClient, deidentify } from "@medscale/kit-web";
 
 const client = createInferenceWorkerClient({
   createWorker: () =>
@@ -305,7 +305,7 @@ const client = createInferenceWorkerClient({
   maxQueueSize: 8,
 });
 await client.load({
-  modelRef: "/models/openmed/pii",
+  modelRef: "/models/medscale/pii",
   allowedBackends: ["webgpu", "wasm"],
 });
 
@@ -369,7 +369,7 @@ const result = await deidentify(clinicalNote, {
   decisions.
 
 MedScale is Apache-2.0 licensed. See the
-[main repository](https://github.com/maziyarpanahi/openmed) for models,
+[main repository](https://github.com/AbdulazizShehri/MedScale) for models,
 documentation, and the Python, Swift, and Android runtimes.
 
 ## Resource ownership

@@ -38,7 +38,7 @@ ValueSetSource: TypeAlias = Mapping[str, Any] | str | PathLike[str]
 ValidationPolicy: TypeAlias = Literal["annotate", "drop", "downgrade"]
 
 VALUESET_VALIDATION_EXTENSION_URL = (
-    "https://openmed.ai/fhir/StructureDefinition/valueset-validation"
+    "https://medscale.si/fhir/StructureDefinition/valueset-validation"
 )
 
 _POLICIES = frozenset({"annotate", "drop", "downgrade"})

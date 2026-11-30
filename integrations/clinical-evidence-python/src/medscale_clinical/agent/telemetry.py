@@ -174,7 +174,7 @@ class AgentTelemetry:
             return
 
         safe = {
-            f"openmed.agent.{key}": value
+            f"medscale.agent.{key}": value
             for key, value in sorted(validated.values.items())
             if ALLOWED_ATTRIBUTES[key] in _VALUE_KINDS
         }
@@ -195,7 +195,7 @@ class AgentTelemetry:
         manager = nullcontext(None)
         if self._tracer is not None:
             manager = self._tracer.start_as_current_span(
-                f"openmed.agent.{canonical_phase.value}",
+                f"medscale.agent.{canonical_phase.value}",
                 attributes=safe,
                 record_exception=False,
                 set_status_on_exception=False,

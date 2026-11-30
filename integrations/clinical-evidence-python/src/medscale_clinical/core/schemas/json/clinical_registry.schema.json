@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.dev/schemas/v3/structured/clinical-registry.schema.json",
+  "$id": "https://medscale.si/schemas/v3/structured/clinical-registry.schema.json",
   "title": "OpenMed clinical registry artifacts",
   "schema_version": "1.0.0",
   "oneOf": [

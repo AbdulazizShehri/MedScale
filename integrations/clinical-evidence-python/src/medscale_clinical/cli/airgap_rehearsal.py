@@ -2004,7 +2004,7 @@ def build_rehearsal_report(
     skip_reason: str | None = None,
     runner_failure: str | None = None,
     commit: str | None = None,
-    openmed_version: str | None = None,
+    medscale_version: str | None = None,
     generated_at: datetime | str | None = None,
     key: bytes | None = None,
     key_id: str = "rehearsal",
@@ -2120,7 +2120,7 @@ def build_rehearsal_report(
         "generated_at": _iso_timestamp(generated_at),
         "volatile_fields": list(REHEARSAL_VOLATILE_FIELDS),
         "commit": _safe_commit(commit),
-        "medscale_version": _safe_version(openmed_version),
+        "medscale_version": _safe_version(medscale_version),
         "status": status,
         "reason_code": reason,
         "failed_phase": failed_phase,
@@ -2807,7 +2807,7 @@ def rehearse(
             skip_reason=plan.skip_reason,
             **common,
         )
-    container_name = f"openmed-airgap-rehearsal-{uuid.uuid4().hex[:12]}"
+    container_name = f"medscale-airgap-rehearsal-{uuid.uuid4().hex[:12]}"
     args = [
         "--boundary-kind",
         plan.kind,

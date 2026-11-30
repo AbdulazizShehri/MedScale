@@ -8,11 +8,11 @@
     "record_count": 42,
     "resource": "journey_specialist_synthetic.jsonl",
     "revision": "1.0.0",
-    "source_id": "openmed/journey-specialist-synthetic",
+    "source_id": "medscale/journey-specialist-synthetic",
     "synthetic": true,
     "usage_lane": "distributable"
   },
-  "pack_id": "openmed.journey.specialist.v1",
+  "pack_id": "medscale.journey.specialist.v1",
   "recipes": [
     {
       "adapter": {

@@ -27,10 +27,10 @@ const String portableBundlePayloadType =
     'application/vnd.medscale.portable-bundle.v1+json';
 
 /// SDK name this package reports in a verification target.
-const String openMedKitFlutterSdkName = 'medscale-kit-flutter';
+const String medScaleKitFlutterSdkName = 'medscale-kit-flutter';
 
 /// Portable-contract SDK version this package implements.
-const String openMedKitFlutterSdkVersion = '4.0.0';
+const String medScaleKitFlutterSdkVersion = '4.0.0';
 
 /// Stable, value-free reason codes in evaluation order.
 const List<String> portableBundleReasons = <String>[
@@ -372,8 +372,8 @@ class PortableBundleTarget {
   }) {
     return PortableBundleTarget(
       platform: platform,
-      sdkName: openMedKitFlutterSdkName,
-      sdkVersion: openMedKitFlutterSdkVersion,
+      sdkName: medScaleKitFlutterSdkName,
+      sdkVersion: medScaleKitFlutterSdkVersion,
       runtimes: platform == 'android' || platform == 'ios'
           ? const <String>['onnx', 'ort']
           : const <String>['onnx'],
@@ -387,7 +387,7 @@ class PortableBundleTarget {
   /// One of [portableBundlePlatforms].
   final String platform;
 
-  /// Reading SDK name, for example [openMedKitFlutterSdkName].
+  /// Reading SDK name, for example [medScaleKitFlutterSdkName].
   final String sdkName;
 
   /// Reading SDK version.

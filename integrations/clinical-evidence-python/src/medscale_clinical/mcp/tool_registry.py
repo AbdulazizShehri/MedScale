@@ -1602,7 +1602,7 @@ _CLINICAL_SPANS_PARAMETER = _parameter(
     "spans",
     _array(_OPENMED_SPAN_OUTPUT),
     list[dict[str, Any]],
-    description="Canonical, text-free OpenMedSpan artifacts to process.",
+    description="Canonical, text-free MedScaleSpan artifacts to process.",
 )
 _FHIR_RESOURCE_SCHEMA = _object(
     properties={"resourceType": _schema("string")},
@@ -2118,7 +2118,7 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
         name="medscale_ground",
         title="Ground Clinical Spans",
         description=(
-            "Ground canonical OpenMedSpan artifacts to clinical coding systems."
+            "Ground canonical MedScaleSpan artifacts to clinical coding systems."
         ),
         read_only_hint=True,
         open_world_hint=True,
@@ -2193,7 +2193,7 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
     _tool_spec(
         name="medscale_export_fhir",
         title="Export Clinical Spans to FHIR",
-        description="Export canonical OpenMedSpan artifacts to a FHIR Bundle.",
+        description="Export canonical MedScaleSpan artifacts to a FHIR Bundle.",
         read_only_hint=True,
         parameters=(
             _CLINICAL_SPANS_PARAMETER,
@@ -2271,7 +2271,7 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
                 _SPAN_ARRAY_OR_NULL,
                 Optional[list[dict[str, Any]]],
                 None,
-                "Optional canonical OpenMedSpan artifacts.",
+                "Optional canonical MedScaleSpan artifacts.",
             ),
             _parameter(
                 "options",

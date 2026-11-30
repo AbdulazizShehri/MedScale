@@ -135,7 +135,7 @@ class DispatchBinding:
     action_id: ActionId
     grant_request: CapabilityGrantRequest
     ticket_request: AccessTicketRequest
-    reviewer_role: str = "role:org.openmed/clinician@1.0.0"
+    reviewer_role: str = "role:org.medscale/clinician@1.0.0"
     approval_required: bool = True
 
     def __post_init__(self) -> None:

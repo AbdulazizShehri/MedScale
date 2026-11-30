@@ -137,7 +137,7 @@ class DecisionRuntimeParityTest {
             encoder = OnnxDecisionEncoder(null, TinyOnnxSession(TinyEncoderSpec(corpus.obj("encoder")), null)),
             tokenizer = WordLevelTokenizer(corpus.obj("tokenizer")),
             identity = DecisionBackendIdentity(
-                "medscale.tests.tiny", "onnxruntime-android", "openmed/tiny", "1.0.0", "Apache-2.0",
+                "medscale.tests.tiny", "onnxruntime-android", "medscale/tiny", "1.0.0", "Apache-2.0",
             ),
             clock = {
                 now += 10_000_000_000L

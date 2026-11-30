@@ -1787,7 +1787,7 @@ _ALIAS_MAP: Final[Mapping[str, str]] = {
     "facilityid": ID_NUM,
     "tz": ID_NUM,
     "npi": ID_NUM,
-    # Identifier labels the OpenMedKit kits already recognized; the portable
+    # Identifier labels the MedScaleKit kits already recognized; the portable
     # policy taxonomy is generated from this map, so they live here too.
     "insuranceid": ID_NUM,
     "memberid": ID_NUM,
@@ -2450,7 +2450,7 @@ def normalize_label(label: str, lang: str = "en") -> str:
         return canonical
     # A canonical label the alias map does not list still normalizes through
     # its key, so BIOES-tagged or padded forms (``B-DIET_TYPE``) resolve too.
-    # The portable OpenMedKit taxonomy uses exactly this lookup.
+    # The portable MedScaleKit taxonomy uses exactly this lookup.
     canonical = _CANONICAL_BY_KEY.get(key)
     if canonical is not None:
         return canonical

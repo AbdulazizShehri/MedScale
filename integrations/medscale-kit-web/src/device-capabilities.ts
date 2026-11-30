@@ -1,7 +1,7 @@
 /**
  * Normalized device-capability profiles for the web kit.
  *
- * Mirrors `openmed/core/device_capabilities.py`: the same closed vocabulary,
+ * Mirrors `medscale_clinical/core/device_capabilities.py`: the same closed vocabulary,
  * budget ladder, and canonical document, so a profile built here encodes to
  * the same bytes and digest as the Python reference for the shared vectors in
  * `tests/fixtures/device_capabilities/`. The web adapter maps the existing

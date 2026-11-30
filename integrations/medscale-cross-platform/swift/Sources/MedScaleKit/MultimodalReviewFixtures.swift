@@ -51,7 +51,7 @@
 
         static func rows(data supplied: Data? = nil) throws -> [Row] {
             var root = URL(fileURLWithPath: #filePath)
-            for _ in 0..<5 { root.deleteLastPathComponent() }
+            for _ in 0..<4 { root.deleteLastPathComponent() }
             let data = try supplied ?? Data(contentsOf: root.appending(path: "tests/fixtures/multimodal/local_review_v1.json"))
             let corpus = try JSONDecoder().decode(Corpus.self, from: data)
             guard corpus.version == 1, corpus.syntheticOnly, corpus.cases.count == 4 else { throw MultimodalReviewError.invalid }

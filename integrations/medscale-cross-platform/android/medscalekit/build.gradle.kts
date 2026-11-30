@@ -14,7 +14,7 @@ plugins {
 }
 
 val publicationGroup = providers.gradleProperty("medscaleAndroidGroup")
-    .orElse("org.medscale")
+    .orElse("si.medscale")
     .get()
 val publicationArtifact = providers.gradleProperty("medscaleAndroidArtifact")
     .orElse("medscalekit")
@@ -152,7 +152,7 @@ abstract class CopyNdkRuntimeLibrariesTask : DefaultTask() {
 }
 
 val generateAndroidModelCatalog by tasks.registering(Exec::class) {
-    val manifestFile = repoRoot.resolve("models.jsonl")
+    val manifestFile = repoRoot.parentFile.parentFile.resolve("third_party/medscale-model-catalog-v3/models.jsonl")
     val scriptFile = repoRoot.resolve("scripts/android/build_android_catalog.py")
 
     inputs.file(manifestFile)
@@ -174,7 +174,7 @@ val generateAndroidModelCatalog by tasks.registering(Exec::class) {
 }
 
 android {
-    namespace = "org.medscale.medscalekit"
+    namespace = "si.medscale.medscalekit"
     compileSdk = 35
     // Source of the packaged libc++_shared.so and the tool that strips it.
     ndkVersion = libs.versions.android.ndk.get()
@@ -514,7 +514,7 @@ afterEvaluate {
                     description.set(
                         "Local-first Android library for MedScale clinical AI workflows.",
                     )
-                    url.set("https://github.com/maziyarpanahi/openmed")
+                    url.set("https://github.com/AbdulazizShehri/MedScale")
 
                     licenses {
                         license {
@@ -525,17 +525,17 @@ afterEvaluate {
                     }
                     developers {
                         developer {
-                            id.set("maziyarpanahi")
-                            name.set("Maziyar Panahi")
-                            url.set("https://github.com/maziyarpanahi")
+                            id.set("abdulazizshehri")
+                            name.set("MedScale Contributors")
+                            url.set("https://github.com/AbdulazizShehri/MedScale")
                         }
                     }
                     scm {
-                        connection.set("scm:git:https://github.com/maziyarpanahi/openmed.git")
+                        connection.set("scm:git:https://github.com/AbdulazizShehri/MedScale.git")
                         developerConnection.set(
-                            "scm:git:ssh://git@github.com/maziyarpanahi/openmed.git",
+                            "scm:git:ssh://git@github.com/AbdulazizShehri/MedScale.git",
                         )
-                        url.set("https://github.com/maziyarpanahi/openmed")
+                        url.set("https://github.com/AbdulazizShehri/MedScale")
                     }
                 }
             }

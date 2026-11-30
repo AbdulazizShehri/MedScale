@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openmed.life/schemas/clinical_fact_normalization.schema.json",
+  "$id": "https://medscale.si/schemas/clinical_fact_normalization.schema.json",
   "title": "OpenMed normalized clinical fact",
   "type": "object",
   "additionalProperties": false,

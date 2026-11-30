@@ -140,6 +140,6 @@ label against `medscale.CANONICAL_LABELS`.
 
 - GDPR pseudonymization, Regulation (EU) 2016/679 Art. 4(5): https://eur-lex.europa.eu/eli/reg/2016/679/oj
 - HIPAA de-identification, 45 CFR 164.514(b): https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html
-- MedScale source: `openmed/core/pii.py` (`deidentify(method="replace")`),
-  `openmed/core/anonymizer/` (`Anonymizer`, `AnonymizerConfig`,
+- MedScale source: `medscale_clinical/core/pii.py` (`deidentify(method="replace")`),
+  `medscale_clinical/core/anonymizer/` (`Anonymizer`, `AnonymizerConfig`,
   `register_label_generator`, `register_clinical_provider`, `LANG_TO_LOCALE`).

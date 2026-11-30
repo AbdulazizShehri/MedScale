@@ -27,7 +27,7 @@ use medscalekit_tauri_sidecar::{
 use serde_json::Value;
 
 const FAKE_SIDECAR: &str = env!("CARGO_BIN_EXE_medscale-fake-sidecar");
-const PARITY_VECTORS: &str = include_str!("../../../../tests/fixtures/parity/offset_contract.json");
+const PARITY_VECTORS: &str = include_str!("../../../../../medscale-cross-platform/tests/fixtures/parity/offset_contract.json");
 const SYNTHETIC_NOTE: &str = "Synthetic patient Rowan Hale called back.";
 
 static NEXT_BUNDLE: AtomicUsize = AtomicUsize::new(0);

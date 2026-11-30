@@ -55,10 +55,10 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsup src/index.ts src/ipc.ts src/utility-process.ts src/utility-runtime.ts --format esm,cjs --dts --sourcemap --clean --out-dir dist",
+    "build": "tsup src/index.ts src/ipc.ts src/utility-process.ts src/utility-runtime.ts --format esm,cjs --dts --sourcemap --clean --out-dir dist --external medscale --external electron",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && npm run typecheck && npm run test:node",
-    "test:node": "tsx --test ../../tests/web/test_electron_ipc.spec.ts ../../tests/web/test_electron_kit_parity.spec.ts ../../tests/web/test_electron_bundle_lifecycle.spec.ts"
+    "test:node": "tsx --tsconfig tsconfig.json --test tests/test_electron_ipc.spec.ts tests/test_electron_kit_parity.spec.ts tests/test_electron_bundle_lifecycle.spec.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
@@ -68,13 +68,13 @@
   },
   "peerDependencies": {
     "electron": ">=30",
-    "@medscale/sdk": "^0.1.0"
+    "@medscale/kit-web": "^1.0.0"
   },
   "peerDependenciesMeta": {
     "electron": {
       "optional": true
     },
-    "@medscale/sdk": {
+    "@medscale/kit-web": {
       "optional": true
     }
   },

@@ -10,7 +10,7 @@
     /// extraction and policy de-identification path.
     ///
     /// The Kotlin counterpart is `SpanEquivalenceTest` in
-    /// `android/medscalekit/src/test/kotlin/com/openmed/openmedkit/parity/`.
+    /// `android/medscalekit/src/test/kotlin/si/medscale/medscalekit/parity/`.
     /// Failure messages carry case identifiers, labels, and offsets only.
     final class SpanEquivalenceParityTests: XCTestCase {
         func testFixtureSchemaAndDigestAreCurrent() throws {
@@ -357,7 +357,7 @@
         /// Read a file from the repository-root `fixtures/parity` directory.
         private static func fixtureBytes(_ name: String) throws -> Data {
             var url = URL(fileURLWithPath: #filePath)
-            for _ in 0..<5 { url.deleteLastPathComponent() }
+            for _ in 0..<4 { url.deleteLastPathComponent() }
             return try Data(contentsOf: url.appending(path: "fixtures/parity").appending(path: name))
         }
 
@@ -528,7 +528,7 @@
     /// Deterministic recognizer mirroring the Kotlin `LocalPiiRecognizer`.
     ///
     /// Patterns, capture groups, and ordering match
-    /// `android/medscalekit/src/main/kotlin/com/openmed/openmedkit/OpenMedKit.kt`.
+    /// `android/medscalekit/src/main/kotlin/si/medscale/medscalekit/MedScaleKit.kt`.
     /// `NSRegularExpression` reports native UTF-16 ranges, which are converted to
     /// Unicode scalar offsets exactly once, as the shared contract requires.
     private struct SharedFixtureRecognizer: MedScaleSpanRecognizer {

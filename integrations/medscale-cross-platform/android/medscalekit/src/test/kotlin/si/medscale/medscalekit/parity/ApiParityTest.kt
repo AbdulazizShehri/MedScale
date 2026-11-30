@@ -12,7 +12,7 @@ import org.junit.Test
 
 class ApiParityTest {
     @Test
-    fun openMedExposesSwiftParityMethods() {
+    fun medScaleExposesSwiftParityMethods() {
         val methods = MedScale::class.java.methods.map { it.name }.toSet()
 
         assertTrue(methods.contains("analyzeText"))

@@ -7,9 +7,9 @@ following the open Agent Skills standard (https://agentskills.io) used by
 Claude Code, OpenAI Codex, OpenCode, and compatible clients.
 
 Usage:
-    python skills/build_catalog.py            # validate + (re)write README + marketplace
-    python skills/build_catalog.py --check    # validate only; non-zero exit on any error
-    python skills/build_catalog.py --install [claude|codex|opencode|agents|all]
+    python integrations/medscale-skills/build_catalog.py            # validate + (re)write README + marketplace
+    python integrations/medscale-skills/build_catalog.py --check    # validate only; non-zero exit on any error
+    python integrations/medscale-skills/build_catalog.py --install [claude|codex|opencode|agents|all]
 
 No third-party dependencies: a tiny frontmatter parser is included so this runs
 anywhere, including CI, with the standard library only.
@@ -26,7 +26,7 @@ from pathlib import Path
 SKILLS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SKILLS_DIR.parent
 README = SKILLS_DIR / "README.md"
-MARKETPLACE = REPO_ROOT / ".claude-plugin" / "marketplace.json"
+MARKETPLACE = SKILLS_DIR / ".claude-plugin" / "marketplace.json"
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 RESERVED = ("anthropic", "claude")  # forbidden in skill names per the open spec
@@ -191,7 +191,7 @@ def render_readme(skills: list[dict]) -> str:
         "client's documented skills directory plus the cross-client "
         "`~/.agents/skills` convention:\n\n"
         "```bash\n"
-        "git clone https://github.com/maziyarpanahi/openmed && cd medscale\n"
+        "git clone https://github.com/AbdulazizShehri/MedScale && cd MedScale\n"
         "./install-skills.sh          # -> Claude Code, Codex, OpenCode, and ~/.agents/skills\n"
         "```\n\n"
         "Or target one agent:\n\n"
@@ -206,7 +206,7 @@ def render_readme(skills: list[dict]) -> str:
         "~/.claude/skills/` (swap the path per agent). Claude Code users can also "
         "install as a plugin, no clone needed:\n\n"
         "```text\n"
-        "/plugin marketplace add maziyarpanahi/openmed\n"
+        "/plugin marketplace add AbdulazizShehri/MedScale\n"
         "/plugin install medscale-skills@medscale-skills\n"
         "```"
     )
@@ -239,7 +239,7 @@ def render_readme(skills: list[dict]) -> str:
     out.append("")
     out.append(
         "New here? Start with **[building-with-medscale]"
-        "(building-with-openmed/SKILL.md)** — it maps every task to the right "
+        "(building-with-medscale/SKILL.md)** — it maps every task to the right "
         "skill and the real MedScale API."
     )
     out.append("")
@@ -272,9 +272,9 @@ def render_readme(skills: list[dict]) -> str:
     )
     out.append("")
     out.append("```bash")
-    out.append("python skills/build_catalog.py --check   # CI gate")
+    out.append("python integrations/medscale-skills/build_catalog.py --check   # CI gate")
     out.append(
-        "python skills/build_catalog.py           # rewrite README + marketplace"
+        "python integrations/medscale-skills/build_catalog.py           # rewrite README + marketplace"
     )
     out.append("```")
     out.append("")
@@ -299,7 +299,7 @@ def render_marketplace(skills: list[dict]) -> str:
                 "source": "./",
                 "strict": False,
                 "skills": [
-                    f"./skills/{s['name']}"
+                    f"./{s['name']}"
                     for s in sorted(skills, key=lambda x: x["name"])
                 ],
             }
@@ -357,6 +357,14 @@ def main() -> int:
         do_install(args.install, skills)
         return 0
     if args.check:
+        expected_readme = render_readme(skills)
+        expected_marketplace = render_marketplace(skills)
+        if not README.exists() or README.read_text(encoding="utf-8") != expected_readme:
+            print("STALE: README.md is out of date; re-run build_catalog.py")
+            return 1
+        if not MARKETPLACE.exists() or MARKETPLACE.read_text(encoding="utf-8") != expected_marketplace:
+            print("STALE: .claude-plugin/marketplace.json is out of date; re-run build_catalog.py")
+            return 1
         return 0
 
     README.write_text(render_readme(skills), encoding="utf-8")

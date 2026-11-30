@@ -54,10 +54,10 @@ class SpanEquivalenceTest {
 
     @Test
     fun androidExtractionMatchesSharedSpans() {
-        val openMed = MedScale()
+        val medScale = MedScale()
 
         for (case in loadValidatedCases()) {
-            val extracted = openMed.extractPII(case.text, useSmartMerging = false)
+            val extracted = medScale.extractPII(case.text, useSmartMerging = false)
             assertEquals(
                 emptyList<String>(),
                 spanDifferences(case.id, case.spans.map { it.scalar }, extracted.map(::scalarSpan)),
@@ -70,7 +70,7 @@ class SpanEquivalenceTest {
                 )
             }
 
-            val chunked = openMed.extractPIIChunked(case.text, useSmartMerging = false)
+            val chunked = medScale.extractPIIChunked(case.text, useSmartMerging = false)
             assertEquals(
                 emptyList<String>(),
                 spanDifferences(case.id, case.spans.map { it.scalar }, chunked.map(::scalarSpan)),
@@ -119,11 +119,11 @@ class SpanEquivalenceTest {
 
     @Test
     fun policyDeidentificationMatchesSharedActionsAndBytes() {
-        val openMed = MedScale()
+        val medScale = MedScale()
         val engine = DeidentifyEngine()
 
         for (case in loadValidatedCases()) {
-            val entities = openMed.extractPII(case.text, useSmartMerging = false)
+            val entities = medScale.extractPII(case.text, useSmartMerging = false)
             val result = engine.deidentify(case.text, entities, PolicyProfiles.load(case.policy))
 
             assertEquals(case.policy, result.policyName, case.id)

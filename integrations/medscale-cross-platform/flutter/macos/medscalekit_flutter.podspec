@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.description      = <<-DESC
 Typed Dart FFI bindings and offline platform registration for MedScale.
                        DESC
-  s.homepage         = 'https://github.com/maziyarpanahi/openmed'
+  s.homepage         = 'https://github.com/AbdulazizShehri/MedScale'
   s.license          = { :type => 'Apache-2.0', :file => '../../../LICENSE' }
   s.author           = { 'Maziyar Panahi' => 'maziyar.panahi@iscpif.fr' }
   s.source           = { :path => '.' }

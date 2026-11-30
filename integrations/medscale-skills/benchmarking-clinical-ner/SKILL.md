@@ -1,6 +1,6 @@
 ---
 name: benchmarking-clinical-ner
-description: "Score an MedScale clinical or biomedical NER model against a user-supplied gold corpus with entity-level precision, recall, and F1, then break errors down per label. Use when the user wants a seqeval-style scorecard, strict vs partial (relaxed) span matching, a per-label confusion matrix, false-negative / false-positive examples, or to debug why a model misses entities. Trigger on \"evaluate NER\", \"entity-level F1\", \"seqeval\", \"precision recall F1\", \"confusion matrix\", \"error analysis\", \"strict vs partial match\", or \"score against gold\" in an MedScale context. The gold corpus is user-supplied; MedScale bundles no i2b2/n2c2/MIMIC data."
+description: "Score a MedScale clinical or biomedical NER model against a user-supplied gold corpus with entity-level precision, recall, and F1, then break errors down per label. Use when the user wants a seqeval-style scorecard, strict vs partial (relaxed) span matching, a per-label confusion matrix, false-negative / false-positive examples, or to debug why a model misses entities. Trigger on \"evaluate NER\", \"entity-level F1\", \"seqeval\", \"precision recall F1\", \"confusion matrix\", \"error analysis\", \"strict vs partial match\", or \"score against gold\" in a MedScale context. The gold corpus is user-supplied; MedScale bundles no i2b2/n2c2/MIMIC data."
 license: Apache-2.0
 metadata:
   project: MedScale
@@ -11,7 +11,7 @@ metadata:
 
 # Benchmarking Clinical NER
 
-This skill produces an honest entity-level scorecard for an MedScale NER model:
+This skill produces an honest entity-level scorecard for a MedScale NER model:
 precision / recall / F1 plus a per-label error breakdown. It scores **spans**,
 not tokens, because clinical entities are multi-token ("type 2 diabetes
 mellitus") and token-level accuracy hides boundary errors. Reported numbers are
@@ -19,7 +19,7 @@ mellitus") and token-level accuracy hides boundary errors. Reported numbers are
 
 ## When to use this skill
 
-- You have a gold-annotated clinical corpus and an MedScale NER model to score.
+- You have a gold-annotated clinical corpus and a MedScale NER model to score.
 - You want strict (exact-boundary) and partial (relaxed-overlap) span F1.
 - You need per-label numbers, not one aggregate — DRUG recall ≠ DISEASE recall.
 - You need to *explain* the errors: what was missed, what was spurious, what was
@@ -136,5 +136,5 @@ partial = compute_relaxed_span_f1(gold_spans, predicted_spans)
   https://aclanthology.org/W03-0419/
 - BRAT standoff annotation format:
   https://brat.nlplab.org/standoff.html
-- MedScale eval source of truth: `openmed/eval/metrics.py`,
-  `openmed/eval/error_analysis.py`, `openmed/eval/harness.py`.
+- MedScale eval source of truth: `medscale_clinical/eval/metrics.py`,
+  `medscale_clinical/eval/error_analysis.py`, `medscale_clinical/eval/harness.py`.

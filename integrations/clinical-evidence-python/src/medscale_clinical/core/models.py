@@ -115,7 +115,7 @@ def ensure_hf_available() -> None:
 class ModelLoader:
     """Handles loading and managing MedScale models from HuggingFace Hub."""
 
-    def __init__(self, config: Optional["OpenMedConfig"] = None):
+    def __init__(self, config: Optional["MedScaleConfig"] = None):
         """Initialize the model loader.
 
         Args:
@@ -1047,7 +1047,7 @@ class ModelLoader:
 
 # Convenience function for quick model loading
 def load_model(
-    model_name: str, config: Optional["OpenMedConfig"] = None, **kwargs
+    model_name: str, config: Optional["MedScaleConfig"] = None, **kwargs
 ) -> Dict[str, Any]:
     """Convenience function to quickly load an MedScale model.
 

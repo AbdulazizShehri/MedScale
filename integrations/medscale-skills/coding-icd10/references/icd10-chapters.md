@@ -1,6 +1,6 @@
 # ICD-10-CM chapter ranges (FY2025)
 
-Use the first-letter / code-range to route an MedScale diagnosis span to the right
+Use the first-letter / code-range to route a MedScale diagnosis span to the right
 chapter before searching for a specific code. Ranges are the official ICD-10-CM
 chapter blocks; a human coder validates the final code.
 

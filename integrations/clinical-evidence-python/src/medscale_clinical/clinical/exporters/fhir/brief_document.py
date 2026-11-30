@@ -30,7 +30,7 @@ from .references import deterministic_fullurl
 
 BRIEF_DOCUMENT_SUBSET = "medscale_clinical.clinical.brief.fhir-r4.v1"
 BRIEF_DOCUMENT_EXTENSION = (
-    "https://openmed.ai/fhir/StructureDefinition/clinical-brief-document"
+    "https://medscale.si/fhir/StructureDefinition/clinical-brief-document"
 )
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 _LOSSES = (

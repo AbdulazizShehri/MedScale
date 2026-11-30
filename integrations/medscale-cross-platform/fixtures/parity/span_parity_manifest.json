@@ -1,0 +1,85 @@
+{
+  "schema": "medscale.native_span_parity_manifest",
+  "version": 1,
+  "fixture_schema": "medscale.native_span_parity",
+  "fixture_version": 2,
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "expected_spans.json",
+      "sha256": "66c783f1a8e29f09189286e9988bfa41a9c29a7cdebc435e35e5cf4f193653d3"
+    },
+    {
+      "path": "synthetic_clinical_note.txt",
+      "sha256": "a8778d36ef0e5d45ea0833ea1de415acc5ddc8b093d902f8d875e2d31535b70a"
+    }
+  ],
+  "update_command": "python scripts/parity/update_native_span_fixture.py --write",
+  "check_command": "python scripts/parity/update_native_span_fixture.py --check",
+  "consumers": [
+    {
+      "surface": "python",
+      "test": "tests/unit/parity/test_native_span_fixture.py",
+      "workflow": ".github/workflows/ci.yml",
+      "gate": "pytest"
+    },
+    {
+      "surface": "swift",
+      "test": "swift/Tests/MedScaleKitTests/SpanEquivalenceParityTests.swift",
+      "workflow": ".github/workflows/swift-test.yml",
+      "gate": "swift test --filter SpanEquivalenceParityTests"
+    },
+    {
+      "surface": "kotlin",
+      "test": "android/medscalekit/src/test/kotlin/si/medscale/medscalekit/parity/SpanEquivalenceTest.kt",
+      "workflow": ".github/workflows/android-ci.yml",
+      "gate": "--tests '*SpanEquivalenceTest'"
+    }
+  ],
+  "kit_parity": {
+    "path": "tests/fixtures/parity/kit_parity_vectors.json",
+    "schema": "medscale.kit_parity_vectors",
+    "version": 1,
+    "profile": "medscale.kit_parity_result",
+    "profile_version": 1,
+    "sha256": "e566a52241a10fbd81c29c296183b771626aad73f1fea4d1415b6670d41f5ae7",
+    "consumers": [
+      {
+        "surface": "python",
+        "test": "tests/unit/parity/test_kit_parity_vectors.py",
+        "workflow": ".github/workflows/ci.yml",
+        "gate": "pytest"
+      },
+      {
+        "surface": "swift",
+        "test": "swift/Tests/MedScaleKitTests/KitParityVectorTests.swift",
+        "workflow": ".github/workflows/swift-test.yml",
+        "gate": "swift test --filter KitParityVectorTests"
+      },
+      {
+        "surface": "kotlin",
+        "test": "android/medscalekit/src/test/kotlin/si/medscale/medscalekit/parity/KitParityVectorTest.kt",
+        "workflow": ".github/workflows/android-ci.yml",
+        "gate": "--tests '*KitParityVectorTest'"
+      },
+      {
+        "surface": "web",
+        "test": "tests/web/test_kit_parity.spec.ts",
+        "workflow": ".github/workflows/ci.yml",
+        "gate": "npm --prefix integrations/medscale-kit-web test"
+      },
+      {
+        "surface": "react-native",
+        "test": "tests/mobile/test_rn_kit_parity.ts",
+        "workflow": ".github/workflows/ci.yml",
+        "gate": "npm --prefix integrations/medscale-cross-platform/react-native test"
+      },
+      {
+        "surface": "electron",
+        "test": "tests/web/test_electron_kit_parity.spec.ts",
+        "workflow": ".github/workflows/ci.yml",
+        "gate": "npm --prefix integrations/medscale-kit-web/packages/kit-electron test"
+      }
+    ]
+  }
+}

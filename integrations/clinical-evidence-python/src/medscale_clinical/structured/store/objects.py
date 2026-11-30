@@ -174,7 +174,7 @@ class FsspecArtifactStore:
         parent = posixpath.dirname(target_result)
         temporary = self._safe_join(
             parent,
-            f".openmed-object-{secrets.token_hex(16)}.tmp",
+            f".medscale-object-{secrets.token_hex(16)}.tmp",
         )
         if temporary is None:
             return StoreResult.outcome(StoreState.FAILURE, "artifact_path_unsafe")

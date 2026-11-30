@@ -589,8 +589,8 @@ class IntakeConversation:
             "provenance": self.provenance(),
         }
 
-    def gold_openmed_spans(self, *, secret: str | bytes) -> tuple[MedScaleSpan, ...]:
-        """Return PHI gold spans as stream-offset :class:`OpenMedSpan` records.
+    def gold_medscale_spans(self, *, secret: str | bytes) -> tuple[MedScaleSpan, ...]:
+        """Return PHI gold spans as stream-offset :class:`MedScaleSpan` records.
 
         The offsets index :attr:`stream_text`, which is the coordinate system
         a streaming de-identifier reports after consuming

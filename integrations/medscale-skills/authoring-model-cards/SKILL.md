@@ -1,6 +1,6 @@
 ---
 name: authoring-model-cards
-description: "Generate a model card for an MedScale clinical NER or de-identification model documenting intended use, quantitative metrics, subgroup performance, limitations, and a medical-device disclaimer for clinical AI governance. Use when the user wants to write or update a model card, a README model section, or governance documentation, or to turn MedScale eval outputs (release gate report, fairness_report, error_report) into the card's metrics and limitations sections. Trigger on \"model card\", \"intended use\", \"model documentation\", \"governance\", \"limitations section\", \"datasheet\", or \"FDA/ONC transparency\" for an MedScale model."
+description: "Generate a model card for a MedScale clinical NER or de-identification model documenting intended use, quantitative metrics, subgroup performance, limitations, and a medical-device disclaimer for clinical AI governance. Use when the user wants to write or update a model card, a README model section, or governance documentation, or to turn MedScale eval outputs (release gate report, fairness_report, error_report) into the card's metrics and limitations sections. Trigger on \"model card\", \"intended use\", \"model documentation\", \"governance\", \"limitations section\", \"datasheet\", or \"FDA/ONC transparency\" for a MedScale model."
 license: Apache-2.0
 metadata:
   project: MedScale
@@ -19,7 +19,7 @@ are reproducible, not aspirational.
 
 ## When to use this skill
 
-- You're publishing or updating an MedScale model and need its card.
+- You're publishing or updating a MedScale model and need its card.
 - You have eval artifacts (`GateReport`, `fairness_report`, `error_report`) and
   need to turn them into intended-use, metrics, and limitations sections.
 - A clinical AI governance / model-risk review needs a transparency document.
@@ -31,7 +31,7 @@ their results — it does not generate the numbers.
 ## Card sections (Mitchell et al., + clinical extensions)
 
 See `references/model-card-sections.md` for the full section-to-source map. The
-load-bearing sections for an MedScale model:
+load-bearing sections for a MedScale model:
 
 - **Model details** — repo id, family, tier, format, params, milestone, license
   (Apache-2.0). Pull from the `GateReport` identity fields.

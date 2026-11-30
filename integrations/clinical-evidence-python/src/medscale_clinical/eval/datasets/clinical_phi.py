@@ -58,7 +58,7 @@ CLINICAL_PHI_MANIFEST_ID = "medscale-clinicalprivacy-tier0"
 CLINICAL_PRIVACY_MODEL_ID = "OpenMed/OpenMed-ClinicalPrivacy-tier0"
 INDIA_CLINICAL_PHI_CORPUS_ID = "medscale-india-clinical-deid-synthetic-v1"
 CLINICAL_PHI_MANIFEST_REF = (
-    f"openmed.eval.datasets:load_clinical_phi_manifest@{CLINICAL_PHI_MANIFEST_ID}"
+    f"medscale_clinical.eval.datasets:load_clinical_phi_manifest@{CLINICAL_PHI_MANIFEST_ID}"
 )
 INDIA_CLINICAL_PHI_SCHEMA_VERSION = "medscale_clinical.eval.datasets.india_clinical_phi.v1"
 

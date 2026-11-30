@@ -33,7 +33,7 @@ export type KitParityAction = (typeof KIT_PARITY_ACTIONS)[number];
 
 /**
  * Canonical labels a kit result may carry: the portable policy taxonomy,
- * generated from `openmed/core/labels.py` by
+ * generated from `medscale_clinical/core/labels.py` by
  * `scripts/parity/generate_portable_policies.py`.
  */
 export const KIT_PARITY_CANONICAL_LABELS: readonly string[] = PORTABLE_TAXONOMY_LABELS;

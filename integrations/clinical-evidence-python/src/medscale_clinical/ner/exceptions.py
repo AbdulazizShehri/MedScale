@@ -26,7 +26,7 @@ from medscale_clinical.core.errors import (
 
 __all__ = [
     "ERROR_CODES",
-    "OpenMedError",
+    "MedScaleError",
     "InputError",
     "ConfigurationError",
     "CapabilityError",

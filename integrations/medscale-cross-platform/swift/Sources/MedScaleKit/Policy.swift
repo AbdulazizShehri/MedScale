@@ -67,7 +67,7 @@ public struct PolicyThreshold: Equatable, Sendable {
 
 /// The portable label taxonomy shared by every bundled profile.
 ///
-/// Generated from `openmed/core/labels.py`; normalization equals the Python
+/// Generated from `medscale_clinical/core/labels.py`; normalization equals the Python
 /// `normalize_label` for ASCII detector labels.
 public struct PolicyTaxonomy: Equatable, Sendable {
     public static let schema = "medscale.portable_taxonomy"
@@ -108,7 +108,7 @@ public struct PolicyTaxonomy: Equatable, Sendable {
 
 /// A bundled, versioned, digest-verified MedScale policy profile.
 ///
-/// Profiles are generated from the Python package's `openmed/core/policies`
+/// Profiles are generated from the Python package's `medscale_clinical/core/policies`
 /// definitions by `scripts/parity/generate_portable_policies.py` and shipped
 /// as byte-identical SwiftPM resources. Loading verifies the manifest, the
 /// profile and taxonomy digests, the IR version, and the required

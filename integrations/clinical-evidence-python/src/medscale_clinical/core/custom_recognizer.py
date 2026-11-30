@@ -323,7 +323,7 @@ class CustomRecognizer:
         hmac_secret: str | bytes,
         lang: str = "en",
     ) -> tuple[MedScaleSpan, ...]:
-        """Return deny-list matches as canonical ``OpenMedSpan`` records."""
+        """Return deny-list matches as canonical ``MedScaleSpan`` records."""
 
         spans: list[MedScaleSpan] = []
         for match in self.deny_matches(text):

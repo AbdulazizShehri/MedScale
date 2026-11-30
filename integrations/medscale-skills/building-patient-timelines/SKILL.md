@@ -139,5 +139,5 @@ def to_timeline(events, *, anchor, note_id):
   https://www.iso.org/iso-8601-date-and-time-format.html
 - Background on clinical temporal expression normalization (TimeML / i2b2 2012
   temporal relations task): https://www.i2b2.org/NLP/TemporalRelations/
-- MedScale source: `openmed/processing/` (`analyze_text` output), `medscale.clinical`
+- MedScale source: `medscale_clinical/processing/` (`analyze_text` output), `medscale.clinical`
   (temporality), `medscale.interop` (FHIR export).

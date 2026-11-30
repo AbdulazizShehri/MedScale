@@ -15,7 +15,7 @@ class DeviceCapabilityException(val reason: DeviceCapabilityReason) : Exception(
 /**
  * Shared vocabulary for normalized device-capability profiles.
  *
- * Mirrors `openmed/core/device_capabilities.py`; the golden vectors in
+ * Mirrors `medscale_clinical/core/device_capabilities.py`; the golden vectors in
  * `tests/fixtures/device_capabilities` pin every table here.
  */
 object DeviceCapabilityVocabulary {

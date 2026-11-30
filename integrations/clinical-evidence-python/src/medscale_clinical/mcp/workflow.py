@@ -100,7 +100,7 @@ class ClinicalPipelineArtifact:
     ``text`` may contain sensitive source material and is therefore excluded
     from the dataclass representation and every public artifact payload. The
     serializable span handoff is always the canonical, text-free
-    :class:`~medscale_clinical.core.schemas.OpenMedSpan` contract.
+    :class:`~medscale_clinical.core.schemas.MedScaleSpan` contract.
     """
 
     text: str | None = field(default=None, repr=False)
@@ -329,7 +329,7 @@ def execute_clinical_pipeline(
     Args:
         stages: Declarative clinical stages in canonical relative order.
         text: Optional process-local source text. It is never returned.
-        spans: Optional canonical, text-free OpenMedSpan inputs.
+        spans: Optional canonical, text-free MedScaleSpan inputs.
         stage_handlers: Local handlers keyed by clinical stage name.
         options: Optional per-stage option mappings.
         allow_external_llm: Route external-capable stages through the gateway.
@@ -998,7 +998,7 @@ def builtin_workflow_step_executors() -> dict[str, WorkflowStepExecutor]:
     """Return workflow-only step adapters that do not require model execution."""
     return {
         "medscale_map_concepts": openmed_map_concepts,
-        "medscale_export_fhir": openmed_export_fhir,
+        "medscale_export_fhir": medscale_export_fhir,
     }
 
 
@@ -1038,7 +1038,7 @@ def openmed_map_concepts(
     return {"concepts": mapped, "count": len(mapped)}
 
 
-def openmed_export_fhir(
+def medscale_export_fhir(
     concepts: Optional[list[Mapping[str, Any]]] = None,
     mapped_concepts: Optional[Mapping[str, Any]] = None,
     doc_id: str = "workflow",

@@ -13,7 +13,7 @@ acme_mrn = "acme_medscale_detectors:detector"
 
 ```python
 from medscale_clinical.core.detector_plugins import DetectorSpec
-from medscale_clinical.core.schemas.span import OpenMedSpan, hmac_text_hash
+from medscale_clinical.core.schemas.span import MedScaleSpan, hmac_text_hash
 
 
 def detector() -> DetectorSpec:
@@ -31,7 +31,7 @@ def detect(text: str, *, lang: str, context=None):
         return ()
     end = start + len("MRN: 12345")
     return (
-        OpenMedSpan(
+        MedScaleSpan(
             doc_id="plugin-placeholder",
             start=start,
             end=end,

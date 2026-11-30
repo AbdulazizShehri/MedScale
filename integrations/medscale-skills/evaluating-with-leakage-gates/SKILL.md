@@ -1,6 +1,6 @@
 ---
 name: evaluating-with-leakage-gates
-description: "Evaluate an MedScale de-identification or clinical NER model against the leakage-first release gates G1a through G8, which gate releases on residual PHI leakage rather than on F1. Use when the user wants to run the MedScale eval harness on a synthetic golden set, decide whether a de-id model is RELEASABLE or QUARANTINED, enforce direct-identifier recall floors, require zero critical leakage, fit calibration thresholds, or produce a signed gate report. Trigger on \"release gate\", \"leakage\", \"is this model safe to ship\", \"G1a\", \"G3\", \"quarantine\", \"recall floor\", or \"calibration thresholds\" in an MedScale de-id context."
+description: "Evaluate a MedScale de-identification or clinical NER model against the leakage-first release gates G1a through G8, which gate releases on residual PHI leakage rather than on F1. Use when the user wants to run the MedScale eval harness on a synthetic golden set, decide whether a de-id model is RELEASABLE or QUARANTINED, enforce direct-identifier recall floors, require zero critical leakage, fit calibration thresholds, or produce a signed gate report. Trigger on \"release gate\", \"leakage\", \"is this model safe to ship\", \"G1a\", \"G3\", \"quarantine\", \"recall floor\", or \"calibration thresholds\" in a MedScale de-id context."
 license: Apache-2.0
 metadata:
   project: MedScale
@@ -160,5 +160,5 @@ python -m medscale.eval.release_gates \
   https://csrc.nist.gov/pubs/sp/800/188/final
 - i2b2 2014 de-identification shared task (recall-first evaluation tradition):
   https://doi.org/10.1016/j.jbi.2015.06.007
-- MedScale eval source of truth: `openmed/eval/release_gates.py`,
-  `openmed/eval/harness.py`, `openmed/eval/calibrate.py`.
+- MedScale eval source of truth: `medscale_clinical/eval/release_gates.py`,
+  `medscale_clinical/eval/harness.py`, `medscale_clinical/eval/calibrate.py`.

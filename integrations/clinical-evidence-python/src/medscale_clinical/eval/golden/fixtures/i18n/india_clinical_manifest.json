@@ -1,6 +1,6 @@
 {
   "corpus_id": "openmed-india-clinical-deid-synthetic-v1",
-  "schema_version": "openmed.eval.datasets.india_clinical_phi.v1",
+  "schema_version": "medscale_clinical.eval.datasets.india_clinical_phi.v1",
   "fixture_file": "india_clinical.jsonl",
   "synthetic_only": true,
   "contains_real_phi": false,
