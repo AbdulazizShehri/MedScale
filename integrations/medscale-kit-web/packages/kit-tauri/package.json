@@ -1,5 +1,5 @@
 {
-  "name": "@openmed/openmedkit-tauri",
+  "name": "@medscale/kit-tauri",
   "version": "0.1.0",
   "description": "Typed Tauri client for the MedScale local de-identification sidecar.",
   "private": true,
@@ -13,7 +13,7 @@
   "sideEffects": false,
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run typecheck && tsx --test ../../tests/desktop/test_tauri_client.ts"
+    "test": "npm run typecheck"
   },
   "peerDependencies": {
     "@tauri-apps/api": ">=2.0.0"

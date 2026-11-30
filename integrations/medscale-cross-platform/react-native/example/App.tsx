@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { NativeModules, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
-import * as MedScaleKit from "@openmed/openmedkit-react-native";
+import * as MedScaleKit from "@medscale/kit-react-native";
 
 import { CORPUS_MANIFEST, CORPUS_REGISTRY } from "./src/parity/corpusRegistry";
 import { resolveNativeProbe } from "./src/parity/probe";

@@ -1,0 +1,182 @@
+{
+  "schema_version": 2,
+  "generated_at_utc": "2026-11-29T21:13:41Z",
+  "host": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "arch": "AMD64",
+    "python": "3.14.7",
+    "cli_binary_bytes": 80713728,
+    "upstream_pinned_commit": "5b79cae5df6bc22b0fcdc799be480ee4ffc23c57"
+  },
+  "benchmarks": {
+    "cold_startup_ms": {
+      "medscale_rust_cli": {
+        "n": 15,
+        "min_ms": 32.832,
+        "p50_ms": 35.999,
+        "mean_ms": 36.639,
+        "p95_ms": 42.434,
+        "max_ms": 44.222
+      },
+      "medscale_python_stdlib": {
+        "n": 8,
+        "min_ms": 1609.548,
+        "p50_ms": 1646.454,
+        "mean_ms": 1704.523,
+        "p95_ms": 1809.395,
+        "max_ms": 1944.773
+      },
+      "upstream_openmed_v4": {
+        "n": 8,
+        "min_ms": 8401.18,
+        "p50_ms": 8724.916,
+        "mean_ms": 8836.129,
+        "p95_ms": 9377.225,
+        "max_ms": 9505.532
+      }
+    },
+    "memory_working_set_mb": {
+      "medscale_serve_after_450_requests": 11.69,
+      "upstream_openmed_v4_idle_nlp_privacy": 158.02
+    },
+    "batch_1000_privacy_notes": {
+      "medscale_rust_cli_total_ms": {
+        "n": 5,
+        "min_ms": 181.607,
+        "p50_ms": 202.544,
+        "mean_ms": 211.255,
+        "p95_ms": 205.051,
+        "max_ms": 266.85
+      },
+      "medscale_rust_cli_docs_per_sec": 4937.2,
+      "upstream_openmed_v4_pattern_total_ms": 748.051,
+      "upstream_openmed_v4_pattern_docs_per_sec": 1336.8
+    },
+    "medscale_serve_http_keepalive": {
+      "privacy_deidentify": {
+        "n": 150,
+        "min_ms": 0.717,
+        "p50_ms": 1.206,
+        "mean_ms": 1.389,
+        "p95_ms": 1.663,
+        "max_ms": 26.63,
+        "throughput_req_per_s": 719.3
+      },
+      "clinical_analyze": {
+        "n": 150,
+        "min_ms": 0.967,
+        "p50_ms": 1.367,
+        "mean_ms": 1.414,
+        "p95_ms": 1.701,
+        "max_ms": 10.749,
+        "throughput_req_per_s": 706.7
+      },
+      "workflow_preflight": {
+        "n": 150,
+        "min_ms": 0.344,
+        "p50_ms": 0.608,
+        "mean_ms": 0.778,
+        "p95_ms": 0.832,
+        "max_ms": 17.306,
+        "throughput_req_per_s": 1282.9
+      }
+    },
+    "clinical_nlp_warm_ms": {
+      "upstream_openmed_v4": {
+        "n": 200,
+        "min_ms": 16.928,
+        "p50_ms": 24.153,
+        "mean_ms": 24.689,
+        "p95_ms": 28.701,
+        "max_ms": 160.799
+      },
+      "medscale_rust_serve_keepalive": {
+        "n": 150,
+        "min_ms": 0.967,
+        "p50_ms": 1.367,
+        "mean_ms": 1.414,
+        "p95_ms": 1.701,
+        "max_ms": 10.749,
+        "throughput_req_per_s": 706.7
+      }
+    },
+    "quality_gold_checks": {
+      "medscale_secret_redaction": {
+        "hits": 7,
+        "total": 7
+      },
+      "medscale_clinical_term_preservation": {
+        "preserved": 4,
+        "total": 4
+      },
+      "upstream_pattern_redaction": {
+        "hits": 5,
+        "total": 7
+      }
+    },
+    "dicom_ps315_cold_cli_ms": {
+      "n": 8,
+      "min_ms": 35.028,
+      "p50_ms": 36.201,
+      "mean_ms": 40.654,
+      "p95_ms": 39.396,
+      "max_ms": 68.269
+    },
+    "same_snapshot_onnx_head_to_head": {
+      "repo_id": "OpenMed/OpenMed-NER-DiseaseDetect-ElectraMed-33M-v1-onnx-android",
+      "revision": "54c9cc119d325ddad23300a1e9108bafa9643a06",
+      "medscale_evidence_line": "SNAPSHOT_EVIDENCE repo=OpenMed/OpenMed-NER-DiseaseDetect-ElectraMed-33M-v1-onnx-android revision=54c9cc119d325ddad23300a1e9108bafa9643a06 pack=hf-openmed-ner-diseasedetect-electramed-33m-v1-onnx-android-static128 prepare_ms=2085 warm_run_ms=389",
+      "medscale_plan_cache_line": "PLAN_CACHE_EVIDENCE outcomes=[Written, Hit] cold_prepare_ms=4382 warm_prepare_ms=3950 cache_bytes=132727001 outputs_identical=true",
+      "medscale_entities_sample": [
+        {
+          "end": 77,
+          "label": "DISEASE",
+          "score": 0.8219531178474426,
+          "start": 53,
+          "text": "type 2 diabetes mellitus"
+        },
+        {
+          "end": 89,
+          "label": "DISEASE",
+          "score": 0.6567567586898804,
+          "start": 82,
+          "text": "pain in"
+        },
+        {
+          "end": 103,
+          "label": "DISEASE",
+          "score": 0.5945607423782349,
+          "start": 94,
+          "text": "left knee"
+        }
+      ],
+      "upstream_prepare_ms": 27679.49,
+      "upstream_warm_run_ms_median": 295.8,
+      "upstream_entity_count": 3,
+      "upstream_entities_sample": [
+        {
+          "label": "DISEASE",
+          "text": "type 2 diabetes mellitus",
+          "score": 0.822,
+          "start": 53,
+          "end": 77
+        },
+        {
+          "label": "DISEASE",
+          "text": "pain in",
+          "score": 0.6568,
+          "start": 82,
+          "end": 89
+        },
+        {
+          "label": "DISEASE",
+          "text": "left knee",
+          "score": 0.5946,
+          "start": 94,
+          "end": 103
+        }
+      ]
+    }
+  },
+  "weights_retained_on_disk": false
+}

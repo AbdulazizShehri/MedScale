@@ -18,13 +18,17 @@ use medscale_clinical::agent_eval_v4::{
     validate_action_transition, validate_dua_dataset_path, validate_upstream_endpoint,
     verify_and_consume_approval_token, verify_consent_receipt,
 };
+use medscale_clinical::skills_v4::{
+    SkillError, discover_bundled_skills, discover_skills, execute_bundled_skill,
+    execute_skill as run_clinical_skill, inspect_bundled_skill, inspect_skill,
+};
 use medscale_contracts::envelopes::AuthorityError;
 use medscale_contracts::openmed_wave2::PrivacyV4DeidentifyRequest;
 use medscale_contracts::openmed_wave3::{
     AgentV4GovernRequest, AgentV4GovernResponse, DicomV4DeidentifyRequest,
     DicomV4DeidentifyResponse, EvalV4RunRequest, EvalV4RunResponse, InteropV4ProcessRequest,
     InteropV4ProcessResponse, McpV4PolicyCheckRequest, McpV4PolicyCheckResponse,
-    MultimodalV4ProcessRequest, MultimodalV4ProcessResponse,
+    MultimodalV4ProcessRequest, MultimodalV4ProcessResponse, SkillsV4Request, SkillsV4Response,
 };
 use medscale_fhir::interop_v4::{
     audit_smart_scopes, check_external_bridge_license, check_us_core_and_bundle_integrity,
@@ -946,6 +950,9 @@ pub fn handle_agent_govern(
     }
 }
 
+static CONSUMED_MCP_RECEIPTS: LazyLock<Mutex<ApprovalNonceState>> =
+    LazyLock::new(|| Mutex::new((BTreeSet::new(), VecDeque::new())));
+
 pub fn handle_mcp_policy_check(
     req: &McpV4PolicyCheckRequest,
 ) -> Result<McpV4PolicyCheckResponse, AuthorityError> {
@@ -1072,13 +1079,36 @@ pub fn handle_mcp_policy_check(
                     }),
                 });
             }
-            match verify_consent_receipt(&*MCP_CONSENT_KEY, &rcpt, &req.arguments, now_unix_secs())
-            {
-                Ok(()) => Ok(McpV4PolicyCheckResponse {
-                    operation: op,
-                    allowed: true,
-                    result: json!({"verified": true, "receipt_id": rcpt.receipt_id}),
-                }),
+            let now = now_unix_secs();
+            match verify_consent_receipt(&*MCP_CONSENT_KEY, &rcpt, &req.arguments, now) {
+                Ok(()) => {
+                    let mut guard = CONSUMED_MCP_RECEIPTS
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner());
+                    let (seen, order) = &mut *guard;
+                    while order.front().is_some_and(|(exp, _)| {
+                        *exp < now || seen.len() >= MAX_TRACKED_APPROVAL_NONCES
+                    }) {
+                        let (_, old_id) = order.pop_front().expect("front");
+                        seen.remove(&old_id);
+                    }
+                    if !seen.insert(rcpt.receipt_id.clone()) {
+                        return Ok(McpV4PolicyCheckResponse {
+                            operation: op,
+                            allowed: false,
+                            result: json!({
+                                "verified": false,
+                                "reason": "consent receipt already consumed (replay blocked)",
+                            }),
+                        });
+                    }
+                    order.push_back((rcpt.expires_at, rcpt.receipt_id.clone()));
+                    Ok(McpV4PolicyCheckResponse {
+                        operation: op,
+                        allowed: true,
+                        result: json!({"verified": true, "receipt_id": rcpt.receipt_id}),
+                    })
+                }
                 Err(e) => Ok(McpV4PolicyCheckResponse {
                     operation: op,
                     allowed: false,
@@ -1228,5 +1258,137 @@ pub fn handle_eval_run(req: &EvalV4RunRequest) -> Result<EvalV4RunResponse, Auth
             })
         }
         other => Err(invalid(format!("unsupported eval op `{other}`"))),
+    }
+}
+
+fn map_skill_error(err: SkillError) -> AuthorityError {
+    match err {
+        SkillError::PathEscape(m) => invalid(format!("skill path security check failed: {m}")),
+        other => invalid(other.to_string()),
+    }
+}
+
+enum SkillsSource {
+    Root(PathBuf),
+    Bundled,
+}
+
+fn resolve_skills_source(explicit: Option<&str>) -> Result<SkillsSource, AuthorityError> {
+    if let Some(raw) = explicit {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            return Err(invalid("skills_root cannot be empty"));
+        }
+        return Ok(SkillsSource::Root(PathBuf::from(trimmed)));
+    }
+    if let Some(env_root) = std::env::var_os("MEDSCALE_SKILLS_ROOT")
+        && !env_root.is_empty()
+    {
+        return Ok(SkillsSource::Root(PathBuf::from(env_root)));
+    }
+    for base in std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(PathBuf::from))
+        .into_iter()
+    {
+        for ancestor in base.ancestors() {
+            for rel in ["integrations/medscale-skills", "skills"] {
+                let candidate = ancestor.join(rel);
+                if candidate.join("packs").join("manifest.json").is_file() {
+                    return Ok(SkillsSource::Root(candidate));
+                }
+            }
+        }
+    }
+    Ok(SkillsSource::Bundled)
+}
+
+/// Governed discovery, inspection, and deterministic execution for local
+/// `medscale-skills` packs and `SKILL.md` skills.
+pub fn handle_skills_execute(req: &SkillsV4Request) -> Result<SkillsV4Response, AuthorityError> {
+    let op = req.operation.trim();
+    let source = resolve_skills_source(req.skills_root.as_deref())?;
+    match op {
+        "list_packs" => {
+            let catalog = match &source {
+                SkillsSource::Root(root) => discover_skills(root),
+                SkillsSource::Bundled => discover_bundled_skills(),
+            }
+            .map_err(map_skill_error)?;
+            Ok(SkillsV4Response {
+                operation: "list_packs".to_owned(),
+                allowed: true,
+                result: json!({
+                    "manifest_version": catalog.manifest_version,
+                    "total_packs": catalog.total_packs,
+                    "total_skills": catalog.total_skills,
+                    "packs": catalog.packs,
+                }),
+            })
+        }
+        "list_skills" => {
+            let catalog = match &source {
+                SkillsSource::Root(root) => discover_skills(root),
+                SkillsSource::Bundled => discover_bundled_skills(),
+            }
+            .map_err(map_skill_error)?;
+            let pack_filter = req.pack.as_deref().map(str::trim).filter(|s| !s.is_empty());
+            let filtered: Vec<_> = catalog
+                .skills
+                .into_iter()
+                .filter(|s| {
+                    pack_filter.is_none_or(|p| s.packs.iter().any(|sp| sp.eq_ignore_ascii_case(p)))
+                })
+                .collect();
+            Ok(SkillsV4Response {
+                operation: "list_skills".to_owned(),
+                allowed: true,
+                result: json!({
+                    "total": filtered.len(),
+                    "skills": filtered,
+                }),
+            })
+        }
+        "inspect_skill" => {
+            let slug = req
+                .slug
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| invalid("slug is required for inspect_skill"))?;
+            let detail = match &source {
+                SkillsSource::Root(root) => inspect_skill(root, slug),
+                SkillsSource::Bundled => inspect_bundled_skill(slug),
+            }
+            .map_err(map_skill_error)?;
+            Ok(SkillsV4Response {
+                operation: "inspect_skill".to_owned(),
+                allowed: true,
+                result: json!(detail),
+            })
+        }
+        "execute_skill" => {
+            let slug = req
+                .slug
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| invalid("slug is required for execute_skill"))?;
+            let out = match &source {
+                SkillsSource::Root(root) => {
+                    run_clinical_skill(root, slug, req.text.as_deref(), req.policy_name.as_deref())
+                }
+                SkillsSource::Bundled => {
+                    execute_bundled_skill(slug, req.text.as_deref(), req.policy_name.as_deref())
+                }
+            }
+            .map_err(map_skill_error)?;
+            Ok(SkillsV4Response {
+                operation: "execute_skill".to_owned(),
+                allowed: true,
+                result: json!(out),
+            })
+        }
+        other => Err(invalid(format!("unsupported skills op `{other}`"))),
     }
 }

@@ -12,7 +12,9 @@
     }
   },
   "scripts": {
-    "test": "node --test tests/sdk.test.mjs"
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "license": "Apache-2.0",
   "files": [

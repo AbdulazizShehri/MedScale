@@ -1054,6 +1054,8 @@ function MedAgentBody({ projectId }: { projectId: string }) {
           <Authority>Proposal, not accepted. Nothing is written to a record. Runs, turns and evidence persist in the vault and resume after a restart.</Authority>
         </> : <Empty icon="medagent" title="No run selected">Choose an agent and the sources it may read, then create a run.</Empty>}
         <AgentGovernanceVerifier />
+        <ClinicalSkillsStudio />
+        <PythonWorkerStudio />
       </div>
       <aside className="agent-side" aria-label="Agents and models">
         <Section title="Agents" count={agents.length}>
@@ -1221,6 +1223,204 @@ function AgentGovernanceVerifier() {
               { k: "decision", v: <Status kind={res.allowed ? "available" : "blocked"} weight="strong">{res.allowed ? "Allowed" : "Denied"}</Status> },
             ]} />
             <Disclosure summary="Governance trace"><pre className="pre">{JSON.stringify(res.result, null, 2)}</pre></Disclosure>
+          </div>
+        )}
+      </form>
+    </Section>
+  );
+}
+
+type SkillSummaryVm = {
+  slug: string;
+  name: string;
+  description: string;
+  category: string;
+  packs: string[];
+  sha256: string;
+  byte_len: number;
+};
+
+function ClinicalSkillsStudio() {
+  const [packFilter, setPackFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [selectedSlug, setSelectedSlug] = useState("deidentifying-clinical-text");
+  const [sampleText, setSampleText] = useState(
+    "SPECIMEN: Right lung core biopsy. DIAGNOSIS: Adenocarcinoma. Synthetic SSN 123-45-6789."
+  );
+  const [skills, setSkills] = useState<SkillSummaryVm[]>([]);
+  const [runOut, setRunOut] = useState<Record<string, unknown> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<CmdError | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const res = await call<{ result: { skills?: SkillSummaryVm[] } }>("skills_v4_execute", {
+          request: { operation: "list_skills" },
+        });
+        if (active && Array.isArray(res.result?.skills)) {
+          setSkills(res.result.skills);
+        }
+      } catch (e) {
+        if (active) setErr(e as CmdError);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const visible = skills.filter((s) => {
+    if (packFilter && !s.packs.includes(packFilter)) return false;
+    if (!search.trim()) return true;
+    const q = search.trim().toLowerCase();
+    return s.slug.includes(q) || s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q);
+  });
+  const effectiveSlug = visible.some((s) => s.slug === selectedSlug)
+    ? selectedSlug
+    : (visible[0]?.slug ?? "");
+
+  async function runSkill(e: FormEvent) {
+    e.preventDefault();
+    if (busy || !effectiveSlug) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const res = await call<{ result: Record<string, unknown> }>("skills_v4_execute", {
+        request: {
+          operation: "execute_skill",
+          slug: effectiveSlug,
+          text: sampleText,
+          policy_name: "saudi_pdpl",
+        },
+      });
+      setRunOut(res.result);
+    } catch (x) {
+      setErr(x as CmdError);
+      setRunOut(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section title="Clinical skills explorer & runner" count={skills.length}>
+      <form onSubmit={runSkill} className="viz-frame stack" style={{ gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "180px minmax(0, 1fr) minmax(0, 1fr)", gap: 10 }}>
+          <div>
+            <label className="lbl" htmlFor="sk-pack">Skill pack</label>
+            <select id="sk-pack" value={packFilter} onChange={(e) => setPackFilter(e.target.value)} style={{ width: "100%" }}>
+              <option value="">All packs ({skills.length})</option>
+              <option value="privacy">privacy</option>
+              <option value="interoperability">interoperability</option>
+              <option value="coding">coding</option>
+              <option value="evaluation">evaluation</option>
+              <option value="research">research</option>
+              <option value="standalone">standalone</option>
+            </select>
+          </div>
+          <div>
+            <label className="lbl" htmlFor="sk-search">Filter skills</label>
+            <input id="sk-search" value={search} placeholder="Search slug or capability" onChange={(e) => setSearch(e.target.value)} style={{ width: "100%" }} />
+          </div>
+          <div>
+            <label className="lbl" htmlFor="sk-slug">Selected skill ({visible.length})</label>
+            <select id="sk-slug" value={effectiveSlug} onChange={(e) => setSelectedSlug(e.target.value)} style={{ width: "100%" }}>
+              {visible.slice(0, 80).map((s) => (
+                <option key={s.slug} value={s.slug}>{s.slug}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label className="lbl" htmlFor="sk-txt">Synthetic input text</label>
+          <input id="sk-txt" value={sampleText} maxLength={4000} onChange={(e) => setSampleText(e.target.value)} style={{ width: "100%" }} />
+        </div>
+        <div className="row-gap" style={{ gap: 10 }}>
+          <button type="submit" className="btn btn-s" disabled={busy || !selectedSlug}>
+            {busy ? <><Glyph kind="running" />Running skill</> : "Run skill proposal"}
+          </button>
+          <Status kind="proposal" weight="weak">Deterministic proposal only</Status>
+        </div>
+        {err && <ErrorState error={err} />}
+        {runOut && (
+          <div className="stack" style={{ gap: 6, paddingTop: 6, borderTop: "1px solid var(--line-subtle)" }}>
+            <Ledger items={[
+              { k: "pipeline", v: String(runOut.pipeline ?? ""), mono: true },
+              { k: "sha256", v: String(runOut.skill_sha256 ?? "").slice(0, 24) + "...", mono: true },
+            ]} />
+            <Disclosure summary="Skill execution payload"><pre className="pre">{JSON.stringify(runOut.result, null, 2)}</pre></Disclosure>
+          </div>
+        )}
+      </form>
+    </Section>
+  );
+}
+
+function PythonWorkerStudio() {
+  const [op, setOp] = useState("capabilities");
+  const [text, setText] = useState("SPECIMEN: Right lung core biopsy.\nDIAGNOSIS: Adenocarcinoma.");
+  const [out, setOut] = useState<Record<string, unknown> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<CmdError | null>(null);
+
+  async function runWorker(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const request =
+        op === "ucum_normalize"
+          ? { op, value: 120, from_unit: "mg/dL", to_unit: "g/L" }
+          : op === "specialty_extract"
+            ? { op, specialty: "pathology", text }
+            : op === "deidentify"
+              ? { op, text }
+              : { op };
+      const res = await call<Record<string, unknown>>("python_worker_execute", { request });
+      setOut(res);
+    } catch (x) {
+      setErr(x as CmdError);
+      setOut(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section title="Supervised Python evidence bridge">
+      <form onSubmit={runWorker} className="viz-frame stack" style={{ gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "220px minmax(0, 1fr)", gap: 10 }}>
+          <div>
+            <label className="lbl" htmlFor="pyw-op">Worker operation</label>
+            <select id="pyw-op" value={op} onChange={(e) => setOp(e.target.value)} style={{ width: "100%" }}>
+              <option value="capabilities">Inventory capabilities</option>
+              <option value="ucum_normalize">UCUM normalize (120 mg/dL → g/L)</option>
+              <option value="specialty_extract">Pathology profile extraction</option>
+              <option value="deidentify">Offline safety sweep check</option>
+            </select>
+          </div>
+          <div>
+            <label className="lbl" htmlFor="pyw-txt">Synthetic note (for extraction)</label>
+            <input id="pyw-txt" value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} style={{ width: "100%" }} />
+          </div>
+        </div>
+        <div className="row-gap" style={{ gap: 10 }}>
+          <button type="submit" className="btn btn-s" disabled={busy}>
+            {busy ? <><Glyph kind="running" />Running isolated worker</> : "Run supervised Python worker"}
+          </button>
+          <Status kind="proposal" weight="weak">Subprocess env-cleared · opt-in local bridge</Status>
+        </div>
+        {err && <ErrorState error={err} />}
+        {out && (
+          <div className="stack" style={{ gap: 6, paddingTop: 6, borderTop: "1px solid var(--line-subtle)" }}>
+            <Ledger items={[
+              { k: "status", v: out.unavailable ? "Unavailable on host" : out.ok ? "Verified offline" : "Refused", mono: true },
+              { k: "op", v: String(out.op ?? op), mono: true },
+            ]} />
+            <Disclosure summary="Worker JSON receipt"><pre className="pre">{JSON.stringify(out, null, 2)}</pre></Disclosure>
           </div>
         )}
       </form>

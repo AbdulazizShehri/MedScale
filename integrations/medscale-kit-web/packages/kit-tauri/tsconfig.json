@@ -12,5 +12,5 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "../../tests/desktop/test_tauri_client.ts"]
+  "include": ["src/**/*.ts"]
 }

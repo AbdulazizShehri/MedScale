@@ -164,6 +164,8 @@ fn presentation_builder<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri:
             cmd_ops::audio_transcript_latest,
             cmd_ops::audio_correct,
             cmd_ops::audio_draft_note,
+            cmd_ops::skills_v4_execute,
+            cmd_ops::python_worker_execute,
         ])
 }
 

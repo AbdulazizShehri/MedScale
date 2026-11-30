@@ -10,7 +10,7 @@ import (
 	"reflect"
 	"testing"
 
-	medscale "github.com/maziyarpanahi/openmed/clients/go"
+	medscale "github.com/AbdulazizShehri/MedScale/integrations/medscale-sdk-go"
 )
 
 // decisionFixtureCase is one exchange of the shared POST /v1/decisions
@@ -30,7 +30,7 @@ type decisionFixtureCase struct {
 
 func loadDecisionFixture(t *testing.T) []decisionFixtureCase {
 	t.Helper()
-	path := filepath.Join("..", "..", "tests", "fixtures", "service", "decision-negotiation-v1.json")
+	path := filepath.Join("testdata", "decision-negotiation-v1.json")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read shared decision fixture: %v", err)

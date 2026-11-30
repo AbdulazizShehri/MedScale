@@ -1825,6 +1825,9 @@ pub enum RequestBody {
     PrivacyV4Deidentify {
         request: Box<crate::openmed_wave2::PrivacyV4DeidentifyRequest>,
     },
+    PrivacyV4DeidentifyBatch {
+        request: Box<crate::openmed_wave2::PrivacyV4DeidentifyBatchRequest>,
+    },
     PrivacyV4Risk {
         request: Box<crate::openmed_wave2::PrivacyV4RiskRequest>,
     },
@@ -1852,6 +1855,9 @@ pub enum RequestBody {
     },
     EvalV4Run {
         request: Box<crate::openmed_wave3::EvalV4RunRequest>,
+    },
+    SkillsV4Execute {
+        request: Box<crate::openmed_wave3::SkillsV4Request>,
     },
 }
 
@@ -2661,6 +2667,9 @@ pub enum ResponseBody {
     PrivacyV4Deidentify {
         response: Box<crate::openmed_wave2::PrivacyV4DeidentifyResponse>,
     },
+    PrivacyV4DeidentifyBatch {
+        response: Box<crate::openmed_wave2::PrivacyV4DeidentifyBatchResponse>,
+    },
     PrivacyV4Risk {
         response: Box<crate::openmed_wave2::PrivacyV4RiskResponse>,
     },
@@ -2688,6 +2697,9 @@ pub enum ResponseBody {
     },
     EvalV4Run {
         response: Box<crate::openmed_wave3::EvalV4RunResponse>,
+    },
+    SkillsV4Execute {
+        response: Box<crate::openmed_wave3::SkillsV4Response>,
     },
 }
 

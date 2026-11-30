@@ -21,7 +21,8 @@ use medscale_contracts::envelopes::AuthorityError;
 use medscale_contracts::openmed_wave2::{
     ClinicalV4AnalyzeRequest, ClinicalV4AnalyzeResponse, ContextAssertionDto, DoseAdvisoryDto,
     EventDto, NegationScopeDto, NliDecisionDto, ParsedSigDto, PrivacyComplianceReceiptDto,
-    PrivacyPresetDto, PrivacySpanDto, PrivacyV4DeidentifyRequest, PrivacyV4DeidentifyResponse,
+    PrivacyPresetDto, PrivacySpanDto, PrivacyV4DeidentifyBatchRequest,
+    PrivacyV4DeidentifyBatchResponse, PrivacyV4DeidentifyRequest, PrivacyV4DeidentifyResponse,
     PrivacyV4PresetsRequest, PrivacyV4PresetsResponse, PrivacyV4RiskRequest, PrivacyV4RiskResponse,
     ReconciledMedDto, RelationDto, SdohDto, SectionDto, ShiftedDateDto, UnitsV4ConvertRequest,
     UnitsV4ConvertResponse,
@@ -346,6 +347,57 @@ pub fn handle_deidentify(
         },
         receipt_verified,
     })
+}
+
+/// Bounded, order-preserving parallel de-identification over CPU cores for batch workloads.
+pub fn handle_deidentify_batch(
+    req: &PrivacyV4DeidentifyBatchRequest,
+) -> Result<PrivacyV4DeidentifyBatchResponse, AuthorityError> {
+    if req.items.len() > MAX_WAVE2_RECORDS {
+        return Err(invalid(format!(
+            "batch exceeds maximum {MAX_WAVE2_RECORDS} items"
+        )));
+    }
+    if req.items.len() <= 4 {
+        let mut results = Vec::with_capacity(req.items.len());
+        for item in &req.items {
+            results.push(handle_deidentify(item)?);
+        }
+        return Ok(PrivacyV4DeidentifyBatchResponse { results });
+    }
+    let workers = std::thread::available_parallelism()
+        .map(usize::from)
+        .unwrap_or(2)
+        .clamp(1, 8)
+        .min(req.items.len());
+    let chunk_size = req.items.len().div_ceil(workers);
+    let chunk_results: Vec<Result<Vec<PrivacyV4DeidentifyResponse>, AuthorityError>> =
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = req
+                .items
+                .chunks(chunk_size)
+                .map(|chunk| {
+                    scope.spawn(move || {
+                        chunk
+                            .iter()
+                            .map(handle_deidentify)
+                            .collect::<Result<Vec<_>, _>>()
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| {
+                    h.join()
+                        .map_err(|_| invalid("parallel de-identify worker panicked"))?
+                })
+                .collect()
+        });
+    let mut results = Vec::with_capacity(req.items.len());
+    for part in chunk_results {
+        results.extend(part?);
+    }
+    Ok(PrivacyV4DeidentifyBatchResponse { results })
 }
 
 pub fn handle_risk(req: &PrivacyV4RiskRequest) -> Result<PrivacyV4RiskResponse, AuthorityError> {

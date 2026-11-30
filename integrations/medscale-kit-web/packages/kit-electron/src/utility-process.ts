@@ -5,7 +5,7 @@
  * an Electron utility process it starts the MedScale loop with the default
  * `medscale` loaders. Apps that need a custom pipeline loader should build
  * their own entrypoint around `startUtilityProcess` from
- * `@openmed/openmedkit-electron/utility-runtime` instead, so only one loop
+ * `@medscale/kit-electron/utility-runtime` instead, so only one loop
  * starts.
  */
 import { startUtilityProcess, type UtilityParentPortLike } from "./utility-runtime";

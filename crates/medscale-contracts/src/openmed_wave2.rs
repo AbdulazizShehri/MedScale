@@ -330,3 +330,15 @@ pub struct UnitsV4ConvertResponse {
     pub parsed: Value,
     pub conversion: Option<Value>,
 }
+
+/// Bounded parallel batch request for `PrivacyV4Deidentify`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PrivacyV4DeidentifyBatchRequest {
+    pub items: Vec<PrivacyV4DeidentifyRequest>,
+}
+
+/// Order-preserving parallel batch response for `PrivacyV4Deidentify`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PrivacyV4DeidentifyBatchResponse {
+    pub results: Vec<PrivacyV4DeidentifyResponse>,
+}

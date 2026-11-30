@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
+import math
 import os
 import pathlib
 import sys
@@ -39,8 +41,33 @@ def _inventory_modules() -> dict[str, Any]:
     }
 
 
+def _to_jsonable(value: Any) -> Any:
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return _to_jsonable(dataclasses.asdict(value))
+    if isinstance(value, dict):
+        return {str(k): _to_jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_to_jsonable(v) for v in value]
+    return str(value)
+
+
+def _require_str(req: dict[str, Any], key: str, *, allow_empty: bool = True) -> str:
+    if key not in req or req[key] is None:
+        if allow_empty:
+            return ""
+        raise ValueError(f"{key} is required")
+    val = req[key]
+    if not isinstance(val, str):
+        raise ValueError(f"{key} must be a string")
+    if not allow_empty and not val.strip():
+        raise ValueError(f"{key} must be non-empty")
+    return val
+
+
 def dispatch_request(req: dict[str, Any]) -> dict[str, Any]:
-    op = str(req.get("op", "")).strip()
+    op = _require_str(req, "op", allow_empty=False).strip()
     if op == "ping":
         return {"ok": True, "op": "ping", "version": "1.0.0", "offline": True}
     if op == "capabilities":
@@ -50,6 +77,16 @@ def dispatch_request(req: dict[str, Any]) -> dict[str, Any]:
             "version": "1.0.0",
             "offline": True,
             "quarantined_bridges": ["medcat", "sdcmicro", "extract_msg"],
+            "supported_ops": [
+                "ping",
+                "capabilities",
+                "module_inventory",
+                "deidentify",
+                "clinical_analyze",
+                "ucum_normalize",
+                "med_reconcile",
+                "specialty_extract",
+            ],
             "inventory": _inventory_modules(),
         }
     if op == "module_inventory":
@@ -57,7 +94,7 @@ def dispatch_request(req: dict[str, Any]) -> dict[str, Any]:
     if op == "deidentify":
         from medscale_clinical.core.safety_sweep import safety_sweep
 
-        text = str(req.get("text", ""))
+        text = _require_str(req, "text")
         spans = safety_sweep(text, [])
         return {
             "ok": True,
@@ -77,17 +114,98 @@ def dispatch_request(req: dict[str, Any]) -> dict[str, Any]:
         from medscale_clinical.clinical.sections.detect import detect_sections
         from medscale_clinical.clinical.sig_parser import parse_sig
 
-        text = str(req.get("text", ""))
+        text = _require_str(req, "text")
         sections = detect_sections(text)
         scopes = detect_negation_scopes(text)
         sig_raw = req.get("sig")
-        sig = parse_sig(str(sig_raw)) if sig_raw else None
+        if sig_raw is not None and not isinstance(sig_raw, str):
+            raise ValueError("sig must be a string")
+        sig = parse_sig(sig_raw) if sig_raw else None
         return {
             "ok": True,
             "op": "clinical_analyze",
             "section_count": len(sections),
             "negation_scope_count": len(scopes),
             "sig": sig,
+        }
+    if op == "ucum_normalize":
+        from medscale_clinical.clinical.units import normalize_to
+
+        value = req.get("value")
+        if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+            raise ValueError("value must be a number or numeric string")
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError("value must be finite")
+        from_unit = _require_str(req, "from_unit", allow_empty=False)
+        to_unit = _require_str(req, "to_unit", allow_empty=False)
+        res = normalize_to(value, from_unit, to_unit)
+        res_json = _to_jsonable(res)
+        conv_ok = res_json.get("status") == "ok" if isinstance(res_json, dict) else False
+        return {
+            "ok": True,
+            "op": "ucum_normalize",
+            "proposal_only": True,
+            "conversion_ok": conv_ok,
+            "result": res_json,
+        }
+    if op == "med_reconcile":
+        from medscale_clinical.clinical.med_reconciliation import (
+            MEDICATION_RECONCILIATION_ADVISORY,
+            reconcile_medications,
+        )
+
+        mentions = req.get("mentions", [])
+        if not isinstance(mentions, list):
+            raise ValueError("mentions must be a JSON array")
+        if len(mentions) > 4096:
+            raise ValueError("mentions exceeds 4096 items")
+        if not all(isinstance(m, dict) for m in mentions):
+            raise ValueError("mentions entries must be JSON objects")
+        records = reconcile_medications(mentions)
+        return {
+            "ok": True,
+            "op": "med_reconcile",
+            "proposal_only": True,
+            "advisory": MEDICATION_RECONCILIATION_ADVISORY,
+            "reconciled_count": len(records),
+            "reconciled": _to_jsonable(records),
+        }
+    if op == "specialty_extract":
+        specialty = _require_str(req, "specialty", allow_empty=False).strip().lower()
+        text = _require_str(req, "text")
+        if specialty == "radiology":
+            from medscale_clinical.clinical.radiology_profile import (
+                RADIOLOGY_PROFILE_ADVISORY,
+                extract_radiology_profile,
+            )
+
+            out = extract_radiology_profile(text)
+            advisory = RADIOLOGY_PROFILE_ADVISORY
+        elif specialty == "pathology":
+            from medscale_clinical.clinical.pathology_profile import (
+                PATHOLOGY_RESULT_ADVISORY,
+                extract_pathology_profile,
+            )
+
+            out = extract_pathology_profile(text)
+            advisory = PATHOLOGY_RESULT_ADVISORY
+        elif specialty == "discharge":
+            from medscale_clinical.clinical.discharge_profile import (
+                DISCHARGE_PROFILE_ADVISORY,
+                extract_discharge_profile,
+            )
+
+            out = extract_discharge_profile(text)
+            advisory = DISCHARGE_PROFILE_ADVISORY
+        else:
+            raise ValueError(f"unsupported_specialty:{specialty}")
+        return {
+            "ok": True,
+            "op": "specialty_extract",
+            "specialty": specialty,
+            "proposal_only": True,
+            "advisory": advisory,
+            "profile": _to_jsonable(out),
         }
     return {"ok": False, "error": f"unsupported_op:{op}"}
 
@@ -105,7 +223,7 @@ def main() -> int:
     except Exception as exc:
         sys.stdout.write(json.dumps({"ok": False, "error": str(exc)}) + "\n")
         return 1
-    sys.stdout.write(json.dumps(resp, ensure_ascii=True, sort_keys=True) + "\n")
+    sys.stdout.write(json.dumps(resp, ensure_ascii=True, sort_keys=True, allow_nan=False) + "\n")
     sys.stdout.flush()
     return 0
 

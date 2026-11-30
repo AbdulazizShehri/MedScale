@@ -280,6 +280,29 @@ pub struct EvalV4RunResponse {
     pub result: Value,
 }
 
+/// Wave G governed `medscale-skills` discovery, inspection, and deterministic execution.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SkillsV4Request {
+    pub operation: String,
+    #[serde(default)]
+    pub skills_root: Option<String>,
+    #[serde(default)]
+    pub pack: Option<String>,
+    #[serde(default)]
+    pub slug: Option<String>,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub policy_name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SkillsV4Response {
+    pub operation: String,
+    pub allowed: bool,
+    pub result: Value,
+}
+
 const fn default_true() -> bool {
     true
 }

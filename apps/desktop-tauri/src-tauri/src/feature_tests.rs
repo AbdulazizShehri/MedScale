@@ -2505,4 +2505,18 @@ fn wave3_multimodal_interop_agent_and_eval_ipc_roundtrip() {
         }),
     );
     assert_eq!(snomed["passed"], false);
+
+    // 7. Governed Clinical Skills discovery & execution
+    let skills = h.ok(
+        "skills_v4_execute",
+        json!({ "request": { "operation": "list_skills" } }),
+    );
+    assert_eq!(skills["allowed"], true);
+    assert_eq!(skills["result"]["total"], 74);
+
+    let py = h.ok(
+        "python_worker_execute",
+        json!({ "request": { "op": "capabilities" } }),
+    );
+    assert!(py["ok"] == true || py["unavailable"] == true);
 }

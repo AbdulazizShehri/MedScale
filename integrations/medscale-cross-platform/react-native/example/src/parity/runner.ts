@@ -1,7 +1,7 @@
 // In-app parity run: the React Native bridge against direct native MedScaleKit.
 //
 // For every shared corpus case and operation the runner calls the public
-// `@openmed/openmedkit-react-native` API (which crosses the real React Native
+// `@medscale/kit-react-native` API (which crosses the real React Native
 // boundary into `MedScaleKitRN`) and the example-only probe (which calls
 // MedScaleKit directly), then diffs the two results field by field. The report
 // it returns holds platform, runtime, bundle digest, counts, lifecycle

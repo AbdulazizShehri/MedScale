@@ -2,15 +2,15 @@
 
 Portable [Agent Skills](https://agentskills.io) for building with **MedScale** — the on-device, Apache-2.0 clinical & biomedical NLP library. Each skill is a folder with a `SKILL.md` that works unchanged in **Claude Code**, **OpenAI Codex**, **OpenCode**, and compatible agents. Drop them in and your coding agent learns to wire up MedScale pipelines — de-identification, NER, FHIR export, evaluation — plus the upstream/downstream healthcare tasks around them.
 
-**73 skills** across 14 categories.
+**74 skills** across 14 categories.
 
 ## Get running in one command
 
 The same `SKILL.md` folders work unchanged in **Claude Code**, **OpenAI Codex**, **OpenCode**, and compatible clients of the [open standard](https://agentskills.io). The installer uses each client's documented skills directory plus the cross-client `~/.agents/skills` convention:
 
 ```bash
-git clone https://github.com/maziyarpanahi/openmed && cd medscale
-./install-skills.sh          # -> Claude Code, Codex, OpenCode, and ~/.agents/skills
+git clone https://github.com/AbdulazizShehri/MedScale.git && cd MedScale
+cp -r integrations/medscale-skills/*/ ~/.agents/skills/
 ```
 
 Or target one agent:

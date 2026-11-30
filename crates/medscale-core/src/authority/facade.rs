@@ -5284,6 +5284,12 @@ impl CoreFacade {
                     response: Box::new(response),
                 })
             }
+            RequestBody::PrivacyV4DeidentifyBatch { request } => {
+                let response = super::openmed_wave2::handle_deidentify_batch(&request)?;
+                Ok(ResponseBody::PrivacyV4DeidentifyBatch {
+                    response: Box::new(response),
+                })
+            }
             RequestBody::PrivacyV4Risk { request } => {
                 let response = super::openmed_wave2::handle_risk(&request)?;
                 Ok(ResponseBody::PrivacyV4Risk {
@@ -5335,6 +5341,12 @@ impl CoreFacade {
             RequestBody::EvalV4Run { request } => {
                 let response = super::openmed_wave3::handle_eval_run(&request)?;
                 Ok(ResponseBody::EvalV4Run {
+                    response: Box::new(response),
+                })
+            }
+            RequestBody::SkillsV4Execute { request } => {
+                let response = super::openmed_wave3::handle_skills_execute(&request)?;
+                Ok(ResponseBody::SkillsV4Execute {
                     response: Box::new(response),
                 })
             }
@@ -7305,6 +7317,7 @@ fn capability_matches(cap: &Capability, body: &RequestBody) -> bool {
                     | RequestBody::PrivacyEgressDecisionList { .. }
                     | RequestBody::PrivacyV4Presets { .. }
                     | RequestBody::PrivacyV4Deidentify { .. }
+                    | RequestBody::PrivacyV4DeidentifyBatch { .. }
                     | RequestBody::PrivacyV4Risk { .. }
                     | RequestBody::MultimodalV4Process { .. }
                     | RequestBody::DicomV4Deidentify { .. }
@@ -7529,6 +7542,7 @@ fn capability_matches(cap: &Capability, body: &RequestBody) -> bool {
                 RequestBody::AgentV4Govern { .. }
                     | RequestBody::McpV4PolicyCheck { .. }
                     | RequestBody::EvalV4Run { .. }
+                    | RequestBody::SkillsV4Execute { .. }
             )
             | (
                 Capability::PackRead,

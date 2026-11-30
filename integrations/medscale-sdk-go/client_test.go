@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	medscale "github.com/maziyarpanahi/openmed/clients/go"
+	medscale "github.com/AbdulazizShehri/MedScale/integrations/medscale-sdk-go"
 )
 
 func ptrFloat(v float64) *float64 { return &v }
@@ -252,8 +252,8 @@ func TestNewValidationErrorsDoNotExposeBaseURLSecrets(t *testing.T) {
 
 func TestNewPreservesBasePath(t *testing.T) {
 	client, _ := newServer(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/openmed/health" {
-			t.Fatalf("path = %q, want /openmed/health", r.URL.Path)
+		if r.URL.Path != "/medscale/health" {
+			t.Fatalf("path = %q, want /medscale/health", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, `{"status":"ok","service":"medscale"}`)
