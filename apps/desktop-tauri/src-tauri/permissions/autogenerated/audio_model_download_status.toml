@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-audio-model-download-status"
+description = "Enables the audio_model_download_status command without any pre-configured scope."
+commands.allow = ["audio_model_download_status"]
+
+[[permission]]
+identifier = "deny-audio-model-download-status"
+description = "Denies the audio_model_download_status command without any pre-configured scope."
+commands.deny = ["audio_model_download_status"]

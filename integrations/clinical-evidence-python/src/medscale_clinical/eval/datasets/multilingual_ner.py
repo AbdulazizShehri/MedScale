@@ -484,7 +484,7 @@ def _resolve_local_source(
 ) -> Path:
     if path is None:
         raise MultilingualNerCorpusRequired(
-            f"{benchmark} requires an explicit local corpus path; OpenMed "
+            f"{benchmark} requires an explicit local corpus path; MedScale "
             "does not bundle licensed benchmark records"
         )
     root = Path(path).expanduser()

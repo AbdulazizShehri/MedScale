@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/ingestion_pipeline_stage.schema.json",
   "schema_version": 1,
-  "title": "OpenMed ingestion pipeline stage manifest",
+  "title": "MedScale ingestion pipeline stage manifest",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/service_release_packet.schema.json",
-  "title": "OpenMed v4.0 secure-service release packet",
+  "title": "MedScale v4.0 secure-service release packet",
   "description": "Signed, value-free decision packet produced by the v4.0 service release gate. It holds controlled codes, counts, issue references and digests only.",
   "type": "object",
   "additionalProperties": false,

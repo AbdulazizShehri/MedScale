@@ -104,11 +104,11 @@ pub struct DocumentRunOptions {
     /// Overlapping content tokens between windows; `None` uses OpenMed's
     /// default (at most 96, a quarter of the window).
     pub stride: Option<usize>,
-    /// Also report OpenMed's semantic-unit PII merge of the entities
+    /// Also report semantic-unit PII merge of the entities
     /// (`pii_merged_entities`; see [`crate::merge_entities_with_semantic_units`]).
     pub pii_semantic_merge: bool,
-    /// Sub-token to entity aggregation; the default reproduces OpenMed's
-    /// ONNX decoder (see [`EntityAggregation`]).
+    /// Sub-token to entity aggregation; the default uses the token-level
+    /// baseline decoder (see [`EntityAggregation`]).
     pub aggregation: EntityAggregation,
     /// With `pii_semantic_merge`: match the PII patterns on detection-
     /// normalized text (NFKC, native digits folded; see
@@ -122,7 +122,7 @@ impl Default for DocumentRunOptions {
             threshold: 0.0,
             stride: None,
             pii_semantic_merge: false,
-            aggregation: EntityAggregation::OpenMedOnnx,
+            aggregation: EntityAggregation::TokenBaseline,
             pii_normalize_for_detection: false,
         }
     }
@@ -959,8 +959,8 @@ impl PreparedOnnxTokenClassifier {
         let pii_merged = options.pii_semantic_merge.then(|| {
             crate::pii_merge::merge_decoded(&entities, input, options.pii_normalize_for_detection)
         });
-        let aggregation =
-            (options.aggregation != EntityAggregation::OpenMedOnnx).then_some(options.aggregation);
+        let aggregation = (options.aggregation != EntityAggregation::TokenBaseline)
+            .then_some(options.aggregation);
         Ok(OnnxRuntimeEvaluation {
             output: RuntimeOutput {
                 proposal_payload: crate::pii_merge::with_merged(

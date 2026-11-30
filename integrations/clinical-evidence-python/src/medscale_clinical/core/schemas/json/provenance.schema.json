@@ -42,6 +42,6 @@
     "metadata"
   ],
   "schema_version": 1,
-  "title": "OpenMedProvenance",
+  "title": "MedScaleProvenance",
   "type": "object"
 }

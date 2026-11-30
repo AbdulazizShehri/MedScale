@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/annotation-envelope/1.0.0",
-  "title": "OpenMed Annotation Envelope",
+  "title": "MedScale Annotation Envelope",
   "type": "object",
   "additionalProperties": false,
   "required": ["compatibility_policy", "envelope_id", "records", "schema_version"],

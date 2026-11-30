@@ -5,13 +5,13 @@
 - Historical clinical evidence reference commit (preserved 41 curated files): `3e2323288ec551157c0b943b331f399ef1434649`
 - Original source license: Apache-2.0 (`third_party/openmed/LICENSE` and `third_party/openmed/NOTICE` preserved verbatim).
 - Changes: Full eligible OpenMed Python tree transplanted into `medscale_clinical` (with `medscale` compatibility alias), optional third-party imports guarded via lazy stdlib stubs (`_optional_deps.py`), YAML tables compiled to JSON alongside `_yaml_compat.py`, copyleft/non-OSI bridges (`medcat`, `sdcmicro`, `extract-msg`) replaced with fail-closed `QuarantinedBridgeError` (`BLOCKED_EXTERNAL_RIGHTS`) stubs, binary/font/onnx-b64 test fixtures omitted, and bounded offline `worker_stdio.py` added.
-- Reproducibility script: `scripts/vendor_openmed_v4.py` (using local mirror, zero runtime network access).
+- Historical reproducibility importer: `scripts/vendor_openmed_v4.py` (one-time import script retired after repository identity consolidation; see [`docs/identity/PROVENANCE_AND_ATTRIBUTION.md`](../../docs/identity/PROVENANCE_AND_ATTRIBUTION.md)).
 
 ## Tranche 2 — additional source-derived clinical safety modules
 
 - Exact upstream commit unchanged: `3e2323288ec551157c0b943b331f399ef1434649`.
 - 26 additional modules and their original test files were copied and renamed
-  with the reproducible `scripts/vendor_openmed_clinical_v2.py` importer.
+  with the historical `scripts/vendor_openmed_clinical_v2.py` importer (now retired).
 - Some source tests exercise broader upstream modules that are deliberately
   **not** shipped: SDOH extractor/sections, NLI inference, and review storage
   transitions. The three complete upstream reference tests are preserved in
@@ -137,6 +137,6 @@ conformance generator and its test) are not listed.
 
 - **Upstream pin:** `https://github.com/maziyarpanahi/openmed` tag `v4.0.0` (`5b79cae5df6bc22b0fcdc799be480ee4ffc23c57`, Apache-2.0)
 - **Additional upstream reference:** `https://github.com/openmed-labs/openmed-agent` tag `v1.0.3` (`ded6e57b5b93cb6dc49c8639662b381179697c7`, Apache-2.0; `README.md` + `LICENSE` only)
-- **Importers:** `scripts/vendor_openmed_v4.py` (preserves the 44 existing files from `3e232328` including `core/audit.py` and `clinical/__init__.py` explicit exports while transplanting pure-stdlib v4.0.0 modules across `core`, `clinical`, `risk`, `compliance`, `multimodal`, `interop`, `agent`, `mcp`, `service/{brief,journey_resources,journey_workflows}`, and `eval`).
+- **Historical importers:** `scripts/vendor_openmed_v4.py` (one-time importer retired after repository consolidation; preserved the 44 existing files from `3e232328` including `core/audit.py` and `clinical/__init__.py` explicit exports while transplanting pure-stdlib v4.0.0 modules across `core`, `clinical`, `risk`, `compliance`, `multimodal`, `interop`, `agent`, `mcp`, `service/{brief,journey_resources,journey_workflows}`, and `eval`).
 - **Additional Third-Party Notices Carried:** `medspaCy ConText` (`https://github.com/medspacy/medspacy`, Apache-2.0), `hijridate` (`2.6.0`, MIT, Mohammed Alshehri), `py-nepali` (`1.2.0`, MIT), `ICU 57.1` grapheme break rules (`ICU.txt`), and `baijiaxing` surnames (`CC0-1.0`).
 - **Companion TypeScript Client:** `integrations/medscale-sdk-ts/` (`@medscale/sdk`, Apache-2.0, zero runtime dependencies) generated from `clients/typescript/`.

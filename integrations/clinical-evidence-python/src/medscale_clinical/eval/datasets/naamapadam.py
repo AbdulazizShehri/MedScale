@@ -228,7 +228,7 @@ def _resolve_local_source(
     if configured is None:
         raise NaamapadamCorpusRequired(
             f"Naamapadam requires an explicit local corpus path or "
-            f"{NAAMAPADAM_PATH_ENV}; OpenMed bundles no benchmark records"
+            f"{NAAMAPADAM_PATH_ENV}; MedScale bundles no benchmark records"
         )
     if not configured.exists():
         raise NaamapadamCorpusRequired(

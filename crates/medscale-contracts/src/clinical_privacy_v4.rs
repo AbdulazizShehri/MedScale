@@ -1,4 +1,4 @@
-//! OpenMed v4.0.0 Wave 2 authority contracts (privacy presets, calendar/RTL
+//! MedScale v4 clinical privacy authority contracts (privacy presets, calendar/RTL
 //! de-identification, table re-identification risk, clinical NLP & UCUM v4).
 
 use std::collections::BTreeMap;
@@ -13,7 +13,7 @@ pub struct PrivacyV4PresetsRequest {
     pub filter: Option<String>,
 }
 
-/// Summary of one of the 25 privacy policy presets (24 OpenMed + `saudi_pdpl`).
+/// Summary of one of the 25 privacy policy presets (`saudi_pdpl` and standard regulatory presets).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PrivacyPresetDto {
     pub name: String,

@@ -6,7 +6,7 @@
 // adapted from medspaCy ConText (https://github.com/medspacy/medspacy, Apache-2.0), retrieved via
 // OpenMed@5b79cae5 and ported into MedScale on 2026-11-28.
 // Local modifications: pure-Rust zero-dependency implementation backed by conformance vectors.
-//! OpenMed v4.0.0 clinical NLP, structured medication sig, reconciliation, guarded dosing check,
+//! MedScale v4 clinical NLP, structured medication sig, reconciliation, guarded dosing check,
 //! relations/events, SDOH (without bundling DUA SHAC text), specialty report templates, NLI gate,
 //! and claim-conflict detection.
 

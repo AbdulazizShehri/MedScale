@@ -1,4 +1,4 @@
-//! Authority execution handlers for OpenMed v4.0.0 Wave 2 (privacy presets,
+//! Authority execution handlers for MedScale v4 clinical privacy (privacy presets,
 //! calendar/RTL de-identification, table risk metrics, clinical NLP & UCUM v4).
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -17,8 +17,7 @@ use medscale_clinical::privacy_v4::{
     normalize_arabic_indic_digits, render_redacted_rtl, run_safety_sweep, shift_calendar_date,
     stable_date_shift_offset, verify_compliance_receipt,
 };
-use medscale_contracts::envelopes::AuthorityError;
-use medscale_contracts::openmed_wave2::{
+use medscale_contracts::clinical_privacy_v4::{
     ClinicalV4AnalyzeRequest, ClinicalV4AnalyzeResponse, ContextAssertionDto, DoseAdvisoryDto,
     EventDto, NegationScopeDto, NliDecisionDto, ParsedSigDto, PrivacyComplianceReceiptDto,
     PrivacyPresetDto, PrivacySpanDto, PrivacyV4DeidentifyBatchRequest,
@@ -27,6 +26,7 @@ use medscale_contracts::openmed_wave2::{
     ReconciledMedDto, RelationDto, SdohDto, SectionDto, ShiftedDateDto, UnitsV4ConvertRequest,
     UnitsV4ConvertResponse,
 };
+use medscale_contracts::envelopes::AuthorityError;
 use medscale_contracts::privacy_gate::SensitiveSpanKind;
 use medscale_fhir::{
     UcumV4Status, convert_analyte_concentration, normalize_ucum_v4, parse_ucum_v4,

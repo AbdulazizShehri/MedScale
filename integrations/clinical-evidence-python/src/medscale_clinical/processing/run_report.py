@@ -408,7 +408,7 @@ class BatchRunReport:
             f"| State | `{self.run_state}` |",
             f"| Plan fingerprint | `{self.plan_fingerprint}` |",
             f"| Algorithm | `{self.algorithm}` |",
-            f"| OpenMed | `{self.medscale_version}` |",
+            f"| MedScale | `{self.medscale_version}` |",
             f"| Shards | {self.shard_count} |",
             f"| Documents | {self.document_count} |",
             f"| Attempts | {self.total_attempts} |",

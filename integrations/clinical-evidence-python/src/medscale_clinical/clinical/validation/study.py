@@ -382,7 +382,7 @@ class ValidationReport:
                 "",
                 "| Field | Value |",
                 "|---|---|",
-                f"| OpenMed Version | `{provenance.get('medscale_version')}` |",
+                f"| MedScale Version | `{provenance.get('medscale_version')}` |",
                 f"| Dataset ID | `{provenance.get('dataset_id')}` |",
                 f"| Data Revision | `{provenance.get('data_revision')}` |",
                 f"| Dataset Manifest Hash | `{provenance.get('dataset_manifest_hash')}` |",

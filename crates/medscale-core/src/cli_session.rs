@@ -50,7 +50,7 @@ impl CliSession {
         )
     }
 
-    /// Least-privilege session for Wave 2 OpenMed v4 privacy presets, table risk,
+    /// Least-privilege session for MedScale v4 privacy presets, table risk,
     /// clinical NLP, and compositional UCUM endpoints on Desktop before a vault opens.
     pub fn connect_wave2_studio(vault_id: &str) -> Result<Self, AuthorityError> {
         Self::connect_with_grants(
@@ -816,11 +816,12 @@ impl CliSession {
         Ok(*diff)
     }
 
-    /// List the 25 privacy policy presets (24 OpenMed v4 + `saudi_pdpl`).
+    /// List the 25 privacy policy presets (`saudi_pdpl` and regulatory presets).
     pub fn privacy_v4_presets(
         &mut self,
-        request: medscale_contracts::openmed_wave2::PrivacyV4PresetsRequest,
-    ) -> Result<medscale_contracts::openmed_wave2::PrivacyV4PresetsResponse, AuthorityError> {
+        request: medscale_contracts::clinical_privacy_v4::PrivacyV4PresetsRequest,
+    ) -> Result<medscale_contracts::clinical_privacy_v4::PrivacyV4PresetsResponse, AuthorityError>
+    {
         let resp = self.dispatch(
             Capability::PrivacyRead,
             RequestBody::PrivacyV4Presets {
@@ -837,8 +838,8 @@ impl CliSession {
     /// clinical-protect, safety-sweep, and tamper-evident compliance receipt.
     pub fn privacy_v4_deidentify(
         &mut self,
-        request: medscale_contracts::openmed_wave2::PrivacyV4DeidentifyRequest,
-    ) -> Result<medscale_contracts::openmed_wave2::PrivacyV4DeidentifyResponse, AuthorityError>
+        request: medscale_contracts::clinical_privacy_v4::PrivacyV4DeidentifyRequest,
+    ) -> Result<medscale_contracts::clinical_privacy_v4::PrivacyV4DeidentifyResponse, AuthorityError>
     {
         let resp = self.dispatch(
             Capability::PrivacyRead,
@@ -855,9 +856,11 @@ impl CliSession {
     /// Bounded, order-preserving parallel de-identification across CPU cores.
     pub fn privacy_v4_deidentify_batch(
         &mut self,
-        request: medscale_contracts::openmed_wave2::PrivacyV4DeidentifyBatchRequest,
-    ) -> Result<medscale_contracts::openmed_wave2::PrivacyV4DeidentifyBatchResponse, AuthorityError>
-    {
+        request: medscale_contracts::clinical_privacy_v4::PrivacyV4DeidentifyBatchRequest,
+    ) -> Result<
+        medscale_contracts::clinical_privacy_v4::PrivacyV4DeidentifyBatchResponse,
+        AuthorityError,
+    > {
         let resp = self.dispatch(
             Capability::PrivacyRead,
             RequestBody::PrivacyV4DeidentifyBatch {
@@ -873,8 +876,9 @@ impl CliSession {
     /// Compute k-anonymity, l-diversity, t-closeness & prosecutor/journalist/marketer risk.
     pub fn privacy_v4_risk(
         &mut self,
-        request: medscale_contracts::openmed_wave2::PrivacyV4RiskRequest,
-    ) -> Result<medscale_contracts::openmed_wave2::PrivacyV4RiskResponse, AuthorityError> {
+        request: medscale_contracts::clinical_privacy_v4::PrivacyV4RiskRequest,
+    ) -> Result<medscale_contracts::clinical_privacy_v4::PrivacyV4RiskResponse, AuthorityError>
+    {
         let resp = self.dispatch(
             Capability::PrivacyRead,
             RequestBody::PrivacyV4Risk {
@@ -887,11 +891,12 @@ impl CliSession {
         Ok(*response)
     }
 
-    /// Deterministic Wave 2 clinical NLP, ConText, Sig, med-rec, guarded dosing, SDOH & NLI.
+    /// Deterministic v4 clinical NLP, ConText, Sig, med-rec, guarded dosing, SDOH & NLI.
     pub fn clinical_v4_analyze(
         &mut self,
-        request: medscale_contracts::openmed_wave2::ClinicalV4AnalyzeRequest,
-    ) -> Result<medscale_contracts::openmed_wave2::ClinicalV4AnalyzeResponse, AuthorityError> {
+        request: medscale_contracts::clinical_privacy_v4::ClinicalV4AnalyzeRequest,
+    ) -> Result<medscale_contracts::clinical_privacy_v4::ClinicalV4AnalyzeResponse, AuthorityError>
+    {
         let resp = self.dispatch(
             Capability::ClinicalV4Read,
             RequestBody::ClinicalV4Analyze {
@@ -907,8 +912,9 @@ impl CliSession {
     /// Compositional UCUM v4 parse, normalization & explicit analyte-aware conversion.
     pub fn units_v4_convert(
         &mut self,
-        request: medscale_contracts::openmed_wave2::UnitsV4ConvertRequest,
-    ) -> Result<medscale_contracts::openmed_wave2::UnitsV4ConvertResponse, AuthorityError> {
+        request: medscale_contracts::clinical_privacy_v4::UnitsV4ConvertRequest,
+    ) -> Result<medscale_contracts::clinical_privacy_v4::UnitsV4ConvertResponse, AuthorityError>
+    {
         let resp = self.dispatch(
             Capability::ClinicalV4Read,
             RequestBody::UnitsV4Convert {
@@ -921,12 +927,14 @@ impl CliSession {
         Ok(*response)
     }
 
-    /// Wave 3 DoS-bounded multimodal extractor, scrubber & residual verifier.
+    /// DoS-bounded multimodal extractor, scrubber & residual verifier.
     pub fn multimodal_v4_process(
         &mut self,
-        request: medscale_contracts::openmed_wave3::MultimodalV4ProcessRequest,
-    ) -> Result<medscale_contracts::openmed_wave3::MultimodalV4ProcessResponse, AuthorityError>
-    {
+        request: medscale_contracts::intelligence_interop_v4::MultimodalV4ProcessRequest,
+    ) -> Result<
+        medscale_contracts::intelligence_interop_v4::MultimodalV4ProcessResponse,
+        AuthorityError,
+    > {
         let resp = self.dispatch(
             Capability::PrivacyRead,
             RequestBody::MultimodalV4Process {
@@ -939,11 +947,14 @@ impl CliSession {
         Ok(*response)
     }
 
-    /// Wave 3 native DICOM Part 10 + PS3.15 header/UID/pixel blackout/SR de-identification.
+    /// Native DICOM Part 10 + PS3.15 header/UID/pixel blackout/SR de-identification.
     pub fn dicom_v4_deidentify(
         &mut self,
-        request: medscale_contracts::openmed_wave3::DicomV4DeidentifyRequest,
-    ) -> Result<medscale_contracts::openmed_wave3::DicomV4DeidentifyResponse, AuthorityError> {
+        request: medscale_contracts::intelligence_interop_v4::DicomV4DeidentifyRequest,
+    ) -> Result<
+        medscale_contracts::intelligence_interop_v4::DicomV4DeidentifyResponse,
+        AuthorityError,
+    > {
         let resp = self.dispatch(
             Capability::PrivacyRead,
             RequestBody::DicomV4Deidentify {
@@ -956,11 +967,12 @@ impl CliSession {
         Ok(*response)
     }
 
-    /// Wave 3 healthcare interoperability operations (FHIR $de-identify, SMART, HL7v2, C-CDA, X12, OMOP).
+    /// Healthcare interoperability operations (FHIR $de-identify, SMART, HL7v2, C-CDA, X12, OMOP).
     pub fn interop_v4_process(
         &mut self,
-        request: medscale_contracts::openmed_wave3::InteropV4ProcessRequest,
-    ) -> Result<medscale_contracts::openmed_wave3::InteropV4ProcessResponse, AuthorityError> {
+        request: medscale_contracts::intelligence_interop_v4::InteropV4ProcessRequest,
+    ) -> Result<medscale_contracts::intelligence_interop_v4::InteropV4ProcessResponse, AuthorityError>
+    {
         let resp = self.dispatch(
             Capability::InteropV4Read,
             RequestBody::InteropV4Process {
@@ -973,11 +985,12 @@ impl CliSession {
         Ok(*response)
     }
 
-    /// Wave 3 clinical agent governance kernel (ActionGraph, FSM, ApprovalToken, InjectionGuard, drafts).
+    /// Clinical agent governance kernel (ActionGraph, FSM, ApprovalToken, InjectionGuard, drafts).
     pub fn agent_v4_govern(
         &mut self,
-        request: medscale_contracts::openmed_wave3::AgentV4GovernRequest,
-    ) -> Result<medscale_contracts::openmed_wave3::AgentV4GovernResponse, AuthorityError> {
+        request: medscale_contracts::intelligence_interop_v4::AgentV4GovernRequest,
+    ) -> Result<medscale_contracts::intelligence_interop_v4::AgentV4GovernResponse, AuthorityError>
+    {
         let resp = self.dispatch(
             Capability::EvalV4Read,
             RequestBody::AgentV4Govern {
@@ -990,11 +1003,12 @@ impl CliSession {
         Ok(*response)
     }
 
-    /// Wave 3 MCP tool registry, SSRF endpoint policy & ConsentReceipt verification.
+    /// MCP tool registry, SSRF endpoint policy & ConsentReceipt verification.
     pub fn mcp_v4_policy_check(
         &mut self,
-        request: medscale_contracts::openmed_wave3::McpV4PolicyCheckRequest,
-    ) -> Result<medscale_contracts::openmed_wave3::McpV4PolicyCheckResponse, AuthorityError> {
+        request: medscale_contracts::intelligence_interop_v4::McpV4PolicyCheckRequest,
+    ) -> Result<medscale_contracts::intelligence_interop_v4::McpV4PolicyCheckResponse, AuthorityError>
+    {
         let resp = self.dispatch(
             Capability::EvalV4Read,
             RequestBody::McpV4PolicyCheck {
@@ -1007,11 +1021,12 @@ impl CliSession {
         Ok(*response)
     }
 
-    /// Wave 3 deterministic evaluation harness & DUA outside-repo path guard.
+    /// Deterministic evaluation harness & DUA outside-repo path guard.
     pub fn eval_v4_run(
         &mut self,
-        request: medscale_contracts::openmed_wave3::EvalV4RunRequest,
-    ) -> Result<medscale_contracts::openmed_wave3::EvalV4RunResponse, AuthorityError> {
+        request: medscale_contracts::intelligence_interop_v4::EvalV4RunRequest,
+    ) -> Result<medscale_contracts::intelligence_interop_v4::EvalV4RunResponse, AuthorityError>
+    {
         let resp = self.dispatch(
             Capability::EvalV4Read,
             RequestBody::EvalV4Run {
@@ -1024,11 +1039,11 @@ impl CliSession {
         Ok(*response)
     }
 
-    /// Wave G governed `medscale-skills` discovery, inspection, and execution.
+    /// Governed `medscale-skills` discovery, inspection, and execution.
     pub fn skills_v4_execute(
         &mut self,
-        request: medscale_contracts::openmed_wave3::SkillsV4Request,
-    ) -> Result<medscale_contracts::openmed_wave3::SkillsV4Response, AuthorityError> {
+        request: medscale_contracts::intelligence_interop_v4::SkillsV4Request,
+    ) -> Result<medscale_contracts::intelligence_interop_v4::SkillsV4Response, AuthorityError> {
         let resp = self.dispatch(
             Capability::EvalV4Read,
             RequestBody::SkillsV4Execute {

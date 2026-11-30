@@ -1941,7 +1941,7 @@ class RehearsalReport(AttestationReport):
             f"- Status: `{payload['status']}` (`{payload['reason_code']}`)",
             f"- Failed phase: `{payload['failed_phase']}`",
             f"- Commit: `{payload['commit']}`",
-            f"- OpenMed version: `{payload['medscale_version']}`",
+            f"- MedScale version: `{payload['medscale_version']}`",
             f"- Host kind: `{payload['host']['kind']}`",
             f"- Boundary: `{boundary['kind']}` (`{boundary['mechanism']}`)",
             f"- Boundary isolated: `{str(boundary['isolated']).lower()}`",

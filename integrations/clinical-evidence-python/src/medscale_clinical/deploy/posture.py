@@ -1685,7 +1685,7 @@ class LaneReport:
         body = self.to_dict()
         contract = body["contract"]
         lines = [
-            f"OpenMed deploy posture lane: {body['status']} "
+            f"MedScale deploy posture lane: {body['status']} "
             f"(contract {contract['id']}, {contract['security_profile']})"
         ]
         for result in self.results:

@@ -670,7 +670,7 @@ def _import_optional_dependency(
             install = "Install or repair the core medscale package"
         else:
             install = (
-                f'Install the optional extra with `pip install "openmed[{extra}]"`'
+                f'Install the optional extra with `pip install "medscale-clinical[{extra}]"`'
             )
         raise ImportError(
             f"The {module_name} Chinese segmentation backend is unavailable. "

@@ -183,7 +183,7 @@ class ComparatorMatrixReport:
             "| Field | Value |",
             "|---|---|",
             f"| Suite | `{self.suite}` |",
-            f"| OpenMed Model | `{self.model_name}` |",
+            f"| MedScale Model | `{self.model_name}` |",
             f"| Device | `{self.device}` |",
             f"| Fixtures | {_format_value(self.fixture_count)} |",
         ]

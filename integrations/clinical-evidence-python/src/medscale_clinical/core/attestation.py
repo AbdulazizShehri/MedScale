@@ -715,7 +715,7 @@ class NoEgressAttestation(AttestationReport):
             "",
             f"- Status: `{payload['status']}` (`{payload['reason_code']}`)",
             f"- Commit: `{payload['commit']}`",
-            f"- OpenMed version: `{payload['medscale_version']}`",
+            f"- MedScale version: `{payload['medscale_version']}`",
             f"- Host kind: `{payload['host']['kind']}`",
             f"- Boundary: `{boundary['kind']}` (`{boundary['mechanism']}`)",
             f"- Boundary isolated: `{str(boundary['isolated']).lower()}`",

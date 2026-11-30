@@ -16,6 +16,6 @@
   },
   "required": ["action", "decided_at", "decision_id", "evidence_digest", "policy_id", "policy_version", "resolution_id", "reviewer_digest", "schema_version", "selected_canonical_key"],
   "schema_version": 1,
-  "title": "OpenMedIdentityReviewDecision",
+  "title": "MedScaleIdentityReviewDecision",
   "type": "object"
 }

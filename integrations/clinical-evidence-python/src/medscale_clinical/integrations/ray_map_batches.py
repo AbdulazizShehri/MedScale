@@ -365,7 +365,7 @@ def _deidentified_texts(result: Any, *, expected: int) -> list[str]:
         raise TypeError("MedScale batch results must contain an item sequence")
     if len(items) != expected:
         raise ValueError(
-            f"OpenMed returned {len(items)} result(s) for {expected} input(s)"
+            f"MedScale returned {len(items)} result(s) for {expected} input(s)"
         )
     return [_deidentified_text(item) for item in items]
 

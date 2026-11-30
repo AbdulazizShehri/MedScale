@@ -1,4 +1,4 @@
-//! OpenMed v4.0.0 model ecosystem capabilities: device-tier recommendations,
+//! MedScale v4 model ecosystem capabilities: device-tier recommendations,
 //! manifest diffing, MedScale model cards, RFC 8785 I-JSON JCS canonicalization,
 //! fixed-point decision calibration validation, RAM/disk preflight, and ordered
 //! batch evaluation helpers.

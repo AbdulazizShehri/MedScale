@@ -781,7 +781,7 @@ def get_tool(name: str) -> ToolDefinition:
     try:
         return TOOLS[name]
     except KeyError as exc:
-        raise KeyError(f"unknown OpenMed tool {name!r}") from exc
+        raise KeyError(f"unknown MedScale tool {name!r}") from exc
 
 
 __all__ = [

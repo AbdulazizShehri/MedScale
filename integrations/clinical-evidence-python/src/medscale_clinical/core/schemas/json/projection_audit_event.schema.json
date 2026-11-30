@@ -15,6 +15,6 @@
   },
   "required": ["event_id", "namespace", "occurred_at", "operation", "outcome", "reason_code", "request_digest", "resource_digest", "schema_version"],
   "schema_version": 1,
-  "title": "OpenMedProjectionAuditEvent",
+  "title": "MedScaleProjectionAuditEvent",
   "type": "object"
 }

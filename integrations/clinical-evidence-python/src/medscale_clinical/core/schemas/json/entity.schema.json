@@ -39,6 +39,6 @@
     "regulatory_tags"
   ],
   "schema_version": 1,
-  "title": "OpenMedEntity",
+  "title": "MedScaleEntity",
   "type": "object"
 }

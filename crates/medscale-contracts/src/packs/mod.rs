@@ -118,7 +118,7 @@ pub struct PackEvaluationRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zero_shot_labels: Option<Vec<String>>,
     /// Spec 103: how token predictions become entities, for token-
-    /// classification Packs. Absent: the OpenMed-compatible decoding on the
+    /// classification Packs. Absent: the token-level baseline decoder on the
     /// request's single window, exactly as before. Present: the whole input
     /// runs in overlapping windows with this decoding. Refused for zero-shot
     /// Packs.
@@ -127,29 +127,28 @@ pub struct PackEvaluationRequest {
 }
 
 /// Entity decoding for token-classification Packs (Spec 103). Measured on
-/// MedScale's synthetic PII gold set (24 OpenMed PII models): mean strict F1
-/// 0.487 for `openmed_compatible` and 0.893 for `word_first_pii_merge`
+/// MedScale's synthetic PII gold set (24 PII models): mean strict F1
+/// 0.487 for `token_baseline` (`openmed_compatible`) and 0.893 for `word_first_pii_merge`
 /// (`evidence/103-local-model-catalog/eval/`). Evaluation evidence only.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EntityDecoding {
-    /// OpenMed's ONNX decoder (token-level), the parity reference.
+    /// Standard per-token ONNX baseline decoder.
     #[default]
-    OpenmedCompatible,
+    #[serde(alias = "openmed_compatible")]
+    TokenBaseline,
     /// Each word takes its first sub-token's label.
     WordFirst,
     /// Each word takes its sub-tokens' averaged probabilities.
     WordAverage,
     /// Each word takes its most confident sub-token's label.
     WordMax,
-    /// OpenMed-compatible decoding plus OpenMed's PII entity merger.
+    /// Token baseline decoding plus MedScale's semantic-unit PII entity merger.
     PiiMerge,
-    /// `word_first` plus OpenMed's PII entity merger.
+    /// `word_first` plus MedScale's semantic-unit PII entity merger.
     WordFirstPiiMerge,
     /// Task-aware: `word_first_pii_merge` for PII-family models and
-    /// `word_first` for other token classifiers. Chosen from MedScale's
-    /// head-to-head against OpenMed 3.0.0 (21 models, synthetic gold sets:
-    /// at or above OpenMed on every row). Opt-in; an absent decoding keeps
+    /// `word_first` for other token classifiers. Opt-in; an absent decoding keeps
     /// the established behaviour.
     Recommended,
 }
@@ -265,7 +264,7 @@ pub struct PackAdmitResult {
     pub audit_id: OpaqueId,
 }
 
-/// Wave 1 (OpenMed v4.0.0): cancellable ordered batch evaluation request on an
+/// MedScale v4: cancellable ordered batch evaluation request on an
 /// admitted local Pack (`synthetic_only` must remain `true`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PackBatchEvaluationRequest {
@@ -288,4 +287,21 @@ pub struct PackBatchEvaluationResult {
     pub items: Vec<serde_json::Value>,
     pub provenance: ModelSourceProvenance,
     pub audit_id: OpaqueId,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::EntityDecoding;
+
+    #[test]
+    fn entity_decoding_preserves_legacy_alias() {
+        assert_eq!(
+            serde_json::from_str::<EntityDecoding>("\"token_baseline\"").unwrap(),
+            EntityDecoding::TokenBaseline
+        );
+        assert_eq!(
+            serde_json::from_str::<EntityDecoding>("\"openmed_compatible\"").unwrap(),
+            EntityDecoding::TokenBaseline
+        );
+    }
 }

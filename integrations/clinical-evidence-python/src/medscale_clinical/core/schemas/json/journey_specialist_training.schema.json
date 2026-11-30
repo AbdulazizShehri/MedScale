@@ -500,5 +500,5 @@
     {"$ref": "#/$defs/holdout_report"}
   ],
   "schema_version": 1,
-  "title": "OpenMedJourneySpecialistTraining"
+  "title": "MedScaleJourneySpecialistTraining"
 }

@@ -637,7 +637,7 @@ def _check_offline_mode(checks: list[dict[str, Any]]) -> None:
     enabled = env_flag_enabled(raw_value)
     rendered_value = _escape_control_characters(raw_value or "0")
     details = (
-        f"{'enabled' if enabled else 'disabled'} (OPENMED_OFFLINE={rendered_value})"
+        f"{'enabled' if enabled else 'disabled'} (MEDSCALE_OFFLINE={rendered_value})"
     )
     check = _check("medscale_offline", "PASS", details)
     check["enabled"] = enabled

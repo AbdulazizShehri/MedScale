@@ -4350,7 +4350,7 @@ def _format_audit_summary(report: Any) -> str:
     lines = [
         "Audit report summary",
         f"Policy: {report.policy or '-'}",
-        f"OpenMed version: {report.medscale_version or '-'}",
+        f"MedScale version: {report.medscale_version or '-'}",
         f"Document length: {report.document_length}",
         f"Reproducibility hash: {_pass_fail(report.repro_hash_matches())}",
         f"Signature: {signature}",
@@ -8138,7 +8138,7 @@ def _handle_init(args: argparse.Namespace) -> int:
         ) from exc
 
     lines = [
-        f"OpenMed {result.preset} scaffold ready at {result.destination}",
+        f"MedScale {result.preset} scaffold ready at {result.destination}",
     ]
     for status, paths in (
         ("created", result.created),

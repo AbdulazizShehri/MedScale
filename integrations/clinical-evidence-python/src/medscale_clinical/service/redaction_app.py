@@ -1087,7 +1087,7 @@ def _render_review_page(state: Mapping[str, Any]) -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OpenMed redaction review</title>
+  <title>MedScale redaction review</title>
   <style>
     :root {{ color-scheme: light dark; font-family: system-ui, sans-serif; }}
     body {{ max-width: 48rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }}
@@ -1098,7 +1098,7 @@ def _render_review_page(state: Mapping[str, Any]) -> str:
 </head>
 <body>
   <main>
-    <h1>OpenMed redaction review</h1>
+    <h1>MedScale redaction review</h1>
     <p>This page exposes aggregate counts and artifact status only.</p>
     <section aria-labelledby="operation-heading">
       <h2 id="operation-heading">Latest operation</h2>

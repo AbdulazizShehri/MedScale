@@ -13,6 +13,6 @@
   },
   "required": ["checkpoint_sequence", "created_at", "job_id", "manifest_digest", "schema_version", "state", "updated_at"],
   "schema_version": 1,
-  "title": "OpenMedIngestionJob",
+  "title": "MedScaleIngestionJob",
   "type": "object"
 }

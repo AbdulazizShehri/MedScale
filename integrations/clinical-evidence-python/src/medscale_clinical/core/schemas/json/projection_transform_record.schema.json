@@ -12,6 +12,6 @@
   },
   "required": ["created_at", "output_digest", "schema_version", "source_digest", "transform_id", "transform_type"],
   "schema_version": 1,
-  "title": "OpenMedProjectionTransformRecord",
+  "title": "MedScaleProjectionTransformRecord",
   "type": "object"
 }

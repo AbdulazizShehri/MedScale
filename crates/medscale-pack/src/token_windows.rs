@@ -297,23 +297,24 @@ pub fn decode_entities(
 
 /// How per-token predictions become entities.
 ///
-/// `OpenMedOnnx` is the default and reproduces OpenMed v3.0.0's ONNX decoder
-/// (and, for prefixed labels, Hugging Face `aggregation_strategy="simple"`):
+/// `TokenBaseline` is the default token-level decoder (matching Hugging Face
+/// `aggregation_strategy="simple"` for prefixed labels):
 /// every sub-token is labelled on its own, so a `B-` on a word-internal
 /// sub-token starts a new entity. The `Word*` strategies follow Hugging Face's
 /// word-level strategies: sub-tokens are grouped by the tokenizer's own word
 /// ids (its pre-tokenizer words), each word gets one label, and words are then
 /// grouped; a punctuation-only token is its own word. They never create spans
-/// beyond the tokens' offsets. On MedScale's synthetic PII gold set (24 OpenMed
-/// PII models, `evidence/103-local-model-catalog/eval/`), `WordFirst` with the
+/// beyond the tokens' offsets. On MedScale's synthetic PII gold set (24 PII
+/// models, `evidence/103-local-model-catalog/eval/`), `WordFirst` with the
 /// PII entity merger had a mean strict F1 of 0.893 against 0.487 for
-/// `OpenMedOnnx`; that is evaluation evidence on a small synthetic set, not a
+/// `TokenBaseline`; that is evaluation evidence on a small synthetic set, not a
 /// clinical claim.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EntityAggregation {
     #[default]
-    OpenMedOnnx,
+    #[serde(alias = "open_med_onnx", alias = "openmed_onnx")]
+    TokenBaseline,
     /// The label and score of each word's first sub-token.
     WordFirst,
     /// Softmax probabilities averaged over the word's sub-tokens.
@@ -352,7 +353,7 @@ pub fn decode_entities_by_word(
     threshold: f32,
     strategy: EntityAggregation,
 ) -> Vec<DecodedEntity> {
-    if strategy == EntityAggregation::OpenMedOnnx || word_ids.len() != tokens.len() {
+    if strategy == EntityAggregation::TokenBaseline || word_ids.len() != tokens.len() {
         return decode_entities(tokens, labels, text, threshold);
     }
     let mut chars: Vec<usize> = text.char_indices().map(|(b, _)| b).collect();
@@ -606,7 +607,7 @@ mod tests {
         assert_eq!(
             baseline.len(),
             3,
-            "OpenMed-compatible baseline is unchanged"
+            "Token-level baseline decoding is unchanged"
         );
         assert_eq!(
             decode_entities_by_word(
@@ -615,7 +616,7 @@ mod tests {
                 &l,
                 text,
                 0.0,
-                EntityAggregation::OpenMedOnnx
+                EntityAggregation::TokenBaseline
             ),
             baseline
         );
@@ -791,5 +792,18 @@ mod tests {
             ),
             decode_entities(&tokens, &l, text, 0.0)
         );
+    }
+
+    #[test]
+    fn entity_aggregation_preserves_legacy_aliases() {
+        for raw in [
+            "\"token_baseline\"",
+            "\"open_med_onnx\"",
+            "\"openmed_onnx\"",
+        ] {
+            let parsed: EntityAggregation = serde_json::from_str(raw)
+                .unwrap_or_else(|e| panic!("failed to deserialize {raw}: {e}"));
+            assert_eq!(parsed, EntityAggregation::TokenBaseline);
+        }
     }
 }

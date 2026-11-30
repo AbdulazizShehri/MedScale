@@ -1,7 +1,7 @@
 {
   "$id": "https://medscale.si/schemas/v4/models/portable-bundle.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "OpenMed portable model-bundle manifest",
+  "title": "MedScale portable model-bundle manifest",
   "description": "Canonical (RFC 8785) manifest stored as medscale-bundle.json. Every member is critical: readers reject unknown members and accept only critical_extensions they implement. Cross-field rules (sorted unique paths, declared references, acyclic fallbacks, and the format, platform, and precision tables) are enforced by the verifiers.",
   "schema_version": 1,
   "$defs": {

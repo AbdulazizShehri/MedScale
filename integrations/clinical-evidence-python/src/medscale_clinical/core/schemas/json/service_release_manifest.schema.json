@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/service_release_manifest.schema.json",
-  "title": "OpenMed v4.0 secure-service release manifest",
+  "title": "MedScale v4.0 secure-service release manifest",
   "description": "Operator-supplied, value-free evidence manifest for the v4.0 service release gate. Paths are portable and relative to the candidate checkout; they never enter the signed packet.",
   "type": "object",
   "additionalProperties": false,

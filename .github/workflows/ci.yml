@@ -197,6 +197,10 @@ jobs:
           test -f supply-chain/config.toml
           test -f supply-chain/audits.toml
           python3 scripts/check_public_repository_hygiene.py
+      - name: Verify MedScale identity alignment (strict)
+        run: |
+          python3 -m unittest scripts/tests/test_audit_medscale_identity.py
+          python3 scripts/audit_medscale_identity.py --strict
       - name: Verify MedScale catalog bundle (no network)
         run: |
           python3 -m unittest scripts/tests/test_medscale_catalog_bundle.py

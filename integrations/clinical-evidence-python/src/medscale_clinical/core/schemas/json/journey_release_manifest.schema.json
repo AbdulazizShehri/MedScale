@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/journey_release_manifest.schema.json",
-  "title": "OpenMed v3 Journey release manifest",
+  "title": "MedScale v3 Journey release manifest",
   "type": "object",
   "additionalProperties": false,
   "required": [

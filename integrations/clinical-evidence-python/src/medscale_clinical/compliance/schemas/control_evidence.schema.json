@@ -80,7 +80,7 @@
     "summary",
     "controls"
   ],
-  "title": "OpenMedIsoControlEvidencePack",
+  "title": "MedScaleIsoControlEvidencePack",
   "type": "object",
   "$defs": {
     "control": {

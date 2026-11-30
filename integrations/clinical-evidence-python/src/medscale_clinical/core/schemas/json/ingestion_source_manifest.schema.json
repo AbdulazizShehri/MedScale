@@ -13,6 +13,6 @@
   },
   "required": ["artifact_digests", "created_at", "manifest_id", "pipeline_digest", "policy_digest", "schema_version", "source_id"],
   "schema_version": 1,
-  "title": "OpenMedIngestionSourceManifest",
+  "title": "MedScaleIngestionSourceManifest",
   "type": "object"
 }

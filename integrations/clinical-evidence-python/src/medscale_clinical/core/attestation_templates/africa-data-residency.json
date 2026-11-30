@@ -12,9 +12,9 @@
       "policy_profile": "strict_no_leak",
       "attestation_title": "Rwanda host-local processing attestation",
       "residency_statement": "This artifact records host-local de-identification evidence that an organization can use when assessing Rwanda's rules for transfers and storage outside Rwanda. It does not establish whether every system in the organization's wider data flow stores personal data in Rwanda.",
-      "host_local_statement": "OpenMed reports that the de-identification computation ran in-process on the host. The attestation does not name the host and contains no source document content.",
-      "offline_enabled_statement": "The captured run evidence records OpenMed local-only mode and all bundled dependency offline flags as enabled. Confirm operating-system and network controls separately.",
-      "offline_disabled_statement": "The captured run evidence does not contain a complete OpenMed offline assertion. Treat the artifact as host-local processing evidence, not proof of an air-gapped or no-egress deployment.",
+      "host_local_statement": "MedScale reports that the de-identification computation ran in-process on the host. The attestation does not name the host and contains no source document content.",
+      "offline_enabled_statement": "The captured run evidence records MedScale local-only mode and all bundled dependency offline flags as enabled. Confirm operating-system and network controls separately.",
+      "offline_disabled_statement": "The captured run evidence does not contain a complete MedScale offline assertion. Treat the artifact as host-local processing evidence, not proof of an air-gapped or no-egress deployment.",
       "guide_field": "residency_statement"
     },
     {
@@ -26,9 +26,9 @@
       "policy_profile": "strict_no_leak",
       "attestation_title": "Ethiopia host-local processing attestation",
       "residency_statement": "This artifact records host-local de-identification evidence that an organization can use when assessing Ethiopia's local-storage and cross-border transfer rules, including the local-server requirement for personal data collected or obtained locally and prior approval for cross-border transfer of sensitive personal data. It does not replace an Authority determination or approval.",
-      "host_local_statement": "OpenMed reports that the de-identification computation ran in-process on the host. The attestation does not name the host and contains no source document content.",
-      "offline_enabled_statement": "The captured run evidence records OpenMed local-only mode and all bundled dependency offline flags as enabled. Confirm operating-system and network controls separately.",
-      "offline_disabled_statement": "The captured run evidence does not contain a complete OpenMed offline assertion. Treat the artifact as host-local processing evidence, not proof of an air-gapped or no-egress deployment.",
+      "host_local_statement": "MedScale reports that the de-identification computation ran in-process on the host. The attestation does not name the host and contains no source document content.",
+      "offline_enabled_statement": "The captured run evidence records MedScale local-only mode and all bundled dependency offline flags as enabled. Confirm operating-system and network controls separately.",
+      "offline_disabled_statement": "The captured run evidence does not contain a complete MedScale offline assertion. Treat the artifact as host-local processing evidence, not proof of an air-gapped or no-egress deployment.",
       "guide_field": "residency_statement"
     },
     {
@@ -40,9 +40,9 @@
       "policy_profile": "strict_no_leak",
       "attestation_title": "Kenya host-local processing attestation",
       "residency_statement": "This artifact records host-local de-identification evidence that an organization can use when assessing Kenya's safeguards, consent, and prescribed-local-processing requirements for transfers outside Kenya. It does not determine whether a transfer exception or prescribed category applies.",
-      "host_local_statement": "OpenMed reports that the de-identification computation ran in-process on the host. The attestation does not name the host and contains no source document content.",
-      "offline_enabled_statement": "The captured run evidence records OpenMed local-only mode and all bundled dependency offline flags as enabled. Confirm operating-system and network controls separately.",
-      "offline_disabled_statement": "The captured run evidence does not contain a complete OpenMed offline assertion. Treat the artifact as host-local processing evidence, not proof of an air-gapped or no-egress deployment.",
+      "host_local_statement": "MedScale reports that the de-identification computation ran in-process on the host. The attestation does not name the host and contains no source document content.",
+      "offline_enabled_statement": "The captured run evidence records MedScale local-only mode and all bundled dependency offline flags as enabled. Confirm operating-system and network controls separately.",
+      "offline_disabled_statement": "The captured run evidence does not contain a complete MedScale offline assertion. Treat the artifact as host-local processing evidence, not proof of an air-gapped or no-egress deployment.",
       "guide_field": "residency_statement"
     },
     {
@@ -54,9 +54,9 @@
       "policy_profile": "strict_no_leak",
       "attestation_title": "Egypt host-local processing attestation",
       "residency_statement": "This artifact records host-local de-identification evidence that an organization can use when assessing Egypt's licensing or authorization rules for cross-border transfer, storage, sharing, or processing. It is not a licence, permit, or adequacy decision from the Personal Data Protection Center.",
-      "host_local_statement": "OpenMed reports that the de-identification computation ran in-process on the host. The attestation does not name the host and contains no source document content.",
-      "offline_enabled_statement": "The captured run evidence records OpenMed local-only mode and all bundled dependency offline flags as enabled. Confirm operating-system and network controls separately.",
-      "offline_disabled_statement": "The captured run evidence does not contain a complete OpenMed offline assertion. Treat the artifact as host-local processing evidence, not proof of an air-gapped or no-egress deployment.",
+      "host_local_statement": "MedScale reports that the de-identification computation ran in-process on the host. The attestation does not name the host and contains no source document content.",
+      "offline_enabled_statement": "The captured run evidence records MedScale local-only mode and all bundled dependency offline flags as enabled. Confirm operating-system and network controls separately.",
+      "offline_disabled_statement": "The captured run evidence does not contain a complete MedScale offline assertion. Treat the artifact as host-local processing evidence, not proof of an air-gapped or no-egress deployment.",
       "guide_field": "residency_statement"
     }
   ]

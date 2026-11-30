@@ -82,6 +82,6 @@
     }
   ],
   "schema_version": 1,
-  "title": "OpenMedIdentityResolution",
+  "title": "MedScaleIdentityResolution",
   "type": "object"
 }

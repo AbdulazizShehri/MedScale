@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-audio-source-remove-confirmed"
+description = "Enables the audio_source_remove_confirmed command without any pre-configured scope."
+commands.allow = ["audio_source_remove_confirmed"]
+
+[[permission]]
+identifier = "deny-audio-source-remove-confirmed"
+description = "Denies the audio_source_remove_confirmed command without any pre-configured scope."
+commands.deny = ["audio_source_remove_confirmed"]

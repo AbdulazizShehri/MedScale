@@ -1344,7 +1344,7 @@ def _apply_metadata(
     extra: Mapping[str, str] | None = None,
 ) -> None:
     mlmodel.short_description = (
-        f"OpenMed Token Classification: {model_id} "
+        f"MedScale Token Classification: {model_id} "
         f"({num_labels} labels, max_seq={max_seq_length}, "
         f"quantization={quantization})"
     )

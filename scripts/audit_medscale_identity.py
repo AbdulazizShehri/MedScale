@@ -1,0 +1,651 @@
+#!/usr/bin/env python3
+"""Audit tracked repository files, CLI help output, and RC packages for MedScale identity consistency.
+
+Classifies any matches of inherited/superseded brand tokens (`openmed`, `open_med`,
+`open-med`, `mesc`, `medorigin`, `everhealth`, `scalefold`) into:
+  - allowed_provenance_and_legal
+  - allowed_immutable_history
+  - allowed_external_identifiers
+  - unnecessary_inherited_branding (must be 0 under --strict)
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict, dataclass
+import json
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+import sys
+
+BRAND_PATTERN = re.compile(
+    r"(?:openmed|(?<![a-z])open[_-]med(?![a-z])|medorigin|everhealth|scalefold|\bmesc(?:_[a-z0-9_]+)?\b)",
+    re.IGNORECASE,
+)
+
+# Product-facing surfaces must never use comment/legacy/compat exemptions.
+PRODUCT_UI_SURFACES = (
+    "apps/desktop-tauri/src/",
+    "apps/desktop-tauri/index.html",
+    "apps/desktop-tauri/src-tauri/tauri.conf.json",
+    "web/src/",
+    "web/public/",
+    "README.md",
+)
+
+EXPLICIT_ATTRIBUTION_MARKERS = (
+    "adapted from",
+    "modified from",
+    "derived from",
+    "ported from",
+    "maziyarpanahi/openmed",
+    "openmed-labs/",
+)
+
+# Comment-only provenance markers (never matched against UI/string literals outside tests).
+COMMENT_PROVENANCE_MARKERS = (
+    "retrieved via openmed",
+    "ported logic",
+    "openmed_clinical",
+    "openmed.",
+    "openmed v3",
+    "openmed v4",
+    "openmed 3.0",
+    "openmed's",
+    "as in openmed",
+    "as openmed",
+    "by openmed",
+    "of openmed",
+    "like openmed",
+    "like_openmed",
+    "_openmed_",
+    "the_openmed_",
+    "in openmed",
+    "every openmed",
+    "openmed under",
+    "openmed==",
+    "port of openmed",
+    "ported openmed",
+    "(openmed",
+    "openmed `",
+    "openmed applies",
+    "openmed validators",
+    "openmed merger",
+    "openmed pii entity merger",
+    "openmed mlx",
+    "openmed bert",
+    "openmed falls back",
+    "openmed computes",
+    "openmed searches",
+    "openmed names",
+    "openmed defaults",
+    "openmed default",
+    "openmed splits",
+    "openmed returns",
+    "openmed model",
+    "openmed python",
+    "openmed family",
+    "openmed docstring",
+    "openmed zero-shot",
+    "openmed reference",
+    "openmed claim ledger",
+    "github.com/maziyarpanahi",
+    "openmed.life",
+    "openmed/",
+    "openmed@",
+    "openmed-maintained",
+    "maintained by openmed",
+    "used by openmed",
+    "openmed modification",
+    "openmed curated",
+    "openmed extension",
+    "openmed chinese surname",
+    "openmed clinical protection",
+    "openmed-generated",
+    "openmed-compatible",
+    "openmed_compatible",
+    "openmed head-to-head",
+    "pinned openmed",
+    "expected-runnable row without its own run; openmed",
+    "reproduces",
+    "medspacy",
+)
+
+# Strictly scoped external identifiers, HF model families, and backwards-compat aliases.
+EXTERNAL_ID_LINE_PATTERNS = (
+    re.compile(r"https://huggingface\.co/OpenMed"),
+    re.compile(r"OpenMed/[A-Za-z0-9_.\-]*"),
+    re.compile(r"openmed/[a-z0-9_.\-]+"),
+    re.compile(r"OpenMed-(?:NER|PII|ZeroShot)-[A-Za-z0-9\-]+"),
+    re.compile(r"openmed-pii-[a-z0-9\-]+"),
+    re.compile(r"OpenMed-PII-\*"),
+    re.compile(r"hf-openmed-[a-z0-9\-]+"),
+    re.compile(r"OpenMed__(?:Synthetic[A-Za-z0-9\-]*|[A-Za-z0-9\-]+)"),
+    re.compile(r"OpenMed_linked"),
+    re.compile(r"openmed-ner-tiny"),
+    re.compile(r"@misc\{panahi\d+openmed"),
+    re.compile(r"(?:\\?\"|')openmed_compatible(?:\\?\"|')"),
+    re.compile(r"(?:\\?\"|')open_med_onnx(?:\\?\"|')"),
+    re.compile(r"(?:\\?\"|')openmed_onnx(?:\\?\"|')"),
+    re.compile(r"(?:\\?\"|')openmed_default(?:\\?\"|')"),
+    re.compile(r"(?:\\?\"|')openmed-calendar-table(?:\\?\"|')"),
+    re.compile(r"(?:\\?\"|')openmed_baseline(?:\\?\"|')"),
+    re.compile(r"(?:\\?\"|')openmed/v4(?:\\?\"|')"),
+    re.compile(r"\"python-worker\""),
+    re.compile(r"openmed-python-"),
+    re.compile(r"\"openmed_version\""),
+    re.compile(r"071-openmed-evidence-center/CLAIM_LEDGER\.json"),
+    re.compile(r'\["openmed",\s*"mesc",\s*"medorigin",\s*"everhealth"\]'),
+    re.compile(r'(?:"|\\")OPENMED AHEAD(?:"|\\")'),
+    re.compile(r"\bpub use external_artifact as mesc\b"),
+    re.compile(r"\bMESC(?:_RELEASE[A-Z_]*|\s+(?:admit|verify))\b"),
+    re.compile(r"https://github\.com/TheHalfMoon/MESC/"),
+    re.compile(r"\"not a real MESC release\""),
+    re.compile(r"mesc_artifact"),
+    re.compile(r"\bmesc_admit_"),
+)
+
+UNIT_TEST_FN_EXTERNAL_REFS = (
+    re.compile(r"\bfn\s+[a-z0-9_]*(?:like_openmed|reproduces_openmed|openmed_mlx_export|openmed_reference|openmed_repositories)[a-z0-9_]*\("),
+)
+
+SPEC_SEPARATION_TEST_PATTERNS = (
+    re.compile(r"assert!?\("),
+    re.compile(r"\.contains\("),
+    re.compile(r'row\.label != "MESC"'),
+    re.compile(r"\bseparate MESC project\b"),
+    re.compile(r"\bMESC project separation\b"),
+    re.compile(r"\bMESC absence\b"),
+    re.compile(r"\bno MESC artifact\b"),
+    re.compile(r"verdict:\s*\"OPENMED AHEAD\""),
+    re.compile(r"what OpenMed still does better"),
+    re.compile(r"See where OpenMed is ahead"),
+)
+
+
+def _is_legal_or_provenance_path(rel_posix: str) -> bool:
+    name = PurePosixPath(rel_posix).name.upper()
+    if name in {
+        "LICENSE",
+        "LICENSE.TXT",
+        "LICENSE.MD",
+        "NOTICE",
+        "NOTICE.TXT",
+        "NOTICE.MD",
+        "UPSTREAM.MD",
+        "THIRD_PARTY_NOTICES.MD",
+    }:
+        return True
+    if any(
+        rel_posix.startswith(prefix)
+        for prefix in (
+            "third_party/",
+            "supply-chain/",
+            "docs/identity/",
+            "docs/legal/",
+        )
+    ):
+        return True
+    if "/third_party/" in rel_posix or rel_posix.endswith(
+        ("/UPSTREAM.md", "/NOTICE", "/LICENSE")
+    ):
+        return True
+    if rel_posix in {
+        "apps/desktop-tauri/src/identity.test.ts",
+        "scripts/audit_medscale_identity.py",
+        "scripts/check_public_repository_hygiene.py",
+        "scripts/tests/test_audit_medscale_identity.py",
+        "integrations/clinical-evidence-python/README.md",
+    }:
+        return True
+    return False
+
+
+def _is_immutable_history_path(rel_posix: str) -> bool:
+    if any(
+        rel_posix.startswith(prefix)
+        for prefix in (
+            "specs/",
+            "evidence/",
+            "fixtures/",
+            "docs/handoff/",
+            "docs/beta/",
+            "docs/security/",
+            "docs/clinical/",
+            "docs/privacy/",
+            "scripts/evaluation/",
+            "scripts/qualification/",
+        )
+    ):
+        return True
+    if rel_posix in {
+        "scripts/run_comparative_benchmarks.py",
+        "scripts/gen_mesc_036_fixtures.py",
+        "scripts/tests/test_run_comparative_benchmarks.py",
+    }:
+        return True
+    return False
+
+
+def _is_product_ui_surface(rel_posix: str) -> bool:
+    return any(rel_posix.startswith(p) or rel_posix == p for p in PRODUCT_UI_SURFACES)
+
+
+def _is_comment_line(line: str) -> bool:
+    stripped = line.lstrip()
+    return stripped.startswith(("//", "#", "/*", "*"))
+
+
+def _is_data_or_test_path(rel_posix: str) -> bool:
+    return (
+        "/tests/" in rel_posix
+        or rel_posix.endswith(("_test.rs", "_tests.rs", ".test.ts", ".test.mjs", ".test.tsx"))
+        or PurePosixPath(rel_posix).name.startswith("test_")
+    )
+
+
+def _is_external_identifier_context(rel_posix: str, text_line: str) -> bool:
+    if rel_posix in {
+        ".gitattributes",
+        ".github/workflows/model-qualification.yml",
+        ".github/workflows/model-qualification-batch.yml",
+        ".github/workflows/perf-ab.yml",
+    }:
+        return True
+    if rel_posix.startswith("crates/medscale-clinical/src/data/") and (
+        _is_comment_line(text_line) or '"openmed-' in text_line or "OpenMed" in text_line
+    ):
+        return True
+    for pat in EXTERNAL_ID_LINE_PATTERNS:
+        if pat.search(text_line):
+            return True
+    if _is_data_or_test_path(rel_posix) and any(p.search(text_line) for p in SPEC_SEPARATION_TEST_PATTERNS):
+        return True
+    if rel_posix in {
+        "crates/medscale-desktop/src/utility_surfaces.rs",
+    } and any(p.search(text_line) for p in SPEC_SEPARATION_TEST_PATTERNS):
+        return True
+    if rel_posix in {
+        "crates/medscale-contracts/src/doctor/mod.rs",
+        "crates/medscale-contracts/src/external_artifact/mod.rs",
+        "crates/medscale-contracts/src/fixture_ui/mod.rs",
+        "crates/medscale-contracts/tests/external_artifact_import_compatibility.rs",
+        "crates/medscale-core/src/doctor.rs",
+        "crates/medscale-pack/src/external_artifact_verify.rs",
+        "crates/medscale-pack/src/lib.rs",
+        "crates/medscale-pack/Cargo.toml",
+    } and "mesc" in text_line.lower():
+        return True
+    if rel_posix == "crates/medscale-core/src/authority/facade.rs" and "mesc_epochs" in text_line:
+        return True
+    if rel_posix.startswith("crates/medscale-core/tests/external_artifact_") and "mesc" in text_line.lower():
+        return True
+    if rel_posix.startswith("crates/") and any(p.search(text_line) for p in UNIT_TEST_FN_EXTERNAL_REFS):
+        return True
+    if rel_posix == "crates/medscale-pack/src/gliner_runtime.rs" and "OpenMed GLiNER span" in text_line:
+        return True
+    return False
+
+
+def _is_package_script_legal_line(rel_posix: str, text_line: str) -> bool:
+    if rel_posix not in {"scripts/package-tauri-preview.ps1", "scripts/package-tauri-release.ps1"}:
+        return False
+    lower = text_line.lower()
+    return any(
+        tok in lower
+        for tok in (
+            "third_party/",
+            "maziyarpanahi/openmed",
+            "licenses/openmed-v3.0.0",
+            "licenses/medscale-model-catalog-v3",
+            "bundles the openmed v3.0.0 model catalog",
+        )
+    )
+
+
+def classify_line(rel_posix: str, line_no: int, line: str) -> AuditFinding | None:
+    m = BRAND_PATTERN.search(line)
+    if not m:
+        return None
+    lower_line = line.lower()
+
+    if _is_legal_or_provenance_path(rel_posix) or _is_package_script_legal_line(rel_posix, line):
+        category = "allowed_provenance_and_legal"
+    elif _is_immutable_history_path(rel_posix):
+        category = "allowed_immutable_history"
+    elif _is_product_ui_surface(rel_posix):
+        # Product UI and README allow only exact HuggingFace OpenMed/... model IDs (if any).
+        if re.search(r"\"OpenMed/[A-Za-z0-9_.\-]+\"", line):
+            category = "allowed_external_identifiers"
+        else:
+            category = "unnecessary_inherited_branding"
+    elif any(marker in lower_line for marker in EXPLICIT_ATTRIBUTION_MARKERS) and (
+        _is_comment_line(line) or "maziyarpanahi/openmed" in lower_line or "openmed-labs/" in lower_line
+    ):
+        category = "allowed_provenance_and_legal"
+    elif _is_external_identifier_context(rel_posix, line):
+        category = "allowed_external_identifiers"
+    elif (_is_comment_line(line) or _is_data_or_test_path(rel_posix)) and any(
+        marker in lower_line for marker in COMMENT_PROVENANCE_MARKERS
+    ):
+        category = "allowed_provenance_and_legal"
+    elif rel_posix.startswith("integrations/") and _is_integrations_compat_line(rel_posix, line):
+        category = "allowed_external_identifiers"
+    else:
+        category = "unnecessary_inherited_branding"
+
+    return AuditFinding(
+        category=category,
+        path=rel_posix,
+        line=line_no,
+        match=m.group(0),
+        snippet=line.strip()[:160],
+    )
+
+
+def _is_integrations_compat_line(rel_posix: str, line: str) -> bool:
+    """Only allow explicit upstream fixtures, attribution, wire tokens, or compat symbol aliases inside integrations/."""
+    lower = line.lower()
+    if rel_posix == "integrations/clinical-evidence-python/pyproject.toml" and "third_party/openmed/" in lower:
+        return True
+    if rel_posix in {
+        "integrations/medscale-kit-web/package.json",
+        "integrations/medscale-sdk-ts/package.json",
+    } and "adapted from openmed v4.0.0 apache-2.0" in lower:
+        return True
+    if rel_posix == "integrations/medscale-kit-web/tests/kit_web.test.mjs" and "huggingface openmed lookup" in lower:
+        return True
+    if "integrations/clinical-evidence-python/tests/upstream_reference/" in rel_posix:
+        return True
+    if rel_posix.startswith("integrations/medscale-cross-platform/"):
+        if (
+            "/tests/fixtures/" in rel_posix
+            or "/tests/mobile/" in rel_posix
+            or "/scripts/parity/" in rel_posix
+            or (_is_comment_line(line) and "openmed" in lower)
+        ):
+            return True
+    if not rel_posix.startswith("integrations/clinical-evidence-python/"):
+        return False
+    if _is_data_or_test_path(rel_posix):
+        return True
+    if rel_posix.startswith(
+        (
+            "integrations/clinical-evidence-python/src/medscale_clinical/clinical/data/",
+            "integrations/clinical-evidence-python/src/medscale_clinical/clinical/exporters/fhir/definitions/",
+            "integrations/clinical-evidence-python/src/medscale_clinical/clinical/grounding/data/",
+            "integrations/clinical-evidence-python/src/medscale_clinical/clinical/relations/data/",
+            "integrations/clinical-evidence-python/src/medscale_clinical/core/data/",
+            "integrations/clinical-evidence-python/src/medscale_clinical/core/decoding/OFFSET_CONTRACT.md",
+            "integrations/clinical-evidence-python/src/medscale_clinical/eval/",
+            "integrations/clinical-evidence-python/src/medscale_clinical/mcp/fixtures/",
+            "integrations/clinical-evidence-python/src/medscale_clinical/processing/resources/segmenter/",
+            "integrations/clinical-evidence-python/src/medscale_clinical/training/",
+        )
+    ) and any(
+        tok in lower
+        for tok in (
+            "openmed/",
+            "openmed.",
+            "openmed-",
+            "@openmed-",
+            "openmed-maintained",
+            "openmed-authored",
+            "openmed dedicates",
+            "openmed synthetic",
+            "maintained by openmed",
+            "openmed curated",
+            "openmed extension",
+            "openmed chinese surname",
+            "openmed clinical protection",
+            "used by openmed",
+            "openmed modification",
+            "openmed-generated",
+            "openmed's",
+            "openmed exchanges entity spans",
+            "openmedmlxtests.swift",
+            "com/openmed/",
+            "_openmed_fhir_extension_base_url",
+            "openmed_runner",
+            "openmed://",
+            "openmed-indic-alias",
+            '"openmed',
+        )
+    ):
+        return True
+    if rel_posix.endswith("attestation.schema.json") and '"OPENMED_OFFLINE"' in line:
+        return True
+    if rel_posix.endswith(".schema.json") and any(tok in lower for tok in ('"openmed"', "openmed.", "openmed-")):
+        return True
+    # Explicitly scope code-level backwards-compatibility aliases, wire names, and internal sentinels;
+    # reject arbitrary product-facing English prose or HTML headings like <h1>OpenMed ...</h1>.
+    if re.search(r"<(?:title|h[1-6])>", lower) or "pip install openmed" in lower:
+        return False
+    compat_patterns = (
+        r"\b_?openmed_[a-z0-9_]+\b",
+        r"\b[a-z0-9_]+_openmed(?:_[a-z0-9_]+)?\b",
+        r"\b_?OPENMED_(?!OFFLINE\b)[A-Z0-9_{}]+\b",
+        r"OPENMED\[_-\]PHI",
+        r"__OPENMED_INTERNAL_QI__:",
+        r"\"prompt_name\":\s*\"openmed-clinical-workflow\"",
+        r"\bOpenMed[A-Z][A-Za-z0-9_]+\b",
+        r"\bDecisionRequestShape\.OPENMED\b",
+        r"\bOPENMED\s*=\s*\"medscale_clinical\"",
+        r"\"name\":\s*\"openmed_[a-z0-9_]+\"",
+        r"Patient/openmed-subject",
+        r"org\.openmed\.execution",
+        r"openmed://",
+        r"openmed\.[a-z0-9_.\-]+",
+        r"openmed-(?:provenance|auditevent|surrogate-vault|policy-migration|ack|population-risk|local-date-shift|redacted|response|\{|5a7751)",
+        r'class="openmed-[a-z0-9\-]+',
+        r"@openmed\.invalid",
+        r"/OpenMedSafeText",
+        r"openmed-mlx\.json",
+        r"\"[^\"]*OPENMED_\{",
+        r"\"?\^/openmed/",
+        r"\bmust be an openmed module\b",
+        r'_one\("OPENMED(?:-SYN)?"\)',
+        r'\("OPENMED",\s*"2\.16\.840',
+        r'"OPENMED",\s*"MR"',
+    )
+    return any(re.search(pat, line) for pat in compat_patterns)
+
+
+@dataclass(frozen=True)
+class AuditFinding:
+    category: str
+    path: str
+    line: int
+    match: str
+    snippet: str
+
+
+def scan_repository(repo_root: Path) -> dict[str, list[AuditFinding]]:
+    results: dict[str, list[AuditFinding]] = {
+        "allowed_provenance_and_legal": [],
+        "allowed_immutable_history": [],
+        "allowed_external_identifiers": [],
+        "unnecessary_inherited_branding": [],
+    }
+    raw_files = subprocess.check_output(
+        ["git", "ls-files", "-z"],
+        cwd=repo_root,
+    ).decode("utf-8", errors="replace").split("\0")
+
+    for rel in raw_files:
+        if not rel:
+            continue
+        rel_posix = rel.replace("\\", "/")
+        # Flag unnecessary donor branding in directory segments OR filenames.
+        if BRAND_PATTERN.search(rel_posix):
+            if _is_legal_or_provenance_path(rel_posix):
+                results["allowed_provenance_and_legal"].append(
+                    AuditFinding("allowed_provenance_and_legal", rel_posix, 0, "PATH", rel_posix)
+                )
+            elif _is_immutable_history_path(rel_posix):
+                results["allowed_immutable_history"].append(
+                    AuditFinding("allowed_immutable_history", rel_posix, 0, "PATH", rel_posix)
+                )
+            elif rel_posix.startswith("integrations/clinical-evidence-python/src/medscale_clinical/tests"):
+                results["allowed_external_identifiers"].append(
+                    AuditFinding("allowed_external_identifiers", rel_posix, 0, "PATH", rel_posix)
+                )
+            else:
+                results["unnecessary_inherited_branding"].append(
+                    AuditFinding("unnecessary_inherited_branding", rel_posix, 0, "PATH", rel_posix)
+                )
+
+        path = repo_root / rel
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        if b"\x00" in data[:4096]:
+            continue
+        text = data.decode("utf-8", errors="replace")
+        for idx, line in enumerate(text.splitlines(), 1):
+            finding = classify_line(rel_posix, idx, line)
+            if finding is not None:
+                results[finding.category].append(finding)
+    return results
+
+
+def audit_cli_binary(cli_bin: Path) -> list[AuditFinding]:
+    findings: list[AuditFinding] = []
+    commands = [
+        [],
+        ["status", "--help"],
+        ["capabilities", "--help"],
+        ["doctor", "--help"],
+        ["vault", "--help"],
+        ["patient", "--help"],
+        ["privacy", "--help"],
+        ["clinical", "--help"],
+        ["units", "--help"],
+        ["multimodal", "--help"],
+        ["dicom", "--help"],
+        ["interop", "--help"],
+        ["eval", "--help"],
+        ["batch", "--help"],
+        ["mcp", "--help"],
+        ["serve", "--help"],
+        ["skills", "--help"],
+        ["worker", "--help"],
+        ["packs", "--help"],
+        ["med-agent", "--help"],
+        ["data-source", "--help"],
+        ["snapshot", "--help"],
+        ["data-view", "--help"],
+        ["knowledge", "--help"],
+        ["research", "--help"],
+        ["project", "--help"],
+    ]
+    for sub in commands:
+        args = [str(cli_bin), *(sub if sub else ["--help"])]
+        proc = subprocess.run(args, capture_output=True, text=True, check=False, timeout=15)
+        combined = proc.stdout + "\n" + proc.stderr
+        cmd_label = "medscale " + (" ".join(sub) if sub else "--help")
+        for idx, line in enumerate(combined.splitlines(), 1):
+            m = BRAND_PATTERN.search(line)
+            if not m:
+                continue
+            if re.search(r"\"?OpenMed/[A-Za-z0-9_.\-]+\"?", line) or re.search(
+                r"\[aliases:\s*[^\]]*python-worker", line, re.IGNORECASE
+            ):
+                continue
+            findings.append(
+                AuditFinding(
+                    "unnecessary_inherited_branding",
+                    f"cli:{cmd_label}",
+                    idx,
+                    m.group(0),
+                    line.strip()[:160],
+                )
+            )
+    return findings
+
+
+def audit_rc_directory(rc_dir: Path) -> list[AuditFinding]:
+    findings: list[AuditFinding] = []
+    if not rc_dir.exists():
+        findings.append(
+            AuditFinding("unnecessary_inherited_branding", str(rc_dir), 0, "MISSING", "RC directory does not exist")
+        )
+        return findings
+    scannable_exts = {".md", ".txt", ".json", ".sums", ".xml", ".toml", ".yml", ".yaml"}
+    for p in sorted(rc_dir.rglob("*")):
+        rel = p.relative_to(rc_dir).as_posix()
+        if BRAND_PATTERN.search(rel):
+            if "third_party" in rel or "license" in p.name.lower() or "notice" in p.name.lower():
+                continue
+            findings.append(
+                AuditFinding("unnecessary_inherited_branding", f"rc:{rel}", 0, "PATH", rel)
+            )
+        if p.is_file() and (
+            p.suffix.lower() in scannable_exts
+            or p.name in {"SHA256SUMS", "RELEASE_NOTES.md", "NOTICE.md"}
+        ):
+            for idx, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                m = BRAND_PATTERN.search(line)
+                if not m:
+                    continue
+                lower = line.lower()
+                # Allow only explicit HF model IDs, verbatim third_party notices, or upstream Apache-2.0 attribution lines.
+                if (
+                    re.search(r"\"?OpenMed/[A-Za-z0-9_.\-]+\"?", line)
+                    or "third_party/" in lower
+                    or "licenses/medscale-model-catalog-v3" in lower
+                    or "bundles the openmed v3.0.0 model catalog" in lower
+                    or ("maziyarpanahi/openmed" in lower and ("apache-2.0" in lower or "license" in lower or "notice" in lower))
+                ):
+                    continue
+                findings.append(
+                    AuditFinding("unnecessary_inherited_branding", f"rc:{rel}", idx, m.group(0), line.strip()[:160])
+                )
+    return findings
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Audit MedScale product identity alignment.")
+    parser.add_argument("--repo-root", type=Path, default=Path("."))
+    parser.add_argument("--cli-bin", type=Path, default=None)
+    parser.add_argument("--rc-dir", type=Path, default=None)
+    parser.add_argument("--strict", action="store_true", help="Exit non-zero if any unnecessary inherited branding exists.")
+    parser.add_argument("--json", action="store_true", help="Emit structured JSON report.")
+    args = parser.parse_args(argv)
+
+    repo_root = args.repo_root.resolve()
+    grouped = scan_repository(repo_root)
+    if args.cli_bin is not None:
+        grouped["unnecessary_inherited_branding"].extend(audit_cli_binary(args.cli_bin))
+    if args.rc_dir is not None:
+        grouped["unnecessary_inherited_branding"].extend(audit_rc_directory(args.rc_dir))
+
+    counts = {k: len(v) for k, v in grouped.items()}
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "counts": counts,
+                    "unnecessary_inherited_branding": [
+                        asdict(item) for item in grouped["unnecessary_inherited_branding"]
+                    ],
+                },
+                indent=2,
+            )
+        )
+    else:
+        print("MedScale Identity Audit Summary:")
+        for k, c in counts.items():
+            print(f"  {k}: {c}")
+        if grouped["unnecessary_inherited_branding"]:
+            print("Unnecessary inherited branding hits:")
+            for item in grouped["unnecessary_inherited_branding"][:50]:
+                print(f"  - {item.path}:{item.line} [{item.match}] {item.snippet}")
+
+    if args.strict and counts["unnecessary_inherited_branding"] > 0:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

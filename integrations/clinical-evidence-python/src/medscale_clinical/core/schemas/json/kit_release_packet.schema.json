@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/kit_release_packet.schema.json",
-  "title": "OpenMed v4.0 portable-kit release evidence packet",
+  "title": "MedScale v4.0 portable-kit release evidence packet",
   "description": "Signed, value-free v4.0 MedScaleKit release decision. It carries controlled codes, counts, matrix identifiers and digests only: no paths, file contents, device identifiers, free text or key material.",
   "type": "object",
   "additionalProperties": false,

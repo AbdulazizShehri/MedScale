@@ -1,4 +1,4 @@
-//! OpenMed v4.0.0 Wave 3 healthcare interoperability engine:
+//! MedScale v4 healthcare interoperability engine:
 //! - FHIR R4 `$de-identify`, US Core & Bundle reference integrity
 //! - SMART on FHIR v1/v2 scope grammar & least-privilege audit
 //! - HL7v2 (`MSH`/`PID`/`NK1`/`PV1`/`OBR`/`OBX`/`NTE`) parser & scrubber

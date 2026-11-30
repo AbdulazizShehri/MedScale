@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/annotation-loss-report/1.0.0",
-  "title": "OpenMed Annotation Loss Report",
+  "title": "MedScale Annotation Loss Report",
   "type": "object",
   "additionalProperties": false,
   "required": ["compatibility_policy", "entries", "input_digest", "operation", "output_digest", "schema_version", "state"],

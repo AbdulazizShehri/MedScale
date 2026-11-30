@@ -14,6 +14,6 @@
   },
   "required": ["attempt", "classification", "job_id", "reason_code", "recorded_at", "retry_after", "retry_id", "schema_version"],
   "schema_version": 1,
-  "title": "OpenMedIngestionRetry",
+  "title": "MedScaleIngestionRetry",
   "type": "object"
 }

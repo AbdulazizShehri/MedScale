@@ -1,4 +1,4 @@
-//! OpenMed v4.0.0 Wave 3 clinical agent governance kernel, MCP security/SSRF
+//! MedScale v4 clinical agent governance kernel, MCP security/SSRF
 //! policy, and DUA-guarded evaluation harness (zero new external crates).
 
 use std::cmp::Reverse;

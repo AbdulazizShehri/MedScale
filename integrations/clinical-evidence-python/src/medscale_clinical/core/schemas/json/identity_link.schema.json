@@ -28,6 +28,6 @@
   },
   "required": ["active", "canonical_key", "evidence_digest", "link_id", "policy_id", "policy_version", "recorded_at", "schema_version", "source_key"],
   "schema_version": 1,
-  "title": "OpenMedIdentityLink",
+  "title": "MedScaleIdentityLink",
   "type": "object"
 }

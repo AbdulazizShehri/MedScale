@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/v3/interop/fhir-journey-roundtrip.schema.json",
-  "title": "OpenMed FHIR R4 Journey round-trip export",
+  "title": "MedScale FHIR R4 Journey round-trip export",
   "schema_version": "1.0.0",
   "type": "object",
   "additionalProperties": false,

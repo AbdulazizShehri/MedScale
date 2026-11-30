@@ -20,6 +20,6 @@
   },
   "required": ["action", "actor_type", "attributes", "conflict_id", "derivation_hash", "occurred_at", "policy_id", "policy_version", "rationale_code", "rejected_fact_ids", "resolution_id", "schema_version", "selected_fact_ids", "supersedes_resolution_id"],
   "schema_version": 1,
-  "title": "OpenMedJourneyResolutionEvent",
+  "title": "MedScaleJourneyResolutionEvent",
   "type": "object"
 }

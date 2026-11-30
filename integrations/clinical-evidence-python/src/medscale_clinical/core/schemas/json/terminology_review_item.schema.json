@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/terminology_review_item.schema.json",
-  "title": "OpenMed terminology review item",
+  "title": "MedScale terminology review item",
   "schema_version": "1.0.0",
   "type": "object",
   "additionalProperties": false,

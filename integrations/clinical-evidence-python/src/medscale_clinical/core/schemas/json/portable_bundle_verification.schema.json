@@ -1,7 +1,7 @@
 {
   "$id": "https://medscale.si/schemas/v4/models/portable-bundle-verification.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "OpenMed portable-bundle verification result",
+  "title": "MedScale portable-bundle verification result",
   "description": "Bounded, value-free verifier output: versions, digests, counts, indexes, decisions, and reason codes only.",
   "schema_version": 1,
   "type": "object",

@@ -13,7 +13,7 @@
         "consent_receipt_required": false,
         "state_changing": false
       },
-      "description": "Run OpenMed named-entity recognition on clinical text.",
+      "description": "Run MedScale named-entity recognition on clinical text.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -55,7 +55,7 @@
           },
           "model_name": {
             "default": "disease_detection_superclinical",
-            "description": "OpenMed model registry key, local model path, or model identifier.",
+            "description": "MedScale model registry key, local model path, or model identifier.",
             "type": "string"
           },
           "sentence_clean": {
@@ -2138,7 +2138,7 @@
           "compatibility_policy",
           "extensions"
         ],
-        "title": "OpenMed Fixed-Option Decision Result",
+        "title": "MedScale Fixed-Option Decision Result",
         "type": "object"
       },
       "stability": "stable",
@@ -4582,7 +4582,7 @@
         "consent_receipt_required": false,
         "state_changing": false
       },
-      "description": "List OpenMed model registry entries.",
+      "description": "List MedScale model registry entries.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -5302,7 +5302,7 @@
           "warnings",
           "review"
         ],
-        "title": "OpenMed Read Cohort Result",
+        "title": "MedScale Read Cohort Result",
         "type": "object"
       },
       "stability": "stable",
@@ -5832,7 +5832,7 @@
           "warnings",
           "review"
         ],
-        "title": "OpenMed Read Dataset Snapshot Result",
+        "title": "MedScale Read Dataset Snapshot Result",
         "type": "object"
       },
       "stability": "stable",
@@ -6362,7 +6362,7 @@
           "warnings",
           "review"
         ],
-        "title": "OpenMed Read Patient Journey Result",
+        "title": "MedScale Read Patient Journey Result",
         "type": "object"
       },
       "stability": "stable",
@@ -6893,7 +6893,7 @@
           "warnings",
           "review"
         ],
-        "title": "OpenMed Read Measure Results Result",
+        "title": "MedScale Read Measure Results Result",
         "type": "object"
       },
       "stability": "stable",
@@ -7423,7 +7423,7 @@
           "warnings",
           "review"
         ],
-        "title": "OpenMed Read Clinical Registry Result",
+        "title": "MedScale Read Clinical Registry Result",
         "type": "object"
       },
       "stability": "stable",
@@ -7953,7 +7953,7 @@
           "warnings",
           "review"
         ],
-        "title": "OpenMed Read Trial Review Result",
+        "title": "MedScale Read Trial Review Result",
         "type": "object"
       },
       "stability": "stable",
@@ -8880,7 +8880,7 @@
         "consent_receipt_required": true,
         "state_changing": true
       },
-      "description": "Run a stateful multi-step OpenMed workflow with server-side intermediate handles and PHI-safe egress.",
+      "description": "Run a stateful multi-step MedScale workflow with server-side intermediate handles and PHI-safe egress.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -9036,7 +9036,7 @@
         "consent_receipt_required": false,
         "state_changing": false
       },
-      "description": "Search OpenMed models from the canonical manifest by category, license, size and language.",
+      "description": "Search MedScale models from the canonical manifest by category, license, size and language.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {

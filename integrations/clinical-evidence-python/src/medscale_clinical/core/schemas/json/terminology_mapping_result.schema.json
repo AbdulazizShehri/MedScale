@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/terminology_mapping_result.schema.json",
-  "title": "OpenMed terminology mapping result",
+  "title": "MedScale terminology mapping result",
   "schema_version": "1.0.0",
   "type": "object",
   "additionalProperties": false,

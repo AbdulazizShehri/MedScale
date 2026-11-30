@@ -12,6 +12,6 @@
   },
   "required": ["decided_at", "decision_id", "outcome", "reason_code", "request_digest", "schema_version"],
   "schema_version": 1,
-  "title": "OpenMedProjectionPolicyDecision",
+  "title": "MedScaleProjectionPolicyDecision",
   "type": "object"
 }

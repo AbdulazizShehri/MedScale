@@ -270,7 +270,7 @@ def _resolve_arabic_region(tag: str) -> str:
         return locale
     if tag not in _warned:
         warnings.warn(
-            f"OpenMed: no Faker locale available for Arabic region {tag!r}; "
+            f"MedScale: no Faker locale available for Arabic region {tag!r}; "
             f"falling back to {LANG_TO_LOCALE['ar']!r}.",
             UserWarning,
             stacklevel=4,
@@ -322,7 +322,7 @@ def resolve_locale(
         backend = FAKER_BACKEND_LOCALE.get(locale)
         backend_note = f" backed by {backend!r}" if backend else ""
         warnings.warn(
-            f"OpenMed: language {lang!r} has no native Faker locale; "
+            f"MedScale: language {lang!r} has no native Faker locale; "
             f"using {locale!r}{backend_note}. Pass locale=... to override.",
             UserWarning,
             stacklevel=3,

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/reviewer_disagreement_report.schema.json",
-  "title": "OpenMed reviewer disagreement report",
+  "title": "MedScale reviewer disagreement report",
   "type": "object",
   "additionalProperties": false,
   "required": ["adjudication", "agreement", "has_suppressed_cells", "minimum_cell_size", "reason_adjudication", "schema_version", "suppressed_reason_cells"],

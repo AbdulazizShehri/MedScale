@@ -296,9 +296,9 @@ pub enum Capability {
     FederationRead,
     // Spec 103: local model catalog (read-only metadata; no network).
     ModelCatalogRead,
-    // OpenMed v4.0.0 Wave 2: clinical NLP & compositional UCUM (read-only, synthetic/bounded).
+    // Clinical NLP & compositional UCUM (read-only, synthetic/bounded).
     ClinicalV4Read,
-    // OpenMed v4.0.0 Wave 3: healthcare interop, agent governance & DUA-guarded eval.
+    // Healthcare interop, agent governance & DUA-guarded eval.
     InteropV4Read,
     EvalV4Read,
 }
@@ -1818,46 +1818,46 @@ pub enum RequestBody {
     ModelCatalogManifestDiff {
         request: Box<crate::model_catalog::ModelCatalogManifestDiffRequest>,
     },
-    // OpenMed v4.0.0 Wave 2: privacy presets, calendar/RTL/risk, clinical NLP & UCUM v4.
+    // Clinical privacy presets, calendar/RTL/risk, clinical NLP & UCUM v4.
     PrivacyV4Presets {
-        request: Box<crate::openmed_wave2::PrivacyV4PresetsRequest>,
+        request: Box<crate::clinical_privacy_v4::PrivacyV4PresetsRequest>,
     },
     PrivacyV4Deidentify {
-        request: Box<crate::openmed_wave2::PrivacyV4DeidentifyRequest>,
+        request: Box<crate::clinical_privacy_v4::PrivacyV4DeidentifyRequest>,
     },
     PrivacyV4DeidentifyBatch {
-        request: Box<crate::openmed_wave2::PrivacyV4DeidentifyBatchRequest>,
+        request: Box<crate::clinical_privacy_v4::PrivacyV4DeidentifyBatchRequest>,
     },
     PrivacyV4Risk {
-        request: Box<crate::openmed_wave2::PrivacyV4RiskRequest>,
+        request: Box<crate::clinical_privacy_v4::PrivacyV4RiskRequest>,
     },
     ClinicalV4Analyze {
-        request: Box<crate::openmed_wave2::ClinicalV4AnalyzeRequest>,
+        request: Box<crate::clinical_privacy_v4::ClinicalV4AnalyzeRequest>,
     },
     UnitsV4Convert {
-        request: Box<crate::openmed_wave2::UnitsV4ConvertRequest>,
+        request: Box<crate::clinical_privacy_v4::UnitsV4ConvertRequest>,
     },
-    // OpenMed v4.0.0 Wave 3: multimodal/DICOM, interop, agent kernel, MCP SSRF/consent, DUA eval.
+    // Multimodal/DICOM, interop, agent kernel, MCP SSRF/consent, DUA eval.
     MultimodalV4Process {
-        request: Box<crate::openmed_wave3::MultimodalV4ProcessRequest>,
+        request: Box<crate::intelligence_interop_v4::MultimodalV4ProcessRequest>,
     },
     DicomV4Deidentify {
-        request: Box<crate::openmed_wave3::DicomV4DeidentifyRequest>,
+        request: Box<crate::intelligence_interop_v4::DicomV4DeidentifyRequest>,
     },
     InteropV4Process {
-        request: Box<crate::openmed_wave3::InteropV4ProcessRequest>,
+        request: Box<crate::intelligence_interop_v4::InteropV4ProcessRequest>,
     },
     AgentV4Govern {
-        request: Box<crate::openmed_wave3::AgentV4GovernRequest>,
+        request: Box<crate::intelligence_interop_v4::AgentV4GovernRequest>,
     },
     McpV4PolicyCheck {
-        request: Box<crate::openmed_wave3::McpV4PolicyCheckRequest>,
+        request: Box<crate::intelligence_interop_v4::McpV4PolicyCheckRequest>,
     },
     EvalV4Run {
-        request: Box<crate::openmed_wave3::EvalV4RunRequest>,
+        request: Box<crate::intelligence_interop_v4::EvalV4RunRequest>,
     },
     SkillsV4Execute {
-        request: Box<crate::openmed_wave3::SkillsV4Request>,
+        request: Box<crate::intelligence_interop_v4::SkillsV4Request>,
     },
 }
 
@@ -2660,46 +2660,46 @@ pub enum ResponseBody {
     ModelCatalogManifestDiff {
         diff: Box<crate::model_catalog::ModelCatalogManifestDiffResponse>,
     },
-    // OpenMed v4.0.0 Wave 2 responses.
+    // Clinical privacy & NLP v4 responses.
     PrivacyV4Presets {
-        response: Box<crate::openmed_wave2::PrivacyV4PresetsResponse>,
+        response: Box<crate::clinical_privacy_v4::PrivacyV4PresetsResponse>,
     },
     PrivacyV4Deidentify {
-        response: Box<crate::openmed_wave2::PrivacyV4DeidentifyResponse>,
+        response: Box<crate::clinical_privacy_v4::PrivacyV4DeidentifyResponse>,
     },
     PrivacyV4DeidentifyBatch {
-        response: Box<crate::openmed_wave2::PrivacyV4DeidentifyBatchResponse>,
+        response: Box<crate::clinical_privacy_v4::PrivacyV4DeidentifyBatchResponse>,
     },
     PrivacyV4Risk {
-        response: Box<crate::openmed_wave2::PrivacyV4RiskResponse>,
+        response: Box<crate::clinical_privacy_v4::PrivacyV4RiskResponse>,
     },
     ClinicalV4Analyze {
-        response: Box<crate::openmed_wave2::ClinicalV4AnalyzeResponse>,
+        response: Box<crate::clinical_privacy_v4::ClinicalV4AnalyzeResponse>,
     },
     UnitsV4Convert {
-        response: Box<crate::openmed_wave2::UnitsV4ConvertResponse>,
+        response: Box<crate::clinical_privacy_v4::UnitsV4ConvertResponse>,
     },
-    // OpenMed v4.0.0 Wave 3 responses.
+    // Multimodal, interop, agent & eval v4 responses.
     MultimodalV4Process {
-        response: Box<crate::openmed_wave3::MultimodalV4ProcessResponse>,
+        response: Box<crate::intelligence_interop_v4::MultimodalV4ProcessResponse>,
     },
     DicomV4Deidentify {
-        response: Box<crate::openmed_wave3::DicomV4DeidentifyResponse>,
+        response: Box<crate::intelligence_interop_v4::DicomV4DeidentifyResponse>,
     },
     InteropV4Process {
-        response: Box<crate::openmed_wave3::InteropV4ProcessResponse>,
+        response: Box<crate::intelligence_interop_v4::InteropV4ProcessResponse>,
     },
     AgentV4Govern {
-        response: Box<crate::openmed_wave3::AgentV4GovernResponse>,
+        response: Box<crate::intelligence_interop_v4::AgentV4GovernResponse>,
     },
     McpV4PolicyCheck {
-        response: Box<crate::openmed_wave3::McpV4PolicyCheckResponse>,
+        response: Box<crate::intelligence_interop_v4::McpV4PolicyCheckResponse>,
     },
     EvalV4Run {
-        response: Box<crate::openmed_wave3::EvalV4RunResponse>,
+        response: Box<crate::intelligence_interop_v4::EvalV4RunResponse>,
     },
     SkillsV4Execute {
-        response: Box<crate::openmed_wave3::SkillsV4Response>,
+        response: Box<crate::intelligence_interop_v4::SkillsV4Response>,
     },
 }
 

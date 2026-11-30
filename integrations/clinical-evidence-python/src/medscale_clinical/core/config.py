@@ -912,7 +912,7 @@ def save_profile(profile_name: str, settings: Dict[str, Any]) -> Path:
     profile_path = PROFILES_DIR / f"{profile_name}.toml"
 
     lines = [
-        f"# OpenMed profile: {profile_name}",
+        f"# MedScale profile: {profile_name}",
         "# Custom profile configuration",
         "",
     ]

@@ -22,6 +22,6 @@
   },
   "required": ["attributes", "component_versions", "created_at", "dataset_id", "file_hashes", "license_tags", "manifest_hash", "parent_snapshot_ids", "query_hash", "record_count", "schema_hash", "schema_version", "snapshot_id", "source_artifact_ids", "source_fact_ids", "split_hashes"],
   "schema_version": 1,
-  "title": "OpenMedJourneyDatasetSnapshot",
+  "title": "MedScaleJourneyDatasetSnapshot",
   "type": "object"
 }

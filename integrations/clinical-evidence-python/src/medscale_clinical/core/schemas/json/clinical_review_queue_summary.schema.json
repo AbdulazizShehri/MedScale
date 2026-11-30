@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/clinical_review_queue_summary.schema.json",
-  "title": "OpenMed clinical review queue summary",
+  "title": "MedScale clinical review queue summary",
   "schema_version": "1.1.0",
   "type": "object",
   "additionalProperties": false,

@@ -5285,79 +5285,79 @@ impl CoreFacade {
                 })
             }
             RequestBody::PrivacyV4Presets { request } => {
-                let response = super::openmed_wave2::handle_presets(&request)?;
+                let response = super::clinical_privacy_v4::handle_presets(&request)?;
                 Ok(ResponseBody::PrivacyV4Presets {
                     response: Box::new(response),
                 })
             }
             RequestBody::PrivacyV4Deidentify { request } => {
-                let response = super::openmed_wave2::handle_deidentify(&request)?;
+                let response = super::clinical_privacy_v4::handle_deidentify(&request)?;
                 Ok(ResponseBody::PrivacyV4Deidentify {
                     response: Box::new(response),
                 })
             }
             RequestBody::PrivacyV4DeidentifyBatch { request } => {
-                let response = super::openmed_wave2::handle_deidentify_batch(&request)?;
+                let response = super::clinical_privacy_v4::handle_deidentify_batch(&request)?;
                 Ok(ResponseBody::PrivacyV4DeidentifyBatch {
                     response: Box::new(response),
                 })
             }
             RequestBody::PrivacyV4Risk { request } => {
-                let response = super::openmed_wave2::handle_risk(&request)?;
+                let response = super::clinical_privacy_v4::handle_risk(&request)?;
                 Ok(ResponseBody::PrivacyV4Risk {
                     response: Box::new(response),
                 })
             }
             RequestBody::ClinicalV4Analyze { request } => {
-                let response = super::openmed_wave2::handle_clinical_analyze(&request)?;
+                let response = super::clinical_privacy_v4::handle_clinical_analyze(&request)?;
                 Ok(ResponseBody::ClinicalV4Analyze {
                     response: Box::new(response),
                 })
             }
             RequestBody::UnitsV4Convert { request } => {
-                let response = super::openmed_wave2::handle_units_convert(&request)?;
+                let response = super::clinical_privacy_v4::handle_units_convert(&request)?;
                 Ok(ResponseBody::UnitsV4Convert {
                     response: Box::new(response),
                 })
             }
             RequestBody::MultimodalV4Process { request } => {
-                let response = super::openmed_wave3::handle_multimodal_process(&request)?;
+                let response = super::intelligence_interop_v4::handle_multimodal_process(&request)?;
                 Ok(ResponseBody::MultimodalV4Process {
                     response: Box::new(response),
                 })
             }
             RequestBody::DicomV4Deidentify { request } => {
-                let response = super::openmed_wave3::handle_dicom_deidentify(&request)?;
+                let response = super::intelligence_interop_v4::handle_dicom_deidentify(&request)?;
                 Ok(ResponseBody::DicomV4Deidentify {
                     response: Box::new(response),
                 })
             }
             RequestBody::InteropV4Process { request } => {
-                let response = super::openmed_wave3::handle_interop_process(&request)?;
+                let response = super::intelligence_interop_v4::handle_interop_process(&request)?;
                 Ok(ResponseBody::InteropV4Process {
                     response: Box::new(response),
                 })
             }
             RequestBody::AgentV4Govern { request } => {
-                let response = super::openmed_wave3::handle_agent_govern(&request)?;
+                let response = super::intelligence_interop_v4::handle_agent_govern(&request)?;
                 Ok(ResponseBody::AgentV4Govern {
                     response: Box::new(response),
                 })
             }
             RequestBody::McpV4PolicyCheck { request } => {
-                let response = super::openmed_wave3::handle_mcp_policy_check(&request)?;
+                let response = super::intelligence_interop_v4::handle_mcp_policy_check(&request)?;
                 Ok(ResponseBody::McpV4PolicyCheck {
                     response: Box::new(response),
                 })
             }
             RequestBody::EvalV4Run { request } => {
-                let response = super::openmed_wave3::handle_eval_run(&request)?;
+                let response = super::intelligence_interop_v4::handle_eval_run(&request)?;
                 Ok(ResponseBody::EvalV4Run {
                     response: Box::new(response),
                 })
             }
             RequestBody::SkillsV4Execute { request } => {
-                let response = super::openmed_wave3::handle_skills_execute(&request)?;
+                let response = super::intelligence_interop_v4::handle_skills_execute(&request)?;
                 Ok(ResponseBody::SkillsV4Execute {
                     response: Box::new(response),
                 })
@@ -7773,11 +7773,11 @@ fn decoding_options(
     use medscale_pack::EntityAggregation as A;
     match decoding {
         D::Recommended => (A::WordFirst, is_pii_family(provenance)),
-        D::OpenmedCompatible => (A::OpenMedOnnx, false),
+        D::TokenBaseline => (A::TokenBaseline, false),
         D::WordFirst => (A::WordFirst, false),
         D::WordAverage => (A::WordAverage, false),
         D::WordMax => (A::WordMax, false),
-        D::PiiMerge => (A::OpenMedOnnx, true),
+        D::PiiMerge => (A::TokenBaseline, true),
         D::WordFirstPiiMerge => (A::WordFirst, true),
     }
 }
@@ -7820,8 +7820,8 @@ mod decoding_tests {
         ));
         // Explicit decodings are unchanged by the model family.
         assert!(matches!(
-            decoding_options(EntityDecoding::OpenmedCompatible, &pii),
-            (EntityAggregation::OpenMedOnnx, false)
+            decoding_options(EntityDecoding::TokenBaseline, &pii),
+            (EntityAggregation::TokenBaseline, false)
         ));
     }
 }

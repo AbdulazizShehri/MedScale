@@ -1,5 +1,5 @@
-//! OpenMed v4.0.0 Wave 3 CLI surface (`multimodal`, `dicom`, `interop`, `eval`,
-//! `batch` JSONL streaming, opt-in stdio MCP server & loopback-only `serve`).
+//! MedScale v4 multimodal, DICOM, interop, eval,
+//! `batch` JSONL streaming, opt-in stdio MCP server & loopback-only `serve` CLI surface.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -8,11 +8,11 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use clap::{Args, Subcommand};
-use medscale_contracts::envelopes::AuthorityError;
-use medscale_contracts::openmed_wave2::{
+use medscale_contracts::clinical_privacy_v4::{
     ClinicalV4AnalyzeRequest, PrivacyV4DeidentifyBatchRequest, PrivacyV4DeidentifyRequest,
 };
-use medscale_contracts::openmed_wave3::{
+use medscale_contracts::envelopes::AuthorityError;
+use medscale_contracts::intelligence_interop_v4::{
     AgentV4GovernRequest, DicomV4DeidentifyRequest, EvalV4RunRequest, InteropV4ProcessRequest,
     McpV4PolicyCheckRequest, MultimodalV4ProcessRequest, SkillsV4Request,
 };
@@ -1000,7 +1000,7 @@ pub fn run_mcp(args: McpArgs) -> anyhow::Result<()> {
                     .get("specialty")
                     .and_then(Value::as_str)
                     .map(str::to_owned);
-                let claims: Vec<medscale_contracts::openmed_wave2::ClaimDto> = args
+                let claims: Vec<medscale_contracts::clinical_privacy_v4::ClaimDto> = args
                     .get("claims")
                     .cloned()
                     .and_then(|v| serde_json::from_value(v).ok())

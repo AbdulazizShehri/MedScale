@@ -106,7 +106,7 @@ fn wave2_privacy_risk_matches_python_vectors() {
         );
     }
 
-    // Policy presets (24 OpenMed + Saudi PDPL = 25)
+    // Policy presets (25 profiles including `saudi_pdpl`)
     assert_eq!(list_policy_presets().len(), 25);
     assert!(get_policy_preset("saudi_pdpl").is_some());
     assert!(get_policy_preset("hipaa_safe_harbor").is_some());

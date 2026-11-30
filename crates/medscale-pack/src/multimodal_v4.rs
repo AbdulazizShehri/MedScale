@@ -1,4 +1,4 @@
-//! OpenMed v4.0.0 Wave 3 pure-Rust DoS-bounded multimodal extractors,
+//! MedScale v4 pure-Rust DoS-bounded multimodal extractors,
 //! scrubbers, archive/PDF safety preflight, OOXML residual verification,
 //! and sanitized local Tesseract OCR integration (zero new external crates).
 

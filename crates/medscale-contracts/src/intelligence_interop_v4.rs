@@ -1,5 +1,5 @@
-//! OpenMed v4.0.0 Wave 3 authority contracts (multimodal/DICOM, healthcare
-//! interop, clinical agent governance kernel, MCP SSRF/consent, DUA eval).
+//! MedScale v4 intelligence & interop authority contracts (multimodal/DICOM,
+//! healthcare interop, clinical agent governance kernel, MCP SSRF/consent, DUA eval).
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
