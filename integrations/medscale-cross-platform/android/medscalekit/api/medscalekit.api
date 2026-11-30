@@ -202,12 +202,12 @@ public final class si/medscale/medscalekit/MedScaleHostScope : java/io/Closeable
 public final class si/medscale/medscalekit/MedScaleKit : java/io/Closeable {
 	public static final field Companion Lsi/medscale/medscalekit/MedScaleKit$Companion;
 	public static final field VERSION Ljava/lang/String;
-	public fun <init> (Lsi/medscale/medscalekit/OnnxTokenClassifier;Lsi/medscale/medscalekit/TokenClassificationDecoder;Lsi/medscale/medscalekit/PiiEntityMerger;Lsi/medscale/medscalekit/DeidentifyEngine;)V
-	public synthetic fun <init> (Lsi/medscale/medscalekit/OnnxTokenClassifier;Lsi/medscale/medscalekit/TokenClassificationDecoder;Lsi/medscale/medscalekit/PiiEntityMerger;Lsi/medscale/medscalekit/DeidentifyEngine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lsi/medscale/medscalekit/MedScaleBackend;Lsi/medscale/medscalekit/TokenClassificationDecoder;Lsi/medscale/medscalekit/PiiEntityMerger;Lsi/medscale/medscalekit/DeidentifyEngine;)V
 	public synthetic fun <init> (Lsi/medscale/medscalekit/MedScaleBackend;Lsi/medscale/medscalekit/TokenClassificationDecoder;Lsi/medscale/medscalekit/PiiEntityMerger;Lsi/medscale/medscalekit/DeidentifyEngine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lsi/medscale/medscalekit/MedScaleBackend;Lsi/medscale/medscalekit/onnx/AcceleratorConfig;Lsi/medscale/medscalekit/TokenClassificationDecoder;Lsi/medscale/medscalekit/PiiEntityMerger;Lsi/medscale/medscalekit/DeidentifyEngine;)V
 	public synthetic fun <init> (Lsi/medscale/medscalekit/MedScaleBackend;Lsi/medscale/medscalekit/onnx/AcceleratorConfig;Lsi/medscale/medscalekit/TokenClassificationDecoder;Lsi/medscale/medscalekit/PiiEntityMerger;Lsi/medscale/medscalekit/DeidentifyEngine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lsi/medscale/medscalekit/OnnxTokenClassifier;Lsi/medscale/medscalekit/TokenClassificationDecoder;Lsi/medscale/medscalekit/PiiEntityMerger;Lsi/medscale/medscalekit/DeidentifyEngine;)V
+	public synthetic fun <init> (Lsi/medscale/medscalekit/OnnxTokenClassifier;Lsi/medscale/medscalekit/TokenClassificationDecoder;Lsi/medscale/medscalekit/PiiEntityMerger;Lsi/medscale/medscalekit/DeidentifyEngine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun analyzeText (Ljava/lang/String;FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun analyzeText$default (Lsi/medscale/medscalekit/MedScaleKit;Ljava/lang/String;FLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun close ()V
@@ -289,7 +289,7 @@ public final class si/medscale/medscalekit/MedScaleRetryGuidance : java/lang/Enu
 	public static fun values ()[Lsi/medscale/medscalekit/MedScaleRetryGuidance;
 }
 
-public final class si/medscale/medscalekit/MedScaleRuntime : si/medscale/medscalekit/MedScaleLifecycleObserver, java/io/Closeable {
+public final class si/medscale/medscalekit/MedScaleRuntime : java/io/Closeable, si/medscale/medscalekit/MedScaleLifecycleObserver {
 	public static final field MAX_HISTORY I
 	public fun <init> (Lsi/medscale/medscalekit/MedScaleSessionFactory;Lsi/medscale/medscalekit/MedScaleRuntimePolicy;Lkotlinx/coroutines/CoroutineDispatcher;Lsi/medscale/medscalekit/MedScaleRuntimeClock;)V
 	public synthetic fun <init> (Lsi/medscale/medscalekit/MedScaleSessionFactory;Lsi/medscale/medscalekit/MedScaleRuntimePolicy;Lkotlinx/coroutines/CoroutineDispatcher;Lsi/medscale/medscalekit/MedScaleRuntimeClock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -1752,8 +1752,8 @@ public final class si/medscale/medscalekit/cache/ModelCache {
 	public final fun bundleGenerations (Lsi/medscale/medscalekit/cache/BundleCacheOptions;)Lsi/medscale/medscalekit/cache/BundleGenerationCache;
 	public static synthetic fun bundleGenerations$default (Lsi/medscale/medscalekit/cache/ModelCache;Lsi/medscale/medscalekit/cache/BundleCacheOptions;ILjava/lang/Object;)Lsi/medscale/medscalekit/cache/BundleGenerationCache;
 	public final fun evict (Ljava/lang/String;)Z
-	public final fun isAvailable (Lsi/medscale/medscalekit/catalog/ModelCatalogEntry;)Z
 	public final fun isAvailable (Ljava/lang/String;)Z
+	public final fun isAvailable (Lsi/medscale/medscalekit/catalog/ModelCatalogEntry;)Z
 	public final fun isLeased (Ljava/lang/String;)Z
 	public final fun modelDirectory (Ljava/lang/String;)Ljava/io/File;
 	public final fun sizeBytes (Ljava/lang/String;)J
@@ -2040,8 +2040,8 @@ public final class si/medscale/medscalekit/decision/DecisionTokenizer$DefaultImp
 public final class si/medscale/medscalekit/decision/EncoderDecisionRuntime {
 	public fun <init> (Lsi/medscale/medscalekit/decision/DecisionEncoder;Lsi/medscale/medscalekit/decision/DecisionTokenizer;Lsi/medscale/medscalekit/decision/DecisionBackendIdentity;Lsi/medscale/medscalekit/decision/GLiClassDecisionConfiguration;Lsi/medscale/medscalekit/decision/DecisionAccessPolicy;Ljava/util/List;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Lsi/medscale/medscalekit/decision/DecisionEncoder;Lsi/medscale/medscalekit/decision/DecisionTokenizer;Lsi/medscale/medscalekit/decision/DecisionBackendIdentity;Lsi/medscale/medscalekit/decision/GLiClassDecisionConfiguration;Lsi/medscale/medscalekit/decision/DecisionAccessPolicy;Ljava/util/List;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun decide (Lsi/medscale/medscalekit/decision/DecisionRequest;)Lsi/medscale/medscalekit/decision/DecisionResult;
 	public final fun decide (Ljava/lang/String;)Lsi/medscale/medscalekit/decision/DecisionResult;
+	public final fun decide (Lsi/medscale/medscalekit/decision/DecisionRequest;)Lsi/medscale/medscalekit/decision/DecisionResult;
 	public final fun getConfiguration ()Lsi/medscale/medscalekit/decision/GLiClassDecisionConfiguration;
 	public final fun getIdentity ()Lsi/medscale/medscalekit/decision/DecisionBackendIdentity;
 	public final fun getPolicy ()Lsi/medscale/medscalekit/decision/DecisionAccessPolicy;
@@ -2094,7 +2094,7 @@ public final class si/medscale/medscalekit/decision/MedScaleDecision {
 	public final fun getSUPPORTED_SCHEMA_VERSIONS ()Ljava/util/List;
 }
 
-public final class si/medscale/medscalekit/decision/OnnxDecisionEncoder : si/medscale/medscalekit/decision/DecisionEncoder, java/io/Closeable {
+public final class si/medscale/medscalekit/decision/OnnxDecisionEncoder : java/io/Closeable, si/medscale/medscalekit/decision/DecisionEncoder {
 	public static final field ATTENTION_MASK Ljava/lang/String;
 	public static final field INPUT_IDS Ljava/lang/String;
 	public static final field LOGITS Ljava/lang/String;
@@ -2188,9 +2188,9 @@ public final class si/medscale/medscalekit/deid/DeidentifyEngine {
 	public synthetic fun <init> (Lsi/medscale/medscalekit/secrets/MedScaleSecretProvider;Lsi/medscale/medscalekit/secrets/MedScaleSecretReference;Lsi/medscale/medscalekit/secrets/MedScaleSecretPolicy;Lsi/medscale/medscalekit/deid/HashKeyPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> ([BLsi/medscale/medscalekit/deid/HashKeyPolicy;)V
 	public synthetic fun <init> ([BLsi/medscale/medscalekit/deid/HashKeyPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun deidentify (Ljava/lang/String;Ljava/util/List;Lsi/medscale/medscalekit/deid/DeidentifyMethod;)Lsi/medscale/medscalekit/deid/DeidentifyResult;
 	public final fun deidentify (Ljava/lang/String;Ljava/util/List;Ljava/util/Map;Lsi/medscale/medscalekit/deid/DeidentifyMethod;)Lsi/medscale/medscalekit/deid/DeidentifyResult;
 	public final fun deidentify (Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Lsi/medscale/medscalekit/deid/DeidentifyResult;
+	public final fun deidentify (Ljava/lang/String;Ljava/util/List;Lsi/medscale/medscalekit/deid/DeidentifyMethod;)Lsi/medscale/medscalekit/deid/DeidentifyResult;
 	public static synthetic fun deidentify$default (Lsi/medscale/medscalekit/deid/DeidentifyEngine;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;Lsi/medscale/medscalekit/deid/DeidentifyMethod;ILjava/lang/Object;)Lsi/medscale/medscalekit/deid/DeidentifyResult;
 }
 
@@ -2706,9 +2706,9 @@ public final class si/medscale/medscalekit/intake/DocumentIntake {
 }
 
 public final class si/medscale/medscalekit/intake/DocumentIntakeException : java/lang/IllegalStateException {
-	public fun <init> (Lsi/medscale/medscalekit/intake/DocumentIntakeReason;)V
 	public fun <init> (Ljava/util/List;Lsi/medscale/medscalekit/intake/DocumentIntakeOutcome;)V
 	public synthetic fun <init> (Ljava/util/List;Lsi/medscale/medscalekit/intake/DocumentIntakeOutcome;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lsi/medscale/medscalekit/intake/DocumentIntakeReason;)V
 	public final fun getOutcome ()Lsi/medscale/medscalekit/intake/DocumentIntakeOutcome;
 	public final fun getReason ()Lsi/medscale/medscalekit/intake/DocumentIntakeReason;
 	public final fun getReasons ()Ljava/util/List;
@@ -4007,11 +4007,11 @@ public final class si/medscale/medscalekit/onnx/AcceleratorSelection {
 }
 
 public final class si/medscale/medscalekit/onnx/AcceleratorSession : java/io/Closeable {
-	public synthetic fun <init> (Lsi/medscale/medscalekit/onnx/AcceleratorRuntimeComponents;Ljava/util/Map;Lsi/medscale/medscalekit/onnx/TensorElementType;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/io/File;Ljava/io/File;Lsi/medscale/medscalekit/onnx/AcceleratorConfig;Lsi/medscale/medscalekit/onnx/TensorElementType;)V
 	public synthetic fun <init> (Ljava/io/File;Ljava/io/File;Lsi/medscale/medscalekit/onnx/AcceleratorConfig;Lsi/medscale/medscalekit/onnx/TensorElementType;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/io/File;Ljava/util/Map;Lsi/medscale/medscalekit/onnx/AcceleratorConfig;Lsi/medscale/medscalekit/onnx/TensorElementType;)V
 	public synthetic fun <init> (Ljava/io/File;Ljava/util/Map;Lsi/medscale/medscalekit/onnx/AcceleratorConfig;Lsi/medscale/medscalekit/onnx/TensorElementType;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lsi/medscale/medscalekit/onnx/AcceleratorRuntimeComponents;Ljava/util/Map;Lsi/medscale/medscalekit/onnx/TensorElementType;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> ([BLjava/util/Map;Lsi/medscale/medscalekit/onnx/AcceleratorConfig;Lsi/medscale/medscalekit/onnx/TensorElementType;)V
 	public synthetic fun <init> ([BLjava/util/Map;Lsi/medscale/medscalekit/onnx/AcceleratorConfig;Lsi/medscale/medscalekit/onnx/TensorElementType;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
@@ -4857,3 +4857,4 @@ public abstract interface class si/medscale/medscalekit/segmentation/TextSegment
 public final class si/medscale/medscalekit/segmentation/TextSegmentationAdapter$DefaultImpls {
 	public static synthetic fun graphemeBoundaries$default (Lsi/medscale/medscalekit/segmentation/TextSegmentationAdapter;Ljava/lang/String;Ljava/util/Locale;ILjava/lang/Object;)[I
 }
+
