@@ -7,8 +7,9 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use flate2::Crc;
 use flate2::read::{DeflateDecoder, ZlibDecoder};
+use flate2::write::{DeflateEncoder, ZlibEncoder};
+use flate2::{Compression, Crc};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -1416,6 +1417,21 @@ fn strip_xml_blocks(xml: &str, tag: &str) -> String {
     out
 }
 
+fn escape_xml_text(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
 fn scrub_xml_text_nodes(xml: &str, scrubber: &dyn Fn(&str) -> String) -> String {
     let mut out = String::with_capacity(xml.len());
     let mut rest = xml;
@@ -1428,7 +1444,7 @@ fn scrub_xml_text_nodes(xml: &str, scrubber: &dyn Fn(&str) -> String) -> String 
                 if text.trim().is_empty() {
                     out.push_str(text);
                 } else {
-                    out.push_str(&scrubber(text));
+                    out.push_str(&escape_xml_text(&scrubber(text)));
                 }
             }
             rest = &rest[lt..];
@@ -1532,15 +1548,27 @@ pub fn preflight_and_scrub_pdf(
         "rejected"
     };
 
-    // Extract text literals `(...) Tj` / `(...) '` plus decompress FlateDecode streams safely.
+    // Extract text literals `(...) Tj` / `(...) '` plus decompress & scrub FlateDecode streams safely.
     let mut texts = vec![extract_pdf_text_literals(&raw_str)];
+    struct StreamRewrite {
+        dict_start: usize,
+        dict_orig_len: usize,
+        payload_start: usize,
+        payload_end: usize,
+        new_payload: Vec<u8>,
+        new_dict: Option<Vec<u8>>,
+    }
+    let mut stream_rewrites: Vec<StreamRewrite> = Vec::new();
     let mut search_from = 0usize;
+    let mut prev_stream_end = 0usize;
     let mut cumulative_inflated = 0usize;
+    let mut has_unscrubbed_flate = false;
     while let Some(rel) = pdf_bytes[search_from..]
         .windows(6)
         .position(|w| w == b"stream")
     {
-        let s_pos = search_from + rel + 6;
+        let kw_pos = search_from + rel;
+        let s_pos = kw_pos + 6;
         let payload_start = if pdf_bytes.get(s_pos..s_pos + 2) == Some(b"\r\n") {
             s_pos + 2
         } else if matches!(pdf_bytes.get(s_pos), Some(b'\n' | b'\r')) {
@@ -1554,33 +1582,34 @@ pub fn preflight_and_scrub_pdf(
             .position(|w| w == b"endstream")
         {
             let slice = &pdf_bytes[payload_start..payload_start + end_rel];
-            let dict_window_start = (search_from + rel).saturating_sub(512);
-            let dict_header = &pdf_bytes[dict_window_start..search_from + rel];
+            let raw_dict_start = kw_pos.saturating_sub(4096).max(prev_stream_end);
+            let obj_start = pdf_bytes[raw_dict_start..kw_pos]
+                .windows(4)
+                .rposition(|w| w == b" obj")
+                .map_or(raw_dict_start, |p| raw_dict_start + p + 4);
+            let dict_window_start = obj_start;
+            let dict_header = &pdf_bytes[dict_window_start..kw_pos];
             let declared_flate = dict_header.windows(12).any(|w| w == b"/FlateDecode");
+            let is_metadata_stream = dict_header.windows(9).any(|w| w == b"/Metadata");
             let valid_zlib_hdr = slice.len() >= 6
                 && (slice[0] & 0x0F) == 8
                 && u16::from_be_bytes([slice[0], slice[1]]).is_multiple_of(31);
             if declared_flate || valid_zlib_hdr {
-                let remaining = MAX_PDF_DECOMPRESSED_BYTES.saturating_sub(cumulative_inflated);
-                match inflate_zlib(slice, remaining) {
-                    Ok(inflated) => {
-                        cumulative_inflated = cumulative_inflated.saturating_add(inflated.len());
-                        if cumulative_inflated > MAX_PDF_DECOMPRESSED_BYTES {
-                            return Err(MultimodalError::new(
-                                MultimodalErrorKind::ArchiveBombOrTraversal,
-                                "cumulative PDF decompressed streams exceeded 16 MiB cap",
-                            ));
+                if dict_has_unsupported_chained_filter(dict_header) {
+                    has_unscrubbed_flate = true;
+                } else {
+                    let remaining = MAX_PDF_DECOMPRESSED_BYTES.saturating_sub(cumulative_inflated);
+                    let mut used_zlib = true;
+                    let inflated_res = match inflate_zlib(slice, remaining) {
+                        Ok(v) => Ok(v),
+                        Err(e) if e.kind == MultimodalErrorKind::ArchiveBombOrTraversal => Err(e),
+                        Err(_) if declared_flate => {
+                            used_zlib = false;
+                            inflate_raw_deflate(slice, remaining)
                         }
-                        let dec_str = String::from_utf8_lossy(&inflated);
-                        let more = extract_pdf_text_literals(&dec_str);
-                        if !more.is_empty() {
-                            texts.push(more);
-                        }
-                    }
-                    Err(e) if e.kind == MultimodalErrorKind::ArchiveBombOrTraversal => {
-                        return Err(e);
-                    }
-                    Err(_) if declared_flate => match inflate_raw_deflate(slice, remaining) {
+                        Err(e) => Err(e),
+                    };
+                    match inflated_res {
                         Ok(inflated) => {
                             cumulative_inflated =
                                 cumulative_inflated.saturating_add(inflated.len());
@@ -1591,20 +1620,67 @@ pub fn preflight_and_scrub_pdf(
                                 ));
                             }
                             let dec_str = String::from_utf8_lossy(&inflated);
-                            let more = extract_pdf_text_literals(&dec_str);
+                            let more = if is_metadata_stream || dec_str.contains("<x:xmpmeta") {
+                                dec_str.trim().to_owned()
+                            } else {
+                                extract_pdf_text_literals(&dec_str)
+                            };
                             if !more.is_empty() {
                                 texts.push(more);
+                            }
+                            let trimmed_end = trim_stream_line_end(slice);
+                            let payload_end = payload_start + trimmed_end;
+                            let (scrubbed_stream, changed) =
+                                if is_metadata_stream || dec_str.contains("<x:xmpmeta") {
+                                    let s = scrub_pdf_plain_segment(&dec_str, scrubber);
+                                    let c = s != dec_str;
+                                    (s, c)
+                                } else {
+                                    scrub_pdf_literal_tokens(&dec_str, scrubber)
+                                };
+                            if changed {
+                                if let Some(recompressed) =
+                                    recompress_pdf_stream(scrubbed_stream.as_bytes(), used_zlib)
+                                {
+                                    let updated_dict =
+                                        rewrite_pdf_dict_length(dict_header, recompressed.len());
+                                    stream_rewrites.push(StreamRewrite {
+                                        dict_start: dict_window_start,
+                                        dict_orig_len: dict_header.len(),
+                                        payload_start,
+                                        payload_end,
+                                        new_payload: recompressed,
+                                        new_dict: updated_dict,
+                                    });
+                                } else {
+                                    has_unscrubbed_flate = true;
+                                }
+                            } else if declared_flate && scrubber(&dec_str) != dec_str {
+                                has_unscrubbed_flate = true;
+                            } else {
+                                // Shield unchanged binary FlateDecode payloads from UTF-8 lossy corruption.
+                                stream_rewrites.push(StreamRewrite {
+                                    dict_start: dict_window_start,
+                                    dict_orig_len: dict_header.len(),
+                                    payload_start,
+                                    payload_end,
+                                    new_payload: pdf_bytes[payload_start..payload_end].to_vec(),
+                                    new_dict: None,
+                                });
                             }
                         }
                         Err(e) if e.kind == MultimodalErrorKind::ArchiveBombOrTraversal => {
                             return Err(e);
                         }
+                        Err(_) if declared_flate => {
+                            has_unscrubbed_flate = true;
+                        }
                         Err(_) => {}
-                    },
-                    Err(_) => {}
+                    }
                 }
             }
-            search_from = payload_start + end_rel + 9;
+            prev_stream_end = payload_start + end_rel + 9;
+            search_from = prev_stream_end;
         } else {
             break;
         }
@@ -1615,18 +1691,41 @@ pub fn preflight_and_scrub_pdf(
         .collect::<Vec<_>>()
         .join("\n");
 
-    // Scrub uncompressed XMP packet and Info dictionary metadata safely.
-    let has_flate_stream = raw_str_contains_flate(&raw_str);
-    let mut scrubbed = raw_str.into_owned();
-    if let Some(xmp_start) = scrubbed.find("<x:xmpmeta")
-        && let Some(xmp_end_rel) = scrubbed[xmp_start..].find("</x:xmpmeta>")
-    {
-        let xmp_end = xmp_start + xmp_end_rel + "</x:xmpmeta>".len();
-        let blank = " ".repeat(xmp_end - xmp_start);
-        scrubbed.replace_range(xmp_start..xmp_end, &blank);
+    // Reassemble byte-safe PDF with scrubbed FlateDecode streams, then scrub uncompressed text segments
+    // without corrupting binary zlib payloads via lossy UTF-8.
+    let mut scrubbed_bytes = Vec::with_capacity(pdf_bytes.len());
+    let mut cursor_pos = 0usize;
+    let mut stream_byte_ranges: Vec<(usize, usize)> = Vec::new();
+    for rw in stream_rewrites {
+        if let Some(new_dict) = rw.new_dict {
+            scrubbed_bytes.extend_from_slice(&pdf_bytes[cursor_pos..rw.dict_start]);
+            scrubbed_bytes.extend_from_slice(&new_dict);
+            scrubbed_bytes
+                .extend_from_slice(&pdf_bytes[rw.dict_start + rw.dict_orig_len..rw.payload_start]);
+        } else {
+            scrubbed_bytes.extend_from_slice(&pdf_bytes[cursor_pos..rw.payload_start]);
+        }
+        let s_out = scrubbed_bytes.len();
+        scrubbed_bytes.extend_from_slice(&rw.new_payload);
+        let e_out = scrubbed_bytes.len();
+        stream_byte_ranges.push((s_out, e_out));
+        cursor_pos = rw.payload_end;
     }
-    scrubbed = strip_pdf_info_entries(&scrubbed);
-    scrubbed = scrubber(&scrubbed);
+    scrubbed_bytes.extend_from_slice(&pdf_bytes[cursor_pos..]);
+
+    // Scrub only outside compressed stream ranges, keeping recompressed FlateDecode payloads bit-exact.
+    let mut final_bytes = Vec::with_capacity(scrubbed_bytes.len());
+    let mut plain_pos = 0usize;
+    for (s_out, e_out) in stream_byte_ranges {
+        let plain = String::from_utf8_lossy(&scrubbed_bytes[plain_pos..s_out]).into_owned();
+        final_bytes.extend_from_slice(scrub_pdf_plain_segment(&plain, scrubber).as_bytes());
+        final_bytes.extend_from_slice(&scrubbed_bytes[s_out..e_out]);
+        plain_pos = e_out;
+    }
+    let tail_plain = String::from_utf8_lossy(&scrubbed_bytes[plain_pos..]).into_owned();
+    final_bytes.extend_from_slice(scrub_pdf_plain_segment(&tail_plain, scrubber).as_bytes());
+
+    let residual_check_str = String::from_utf8_lossy(&final_bytes);
     let has_residual_raw = [
         "/Author (",
         "/Title (",
@@ -1634,9 +1733,25 @@ pub fn preflight_and_scrub_pdf(
         "/Keywords (",
         "/Creator (",
         "/Producer (",
+        "/CreationDate (",
+        "/ModDate (",
     ]
     .iter()
-    .any(|k| scrubbed.contains(k));
+    .any(|k| {
+        let redacted = format!("{k}[REDACTED:INFO])");
+        let mut pos = 0usize;
+        while let Some(rel) = residual_check_str[pos..].find(k) {
+            let abs = pos + rel;
+            if !residual_check_str[abs..].starts_with(&redacted) {
+                return true;
+            }
+            pos = abs + redacted.len();
+        }
+        false
+    });
+    if has_unscrubbed_flate {
+        reason_codes.push("flate_stream_unscrubbed".to_owned());
+    }
 
     Ok(PdfPreflightScrubResult {
         status: status.to_owned(),
@@ -1645,9 +1760,278 @@ pub fn preflight_and_scrub_pdf(
         declared_page_count,
         reason_codes,
         extracted_text,
-        scrubbed_pdf_bytes: scrubbed.into_bytes(),
-        residual_clean: !has_residual_raw && !has_flate_stream,
+        scrubbed_pdf_bytes: final_bytes,
+        residual_clean: !has_residual_raw && !has_unscrubbed_flate,
     })
+}
+
+fn scrub_pdf_plain_segment(segment: &str, scrubber: &dyn Fn(&str) -> String) -> String {
+    let mut scrubbed = segment.to_owned();
+    let mut xmp_cursor = 0usize;
+    while let Some(rel_start) = scrubbed[xmp_cursor..].find("<x:xmpmeta") {
+        let xmp_start = xmp_cursor + rel_start;
+        if let Some(xmp_end_rel) = scrubbed[xmp_start..].find("</x:xmpmeta>") {
+            let xmp_end = xmp_start + xmp_end_rel + "</x:xmpmeta>".len();
+            let blank = " ".repeat(xmp_end - xmp_start);
+            scrubbed.replace_range(xmp_start..xmp_end, &blank);
+            xmp_cursor = xmp_end;
+        } else {
+            break;
+        }
+    }
+    scrubbed = strip_pdf_info_entries(&scrubbed);
+    scrubber(&scrubbed)
+}
+
+fn trim_stream_line_end(slice: &[u8]) -> usize {
+    if slice.ends_with(b"\r\n") {
+        slice.len() - 2
+    } else if slice.ends_with(b"\n") || slice.ends_with(b"\r") {
+        slice.len() - 1
+    } else {
+        slice.len()
+    }
+}
+
+fn dict_has_unsupported_chained_filter(dict_header: &[u8]) -> bool {
+    const UNSUPPORTED: &[&[u8]] = &[
+        b"/ASCII85Decode",
+        b"/ASCIIHexDecode",
+        b"/LZWDecode",
+        b"/RunLengthDecode",
+        b"/CCITTFaxDecode",
+        b"/JBIG2Decode",
+        b"/DCTDecode",
+        b"/JPXDecode",
+        b"/Crypt",
+    ];
+    UNSUPPORTED
+        .iter()
+        .any(|pat| dict_header.windows(pat.len()).any(|w| w == *pat))
+}
+
+fn recompress_pdf_stream(plain: &[u8], use_zlib: bool) -> Option<Vec<u8>> {
+    if use_zlib {
+        let mut enc = ZlibEncoder::new(Vec::new(), Compression::default());
+        enc.write_all(plain).ok()?;
+        enc.finish().ok()
+    } else {
+        let mut enc = DeflateEncoder::new(Vec::new(), Compression::default());
+        enc.write_all(plain).ok()?;
+        enc.finish().ok()
+    }
+}
+
+fn rewrite_pdf_dict_length(dict_header: &[u8], new_len: usize) -> Option<Vec<u8>> {
+    let idx = dict_header.windows(7).rposition(|w| w == b"/Length")?;
+    let after = idx + 7;
+    if matches!(
+        dict_header.get(after),
+        Some(b'A'..=b'Z' | b'a'..=b'z' | b'_')
+    ) {
+        return None;
+    }
+    let ws = dict_header[after..]
+        .iter()
+        .position(|b| !b.is_ascii_whitespace())
+        .map_or(dict_header.len(), |d| after + d);
+    let digits_len = dict_header[ws..]
+        .iter()
+        .take_while(|b| b.is_ascii_digit())
+        .count();
+    if digits_len == 0 {
+        return None;
+    }
+    let after_digits = ws + digits_len;
+    let next_token = dict_header[after_digits..]
+        .iter()
+        .position(|b| !b.is_ascii_whitespace())
+        .map(|d| dict_header[after_digits + d]);
+    if matches!(next_token, Some(b'0'..=b'9')) {
+        // Indirect `/Length 12 0 R` reference: leave untouched rather than truncating object number.
+        return None;
+    }
+    let mut updated = Vec::with_capacity(dict_header.len() + 8);
+    updated.extend_from_slice(&dict_header[..ws]);
+    updated.extend_from_slice(new_len.to_string().as_bytes());
+    updated.extend_from_slice(&dict_header[after_digits..]);
+    Some(updated)
+}
+
+fn decode_pdf_escape(bytes: &[u8], esc_pos: usize) -> Option<(u8, usize)> {
+    let next = *bytes.get(esc_pos + 1)?;
+    if matches!(next, b'0'..=b'7') {
+        let mut val: u16 = u16::from(next - b'0');
+        let mut consumed = 2usize;
+        for step in 2..=3 {
+            if let Some(&d) = bytes.get(esc_pos + step)
+                && matches!(d, b'0'..=b'7')
+            {
+                val = val * 8 + u16::from(d - b'0');
+                consumed += 1;
+            } else {
+                break;
+            }
+        }
+        return Some(((val & 0xFF) as u8, consumed));
+    }
+    let b = match next {
+        b'n' => b'\n',
+        b'r' => b'\r',
+        b't' => b'\t',
+        b'b' => 0x08,
+        b'f' => 0x0C,
+        other => other,
+    };
+    Some((b, 2))
+}
+
+fn decode_pdf_hex_string(hex_inner: &[u8]) -> Option<(String, bool)> {
+    let mut nibbles = Vec::new();
+    for &b in hex_inner {
+        if b.is_ascii_whitespace() {
+            continue;
+        }
+        let val = match b {
+            b'0'..=b'9' => b - b'0',
+            b'a'..=b'f' => b - b'a' + 10,
+            b'A'..=b'F' => b - b'A' + 10,
+            _ => return None,
+        };
+        nibbles.push(val);
+    }
+    if nibbles.is_empty() {
+        return Some((String::new(), false));
+    }
+    if nibbles.len() % 2 == 1 {
+        nibbles.push(0);
+    }
+    let raw: Vec<u8> = nibbles
+        .chunks_exact(2)
+        .map(|pair| (pair[0] << 4) | pair[1])
+        .collect();
+    if raw.starts_with(&[0xFE, 0xFF]) {
+        let units: Vec<u16> = raw[2..]
+            .chunks_exact(2)
+            .map(|c| u16::from_be_bytes([c[0], c[1]]))
+            .collect();
+        return Some((String::from_utf16_lossy(&units), true));
+    }
+    let decoded = match std::str::from_utf8(&raw) {
+        Ok(s) => s.to_owned(),
+        Err(_) => raw.iter().map(|&b| b as char).collect(),
+    };
+    Some((decoded, false))
+}
+
+fn encode_pdf_hex_string(text: &str, utf16be: bool) -> String {
+    let mut out = String::with_capacity(text.len() * 2 + 6);
+    out.push('<');
+    if utf16be {
+        out.push_str("FEFF");
+        for unit in text.encode_utf16() {
+            let bytes = unit.to_be_bytes();
+            out.push_str(&format!("{:02X}{:02X}", bytes[0], bytes[1]));
+        }
+    } else {
+        for &b in text.as_bytes() {
+            out.push_str(&format!("{b:02X}"));
+        }
+    }
+    out.push('>');
+    out
+}
+
+fn scrub_pdf_literal_tokens(
+    stream_text: &str,
+    scrubber: &dyn Fn(&str) -> String,
+) -> (String, bool) {
+    let bytes = stream_text.as_bytes();
+    let mut out = String::with_capacity(stream_text.len());
+    let mut changed = false;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'(' {
+            let mut p = i + 1;
+            let mut depth = 1usize;
+            let mut raw_bytes: Vec<u8> = Vec::new();
+            while p < bytes.len() && depth > 0 {
+                if bytes[p] == b'\\' {
+                    if let Some((decoded, consumed)) = decode_pdf_escape(bytes, p) {
+                        raw_bytes.push(decoded);
+                        p += consumed;
+                        continue;
+                    }
+                    p += 1;
+                    continue;
+                }
+                if bytes[p] == b'(' {
+                    depth += 1;
+                    raw_bytes.push(b'(');
+                } else if bytes[p] == b')' {
+                    depth -= 1;
+                    if depth > 0 {
+                        raw_bytes.push(b')');
+                    }
+                } else {
+                    raw_bytes.push(bytes[p]);
+                }
+                p += 1;
+            }
+            let raw_inner = String::from_utf8_lossy(&raw_bytes).into_owned();
+            let scrubbed = scrubber(&raw_inner);
+            if scrubbed != raw_inner {
+                changed = true;
+            }
+            out.push('(');
+            for ch in scrubbed.chars() {
+                match ch {
+                    '\\' => out.push_str("\\\\"),
+                    '(' => out.push_str("\\("),
+                    ')' => out.push_str("\\)"),
+                    '\n' => out.push_str("\\n"),
+                    '\r' => out.push_str("\\r"),
+                    '\t' => out.push_str("\\t"),
+                    other => out.push(other),
+                }
+            }
+            out.push(')');
+            i = p;
+        } else if bytes[i] == b'<' {
+            if bytes.get(i + 1) == Some(&b'<') {
+                out.push_str("<<");
+                i += 2;
+                continue;
+            }
+            if let Some(close_rel) = bytes[i + 1..].iter().position(|&b| b == b'>') {
+                let close = i + 1 + close_rel;
+                if let Some((decoded, utf16be)) = decode_pdf_hex_string(&bytes[i + 1..close]) {
+                    let scrubbed = scrubber(&decoded);
+                    if scrubbed != decoded {
+                        changed = true;
+                        out.push_str(&encode_pdf_hex_string(&scrubbed, utf16be));
+                    } else {
+                        out.push_str(&stream_text[i..=close]);
+                    }
+                } else {
+                    out.push_str(&stream_text[i..=close]);
+                }
+                i = close + 1;
+            } else {
+                out.push('<');
+                i += 1;
+            }
+        } else {
+            let slice = &stream_text[i..];
+            if let Some(ch) = slice.chars().next() {
+                out.push(ch);
+                i += ch.len_utf8();
+            } else {
+                break;
+            }
+        }
+    }
+    (out, changed)
 }
 
 fn strip_pdf_info_entries(raw: &str) -> String {
@@ -1659,6 +2043,8 @@ fn strip_pdf_info_entries(raw: &str) -> String {
         "/Keywords",
         "/Creator",
         "/Producer",
+        "/CreationDate",
+        "/ModDate",
     ] {
         let mut cursor = 0usize;
         while let Some(rel) = out[cursor..].find(key) {
@@ -1691,14 +2077,16 @@ fn strip_pdf_info_entries(raw: &str) -> String {
                         }
                         p += 1;
                     }
-                    out.replace_range(k_pos..p, &format!("{key} [REDACTED:INFO]"));
-                    cursor = k_pos + key.len() + " [REDACTED:INFO]".len();
+                    let repl = format!("{key} ([REDACTED:INFO])");
+                    out.replace_range(k_pos..p, &repl);
+                    cursor = k_pos + repl.len();
                 }
                 Some(b'<') if out.as_bytes().get(ws_end + 1) != Some(&b'<') => {
                     if let Some(close) = out[ws_end..].find('>') {
                         let end = ws_end + close + 1;
-                        out.replace_range(k_pos..end, &format!("{key} [REDACTED:INFO]"));
-                        cursor = k_pos + key.len() + " [REDACTED:INFO]".len();
+                        let repl = format!("{key} ([REDACTED:INFO])");
+                        out.replace_range(k_pos..end, &repl);
+                        cursor = k_pos + repl.len();
                     } else {
                         cursor = after_key;
                     }
@@ -1710,29 +2098,60 @@ fn strip_pdf_info_entries(raw: &str) -> String {
     out
 }
 
-fn raw_str_contains_flate(s: &str) -> bool {
-    s.contains("/FlateDecode") && s.contains("BT")
-}
-
 fn extract_pdf_text_literals(s: &str) -> String {
+    let bytes = s.as_bytes();
     let mut out = String::new();
-    let mut in_paren = false;
-    let mut escape = false;
-    for ch in s.chars() {
-        if in_paren {
-            if escape {
-                out.push(ch);
-                escape = false;
-            } else if ch == '\\' {
-                escape = true;
-            } else if ch == ')' {
-                in_paren = false;
-                out.push(' ');
-            } else {
-                out.push(ch);
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'(' {
+            let mut p = i + 1;
+            let mut depth = 1usize;
+            let mut raw_bytes: Vec<u8> = Vec::new();
+            while p < bytes.len() && depth > 0 {
+                if bytes[p] == b'\\' {
+                    if let Some((decoded, consumed)) = decode_pdf_escape(bytes, p) {
+                        raw_bytes.push(decoded);
+                        p += consumed;
+                        continue;
+                    }
+                    p += 1;
+                    continue;
+                }
+                if bytes[p] == b'(' {
+                    depth += 1;
+                    raw_bytes.push(b'(');
+                } else if bytes[p] == b')' {
+                    depth -= 1;
+                    if depth > 0 {
+                        raw_bytes.push(b')');
+                    }
+                } else {
+                    raw_bytes.push(bytes[p]);
+                }
+                p += 1;
             }
-        } else if ch == '(' {
-            in_paren = true;
+            out.push_str(&String::from_utf8_lossy(&raw_bytes));
+            out.push(' ');
+            i = p;
+        } else if bytes[i] == b'<' {
+            if bytes.get(i + 1) == Some(&b'<') {
+                i += 2;
+                continue;
+            }
+            if let Some(close_rel) = bytes[i + 1..].iter().position(|&b| b == b'>') {
+                let close = i + 1 + close_rel;
+                if let Some((decoded, _)) = decode_pdf_hex_string(&bytes[i + 1..close])
+                    && !decoded.trim().is_empty()
+                {
+                    out.push_str(&decoded);
+                    out.push(' ');
+                }
+                i = close + 1;
+            } else {
+                i += 1;
+            }
+        } else {
+            i += 1;
         }
     }
     out.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -2052,6 +2471,22 @@ pub fn scrub_hl7_aecg_xml(
             .next()
             .unwrap_or("");
         let local_name = inner_name.rsplit(':').next().unwrap_or(inner_name);
+        let scrubbed_tag_buf: Option<String>;
+        let mut rendered_open_tag = open_tag;
+        if !open_tag.starts_with("</")
+            && (phi_tags.iter().any(|t| t.eq_ignore_ascii_case(local_name))
+                || local_name.eq_ignore_ascii_case("id")
+                || local_name.eq_ignore_ascii_case("effectiveTime"))
+        {
+            let (attr_clean, attr_hits) = scrub_hl7_tag_attributes(open_tag, local_name, scrubber);
+            if attr_hits > 0 {
+                scrubbed_count += attr_hits;
+                scrubbed_tag_buf = Some(attr_clean);
+                if let Some(ref s) = scrubbed_tag_buf {
+                    rendered_open_tag = s.as_str();
+                }
+            }
+        }
         if !open_tag.starts_with("</")
             && !open_tag.ends_with("/>")
             && phi_tags.iter().any(|t| t.eq_ignore_ascii_case(local_name))
@@ -2070,7 +2505,7 @@ pub fn scrub_hl7_aecg_xml(
                             s
                         }
                     };
-                    out.push_str(open_tag);
+                    out.push_str(rendered_open_tag);
                     out.push_str(&replacement);
                     out.push_str(&close_pat);
                     scrubbed_count += 1;
@@ -2079,11 +2514,57 @@ pub fn scrub_hl7_aecg_xml(
                 }
             }
         }
-        out.push_str(open_tag);
+        out.push_str(rendered_open_tag);
         rest = &after[gt + 1..];
     }
     out.push_str(rest);
     Ok((out, scrubbed_count))
+}
+
+fn scrub_hl7_tag_attributes(
+    open_tag: &str,
+    local_name: &str,
+    scrubber: &dyn Fn(&str) -> String,
+) -> (String, usize) {
+    let mut tag = open_tag.to_owned();
+    let mut hits = 0usize;
+    for attr in ["value", "extension", "assigningAuthorityName"] {
+        for quote in ['"', '\''] {
+            let pat = format!("{attr}={quote}");
+            let mut cursor = 0usize;
+            while let Some(rel) = tag[cursor..].find(&pat) {
+                let pat_pos = cursor + rel;
+                let prev_ok = pat_pos == 0 || tag.as_bytes()[pat_pos - 1].is_ascii_whitespace();
+                let val_start = pat_pos + pat.len();
+                let Some(val_end_rel) = tag[val_start..].find(quote) else {
+                    break;
+                };
+                if !prev_ok {
+                    cursor = val_start + val_end_rel + 1;
+                    continue;
+                }
+                let val_end = val_start + val_end_rel;
+                let orig_val = &tag[val_start..val_end];
+                let repl = if local_name.eq_ignore_ascii_case("birthTime")
+                    || local_name.eq_ignore_ascii_case("effectiveTime")
+                {
+                    "[REDACTED:DATE]".to_owned()
+                } else {
+                    let s = scrubber(orig_val);
+                    if s == orig_val {
+                        format!("[REDACTED:{}]", local_name.to_ascii_uppercase())
+                    } else {
+                        s
+                    }
+                };
+                let escaped = escape_xml_text(&repl);
+                tag.replace_range(val_start..val_end, &escaped);
+                hits += 1;
+                cursor = val_start + escaped.len() + 1;
+            }
+        }
+    }
+    (tag, hits)
 }
 
 /// Scrubs PhysioNet WFDB `.hea` header comment lines (`# <free-text metadata>`) while

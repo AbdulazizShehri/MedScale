@@ -99,6 +99,14 @@ pub struct CatalogRow {
     pub training_data_licenses: Option<serde_json::Value>,
     #[serde(default)]
     pub training_provenance: Option<serde_json::Value>,
+    #[serde(default)]
+    pub execution_providers: Vec<String>,
+    #[serde(default)]
+    pub min_sdk: Option<u32>,
+    #[serde(default)]
+    pub nnapi_compatible: Option<bool>,
+    #[serde(default)]
+    pub tokenizer_assets: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -158,6 +166,10 @@ struct RawRow {
     script_eval: Option<serde_json::Value>,
     training_data_licenses: Option<serde_json::Value>,
     training_provenance: Option<serde_json::Value>,
+    execution_providers: Option<Vec<String>>,
+    min_sdk: Option<u32>,
+    nnapi_compatible: Option<bool>,
+    tokenizer_assets: Option<Vec<String>>,
 }
 
 /// Licenses whose claim alone is enough to list a row as discoverable. Every
@@ -277,6 +289,10 @@ fn row_from_raw(raw: RawRow, line: usize) -> Result<CatalogRow, CatalogError> {
         script_eval: raw.script_eval,
         training_data_licenses: raw.training_data_licenses,
         training_provenance: raw.training_provenance,
+        execution_providers: raw.execution_providers.unwrap_or_default(),
+        min_sdk: raw.min_sdk,
+        nnapi_compatible: raw.nnapi_compatible,
+        tokenizer_assets: raw.tokenizer_assets.unwrap_or_default(),
     })
 }
 
@@ -703,11 +719,15 @@ mod tests {
     fn null_optional_fields_are_normalised() {
         // OpenMed v3.0.0 has rows with architecture: null (found by the
         // snapshot evidence run); languages/formats are tolerated too.
-        let row = r#"{"repo_id":"a/b","family":"NER","task":"t","architecture":null,"languages":null,"formats":null,"param_count":null,"license":"mit"}"#;
+        let row = r#"{"repo_id":"a/b","family":"NER","task":"t","architecture":null,"languages":null,"formats":null,"param_count":null,"license":"mit","execution_providers":["CPUExecutionProvider","NNAPI"],"min_sdk":29,"nnapi_compatible":true,"tokenizer_assets":["vocab.txt","tokenizer.json"]}"#;
         let c = ModelCatalog::import("s/f", COMMIT, row.as_bytes()).unwrap();
         let r = c.get("a/b").unwrap();
         assert_eq!(r.architecture, "unknown");
         assert!(r.languages.is_empty() && r.formats.is_empty());
+        assert_eq!(r.execution_providers, vec!["CPUExecutionProvider", "NNAPI"]);
+        assert_eq!(r.min_sdk, Some(29));
+        assert_eq!(r.nnapi_compatible, Some(true));
+        assert_eq!(r.tokenizer_assets, vec!["vocab.txt", "tokenizer.json"]);
         assert_eq!(
             (r.disk, r.device_fit),
             (SizeMb::Unknown, DeviceFit::Unknown)

@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use medscale_pack::{
-    OnnxRuntimeError, OnnxTokenClassifierRuntime, PlanCacheOutcome, admit_pack_dir,
+    DocumentRunOptions, HfRepoMetadata, ModelCatalog, OnnxRuntimeError, OnnxTokenClassifierRuntime,
+    PlanCacheOutcome, TokenClassifierSnapshot, admit_pack_dir, build_token_classifier_pack,
+    reproducibility_hash,
 };
 
 fn fixture_pack() -> PathBuf {
@@ -275,4 +277,155 @@ fn pack_admission_rejects_symlink_escape_even_when_bytes_match() {
 fn uid_for_test() -> u64 {
     static NEXT: AtomicU64 = AtomicU64::new(10_000);
     NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
+#[test]
+fn dynamic_bucket_and_multithread_match_static_sequence_outputs() {
+    use sha2::{Digest, Sha256};
+
+    // Tiny dynamic-axis ONNX token-classifier graph (`input_ids: [1, s]` -> `logits: [1, s, 2]`).
+    const DYNAMIC_TINY_ONNX: &[u8] = &[
+        8, 7, 18, 24, 109, 101, 100, 115, 99, 97, 108, 101, 45, 115, 112, 101, 99, 48, 54, 57, 45,
+        102, 105, 120, 116, 117, 114, 101, 58, 128, 2, 10, 31, 10, 9, 105, 110, 112, 117, 116, 95,
+        105, 100, 115, 18, 1, 120, 34, 4, 67, 97, 115, 116, 42, 9, 10, 2, 116, 111, 24, 1, 160, 1,
+        2, 10, 13, 10, 1, 120, 18, 3, 110, 101, 103, 34, 3, 78, 101, 103, 10, 35, 10, 3, 110, 101,
+        103, 18, 4, 110, 101, 103, 51, 34, 9, 85, 110, 115, 113, 117, 101, 101, 122, 101, 42, 11,
+        10, 4, 97, 120, 101, 115, 64, 2, 160, 1, 7, 10, 33, 10, 1, 120, 18, 4, 112, 111, 115, 51,
+        34, 9, 85, 110, 115, 113, 117, 101, 101, 122, 101, 42, 11, 10, 4, 97, 120, 101, 115, 64, 2,
+        160, 1, 7, 10, 41, 10, 4, 110, 101, 103, 51, 10, 4, 112, 111, 115, 51, 18, 6, 108, 111,
+        103, 105, 116, 115, 34, 6, 67, 111, 110, 99, 97, 116, 42, 11, 10, 4, 97, 120, 105, 115, 24,
+        2, 160, 1, 2, 18, 30, 109, 101, 100, 115, 99, 97, 108, 101, 95, 116, 105, 110, 121, 95,
+        116, 111, 107, 101, 110, 95, 99, 108, 97, 115, 115, 105, 102, 105, 101, 114, 90, 28, 10, 9,
+        105, 110, 112, 117, 116, 95, 105, 100, 115, 18, 15, 10, 13, 8, 7, 18, 9, 10, 2, 8, 1, 10,
+        3, 18, 1, 115, 98, 29, 10, 6, 108, 111, 103, 105, 116, 115, 18, 19, 10, 17, 8, 1, 18, 13,
+        10, 2, 8, 1, 10, 3, 18, 1, 115, 10, 2, 8, 2, 66, 4, 10, 0, 16, 11,
+    ];
+
+    fn hex(bytes: &[u8]) -> String {
+        bytes.iter().map(|b| format!("{b:02x}")).collect()
+    }
+    fn git_blob(bytes: &[u8]) -> String {
+        use sha1::Digest as _;
+        let mut h = sha1::Sha1::new();
+        h.update(format!("blob {}\0", bytes.len()).as_bytes());
+        h.update(bytes);
+        hex(&h.finalize())
+    }
+
+    let snap_dir =
+        std::env::temp_dir().join(format!("medscale-069-dyn-snap-{}", std::process::id()));
+    let pack_64 = std::env::temp_dir().join(format!("medscale-069-dyn-64-{}", std::process::id()));
+    let pack_16 = std::env::temp_dir().join(format!("medscale-069-dyn-16-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&snap_dir);
+    let _ = fs::remove_dir_all(&pack_64);
+    let _ = fs::remove_dir_all(&pack_16);
+    fs::create_dir_all(&snap_dir).unwrap();
+
+    let cfg =
+        serde_json::to_vec(&serde_json::json!({"id2label": {"0": "O", "1": "ENTITY"}})).unwrap();
+    let tokenizer = fs::read(fixture_pack().join("tokenizer.json")).unwrap();
+    fs::write(snap_dir.join("model.onnx"), DYNAMIC_TINY_ONNX).unwrap();
+    fs::write(snap_dir.join("config.json"), &cfg).unwrap();
+    fs::write(snap_dir.join("tokenizer.json"), &tokenizer).unwrap();
+
+    let repo = "OpenMed/Synthetic-NER-DynamicOnnx";
+    let commit = "ea920f36fadd7b45935247d639f0ffa1ef493b23";
+    let sha = "3c914174cf099fda326b43084f679ad31425f88c";
+    let meta: HfRepoMetadata = serde_json::from_value(serde_json::json!({
+        "id": repo,
+        "sha": sha,
+        "lastModified": "2026-07-13T07:43:16.000Z",
+        "gated": false,
+        "private": false,
+        "siblings": [
+            {"rfilename": "config.json", "size": cfg.len(), "blobId": git_blob(&cfg)},
+            {
+                "rfilename": "model.onnx",
+                "size": DYNAMIC_TINY_ONNX.len(),
+                "lfs": {"sha256": hex(&Sha256::digest(DYNAMIC_TINY_ONNX)), "size": DYNAMIC_TINY_ONNX.len()}
+            },
+            {"rfilename": "tokenizer.json", "size": tokenizer.len(), "blobId": git_blob(&tokenizer)}
+        ]
+    }))
+    .unwrap();
+    let row = format!(
+        r#"{{"repo_id":"{repo}","family":"NER","task":"token-classification","architecture":"bert","formats":["onnx"],"license":"apache-2.0","reproducibility_hash":"{}"}}"#,
+        reproducibility_hash(&meta)
+    );
+    let catalog = ModelCatalog::import("maziyarpanahi/openmed", commit, row.as_bytes()).unwrap();
+    let cat_row = catalog.get(repo).unwrap();
+
+    build_token_classifier_pack(
+        &TokenClassifierSnapshot {
+            meta: &meta,
+            row: cat_row,
+            snapshot_dir: &snap_dir,
+            onnx_file: "model.onnx",
+            fixed_sequence_length: 64,
+            tokenizer_source: None,
+        },
+        &pack_64,
+    )
+    .unwrap();
+    build_token_classifier_pack(
+        &TokenClassifierSnapshot {
+            meta: &meta,
+            row: cat_row,
+            snapshot_dir: &snap_dir,
+            onnx_file: "model.onnx",
+            fixed_sequence_length: 16,
+            tokenizer_source: None,
+        },
+        &pack_16,
+    )
+    .unwrap();
+
+    let m64 = admit_pack_dir(&pack_64).unwrap();
+    let m16 = admit_pack_dir(&pack_16).unwrap();
+
+    let prep_64_mt = OnnxTokenClassifierRuntime::with_threads(64, 4)
+        .unwrap()
+        .prepare(&pack_64, &m64)
+        .unwrap();
+    let prep_64_st = OnnxTokenClassifierRuntime::with_threads(64, 1)
+        .unwrap()
+        .prepare(&pack_64, &m64)
+        .unwrap();
+    let prep_16_base = OnnxTokenClassifierRuntime::with_threads(16, 1)
+        .unwrap()
+        .prepare(&pack_16, &m16)
+        .unwrap();
+
+    assert!(prep_64_mt.uses_dynamic_buckets());
+    assert!(!prep_16_base.uses_dynamic_buckets());
+    assert_eq!(prep_64_mt.resolved_bucket_length(4), 16);
+    assert_eq!(prep_16_base.resolved_bucket_length(4), 16);
+
+    let text = "alice visited clinic today";
+    let run_mt = prep_64_mt.run(&m64.pack_id, text).unwrap();
+    let run_st = prep_64_st.run(&m64.pack_id, text).unwrap();
+    let run_base = prep_16_base.run(&m16.pack_id, text).unwrap();
+    assert_eq!(
+        run_mt.output.proposal_payload["predictions"],
+        run_st.output.proposal_payload["predictions"]
+    );
+    assert_eq!(
+        run_mt.output.proposal_payload["predictions"],
+        run_base.output.proposal_payload["predictions"]
+    );
+
+    let doc_mt = prep_64_mt
+        .run_document(&m64.pack_id, text, DocumentRunOptions::default())
+        .unwrap();
+    let doc_base = prep_16_base
+        .run_document(&m16.pack_id, text, DocumentRunOptions::default())
+        .unwrap();
+    assert_eq!(
+        doc_mt.output.proposal_payload["entities"],
+        doc_base.output.proposal_payload["entities"]
+    );
+
+    let _ = fs::remove_dir_all(&snap_dir);
+    let _ = fs::remove_dir_all(&pack_64);
+    let _ = fs::remove_dir_all(&pack_16);
 }

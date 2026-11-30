@@ -509,3 +509,327 @@ fn wave_d_aecg_wfdb_safe_private_burned_in_and_implicit_vr_dicom() {
     assert!(ivr_rep.residual_clean);
     assert!(!String::from_utf8_lossy(&ivr_rep.scrubbed_bytes).contains("Example^Jane"));
 }
+
+#[test]
+fn pdf_flatedecode_and_dicom_waveform_sequence_are_scrubbed() {
+    use flate2::Compression;
+    use flate2::write::ZlibEncoder;
+    use medscale_pack::multimodal_v4::{MAX_PDF_DECOMPRESSED_BYTES, inflate_zlib};
+    use std::io::Write as _;
+
+    // 1. Compressed /FlateDecode PDF content stream with PHI literal.
+    let stream_plain = b"BT /F1 12 Tf 72 720 Td (Patient Jane Example DOB 1980-01-02) Tj ET";
+    let mut enc = ZlibEncoder::new(Vec::new(), Compression::default());
+    enc.write_all(stream_plain).unwrap();
+    let stream_zlib = enc.finish().unwrap();
+
+    let mut pdf = Vec::new();
+    pdf.extend_from_slice(b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>\nendobj\n");
+    pdf.extend_from_slice(
+        format!(
+            "4 0 obj\n<< /Length {} /Filter /FlateDecode >>\nstream\n",
+            stream_zlib.len()
+        )
+        .as_bytes(),
+    );
+    pdf.extend_from_slice(&stream_zlib);
+    pdf.extend_from_slice(b"\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
+
+    let pdf_res = preflight_and_scrub_pdf(&pdf, &synth_scrub).expect("flate pdf scrub");
+    assert!(pdf_res.extracted_text.contains("Jane Example"));
+    assert!(
+        pdf_res.residual_clean,
+        "recompressed FlateDecode stream must be marked clean: {:?}",
+        pdf_res.reason_codes
+    );
+    let out_pdf = &pdf_res.scrubbed_pdf_bytes;
+    let s_idx = out_pdf.windows(7).position(|w| w == b"stream\n").unwrap() + 7;
+    let e_idx = out_pdf[s_idx..]
+        .windows(10)
+        .position(|w| w == b"\nendstream")
+        .unwrap()
+        + s_idx;
+    let inflated_after = inflate_zlib(&out_pdf[s_idx..e_idx], MAX_PDF_DECOMPRESSED_BYTES)
+        .expect("recompressed stream remains valid zlib");
+    let inflated_text = String::from_utf8_lossy(&inflated_after);
+    assert!(inflated_text.contains("[PERSON]"), "{inflated_text}");
+    assert!(!inflated_text.contains("Jane Example"), "{inflated_text}");
+
+    // 2. DICOM (5400,0100) WaveformSequence scrubbing while preserving (5400,1010) WaveformData.
+    let mut dcm = vec![0u8; 128];
+    dcm.extend_from_slice(b"DICM");
+    push_evr_short(
+        &mut dcm,
+        0x0002,
+        0x0010,
+        b"UI",
+        b"1.2.840.10008.1.2.1".to_vec(),
+    );
+    push_evr_short(&mut dcm, 0x0010, 0x0010, b"PN", b"Example^Jane".to_vec());
+    let mut chan_item = Vec::new();
+    push_evr_short(
+        &mut chan_item,
+        0x003A,
+        0x0203,
+        b"SH",
+        b"Lead Jane Example".to_vec(),
+    );
+    let mut chan_sq = Vec::new();
+    chan_sq.extend_from_slice(&0xFFFEu16.to_le_bytes());
+    chan_sq.extend_from_slice(&0xE000u16.to_le_bytes());
+    chan_sq.extend_from_slice(&(chan_item.len() as u32).to_le_bytes());
+    chan_sq.extend_from_slice(&chan_item);
+
+    let mut wf_item = Vec::new();
+    push_evr_long(&mut wf_item, 0x003A, 0x0200, b"SQ", &chan_sq);
+    push_evr_short(
+        &mut wf_item,
+        0x0040,
+        0xA123,
+        b"PN",
+        b"Dr. Jane Example".to_vec(),
+    );
+    push_evr_long(
+        &mut wf_item,
+        0x5400,
+        0x1010,
+        b"OW",
+        &[0x11, 0x22, 0x33, 0x44],
+    );
+
+    let mut wf_sq = Vec::new();
+    wf_sq.extend_from_slice(&0xFFFEu16.to_le_bytes());
+    wf_sq.extend_from_slice(&0xE000u16.to_le_bytes());
+    wf_sq.extend_from_slice(&(wf_item.len() as u32).to_le_bytes());
+    wf_sq.extend_from_slice(&wf_item);
+    push_evr_long(&mut dcm, 0x5400, 0x0100, b"SQ", &wf_sq);
+
+    let rep = deidentify_dicom_part10(&dcm, &DicomDeidentifyOptions::default(), &synth_scrub)
+        .expect("dicom waveform scrub");
+    assert!(rep.residual_clean);
+    assert!(rep.waveform_items_scrubbed >= 2);
+    assert!(
+        rep.scrubbed_bytes
+            .windows(4)
+            .any(|w| w == [0x11, 0x22, 0x33, 0x44]),
+        "binary waveform sample data must remain intact"
+    );
+    let lossy = String::from_utf8_lossy(&rep.scrubbed_bytes);
+    assert!(!lossy.contains("Jane Example"), "{lossy}");
+}
+
+#[test]
+fn pdf_adjacent_clean_and_dirty_flate_streams_preserve_binary_integrity() {
+    use flate2::Compression;
+    use flate2::write::ZlibEncoder;
+    use medscale_pack::multimodal_v4::{MAX_PDF_DECOMPRESSED_BYTES, inflate_zlib};
+    use std::io::Write as _;
+
+    // Two adjacent FlateDecode streams (< 100 bytes apart):
+    // Stream 1 has escaped newline + PHI with indirect `/Length 12 0 R`;
+    // Stream 2 has clean clinical text whose raw binary zlib bytes stay bit-identical.
+    let s1_plain = b"BT /F1 12 Tf (Line1\\nPatient Jane Example DOB 1980-01-02) Tj ET";
+    let mut enc1 = ZlibEncoder::new(Vec::new(), Compression::default());
+    enc1.write_all(s1_plain).unwrap();
+    let s1_zlib = enc1.finish().unwrap();
+
+    let s2_plain = b"BT /F1 12 Tf (Assessment: type 2 diabetes mellitus) Tj ET";
+    let mut enc2 = ZlibEncoder::new(Vec::new(), Compression::default());
+    enc2.write_all(s2_plain).unwrap();
+    let s2_zlib = enc2.finish().unwrap();
+
+    let mut pdf = Vec::new();
+    pdf.extend_from_slice(b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents [4 0 R 5 0 R] >>\nendobj\n");
+    pdf.extend_from_slice(b"4 0 obj\n<< /Length 12 0 R /Filter /FlateDecode >>\nstream\n");
+    pdf.extend_from_slice(&s1_zlib);
+    pdf.extend_from_slice(b"\nendstream\nendobj\n");
+    pdf.extend_from_slice(
+        format!(
+            "5 0 obj\n<< /Length {} /Filter /FlateDecode >>\nstream\n",
+            s2_zlib.len()
+        )
+        .as_bytes(),
+    );
+    pdf.extend_from_slice(&s2_zlib);
+    pdf.extend_from_slice(b"\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
+
+    let res = preflight_and_scrub_pdf(&pdf, &synth_scrub).expect("adjacent flate streams");
+    assert!(res.residual_clean, "{:?}", res.reason_codes);
+    let out = &res.scrubbed_pdf_bytes;
+    let out_lossy = String::from_utf8_lossy(out);
+    assert!(
+        out_lossy.contains("/Length 12 0 R"),
+        "indirect /Length must stay intact"
+    );
+
+    let first_start = out.windows(7).position(|w| w == b"stream\n").unwrap() + 7;
+    let first_end = first_start
+        + out[first_start..]
+            .windows(10)
+            .position(|w| w == b"\nendstream")
+            .unwrap();
+    let inf1 = inflate_zlib(&out[first_start..first_end], MAX_PDF_DECOMPRESSED_BYTES).unwrap();
+    let inf1_str = String::from_utf8_lossy(&inf1);
+    assert!(
+        inf1_str.contains(r"Line1\n"),
+        "newline escape preserved: {inf1_str}"
+    );
+    assert!(!inf1_str.contains("Jane Example"), "{inf1_str}");
+
+    let second_search = first_end + 10;
+    let second_start = second_search
+        + out[second_search..]
+            .windows(7)
+            .position(|w| w == b"stream\n")
+            .unwrap()
+        + 7;
+    let second_end = second_start
+        + out[second_start..]
+            .windows(10)
+            .position(|w| w == b"\nendstream")
+            .unwrap();
+    assert_eq!(
+        &out[second_start..second_end],
+        s2_zlib.as_slice(),
+        "clean compressed stream bytes must remain bit-exact"
+    );
+}
+
+#[test]
+fn pdf_hex_octal_metadata_and_aecg_attributes_and_implicit_waveform_are_scrubbed() {
+    use flate2::Compression;
+    use flate2::write::ZlibEncoder;
+    use medscale_pack::multimodal_v4::{MAX_PDF_DECOMPRESSED_BYTES, inflate_zlib};
+    use std::io::Write as _;
+
+    // 1. Hex string (`<...> Tj`), octal escape (`John\040Smith`), multiple XMP blocks,
+    //    `/CreationDate`, and `/Filter /FlateDecode` with long dict > 512 bytes.
+    let hex_phi: String = "Patient Jane Example"
+        .as_bytes()
+        .iter()
+        .map(|b| format!("{b:02X}"))
+        .collect();
+    let stream_plain = format!("(<41> Jane\\040Smith) Tj <{hex_phi}> Tj");
+    let mut enc = ZlibEncoder::new(Vec::new(), Compression::default());
+    enc.write_all(stream_plain.as_bytes()).unwrap();
+    let stream_zlib = enc.finish().unwrap();
+
+    let pad_comment = "% ".to_owned() + &"a".repeat(600) + "\n";
+    let mut pdf = Vec::new();
+    pdf.extend_from_slice(
+        b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Author (Jane Example) /CreationDate (D:20250101120000Z) >>\nendobj\n",
+    );
+    pdf.extend_from_slice(
+        b"<x:xmpmeta>Jane Example 1</x:xmpmeta><x:xmpmeta>Jane Example 2</x:xmpmeta>\n",
+    );
+    pdf.extend_from_slice(b"4 0 obj\n<< /Filter /FlateDecode\n");
+    pdf.extend_from_slice(pad_comment.as_bytes());
+    pdf.extend_from_slice(format!("/Length {} >>\nstream\n", stream_zlib.len()).as_bytes());
+    pdf.extend_from_slice(&stream_zlib);
+    pdf.extend_from_slice(b"\nendstream\nendobj\n%%EOF\n");
+
+    let pdf_res = preflight_and_scrub_pdf(&pdf, &synth_scrub).expect("hardened pdf scrub");
+    assert!(pdf_res.residual_clean, "{:?}", pdf_res.reason_codes);
+    let out_lossy = String::from_utf8_lossy(&pdf_res.scrubbed_pdf_bytes);
+    assert!(!out_lossy.contains("Jane Example"), "{out_lossy}");
+    assert!(!out_lossy.contains("20250101120000Z"), "{out_lossy}");
+    assert!(out_lossy.contains("/CreationDate ([REDACTED:INFO])"));
+
+    let s_pos = pdf_res
+        .scrubbed_pdf_bytes
+        .windows(7)
+        .position(|w| w == b"stream\n")
+        .unwrap()
+        + 7;
+    let e_pos = s_pos
+        + pdf_res.scrubbed_pdf_bytes[s_pos..]
+            .windows(10)
+            .position(|w| w == b"\nendstream")
+            .unwrap();
+    let inf = inflate_zlib(
+        &pdf_res.scrubbed_pdf_bytes[s_pos..e_pos],
+        MAX_PDF_DECOMPRESSED_BYTES,
+    )
+    .unwrap();
+    let inf_str = String::from_utf8_lossy(&inf);
+    assert!(
+        !inf_str.contains(&hex_phi),
+        "hex PHI must be scrubbed: {inf_str}"
+    );
+
+    // 2. HL7 aECG XML attributes on self-closing & structured tags.
+    let aecg_attr = "<AnnotatedECG><birthTime value=\"19800312\"/><telecom value=\"tel:555-0199\"/><id extension=\"MRN-991\"/><name>Jane Example</name></AnnotatedECG>";
+    let (aecg_out, aecg_hits) = scrub_hl7_aecg_xml(aecg_attr, &synth_scrub).expect("aecg attrs");
+    assert!(aecg_hits >= 4);
+    assert!(!aecg_out.contains("19800312"), "{aecg_out}");
+    assert!(!aecg_out.contains("555-0199"), "{aecg_out}");
+    assert!(!aecg_out.contains("MRN-991"), "{aecg_out}");
+    assert!(!aecg_out.contains("Jane Example"), "{aecg_out}");
+
+    // 3. Implicit-VR (1.2.840.10008.1.2) WaveformSequence (5400,0100) + multi-frame blackout.
+    let mut ivr = vec![0u8; 128];
+    ivr.extend_from_slice(b"DICM");
+    push_evr(&mut ivr, 0x0002, 0x0010, b"UI", b"1.2.840.10008.1.2");
+    let push_ivr_bytes = |buf: &mut Vec<u8>, g: u16, e: u16, val: &[u8]| {
+        let mut v = val.to_vec();
+        if v.len() % 2 == 1 {
+            v.push(b' ');
+        }
+        buf.extend_from_slice(&g.to_le_bytes());
+        buf.extend_from_slice(&e.to_le_bytes());
+        buf.extend_from_slice(&(v.len() as u32).to_le_bytes());
+        buf.extend_from_slice(&v);
+    };
+    push_ivr_bytes(&mut ivr, 0x0010, 0x0010, b"Example^Jane");
+    push_ivr_bytes(&mut ivr, 0x0028, 0x0002, &1u16.to_le_bytes());
+    push_ivr_bytes(&mut ivr, 0x0028, 0x0010, &2u16.to_le_bytes());
+    push_ivr_bytes(&mut ivr, 0x0028, 0x0011, &2u16.to_le_bytes());
+    push_ivr_bytes(&mut ivr, 0x0028, 0x0100, &8u16.to_le_bytes());
+    let mut wf_item = Vec::new();
+    push_ivr_bytes(&mut wf_item, 0x003A, 0x0020, b"Patient Jane Example ECG");
+    push_ivr_bytes(&mut wf_item, 0x0040, 0xA123, b"Dr. Jane Example");
+    push_ivr_bytes(&mut wf_item, 0x5400, 0x1010, &[0x55, 0x66, 0x77, 0x88]);
+    let mut wf_sq = Vec::new();
+    wf_sq.extend_from_slice(&0xFFFEu16.to_le_bytes());
+    wf_sq.extend_from_slice(&0xE000u16.to_le_bytes());
+    wf_sq.extend_from_slice(&(wf_item.len() as u32).to_le_bytes());
+    wf_sq.extend_from_slice(&wf_item);
+    push_ivr_bytes(&mut ivr, 0x5400, 0x0100, &wf_sq);
+    // 2 frames of 2x2 bytes
+    push_ivr_bytes(&mut ivr, 0x7FE0, 0x0010, &[0xAAu8; 8]);
+
+    let ivr_rep = deidentify_dicom_part10(
+        &ivr,
+        &DicomDeidentifyOptions {
+            uid_hmac_secret: "wf-ivr-secret".into(),
+            date_shift_days: 0,
+            blackout_rects: vec![PixelBlackoutRect {
+                x: 0,
+                y: 0,
+                width: 1,
+                height: 1,
+            }],
+            retain_safe_private_creators: Vec::new(),
+        },
+        &synth_scrub,
+    )
+    .expect("implicit vr waveform + multiframe blackout");
+    assert!(ivr_rep.residual_clean);
+    assert!(ivr_rep.waveform_items_scrubbed >= 2);
+    assert!(
+        ivr_rep
+            .scrubbed_bytes
+            .windows(4)
+            .any(|w| w == [0x55, 0x66, 0x77, 0x88])
+    );
+    let out_s = String::from_utf8_lossy(&ivr_rep.scrubbed_bytes);
+    assert!(!out_s.contains("Jane Example"), "{out_s}");
+    // Frame 0 pixel (0,0) = 0 and Frame 1 pixel (0,0) = 0 in last 8 bytes before trailing tags
+    assert!(
+        ivr_rep
+            .scrubbed_bytes
+            .windows(8)
+            .any(|w| w == [0x00, 0xAA, 0xAA, 0xAA, 0x00, 0xAA, 0xAA, 0xAA]),
+        "all frames must receive pixel blackout"
+    );
+}

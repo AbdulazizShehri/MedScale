@@ -77,6 +77,22 @@ impl CliSession {
         )
     }
 
+    /// Least-privilege session for local HTTP `medscale serve`, adding read-only
+    /// pack listing (`/models/loaded`) on top of Wave 3 evidence endpoints.
+    pub fn connect_serve_studio(vault_id: &str) -> Result<Self, AuthorityError> {
+        Self::connect_with_grants(
+            vault_id,
+            "medscale-serve-studio",
+            "serve-studio-holder",
+            vec![
+                Capability::PrivacyRead,
+                Capability::ClinicalV4Read,
+                Capability::EvalV4Read,
+                Capability::PacksList,
+            ],
+        )
+    }
+
     fn connect_with_grants(
         vault_id: &str,
         client_id: &str,

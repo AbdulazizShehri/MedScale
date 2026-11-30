@@ -640,4 +640,251 @@ fn cli_wave_g_skills_python_worker_batch_and_keepalive_serve() {
         assert_eq!(spec_json["ok"], true);
         assert_eq!(spec_json["specialty"], "pathology");
     }
+
+    // 5. Concurrent Keep-Alive HTTP worker pool & live /models/loaded endpoint:
+    //    Client 1 holds an open Keep-Alive socket idle while Client 2 completes immediately.
+    let mut conc_srv = Command::new(bin)
+        .args([
+            "serve",
+            "--bind",
+            "127.0.0.1:0",
+            "--max-requests",
+            "3",
+            "--json",
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("spawn concurrent serve");
+    let mut conc_stdout = conc_srv.stdout.take().expect("conc_srv stdout");
+    let mut conc_line = Vec::new();
+    let mut cb = [0u8; 1];
+    while conc_stdout.read_exact(&mut cb).is_ok() {
+        conc_line.push(cb[0]);
+        if cb[0] == b'\n' {
+            break;
+        }
+    }
+    let conc_listen: Value = serde_json::from_slice(&conc_line).expect("conc listen");
+    let conc_addr = conc_listen["listening"].as_str().expect("conc addr");
+
+    let c1_raw = std::net::TcpStream::connect(conc_addr).expect("c1 connect");
+    let mut c1_w = c1_raw.try_clone().expect("c1 clone");
+    let mut c1_r = std::io::BufReader::new(c1_raw);
+    c1_w.write_all(b"GET /models/loaded HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        .expect("c1 req 1");
+    let (h1, j1) = read_http_framed(&mut c1_r);
+    assert!(h1.starts_with("HTTP/1.1 200 OK"), "{h1}");
+    assert!(j1["models"].is_array());
+    assert_eq!(j1["max_models"], 4);
+
+    // Client 1 stays connected idle on Worker 1; Client 2 must be served concurrently!
+    let mut c2 = std::net::TcpStream::connect(conc_addr).expect("c2 connect");
+    c2.set_read_timeout(Some(std::time::Duration::from_secs(2)))
+        .expect("c2 timeout");
+    let started = std::time::Instant::now();
+    c2.write_all(b"GET /healthz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+        .expect("c2 write");
+    let mut c2_resp = String::new();
+    c2.read_to_string(&mut c2_resp).expect("c2 read");
+    assert!(c2_resp.starts_with("HTTP/1.1 200 OK"), "{c2_resp}");
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(2),
+        "concurrent worker pool should not block on Client 1 Keep-Alive"
+    );
+
+    c1_w.write_all(b"GET /healthz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+        .expect("c1 req 2 close");
+    let (h3, _) = read_http_framed(&mut c1_r);
+    assert!(h3.starts_with("HTTP/1.1 200 OK"), "{h3}");
+    assert!(conc_srv.wait().expect("wait conc_srv").success());
+
+    // 6. Workflow review-receipts authority token custody + unknown run_id + replay rejection
+    let mut wf_srv = Command::new(bin)
+        .args([
+            "serve",
+            "--bind",
+            "127.0.0.1:0",
+            "--max-requests",
+            "7",
+            "--auth-token",
+            "wave-g-wf-secret-16",
+            "--json",
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("spawn workflow serve");
+    let mut wf_stdout = wf_srv.stdout.take().expect("wf stdout");
+    let mut wf_line = Vec::new();
+    let mut wb = [0u8; 1];
+    while wf_stdout.read_exact(&mut wb).is_ok() {
+        wf_line.push(wb[0]);
+        if wb[0] == b'\n' {
+            break;
+        }
+    }
+    let wf_listen: Value = serde_json::from_slice(&wf_line).expect("wf listen");
+    let wf_addr = wf_listen["listening"].as_str().expect("wf addr");
+    let post_wf = |path: &str, body: &Value| -> (String, Value) {
+        let s = std::net::TcpStream::connect(wf_addr).expect("connect wf_srv");
+        let mut w = s.try_clone().expect("clone wf");
+        let mut r = std::io::BufReader::new(s);
+        let txt = body.to_string();
+        w.write_all(
+            format!(
+                "POST {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nAuthorization: Bearer wave-g-wf-secret-16\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
+                txt.len(),
+                txt
+            )
+            .as_bytes(),
+        )
+        .expect("write wf req");
+        w.flush().unwrap();
+        read_http_framed(&mut r)
+    };
+    let action_digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    let run_a = "run_00000000000000000000000000000001";
+    let run_b = "run_00000000000000000000000000000002";
+    let fake_tok_dig = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    // Unknown run_id cannot commit directly.
+    let (h_unk, b_unk) = post_wf(
+        "/v1/workflows/review-receipts",
+        &serde_json::json!({
+            "schema_version": "medscale.service.workflow_request.v1",
+            "run_id": run_a,
+            "workflow_id": "workflow:medscale.clinical/draft@1.0.0",
+            "action_digest": action_digest,
+            "expected_state_digest": action_digest,
+            "request_id": "req_1",
+            "receipt": {
+                "schema_version": "medscale.agent.approval_receipt.v2",
+                "action_digest": action_digest,
+                "token_digest": fake_tok_dig,
+                "code": "approved"
+            }
+        }),
+    );
+    assert!(h_unk.starts_with("HTTP/1.1 409"), "{h_unk} {b_unk}");
+
+    // Preflight creates run_a.
+    let (h_pre, b_pre) = post_wf(
+        "/v1/workflows/preflight",
+        &serde_json::json!({
+            "schema_version": "medscale.service.workflow_request.v1",
+            "run_id": run_a,
+            "workflow_id": "workflow:medscale.clinical/draft@1.0.0",
+            "action_digest": action_digest,
+            "expected_state_digest": Value::Null,
+            "request_id": Value::Null
+        }),
+    );
+    assert!(h_pre.starts_with("HTTP/1.1 200 OK"), "{h_pre}");
+    let state_a = b_pre["state_digest"].as_str().unwrap().to_owned();
+
+    // Forged unissued receipt is rejected with 403.
+    let (h_forged, _) = post_wf(
+        "/v1/workflows/review-receipts",
+        &serde_json::json!({
+            "schema_version": "medscale.service.workflow_request.v1",
+            "run_id": run_a,
+            "workflow_id": "workflow:medscale.clinical/draft@1.0.0",
+            "action_digest": action_digest,
+            "expected_state_digest": state_a,
+            "request_id": "req_2",
+            "receipt": {
+                "schema_version": "medscale.agent.approval_receipt.v2",
+                "action_digest": action_digest,
+                "token_digest": fake_tok_dig,
+                "code": "approved"
+            }
+        }),
+    );
+    assert!(h_forged.starts_with("HTTP/1.1 403"), "{h_forged}");
+
+    // Authority-issued token succeeds once and cannot be replayed.
+    let (h_iss, b_iss) = post_wf(
+        "/v1/agent/govern",
+        &serde_json::json!({
+            "operation": "issue_token",
+            "action_digest": action_digest
+        }),
+    );
+    assert!(h_iss.starts_with("HTTP/1.1 200 OK"), "{h_iss} {b_iss}");
+    fn canon_val(v: &Value) -> String {
+        match v {
+            Value::Null => "null".into(),
+            Value::Bool(b) => b.to_string(),
+            Value::Number(n) => n.to_string(),
+            Value::String(s) => serde_json::to_string(s).unwrap(),
+            Value::Array(a) => format!(
+                "[{}]",
+                a.iter().map(canon_val).collect::<Vec<_>>().join(",")
+            ),
+            Value::Object(m) => {
+                let mut ks: Vec<_> = m.keys().collect();
+                ks.sort();
+                let ps: Vec<_> = ks
+                    .into_iter()
+                    .map(|k| format!("{}:{}", serde_json::to_string(k).unwrap(), canon_val(&m[k])))
+                    .collect();
+                format!("{{{}}}", ps.join(","))
+            }
+        }
+    }
+    let real_tok_dig = format!(
+        "sha256:{}",
+        medscale_contracts::objects::DigestSha256::of(canon_val(&b_iss["result"]).as_bytes())
+            .to_hex()
+    );
+    let (h_ok, b_ok) = post_wf(
+        "/v1/workflows/review-receipts",
+        &serde_json::json!({
+            "schema_version": "medscale.service.workflow_request.v1",
+            "run_id": run_a,
+            "workflow_id": "workflow:medscale.clinical/draft@1.0.0",
+            "action_digest": action_digest,
+            "expected_state_digest": state_a,
+            "request_id": "req_3",
+            "receipt": {
+                "schema_version": "medscale.agent.approval_receipt.v2",
+                "action_digest": action_digest,
+                "token_digest": real_tok_dig,
+                "code": "approved"
+            }
+        }),
+    );
+    assert!(h_ok.starts_with("HTTP/1.1 200 OK"), "{h_ok} {b_ok}");
+    assert_eq!(b_ok["phase"], "completed");
+
+    let (h_pre_b, b_pre_b) = post_wf(
+        "/v1/workflows/preflight",
+        &serde_json::json!({
+            "schema_version": "medscale.service.workflow_request.v1",
+            "run_id": run_b,
+            "workflow_id": "workflow:medscale.clinical/draft@1.0.0",
+            "action_digest": action_digest,
+            "expected_state_digest": Value::Null,
+            "request_id": Value::Null
+        }),
+    );
+    assert!(h_pre_b.starts_with("HTTP/1.1 200 OK"), "{h_pre_b}");
+    let state_b = b_pre_b["state_digest"].as_str().unwrap().to_owned();
+    let (h_rep, _) = post_wf(
+        "/v1/workflows/review-receipts",
+        &serde_json::json!({
+            "schema_version": "medscale.service.workflow_request.v1",
+            "run_id": run_b,
+            "workflow_id": "workflow:medscale.clinical/draft@1.0.0",
+            "action_digest": action_digest,
+            "expected_state_digest": state_b,
+            "request_id": "req_4",
+            "receipt": {
+                "schema_version": "medscale.agent.approval_receipt.v2",
+                "action_digest": action_digest,
+                "token_digest": real_tok_dig,
+                "code": "approved"
+            }
+        }),
+    );
+    assert!(h_rep.starts_with("HTTP/1.1 403"), "{h_rep}");
+    assert!(wf_srv.wait().expect("wait wf_srv").success());
 }

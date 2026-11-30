@@ -71,6 +71,37 @@ fn catalog_row_to_verified_pack_to_local_execution() {
     let evaluation = run().expect("model must run locally");
     let run_ms = t1.elapsed().as_millis();
 
+    let bench_iters: usize = std::env::var("MEDSCALE_BENCH_ITERS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    if bench_iters > 0 {
+        for _ in 0..2 {
+            let _ = run().expect("bench warmup");
+        }
+        let mut samples = Vec::with_capacity(bench_iters);
+        for _ in 0..bench_iters {
+            let s = Instant::now();
+            let _ = run().expect("bench run");
+            samples.push(s.elapsed().as_secs_f64() * 1000.0);
+        }
+        samples.sort_by(f64::total_cmp);
+        let median_ms = samples[samples.len() / 2];
+        let p95_ms = samples[(samples.len() * 95) / 100];
+        let mean_ms = samples.iter().sum::<f64>() / samples.len() as f64;
+        println!(
+            "BENCH_SUMMARY repo={} threads={} iters={} min_ms={:.3} p50_ms={:.3} mean_ms={:.3} p95_ms={:.3} max_ms={:.3}",
+            meta.id,
+            prepared.num_threads(),
+            samples.len(),
+            samples[0],
+            median_ms,
+            mean_ms,
+            p95_ms,
+            samples[samples.len() - 1]
+        );
+    }
+
     assert!(evaluation.output.evidence_only);
     assert_eq!(evaluation.provenance.repository, meta.id);
     assert_eq!(evaluation.provenance.revision, meta.sha);

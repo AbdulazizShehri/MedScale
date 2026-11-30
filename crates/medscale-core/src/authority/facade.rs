@@ -1528,17 +1528,25 @@ impl CoreFacade {
         let (prepared, prepared_cache_hit) = if let Some(prepared) = cached {
             (prepared, true)
         } else {
-            let candidate = Arc::new(
-                medscale_pack::prepare_text_generator(path, manifest).map_err(|err| {
-                    AuthorityError::InvalidArgument {
-                        message: format!("pack runtime preparation failed: {err}"),
-                    }
-                })?,
-            );
+            let prep_res = match medscale_pack::pack_runtime_kind(manifest) {
+                Some(medscale_pack::PackRuntimeKind::CandleGgufGeneration) => {
+                    medscale_pack::prepare_gguf_text_generator(path, manifest)
+                }
+                _ => medscale_pack::prepare_text_generator(path, manifest),
+            };
+            let candidate = Arc::new(prep_res.map_err(|err| AuthorityError::InvalidArgument {
+                message: format!("pack runtime preparation failed: {err}"),
+            })?);
             let resident_bytes = manifest
                 .artifacts
                 .iter()
-                .filter(|a| a.kind == medscale_contracts::packs::PackArtifactKind::SafetensorsModel)
+                .filter(|a| {
+                    matches!(
+                        a.kind,
+                        medscale_contracts::packs::PackArtifactKind::SafetensorsModel
+                            | medscale_contracts::packs::PackArtifactKind::GgufModel
+                    )
+                })
                 .filter_map(|a| std::fs::metadata(path.join(&a.relative_path)).ok())
                 .map(|m| m.len())
                 .sum::<u64>()
@@ -2902,16 +2910,20 @@ impl CoreFacade {
             }),
             RequestBody::PacksUnloadLocal { pack_id } => {
                 self.require_lease(&req.vault_id)?;
-                let target = match pack_id.as_ref() {
+                let target_digest_obj = match pack_id.as_ref() {
                     Some(id) => Some(
                         self.packs()
                             .get(id)
                             .ok_or(AuthorityError::NotFound)?
                             .content_digest
-                            .to_hex(),
+                            .clone(),
                     ),
                     None => None,
                 };
+                let target = target_digest_obj
+                    .as_ref()
+                    .map(medscale_contracts::objects::DigestSha256::to_hex);
+                super::privacy_gate::evict_privacy_model_cache(target_digest_obj.as_ref());
                 let mut unloaded = std::collections::BTreeSet::new();
                 {
                     let mut onnx = self.prepared_models();

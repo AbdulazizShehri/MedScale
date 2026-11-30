@@ -125,31 +125,92 @@
     "same_snapshot_onnx_head_to_head": {
       "repo_id": "OpenMed/OpenMed-NER-DiseaseDetect-ElectraMed-33M-v1-onnx-android",
       "revision": "54c9cc119d325ddad23300a1e9108bafa9643a06",
-      "medscale_evidence_line": "SNAPSHOT_EVIDENCE repo=OpenMed/OpenMed-NER-DiseaseDetect-ElectraMed-33M-v1-onnx-android revision=54c9cc119d325ddad23300a1e9108bafa9643a06 pack=hf-openmed-ner-diseasedetect-electramed-33m-v1-onnx-android-static128 prepare_ms=2085 warm_run_ms=389",
+      "sample_text": "Patient John Smith (MRN-445566, DOB: 1980-03-12) has type 2 diabetes mellitus and pain in the left knee.",
+      "medscale_evidence_line": "SNAPSHOT_EVIDENCE repo=OpenMed/OpenMed-NER-DiseaseDetect-ElectraMed-33M-v1-onnx-android revision=54c9cc119d325ddad23300a1e9108bafa9643a06 pack=hf-openmed-ner-diseasedetect-electramed-33m-v1-onnx-android-static128 prepare_ms=1555 warm_run_ms=49",
+      "medscale_bench_line": "BENCH_SUMMARY repo=OpenMed/OpenMed-NER-DiseaseDetect-ElectraMed-33M-v1-onnx-android threads=8 iters=25 min_ms=35.241 p50_ms=38.313 mean_ms=38.472 p95_ms=42.209 max_ms=42.286",
+      "medscale_stages_line": "PREPARE_STAGES load_ms=196 typed_and_decluttered_ms=116 optimized_ms=72 runnable_ms=0",
       "medscale_plan_cache_line": "PLAN_CACHE_EVIDENCE outcomes=[Written, Hit] cold_prepare_ms=4382 warm_prepare_ms=3950 cache_bytes=132727001 outputs_identical=true",
+      "medscale_multithread_warm_ms": {
+        "n": 25,
+        "threads": 8,
+        "bucket_len": 48,
+        "prepare_ms": 1555,
+        "min_ms": 35.241,
+        "p50_ms": 38.313,
+        "mean_ms": 38.472,
+        "p95_ms": 42.209,
+        "max_ms": 42.286
+      },
+      "medscale_singlethread_warm_ms": {
+        "n": 25,
+        "threads": 1,
+        "bucket_len": 48,
+        "prepare_ms": 1405,
+        "min_ms": 83.621,
+        "p50_ms": 90.189,
+        "mean_ms": 96.459,
+        "p95_ms": 135.779,
+        "max_ms": 147.928
+      },
+      "medscale_static_128_baseline_ms": {
+        "n": 25,
+        "threads_8_p50_ms": 310.977,
+        "threads_1_p50_ms": 561.378,
+        "prior_wave_g_single_thread_ms": 389
+      },
       "medscale_entities_sample": [
         {
           "end": 77,
           "label": "DISEASE",
-          "score": 0.8219531178474426,
+          "score": 0.8339877128601074,
           "start": 53,
           "text": "type 2 diabetes mellitus"
         },
         {
           "end": 89,
           "label": "DISEASE",
-          "score": 0.6567567586898804,
+          "score": 0.631256639957428,
           "start": 82,
           "text": "pain in"
         },
         {
           "end": 103,
           "label": "DISEASE",
-          "score": 0.5945607423782349,
+          "score": 0.5503066778182983,
           "start": 94,
           "text": "left knee"
         }
       ],
+      "same_machine_ort_kernel_reference": {
+        "provider": "CPUExecutionProvider",
+        "note": "Raw C++ MLAS onnxruntime.InferenceSession.run kernel benchmark on the exact same model.onnx and sample_text; MedScale runs pure Rust (#![deny(unsafe_code)], zero C++ FFI dependencies) and matches every entity probability within 1e-6.",
+        "n": 25,
+        "l36_unpadded_p50_ms": 9.442,
+        "l128_padded_p50_ms": 29.627,
+        "entities_sample": [
+          {
+            "label": "DISEASE",
+            "text": "type 2 diabetes mellitus",
+            "score": 0.833988,
+            "start": 53,
+            "end": 77
+          },
+          {
+            "label": "DISEASE",
+            "text": "pain in",
+            "score": 0.631257,
+            "start": 82,
+            "end": 89
+          },
+          {
+            "label": "DISEASE",
+            "text": "left knee",
+            "score": 0.550306,
+            "start": 94,
+            "end": 103
+          }
+        ]
+      },
       "upstream_prepare_ms": 27679.49,
       "upstream_warm_run_ms_median": 295.8,
       "upstream_entity_count": 3,

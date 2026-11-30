@@ -73,6 +73,8 @@ pub struct DicomDeidentifyReport {
     pub tags_scrubbed: Vec<String>,
     pub uids_remapped: usize,
     pub sr_items_scrubbed: usize,
+    #[serde(default)]
+    pub waveform_items_scrubbed: usize,
     pub blackout_regions_applied: usize,
     #[serde(default)]
     pub safe_private_tags_retained: usize,
@@ -294,7 +296,10 @@ fn parse_elements(
         };
 
         pos = pos.saturating_add(hdr_len);
-        let is_sq = vr == Some(*b"SQ") || tag == DicomTag::new(0x0040, 0xA730);
+        let is_sq = vr == Some(*b"SQ")
+            || (!explicit_vr
+                && ((val_len == 0xFFFF_FFFF && tag != DicomTag::new(0x7FE0, 0x0010))
+                    || is_known_sq_tag(tag)));
         if is_sq {
             let (seq_items, consumed) = if val_len == 0xFFFF_FFFF {
                 parse_sq_items(
@@ -465,7 +470,10 @@ fn write_elements(elems: &[Element], explicit_vr: bool, big_endian: bool, out: &
         write_u16_end(out, el.tag.group, elem_be);
         write_u16_end(out, el.tag.element, elem_be);
         if use_explicit {
-            let vr = el.vr.unwrap_or(*b"UN");
+            let mut vr = el.vr.unwrap_or(*b"UN");
+            if !is_long_explicit_vr(vr) && payload.len() > usize::from(u16::MAX) {
+                vr = *b"UN";
+            }
             out.extend_from_slice(&vr);
             if is_long_explicit_vr(vr) {
                 out.extend_from_slice(&[0, 0]);
@@ -524,6 +532,22 @@ fn days_to_civil(z: i64) -> (i32, u32, u32) {
     let m = mp + if mp < 10 { 3 } else { -9 };
     let yr = y + if m <= 2 { 1 } else { 0 };
     (yr as i32, m as u32, d as u32)
+}
+
+fn is_known_sq_tag(tag: DicomTag) -> bool {
+    matches!(
+        (tag.group, tag.element),
+        (0x0040, 0xA730)
+            | (0x5400, 0x0100)
+            | (0x003A, 0x0200)
+            | (0x003A, 0x0208)
+            | (0x0040, 0xB020)
+            | (0x0008, 0x1110)
+            | (0x0008, 0x1115)
+            | (0x0008, 0x1120)
+            | (0x0008, 0x1140)
+            | (0x0040, 0x0275)
+    )
 }
 
 fn is_ps315_remove_tag(tag: DicomTag) -> bool {
@@ -655,9 +679,13 @@ pub fn deidentify_dicom_part10(
     let mut cols = 0u32;
     let mut bits_alloc = 8u16;
     let mut samples_per_pixel = 1u16;
+    let mut planar_config = 0u16;
     for el in &ds_elems {
         if let ElementValue::Bytes(b) = &el.value {
             match (el.tag.group, el.tag.element) {
+                (0x0028, 0x0006) if b.len() >= 2 => {
+                    planar_config = read_u16_end(b, 0, big_endian).unwrap_or(0)
+                }
                 (0x0028, 0x0010) if b.len() >= 2 => {
                     rows = u32::from(read_u16_end(b, 0, big_endian).unwrap_or(0))
                 }
@@ -678,6 +706,7 @@ pub fn deidentify_dicom_part10(
     let mut tags_scrubbed = BTreeSet::new();
     let mut uids_remapped = 0usize;
     let mut sr_items_scrubbed = 0usize;
+    let mut waveform_items_scrubbed = 0usize;
     let mut blackout_regions_applied = 0usize;
     let secret = options.uid_hmac_secret.as_bytes();
 
@@ -782,6 +811,18 @@ pub fn deidentify_dicom_part10(
                         scrub_sr_sequence(items, text_scrubber, secret, &mut tags_scrubbed);
                 }
             }
+            (0x5400, 0x0100) => {
+                if let ElementValue::Sequence(ref mut items) = el.value {
+                    waveform_items_scrubbed += scrub_waveform_sequence(
+                        items,
+                        text_scrubber,
+                        secret,
+                        options.date_shift_days,
+                        &allowed_private_blocks,
+                        &mut tags_scrubbed,
+                    );
+                }
+            }
             (0x7FE0, 0x0010) if !options.blackout_rects.is_empty() => {
                 if !is_uncompressed {
                     return Err(MultimodalError::new(
@@ -789,21 +830,53 @@ pub fn deidentify_dicom_part10(
                         "pixel blackout requires uncompressed transfer syntax",
                     ));
                 }
+                if planar_config != 0 {
+                    return Err(MultimodalError::new(
+                        MultimodalErrorKind::MalformedDocument,
+                        "planar pixel configuration unsupported for blackout",
+                    ));
+                }
                 if let ElementValue::Bytes(ref mut pixels) = el.value {
-                    let bpp = usize::from(bits_alloc).div_ceil(8).max(1)
-                        * usize::from(samples_per_pixel).max(1);
-                    for rect in &options.blackout_rects {
-                        let y_end = rect.y.saturating_add(rect.height).min(rows);
-                        let x_end = rect.x.saturating_add(rect.width).min(cols);
-                        for y in rect.y..y_end {
-                            for x in rect.x..x_end {
-                                let off = (y as usize * cols as usize + x as usize) * bpp;
-                                if let Some(slice) = pixels.get_mut(off..off + bpp) {
-                                    slice.fill(0);
+                    let bpp = usize::from(bits_alloc)
+                        .div_ceil(8)
+                        .max(1)
+                        .saturating_mul(usize::from(samples_per_pixel).max(1));
+                    let row_stride = (cols as usize).saturating_mul(bpp);
+                    let frame_bytes = (rows as usize).saturating_mul(row_stride);
+                    if frame_bytes > 0 && !pixels.is_empty() {
+                        let num_frames = (pixels.len() / frame_bytes).max(1);
+                        for rect in &options.blackout_rects {
+                            for frame in 0..num_frames {
+                                let frame_base = frame.saturating_mul(frame_bytes);
+                                if frame_base >= pixels.len() {
+                                    break;
+                                }
+                                let avail_rows =
+                                    pixels.len().saturating_sub(frame_base).div_ceil(row_stride);
+                                let y_end = rect
+                                    .y
+                                    .saturating_add(rect.height)
+                                    .min(rows)
+                                    .min(avail_rows as u32);
+                                let x_end = rect.x.saturating_add(rect.width).min(cols);
+                                for y in rect.y..y_end {
+                                    let row_start =
+                                        frame_base.saturating_add(y as usize * row_stride);
+                                    if row_start >= pixels.len() {
+                                        break;
+                                    }
+                                    for x in rect.x..x_end {
+                                        let off = row_start.saturating_add(x as usize * bpp);
+                                        if let Some(end) = off.checked_add(bpp)
+                                            && let Some(slice) = pixels.get_mut(off..end)
+                                        {
+                                            slice.fill(0);
+                                        }
+                                    }
                                 }
                             }
+                            blackout_regions_applied += 1;
                         }
-                        blackout_regions_applied += 1;
                     }
                     tags_scrubbed.insert(el.tag.code());
                 }
@@ -896,6 +969,7 @@ pub fn deidentify_dicom_part10(
         tags_scrubbed: tags_scrubbed.into_iter().collect(),
         uids_remapped,
         sr_items_scrubbed,
+        waveform_items_scrubbed,
         blackout_regions_applied,
         safe_private_tags_retained,
         burned_in_annotation_cleared,
@@ -940,6 +1014,128 @@ fn scrub_sr_sequence(
                 count += scrub_sr_sequence(sub, scrubber, secret, scrubbed_tags);
             } else if matches!(el.value, ElementValue::Encapsulated(_)) {
                 scrubbed_tags.insert(el.tag.code());
+            }
+        }
+    }
+    count
+}
+
+fn scrub_waveform_sequence(
+    items: &mut [Vec<Element>],
+    scrubber: &dyn Fn(&str) -> String,
+    secret: &[u8],
+    date_shift_days: i64,
+    allowed_private_blocks: &BTreeSet<(u16, u8)>,
+    scrubbed_tags: &mut BTreeSet<String>,
+) -> usize {
+    let mut count = 0usize;
+    for item in items {
+        item.retain(|el| {
+            let is_allowed_private = is_odd_private_tag(el.tag)
+                && (((0x0010..=0x00FF).contains(&el.tag.element)
+                    && allowed_private_blocks.contains(&(el.tag.group, el.tag.element as u8)))
+                    || (el.tag.element >= 0x1000
+                        && allowed_private_blocks
+                            .contains(&(el.tag.group, (el.tag.element >> 8) as u8))));
+            if is_ps315_remove_tag(el.tag) || (is_odd_private_tag(el.tag) && !is_allowed_private) {
+                scrubbed_tags.insert(el.tag.code());
+                count += 1;
+                false
+            } else {
+                true
+            }
+        });
+        for el in item {
+            if is_uid_remap_tag(el.tag)
+                || matches!(
+                    el.tag,
+                    DicomTag {
+                        group: 0x0008,
+                        element: 0x1155
+                    }
+                )
+            {
+                if let ElementValue::Bytes(ref mut b) = el.value {
+                    let orig = String::from_utf8_lossy(b).into_owned();
+                    *b = pad_dicom_bytes(remap_dicom_uid(secret, &orig).into_bytes(), b'\0');
+                    scrubbed_tags.insert(el.tag.code());
+                    count += 1;
+                }
+                continue;
+            }
+            match (el.tag.group, el.tag.element) {
+                // Keep raw binary sample data (5400,1010) untouched while scrubbing channel labels,
+                // annotation free text (0040,A160), person names (0040,A123), IDs, and dates/times.
+                (0x5400, 0x1010) => {}
+                (0x003A, 0x0020) | (0x003A, 0x0203) | (0x0040, 0xA160) | (0x0008, 0x0104) => {
+                    if let ElementValue::Bytes(ref mut b) = el.value {
+                        let orig = String::from_utf8_lossy(b);
+                        let trimmed = orig.trim_end_matches(&['\0', ' '][..]);
+                        let clean = scrubber(trimmed);
+                        if clean != trimmed {
+                            *b = pad_dicom_bytes(clean.into_bytes(), b' ');
+                            scrubbed_tags.insert(el.tag.code());
+                            count += 1;
+                        }
+                    }
+                }
+                (0x0010, 0x0020) | (0x0008, 0x0050) => {
+                    if let ElementValue::Bytes(ref b) = el.value {
+                        let orig = String::from_utf8_lossy(b);
+                        let mac = hmac_sha256(secret, orig.trim().as_bytes());
+                        let id = format!(
+                            "ANON_{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}",
+                            mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]
+                        );
+                        el.value = ElementValue::Bytes(pad_dicom_bytes(id.into_bytes(), b' '));
+                        scrubbed_tags.insert(el.tag.code());
+                        count += 1;
+                    }
+                }
+                (0x0040, 0xA120)
+                | (0x0040, 0xA121)
+                | (0x0008, 0x0020)
+                | (0x0008, 0x0021)
+                | (0x0008, 0x0022)
+                | (0x0008, 0x0023)
+                | (0x0008, 0x002A) => {
+                    if let ElementValue::Bytes(ref b) = el.value {
+                        let shifted = if b.len() >= 8 {
+                            shift_da_date(&b[..8], date_shift_days)
+                        } else {
+                            Vec::new()
+                        };
+                        el.value = ElementValue::Bytes(pad_dicom_bytes(shifted, b' '));
+                        scrubbed_tags.insert(el.tag.code());
+                        count += 1;
+                    }
+                }
+                (0x0040, 0xA122)
+                | (0x0008, 0x0030)
+                | (0x0008, 0x0031)
+                | (0x0008, 0x0032)
+                | (0x0008, 0x0033) => {
+                    el.value = ElementValue::Bytes(Vec::new());
+                    scrubbed_tags.insert(el.tag.code());
+                    count += 1;
+                }
+                (0x0040, 0xA123) | (0x0010, 0x0010) | (0x0008, 0x0080) | (0x0008, 0x0090) => {
+                    el.value = ElementValue::Bytes(pad_dicom_bytes(b"ANONYMIZED".to_vec(), b' '));
+                    scrubbed_tags.insert(el.tag.code());
+                    count += 1;
+                }
+                _ => {
+                    if let ElementValue::Sequence(ref mut sub) = el.value {
+                        count += scrub_waveform_sequence(
+                            sub,
+                            scrubber,
+                            secret,
+                            date_shift_days,
+                            allowed_private_blocks,
+                            scrubbed_tags,
+                        );
+                    }
+                }
             }
         }
     }
@@ -1010,25 +1206,35 @@ fn verify_dicom_residual(
             }
         }
     }
-    for el in &elems {
-        let is_allowed_private = is_odd_private_tag(el.tag)
-            && (((0x0010..=0x00FF).contains(&el.tag.element)
-                && allowed_blocks.contains(&(el.tag.group, el.tag.element as u8)))
-                || (el.tag.element >= 0x1000
-                    && allowed_blocks.contains(&(el.tag.group, (el.tag.element >> 8) as u8))));
-        if is_ps315_remove_tag(el.tag) || (is_odd_private_tag(el.tag) && !is_allowed_private) {
-            return false;
-        }
-        if matches!(
-            (el.tag.group, el.tag.element),
-            (0x0010, 0x0010) | (0x0008, 0x0080) | (0x0008, 0x0090)
-        ) && let ElementValue::Bytes(b) = &el.value
-        {
-            let s = String::from_utf8_lossy(b);
-            if s.trim() != "ANONYMIZED" {
+    fn check_elems(elems: &[Element], allowed_blocks: &BTreeSet<(u16, u8)>) -> bool {
+        for el in elems {
+            let is_allowed_private = is_odd_private_tag(el.tag)
+                && (((0x0010..=0x00FF).contains(&el.tag.element)
+                    && allowed_blocks.contains(&(el.tag.group, el.tag.element as u8)))
+                    || (el.tag.element >= 0x1000
+                        && allowed_blocks.contains(&(el.tag.group, (el.tag.element >> 8) as u8))));
+            if is_ps315_remove_tag(el.tag) || (is_odd_private_tag(el.tag) && !is_allowed_private) {
                 return false;
             }
+            if matches!(
+                (el.tag.group, el.tag.element),
+                (0x0010, 0x0010) | (0x0008, 0x0080) | (0x0008, 0x0090) | (0x0040, 0xA123)
+            ) && let ElementValue::Bytes(b) = &el.value
+            {
+                let s = String::from_utf8_lossy(b);
+                if s.trim() != "ANONYMIZED" {
+                    return false;
+                }
+            }
+            if let ElementValue::Sequence(items) = &el.value {
+                for item in items {
+                    if !check_elems(item, allowed_blocks) {
+                        return false;
+                    }
+                }
+            }
         }
+        true
     }
-    true
+    check_elems(&elems, &allowed_blocks)
 }
