@@ -1093,7 +1093,7 @@ fn admitted_local_model_recognizer_runs_and_is_recorded() {
             &source,
             &profile.header.id,
             Some(&map.header.id),
-            Some((pack_id.clone(), pack_path)),
+            Some((pack_id.clone(), pack_path.clone())),
             true,
         )
         .unwrap();
@@ -1107,6 +1107,26 @@ fn admitted_local_model_recognizer_runs_and_is_recorded() {
     assert!(r.limitations.contains(
         &medscale_contracts::privacy_gate::ReceiptLimitation::ModelRecognizerNotQualified
     ));
+
+    // A second transform reuses the pooled prepared model without altering outcome.
+    let source2 = h.source("text/plain", b"Patient: Alex Rivera visited.");
+    let r2 = h
+        .transform_full(
+            &project,
+            &source2,
+            &profile.header.id,
+            Some(&map.header.id),
+            Some((pack_id.clone(), pack_path.clone())),
+            true,
+        )
+        .unwrap();
+    let model2 = r2
+        .recognizers
+        .iter()
+        .find(|x| x.recognizer.family == RecognizerFamily::LocalModel)
+        .expect("pooled model recognizer recorded");
+    assert_eq!(model2.status, RecognizerStatus::Completed);
+    assert_eq!(model2.recognizer.model_pack_id.as_ref(), Some(&pack_id));
 }
 
 #[test]

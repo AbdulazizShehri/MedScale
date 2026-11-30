@@ -68,7 +68,7 @@ pub use format::{admit_pack_dir, forbidden_reason};
 pub use generation_runtime::fixtures as generation_fixtures;
 pub use generation_runtime::{
     CANDLE_GGUF_GENERATION_RUNTIME_ID, CANDLE_TEXT_GENERATION_RUNTIME_ID, GENERATION_ARCHITECTURES,
-    GenerationRuntimeError, MAX_NEW_TOKENS, PreparedTextGenerator, StopReason,
+    GenerationOptions, GenerationRuntimeError, MAX_NEW_TOKENS, PreparedTextGenerator, StopReason,
     prepare_gguf_text_generator, prepare_text_generator,
 };
 pub use gliner_runtime::{

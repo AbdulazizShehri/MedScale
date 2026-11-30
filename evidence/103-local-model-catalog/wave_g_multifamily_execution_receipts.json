@@ -4,6 +4,12 @@
   "weights_retained_on_disk": false,
   "summary": {
     "compatibility_executed_models": 1473,
+    "unique_catalog_executed_models": 1473,
+    "unique_external_multifamily_models": 4,
+    "total_unique_executed_models": 1477,
+    "supplemental_deep_telemetry_reruns": 5,
+    "total_execution_receipts": 1482,
+    "clinically_validated_models": 0,
     "catalog_and_onnx_executed": 5,
     "asr_executed": 1,
     "runtime_families_executed": 3,
@@ -10335,6 +10341,7 @@
     "results": [
       {
         "repo_id": "OpenMed/OpenMed-NER-DiseaseDetect-ElectraMed-33M-v1-onnx-android",
+        "in_compatibility_registry": true,
         "weight_file": "model.onnx",
         "test_bin": "reference_snapshot_external_103",
         "status": "passed",
@@ -10353,27 +10360,29 @@
             "sha256": "a61a8493b191e44f6db9b435847b2dc4b2ad360fe29e37e19312f99c550481fd"
           }
         },
-        "evidence_line": "SNAPSHOT_EVIDENCE repo=OpenMed/OpenMed-NER-DiseaseDetect-ElectraMed-33M-v1-onnx-android revision=54c9cc119d325ddad23300a1e9108bafa9643a06 pack=hf-openmed-ner-diseasedetect-electramed-33m-v1-onnx-android-static128 prepare_ms=2085 warm_run_ms=389",
+        "sample_text": "Patient John Smith (MRN-445566, DOB: 1980-03-12) has type 2 diabetes mellitus and pain in the left knee.",
+        "evidence_line": "SNAPSHOT_EVIDENCE repo=OpenMed/OpenMed-NER-DiseaseDetect-ElectraMed-33M-v1-onnx-android revision=54c9cc119d325ddad23300a1e9108bafa9643a06 pack=hf-openmed-ner-diseasedetect-electramed-33m-v1-onnx-android-static128 prepare_ms=1555 warm_run_ms=49",
+        "bench_line": "BENCH_SUMMARY repo=OpenMed/OpenMed-NER-DiseaseDetect-ElectraMed-33M-v1-onnx-android threads=8 iters=25 min_ms=35.241 p50_ms=38.313 mean_ms=38.472 p95_ms=42.209 max_ms=42.286",
         "plan_cache_line": "PLAN_CACHE_EVIDENCE outcomes=[Written, Hit] cold_prepare_ms=4382 warm_prepare_ms=3950 cache_bytes=132727001 outputs_identical=true",
         "medscale_entities_sample": [
           {
             "end": 77,
             "label": "DISEASE",
-            "score": 0.8219531178474426,
+            "score": 0.8339877128601074,
             "start": 53,
             "text": "type 2 diabetes mellitus"
           },
           {
             "end": 89,
             "label": "DISEASE",
-            "score": 0.6567567586898804,
+            "score": 0.631256639957428,
             "start": 82,
             "text": "pain in"
           },
           {
             "end": 103,
             "label": "DISEASE",
-            "score": 0.5945607423782349,
+            "score": 0.5503066778182983,
             "start": 94,
             "text": "left knee"
           }
@@ -10411,6 +10420,7 @@
       },
       {
         "repo_id": "OpenMed/OpenMed-NER-AnatomyDetect-TinyMed-65M-v1-onnx-android",
+        "in_compatibility_registry": true,
         "weight_file": "model.onnx",
         "test_bin": "reference_snapshot_external_103",
         "status": "passed",
@@ -10445,6 +10455,7 @@
       },
       {
         "repo_id": "OpenMed/OpenMed-NER-AnatomyDetect-TinyMed-82M-v1-onnx-android",
+        "in_compatibility_registry": true,
         "weight_file": "model.onnx",
         "test_bin": "reference_snapshot_external_103",
         "status": "passed",
@@ -10479,6 +10490,7 @@
       },
       {
         "repo_id": "OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1",
+        "in_compatibility_registry": true,
         "weight_file": "model.safetensors",
         "test_bin": "safetensors_external_104",
         "status": "passed",
@@ -10533,6 +10545,7 @@
       },
       {
         "repo_id": "OpenMed/OpenMed-ZeroShot-NER-Anatomy-Small-166M-mlx",
+        "in_compatibility_registry": true,
         "weight_file": "weights.safetensors",
         "test_bin": "gliner_external_104",
         "status": "passed",

@@ -174,6 +174,9 @@ pub(crate) fn prepare_t5_from_bytes(
         .with_truncation(None)
         .map_err(|_| Seq2SeqRuntimeError::Tokenizer)?;
 
+    #[cfg(target_os = "macos")]
+    let device = Device::new_metal(0).unwrap_or(Device::Cpu);
+    #[cfg(not(target_os = "macos"))]
     let device = Device::Cpu;
     let vb = VarBuilder::from_buffered_safetensors(weights, DType::F32, &device).map_err(prep)?;
     let model = t5::T5ForConditionalGeneration::load(vb, &cfg).map_err(prep)?;

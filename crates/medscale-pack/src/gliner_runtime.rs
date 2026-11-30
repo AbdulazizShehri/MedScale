@@ -327,6 +327,11 @@ pub(crate) fn prepare_gliner_from_bytes(
         .rename_f(|name| crate::mlx_layout::mlx_key(name, "deberta-v2"));
     let deberta =
         debertav2::DebertaV2Model::load(deberta_vb.pp("deberta"), &backbone).map_err(prep)?;
+    if hidden == 0 || !hidden.is_multiple_of(2) {
+        return Err(GlinerRuntimeError::InvalidConfig(
+            "GLiNER hidden_size must be a positive even integer".into(),
+        ));
+    }
     let half = hidden / 2;
     Ok(PreparedGlinerSpanModel {
         content_digest,
@@ -379,7 +384,7 @@ pub fn prepare_gliner_span_model(
     if !pack
         .runtime_requirements
         .split(';')
-        .any(|r| r == CANDLE_TOKEN_CLASSIFIER_RUNTIME_ID)
+        .any(|r| r == CANDLE_TOKEN_CLASSIFIER_RUNTIME_ID || r == GLINER_ZERO_SHOT_RUNTIME_ID)
     {
         return Err(GlinerRuntimeError::RuntimeNotAdmitted);
     }
@@ -596,6 +601,9 @@ impl PreparedGlinerSpanModel {
                 word_spans[word_index[end_word]].1,
             );
             for (label_index, score) in row.iter().enumerate() {
+                if !score.is_finite() {
+                    return Err(GlinerRuntimeError::ModelExecution);
+                }
                 if *score >= threshold {
                     entities.push(ZeroShotEntity {
                         label: labels[label_index].to_owned(),

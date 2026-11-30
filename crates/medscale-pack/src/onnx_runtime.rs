@@ -3,11 +3,13 @@
 //! Runtime code consumes only an already-admitted local MedScale Pack. It never
 //! performs network I/O and its output remains proposal/evaluation evidence.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
 use medscale_contracts::objects::{DigestSha256, OpaqueId};
@@ -137,6 +139,198 @@ pub struct OnnxRuntimeEvaluation {
 #[derive(Debug, Clone, Copy)]
 pub struct OnnxTokenClassifierRuntime {
     max_tokens: usize,
+    num_threads: usize,
+}
+
+const MAX_ENV_ONNX_THREADS: usize = 16;
+const SEQUENCE_BUCKET_SIZES: &[usize] = &[16, 32, 48, 64, 96, 128, 256, 512];
+
+fn default_onnx_threads() -> usize {
+    if let Ok(raw) = std::env::var("MEDSCALE_ONNX_THREADS")
+        && let Ok(parsed) = raw.trim().parse::<usize>()
+    {
+        return parsed.clamp(1, MAX_ENV_ONNX_THREADS);
+    }
+    std::thread::available_parallelism()
+        .map(|n| n.get().clamp(1, 8))
+        .unwrap_or(4)
+}
+
+fn shared_tract_executor(threads: usize) -> tract_linalg::multithread::Executor {
+    static EXECUTORS: OnceLock<Mutex<BTreeMap<usize, tract_linalg::multithread::Executor>>> =
+        OnceLock::new();
+    let registry = EXECUTORS.get_or_init(|| Mutex::new(BTreeMap::new()));
+    let mut guard = registry
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    guard
+        .entry(threads)
+        .or_insert_with(|| {
+            tract_linalg::multithread::Executor::multithread_with_name(threads, "medscale-onnx")
+        })
+        .clone()
+}
+
+fn run_in_tract_executor<R, F: FnOnce() -> R>(threads: usize, f: F) -> R {
+    if threads <= 1 {
+        f()
+    } else {
+        tract_linalg::multithread::multithread_tract_scope(shared_tract_executor(threads), f)
+    }
+}
+
+struct SequenceBucketSlot {
+    len: usize,
+    plan: OnceLock<Option<TypedSimplePlan<TypedModel>>>,
+}
+
+struct DynamicBucketCache {
+    model_bytes: Vec<u8>,
+    input_names: Vec<String>,
+    label_count: usize,
+    slots: Vec<SequenceBucketSlot>,
+}
+
+impl DynamicBucketCache {
+    fn new(
+        model_bytes: Vec<u8>,
+        input_names: Vec<String>,
+        label_count: usize,
+        fixed_sequence_length: usize,
+    ) -> Option<Self> {
+        let slots: Vec<SequenceBucketSlot> = SEQUENCE_BUCKET_SIZES
+            .iter()
+            .copied()
+            .filter(|&len| len < fixed_sequence_length)
+            .map(|len| SequenceBucketSlot {
+                len,
+                plan: OnceLock::new(),
+            })
+            .collect();
+        if slots.is_empty() {
+            return None;
+        }
+        Some(Self {
+            model_bytes,
+            input_names,
+            label_count,
+            slots,
+        })
+    }
+
+    fn plan_for(&self, len: usize) -> Option<&TypedSimplePlan<TypedModel>> {
+        let slot = self.slots.iter().find(|s| s.len == len)?;
+        slot.plan
+            .get_or_init(|| {
+                compile_static_onnx_plan(
+                    &self.model_bytes,
+                    len,
+                    &self.input_names,
+                    self.label_count,
+                )
+            })
+            .as_ref()
+    }
+}
+
+fn proto_has_dynamic_sequence_axis(model_bytes: &[u8]) -> bool {
+    let Ok(proto) = tract_onnx::onnx().proto_model_for_read(&mut Cursor::new(model_bytes)) else {
+        return false;
+    };
+    let Some(graph) = proto.graph.as_ref() else {
+        return false;
+    };
+    let inputs: Vec<_> = graph
+        .input
+        .iter()
+        .filter(|vi| {
+            matches!(
+                vi.name.as_str(),
+                "input_ids" | "attention_mask" | "token_type_ids"
+            )
+        })
+        .collect();
+    if inputs.is_empty() {
+        return false;
+    }
+    inputs.iter().all(|vi| {
+        let Some(tract_onnx::pb::type_proto::Value::TensorType(tt)) =
+            vi.r#type.as_ref().and_then(|t| t.value.as_ref())
+        else {
+            return false;
+        };
+        let Some(shape) = tt.shape.as_ref() else {
+            return false;
+        };
+        if shape.dim.len() != 2 {
+            return false;
+        }
+        match shape.dim[1].value.as_ref() {
+            Some(tract_onnx::pb::tensor_shape_proto::dimension::Value::DimParam(p)) => {
+                !p.is_empty()
+            }
+            Some(tract_onnx::pb::tensor_shape_proto::dimension::Value::DimValue(v)) => *v <= 0,
+            None => true,
+        }
+    })
+}
+
+fn compile_static_onnx_plan(
+    model_bytes: &[u8],
+    sequence_length: usize,
+    expected_input_names: &[String],
+    label_count: usize,
+) -> Option<TypedSimplePlan<TypedModel>> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let onnx = tract_onnx::onnx();
+        let mut proto = onnx
+            .proto_model_for_read(&mut Cursor::new(model_bytes))
+            .ok()?;
+        if let Some(graph) = proto.graph.as_mut() {
+            crate::fp16_widen::widen_fp16(graph);
+            crate::onnx_optional_inputs::drop_omitted_pad_inputs(graph);
+        }
+        let mut model = onnx.model_for_proto_model(&proto).ok()?;
+        let input_outlets = model.input_outlets().ok()?.to_vec();
+        if input_outlets.len() != expected_input_names.len() {
+            return None;
+        }
+        for (index, name) in expected_input_names.iter().enumerate() {
+            if !matches!(
+                name.as_str(),
+                "input_ids" | "attention_mask" | "token_type_ids"
+            ) {
+                return None;
+            }
+            model
+                .set_input_fact(
+                    index,
+                    InferenceFact::dt_shape(i64::datum_type(), tvec!(1, sequence_length)),
+                )
+                .ok()?;
+        }
+        relax_symbolic_value_info(&mut model);
+        normalize_static_shape_ops(&mut model);
+        crate::hir_const_matmul::optimize_const_matmul_eval(&mut model);
+        let optimized = model
+            .into_typed()
+            .and_then(TypedModel::into_decluttered)
+            .and_then(TypedModel::into_optimized)
+            .ok()?;
+        if optimized.output_outlets().ok()?.len() != 1 {
+            return None;
+        }
+        let output_fact = optimized.output_fact(0).ok()?;
+        let expected_shape = [1, sequence_length, label_count];
+        if output_fact.datum_type != f32::datum_type()
+            || output_fact.shape.as_concrete() != Some(expected_shape.as_slice())
+        {
+            return None;
+        }
+        optimized.into_runnable().ok()
+    }))
+    .ok()
+    .flatten()
 }
 
 /// Prepared local model session. Model weights and execution plan are reusable;
@@ -169,6 +363,8 @@ pub struct PreparedOnnxTokenClassifier {
     input_names: Vec<String>,
     fixed_sequence_length: usize,
     runnable: TypedSimplePlan<TypedModel>,
+    dynamic_buckets: Option<DynamicBucketCache>,
+    num_threads: usize,
     stage_timings: PrepareStageTimings,
 }
 
@@ -192,12 +388,20 @@ impl OnnxRuntimeError {
 }
 
 impl OnnxTokenClassifierRuntime {
-    /// Construct a runtime with an explicit token ceiling.
+    /// Construct a runtime with an explicit token ceiling using automatic thread parallelism.
     pub fn new(max_tokens: usize) -> Result<Self, OnnxRuntimeError> {
+        Self::with_threads(max_tokens, default_onnx_threads())
+    }
+
+    /// Construct a runtime with explicit token ceiling and execution thread count.
+    pub fn with_threads(max_tokens: usize, num_threads: usize) -> Result<Self, OnnxRuntimeError> {
         if !(1..=4096).contains(&max_tokens) {
             return Err(OnnxRuntimeError::TokenBound);
         }
-        Ok(Self { max_tokens })
+        Ok(Self {
+            max_tokens,
+            num_threads: num_threads.clamp(1, MAX_ENV_ONNX_THREADS),
+        })
     }
 
     /// Verify artifacts and prepare an optimized reusable execution plan.
@@ -305,9 +509,11 @@ impl OnnxTokenClassifierRuntime {
             let key = plan_cache_key(pack, &runtime_contract_digest, fixed_sequence_length);
             (dir, key)
         });
-        let cached = cache
-            .as_ref()
-            .and_then(|(dir, key)| load_cached_plan(dir, key));
+        let cached = cache.as_ref().and_then(|(dir, key)| {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| load_cached_plan(dir, key)))
+                .ok()
+                .flatten()
+        });
         let hit = cached.is_some();
         let mut stage_timings = PrepareStageTimings::default();
         let (decluttered, input_names) = if let Some(plan) = cached {
@@ -317,12 +523,10 @@ impl OnnxTokenClassifierRuntime {
             let (decluttered, input_names, load_ms, typed_ms) =
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(
                     || -> Result<(TypedModel, Vec<String>, u64, u64), OnnxRuntimeError> {
-                        let mut model_reader = Cursor::new(model_bytes);
                         let onnx = tract_onnx::onnx();
                         let mut proto = onnx
-                            .proto_model_for_read(&mut model_reader)
+                            .proto_model_for_read(&mut Cursor::new(&model_bytes))
                             .map_err(|e| OnnxRuntimeError::prepare("load", &e))?;
-                        drop(model_reader);
                         // Load-time graph rewrites: fp16 exports are widened to fp32 in
                         // memory (see `fp16_widen`), and omitted optional `Pad` inputs are
                         // dropped (see `onnx_optional_inputs`).
@@ -430,6 +634,18 @@ impl OnnxTokenClassifierRuntime {
         })??;
         stage_timings.optimized_ms = optimized_ms;
         stage_timings.runnable_ms = runnable_ms;
+        let dynamic_buckets = if fixed_sequence_length > SEQUENCE_BUCKET_SIZES[0]
+            && proto_has_dynamic_sequence_axis(&model_bytes)
+        {
+            DynamicBucketCache::new(
+                model_bytes,
+                input_names.clone(),
+                labels.len(),
+                fixed_sequence_length,
+            )
+        } else {
+            None
+        };
 
         let prepared = PreparedOnnxTokenClassifier {
             content_digest: pack.content_digest.clone(),
@@ -441,6 +657,8 @@ impl OnnxTokenClassifierRuntime {
             input_names,
             fixed_sequence_length,
             runnable,
+            dynamic_buckets,
+            num_threads: self.num_threads,
             pad_token,
             pad_id,
             stage_timings,
@@ -472,6 +690,35 @@ impl PreparedOnnxTokenClassifier {
         self.fixed_sequence_length
     }
 
+    #[must_use]
+    pub const fn num_threads(&self) -> usize {
+        self.num_threads
+    }
+
+    #[must_use]
+    pub const fn uses_dynamic_buckets(&self) -> bool {
+        self.dynamic_buckets.is_some()
+    }
+
+    #[must_use]
+    pub fn resolved_bucket_length(&self, active_tokens: usize) -> usize {
+        self.resolve_bucket_len(active_tokens)
+    }
+
+    fn resolve_bucket_len(&self, active_len: usize) -> usize {
+        if let Some(buckets) = self.dynamic_buckets.as_ref() {
+            for slot in &buckets.slots {
+                if slot.len >= active_len
+                    && slot.len < self.fixed_sequence_length
+                    && buckets.plan_for(slot.len).is_some()
+                {
+                    return slot.len;
+                }
+            }
+        }
+        self.fixed_sequence_length
+    }
+
     /// True only when the current admitted manifest has the same executable contract.
     #[must_use]
     pub fn matches_runtime_contract(&self, pack: &PackManifestV0) -> bool {
@@ -498,11 +745,13 @@ impl PreparedOnnxTokenClassifier {
             .tokenizer
             .encode(input, true)
             .map_err(|_| OnnxRuntimeError::Tokenizer)?;
-        if encoding.get_ids().is_empty() || encoding.get_ids().len() > self.fixed_sequence_length {
+        let active_len = encoding.get_ids().len();
+        if active_len == 0 || active_len > self.fixed_sequence_length {
             return Err(OnnxRuntimeError::TokenBound);
         }
+        let run_len = self.resolve_bucket_len(active_len);
         encoding.pad(
-            self.fixed_sequence_length,
+            run_len,
             self.pad_id,
             0,
             &self.pad_token,
@@ -574,6 +823,13 @@ impl PreparedOnnxTokenClassifier {
         type_ids: &[i64],
     ) -> Result<Vec<f32>, OnnxRuntimeError> {
         let len = ids.len();
+        if len == 0
+            || len > self.fixed_sequence_length
+            || mask.len() != len
+            || type_ids.len() != len
+        {
+            return Err(OnnxRuntimeError::TokenBound);
+        }
         let mut model_inputs = tvec![];
         for name in &self.input_names {
             let values = match name.as_str() {
@@ -589,9 +845,17 @@ impl PreparedOnnxTokenClassifier {
         // tract can panic on graphs it prepared but cannot execute (an
         // out-of-range `Gather` in the Longformer exports, run 38170322676).
         // The panic is contained and reported as a model execution failure.
-        let outputs = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            self.runnable.run(model_inputs)
-        }))
+        let plan = if len == self.fixed_sequence_length {
+            &self.runnable
+        } else {
+            self.dynamic_buckets
+                .as_ref()
+                .and_then(|cache| cache.plan_for(len))
+                .unwrap_or(&self.runnable)
+        };
+        let outputs = run_in_tract_executor(self.num_threads, || {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| plan.run(model_inputs)))
+        })
         .map_err(|_| OnnxRuntimeError::ModelExecution)?
         .map_err(|_| OnnxRuntimeError::ModelExecution)?;
         if outputs.len() != 1 {
@@ -660,9 +924,10 @@ impl PreparedOnnxTokenClassifier {
             if cancel.load(Ordering::Relaxed) {
                 return Err(OnnxRuntimeError::Cancelled);
             }
-            let mut ids_i64 = vec![i64::from(self.pad_id); window];
-            let mut mask_i64 = vec![0i64; window];
-            let mut types_i64 = vec![0i64; window];
+            let run_len = self.resolve_bucket_len(w.positions.len());
+            let mut ids_i64 = vec![i64::from(self.pad_id); run_len];
+            let mut mask_i64 = vec![0i64; run_len];
+            let mut types_i64 = vec![0i64; run_len];
             for (slot, &pos) in w.positions.iter().enumerate() {
                 ids_i64[slot] = i64::from(ids[pos]);
                 mask_i64[slot] = i64::from(mask[pos]);
@@ -757,6 +1022,7 @@ pub const ONNX_SEQUENCE_CLASSIFIER_RUNTIME_ID: &str = "onnx_sequence_classifier_
 /// Prepared static-shape ONNX sequence classification runtime.
 pub struct OnnxSequenceClassifierRuntime {
     max_tokens: usize,
+    num_threads: usize,
 }
 
 pub struct PreparedOnnxSequenceClassifier {
@@ -767,6 +1033,7 @@ pub struct PreparedOnnxSequenceClassifier {
     input_names: Vec<String>,
     fixed_sequence_length: usize,
     runnable: TypedSimplePlan<TypedModel>,
+    num_threads: usize,
     pad_id: u32,
 }
 
@@ -785,7 +1052,10 @@ impl OnnxSequenceClassifierRuntime {
         if !(1..=4096).contains(&max_tokens) {
             return Err(OnnxRuntimeError::TokenBound);
         }
-        Ok(Self { max_tokens })
+        Ok(Self {
+            max_tokens,
+            num_threads: default_onnx_threads(),
+        })
     }
 
     pub fn prepare(
@@ -917,6 +1187,7 @@ impl OnnxSequenceClassifierRuntime {
             input_names,
             fixed_sequence_length,
             runnable,
+            num_threads: self.num_threads,
             pad_id,
         })
     }
@@ -973,9 +1244,11 @@ impl PreparedOnnxSequenceClassifier {
                 .map_err(|_| OnnxRuntimeError::ModelExecution)?;
             model_inputs.push(tensor.into_tvalue());
         }
-        let outputs = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            self.runnable.run(model_inputs)
-        }))
+        let outputs = run_in_tract_executor(self.num_threads, || {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                self.runnable.run(model_inputs)
+            }))
+        })
         .map_err(|_| OnnxRuntimeError::ModelExecution)?
         .map_err(|_| OnnxRuntimeError::ModelExecution)?;
         if outputs.len() != 1 || outputs[0].shape() != [1, self.labels.len()] {
@@ -1213,12 +1486,17 @@ fn store_cached_plan(
     };
     // The plan is renamed into place before its sidecar, so a reader never
     // pairs a sidecar with a partially written plan. Temporary names carry the
-    // process id so concurrent writers do not interleave; a sidecar paired
-    // with another writer's plan fails the digest check and is rebuilt.
+    // process id and a monotonic sequence number so concurrent threads never
+    // overwrite each other's temporary files.
+    static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let write = |name: String, bytes: &[u8]| -> std::io::Result<()> {
-        let tmp = dir.join(format!("{name}.{}.tmp", std::process::id()));
-        fs::write(&tmp, bytes)?;
-        fs::rename(&tmp, dir.join(name))
+        let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let tmp = dir.join(format!("{name}.{}.{seq}.tmp", std::process::id()));
+        if let Err(err) = fs::write(&tmp, bytes).and_then(|()| fs::rename(&tmp, dir.join(name))) {
+            let _ = fs::remove_file(&tmp);
+            return Err(err);
+        }
+        Ok(())
     };
     let stored = fs::create_dir_all(dir)
         .and_then(|()| write(format!("{key}.nnef.tar"), &plan))

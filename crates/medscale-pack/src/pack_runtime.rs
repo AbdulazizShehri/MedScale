@@ -11,9 +11,18 @@ use std::path::Path;
 use medscale_contracts::packs::{ModelSourceProvenance, PackManifestV0};
 
 use crate::RuntimeOutput;
+use crate::asr_runtime::{CANDLE_WHISPER_ASR_RUNTIME_ID, prepare_whisper_asr};
 use crate::candle_runtime::{
     CANDLE_SEQUENCE_CLASSIFIER_RUNTIME_ID, CANDLE_TOKEN_CLASSIFIER_RUNTIME_ID, CandleRunOptions,
     prepare_candle_sequence_classifier, prepare_candle_token_classifier,
+};
+use crate::generation_runtime::{
+    CANDLE_GGUF_GENERATION_RUNTIME_ID, CANDLE_TEXT_GENERATION_RUNTIME_ID, MAX_NEW_TOKENS,
+    prepare_gguf_text_generator, prepare_text_generator,
+};
+use crate::gliner_runtime::{
+    GLINER_DEFAULT_THRESHOLD, GLINER_ZERO_SHOT_RUNTIME_ID, pack_is_gliner_span,
+    prepare_gliner_span_model,
 };
 use crate::onnx_runtime::{
     ONNX_SEQUENCE_CLASSIFIER_RUNTIME_ID, ONNX_TOKEN_CLASSIFIER_RUNTIME_ID,
@@ -31,6 +40,10 @@ pub enum PackRuntimeKind {
     CandleSafetensors,
     CandleSequence,
     CandleT5Seq2Seq,
+    CandleTextGeneration,
+    CandleGgufGeneration,
+    GlinerZeroShot,
+    CandleWhisperAsr,
 }
 
 impl PackRuntimeKind {
@@ -42,6 +55,10 @@ impl PackRuntimeKind {
             Self::CandleSafetensors => CANDLE_TOKEN_CLASSIFIER_RUNTIME_ID,
             Self::CandleSequence => CANDLE_SEQUENCE_CLASSIFIER_RUNTIME_ID,
             Self::CandleT5Seq2Seq => CANDLE_SEQ2SEQ_T5_RUNTIME_ID,
+            Self::CandleTextGeneration => CANDLE_TEXT_GENERATION_RUNTIME_ID,
+            Self::CandleGgufGeneration => CANDLE_GGUF_GENERATION_RUNTIME_ID,
+            Self::GlinerZeroShot => GLINER_ZERO_SHOT_RUNTIME_ID,
+            Self::CandleWhisperAsr => CANDLE_WHISPER_ASR_RUNTIME_ID,
         }
     }
 }
@@ -55,6 +72,12 @@ pub fn pack_runtime_kind(manifest: &PackManifestV0) -> Option<PackRuntimeKind> {
         declared(CANDLE_TOKEN_CLASSIFIER_RUNTIME_ID).then_some(PackRuntimeKind::CandleSafetensors),
         declared(CANDLE_SEQUENCE_CLASSIFIER_RUNTIME_ID).then_some(PackRuntimeKind::CandleSequence),
         declared(CANDLE_SEQ2SEQ_T5_RUNTIME_ID).then_some(PackRuntimeKind::CandleT5Seq2Seq),
+        declared(CANDLE_TEXT_GENERATION_RUNTIME_ID)
+            .then_some(PackRuntimeKind::CandleTextGeneration),
+        declared(CANDLE_GGUF_GENERATION_RUNTIME_ID)
+            .then_some(PackRuntimeKind::CandleGgufGeneration),
+        declared(GLINER_ZERO_SHOT_RUNTIME_ID).then_some(PackRuntimeKind::GlinerZeroShot),
+        declared(CANDLE_WHISPER_ASR_RUNTIME_ID).then_some(PackRuntimeKind::CandleWhisperAsr),
     ];
     let mut found = matches.into_iter().flatten();
     let first = found.next()?;
@@ -110,6 +133,23 @@ pub fn evaluate_admitted_pack(
             })
         }
         Some(PackRuntimeKind::CandleSafetensors) => {
+            if matches!(pack_is_gliner_span(pack_dir, manifest), Ok(true)) {
+                let prepared = prepare_gliner_span_model(pack_dir, manifest)
+                    .map_err(|e| format!("pack runtime preparation failed: {e}"))?;
+                let output = prepared
+                    .run(
+                        &manifest.pack_id,
+                        input,
+                        &["person", "condition", "medication", "anatomy"],
+                        GLINER_DEFAULT_THRESHOLD,
+                    )
+                    .map_err(|e| format!("pack runtime evaluation failed: {e}"))?;
+                return Ok(PackEvaluation {
+                    output,
+                    provenance: prepared.provenance().clone(),
+                    runtime: PackRuntimeKind::GlinerZeroShot,
+                });
+            }
             let prepared = prepare_candle_token_classifier(pack_dir, manifest)
                 .map_err(|e| format!("pack runtime preparation failed: {e}"))?;
             let output = prepared
@@ -146,6 +186,129 @@ pub fn evaluate_admitted_pack(
                 runtime: PackRuntimeKind::CandleT5Seq2Seq,
             })
         }
+        Some(PackRuntimeKind::CandleTextGeneration) => {
+            let prepared = prepare_text_generator(pack_dir, manifest)
+                .map_err(|e| format!("pack runtime preparation failed: {e}"))?;
+            let budget = max_tokens.clamp(1, MAX_NEW_TOKENS);
+            let output = prepared
+                .generate(&manifest.pack_id, input, budget)
+                .map_err(|e| format!("pack runtime evaluation failed: {e}"))?;
+            Ok(PackEvaluation {
+                output,
+                provenance: prepared.provenance().clone(),
+                runtime: PackRuntimeKind::CandleTextGeneration,
+            })
+        }
+        Some(PackRuntimeKind::CandleGgufGeneration) => {
+            let prepared = prepare_gguf_text_generator(pack_dir, manifest)
+                .map_err(|e| format!("pack runtime preparation failed: {e}"))?;
+            let budget = max_tokens.clamp(1, MAX_NEW_TOKENS);
+            let output = prepared
+                .generate(&manifest.pack_id, input, budget)
+                .map_err(|e| format!("pack runtime evaluation failed: {e}"))?;
+            Ok(PackEvaluation {
+                output,
+                provenance: prepared.provenance().clone(),
+                runtime: PackRuntimeKind::CandleGgufGeneration,
+            })
+        }
+        Some(PackRuntimeKind::GlinerZeroShot) => {
+            let prepared = prepare_gliner_span_model(pack_dir, manifest)
+                .map_err(|e| format!("pack runtime preparation failed: {e}"))?;
+            let output = prepared
+                .run(
+                    &manifest.pack_id,
+                    input,
+                    &["person", "condition", "medication", "anatomy"],
+                    GLINER_DEFAULT_THRESHOLD,
+                )
+                .map_err(|e| format!("pack runtime evaluation failed: {e}"))?;
+            Ok(PackEvaluation {
+                output,
+                provenance: prepared.provenance().clone(),
+                runtime: PackRuntimeKind::GlinerZeroShot,
+            })
+        }
+        Some(PackRuntimeKind::CandleWhisperAsr) => {
+            let _prepared = prepare_whisper_asr(pack_dir, manifest)
+                .map_err(|e| format!("pack runtime preparation failed: {e}"))?;
+            Err(
+                "candle Whisper ASR pack verified; supply 16 kHz PCM samples via transcribe_audio"
+                    .to_owned(),
+            )
+        }
         None => Err("pack declares no single admitted runtime".to_owned()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use medscale_contracts::objects::{DigestSha256, OpaqueId};
+    use medscale_contracts::packs::PackPromotionState;
+
+    use super::*;
+
+    fn manifest_with_runtime(runtime_requirements: &str) -> PackManifestV0 {
+        PackManifestV0 {
+            pack_id: OpaqueId::new("test-pack"),
+            version: "0.1.0".to_owned(),
+            pack_epoch: 1,
+            content_digest: DigestSha256::of(b"test-pack"),
+            artifacts: Vec::new(),
+            rights_uri: "https://example.invalid/license".to_owned(),
+            sbom_ref: "sbom://test".to_owned(),
+            runtime_requirements: runtime_requirements.to_owned(),
+            benchmark_links: Vec::new(),
+            promotion_state: PackPromotionState::Candidate,
+            trust_root_id: "synthetic-pack-trust-v1".to_owned(),
+            signature_hex: "00".repeat(64),
+        }
+    }
+
+    #[test]
+    fn pack_runtime_kind_routes_all_declared_runtimes_and_refuses_ambiguity() {
+        let cases = [
+            (ONNX_TOKEN_CLASSIFIER_RUNTIME_ID, PackRuntimeKind::TractOnnx),
+            (
+                ONNX_SEQUENCE_CLASSIFIER_RUNTIME_ID,
+                PackRuntimeKind::TractOnnxSequence,
+            ),
+            (
+                CANDLE_TOKEN_CLASSIFIER_RUNTIME_ID,
+                PackRuntimeKind::CandleSafetensors,
+            ),
+            (
+                CANDLE_SEQUENCE_CLASSIFIER_RUNTIME_ID,
+                PackRuntimeKind::CandleSequence,
+            ),
+            (
+                CANDLE_SEQ2SEQ_T5_RUNTIME_ID,
+                PackRuntimeKind::CandleT5Seq2Seq,
+            ),
+            (
+                CANDLE_TEXT_GENERATION_RUNTIME_ID,
+                PackRuntimeKind::CandleTextGeneration,
+            ),
+            (
+                CANDLE_GGUF_GENERATION_RUNTIME_ID,
+                PackRuntimeKind::CandleGgufGeneration,
+            ),
+            (GLINER_ZERO_SHOT_RUNTIME_ID, PackRuntimeKind::GlinerZeroShot),
+            (
+                CANDLE_WHISPER_ASR_RUNTIME_ID,
+                PackRuntimeKind::CandleWhisperAsr,
+            ),
+        ];
+        for (runtime_id, expected) in cases {
+            let manifest = manifest_with_runtime(runtime_id);
+            assert_eq!(pack_runtime_kind(&manifest), Some(expected));
+            assert_eq!(expected.runtime_id(), runtime_id);
+        }
+
+        let ambiguous = manifest_with_runtime(&format!(
+            "{CANDLE_TEXT_GENERATION_RUNTIME_ID};{CANDLE_GGUF_GENERATION_RUNTIME_ID}"
+        ));
+        assert_eq!(pack_runtime_kind(&ambiguous), None);
+        assert_eq!(pack_runtime_kind(&manifest_with_runtime("unknown")), None);
     }
 }

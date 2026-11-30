@@ -19,6 +19,9 @@
 //! This module decides egress; it never sends anything. It imports no
 //! network code.
 
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex, OnceLock};
+
 use medscale_contracts::envelopes::AuthorityError;
 use medscale_contracts::objects::{
     AuthorityScopeId, DerivedSourceArtifact, DigestSha256, LossClass, ObjectHeader, OpaqueId,
@@ -102,6 +105,151 @@ struct ArtifactBytes {
 struct Recognition {
     results: Vec<RecognizerResult>,
     spans: Vec<SensitiveSpan>,
+}
+
+enum CachedRecognizerModel {
+    Onnx(Arc<medscale_pack::PreparedOnnxTokenClassifier>),
+    Candle(Arc<medscale_pack::PreparedCandleTokenClassifier>),
+}
+
+struct PrivacyModelCacheEntry {
+    pack_id: OpaqueId,
+    digest: DigestSha256,
+    runtime_requirements: String,
+    resident_bytes: u64,
+    model: CachedRecognizerModel,
+}
+
+#[derive(Default)]
+struct PrivacyModelCacheState {
+    entries: VecDeque<PrivacyModelCacheEntry>,
+    total_bytes: u64,
+}
+
+const PRIVACY_MODEL_CACHE_CAPACITY: usize = 4;
+const PRIVACY_MODEL_CACHE_MAX_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
+fn privacy_model_cache() -> &'static Mutex<PrivacyModelCacheState> {
+    static CACHE: OnceLock<Mutex<PrivacyModelCacheState>> = OnceLock::new();
+    CACHE.get_or_init(|| {
+        Mutex::new(PrivacyModelCacheState {
+            entries: VecDeque::with_capacity(PRIVACY_MODEL_CACHE_CAPACITY),
+            total_bytes: 0,
+        })
+    })
+}
+
+pub(crate) fn evict_privacy_model_cache(target_digest: Option<&DigestSha256>) {
+    let mut guard = privacy_model_cache()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(digest) = target_digest {
+        guard.entries.retain(|entry| &entry.digest != digest);
+        guard.total_bytes = guard.entries.iter().map(|entry| entry.resident_bytes).sum();
+    } else {
+        guard.entries.clear();
+        guard.total_bytes = 0;
+    }
+}
+
+fn privacy_pack_resident_bytes(
+    path: &std::path::Path,
+    manifest: &medscale_contracts::packs::PackManifestV0,
+) -> u64 {
+    manifest
+        .artifacts
+        .iter()
+        .filter(|a| {
+            matches!(
+                a.kind,
+                medscale_contracts::packs::PackArtifactKind::OnnxModel
+                    | medscale_contracts::packs::PackArtifactKind::SafetensorsModel
+            )
+        })
+        .filter_map(|a| std::fs::metadata(path.join(&a.relative_path)).ok())
+        .map(|m| m.len())
+        .sum::<u64>()
+        .max(1)
+}
+
+fn get_cached_privacy_onnx(
+    pack_id: &OpaqueId,
+    digest: &DigestSha256,
+    runtime_requirements: &str,
+) -> Option<Arc<medscale_pack::PreparedOnnxTokenClassifier>> {
+    let guard = privacy_model_cache()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    guard.entries.iter().find_map(|entry| {
+        if &entry.pack_id == pack_id
+            && &entry.digest == digest
+            && entry.runtime_requirements == runtime_requirements
+            && let CachedRecognizerModel::Onnx(model) = &entry.model
+        {
+            Some(Arc::clone(model))
+        } else {
+            None
+        }
+    })
+}
+
+fn get_cached_privacy_candle(
+    pack_id: &OpaqueId,
+    digest: &DigestSha256,
+    runtime_requirements: &str,
+) -> Option<Arc<medscale_pack::PreparedCandleTokenClassifier>> {
+    let guard = privacy_model_cache()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    guard.entries.iter().find_map(|entry| {
+        if &entry.pack_id == pack_id
+            && &entry.digest == digest
+            && entry.runtime_requirements == runtime_requirements
+            && let CachedRecognizerModel::Candle(model) = &entry.model
+        {
+            Some(Arc::clone(model))
+        } else {
+            None
+        }
+    })
+}
+
+fn insert_cached_privacy_model(
+    pack_id: OpaqueId,
+    digest: DigestSha256,
+    runtime_requirements: String,
+    resident_bytes: u64,
+    model: CachedRecognizerModel,
+) {
+    if resident_bytes > PRIVACY_MODEL_CACHE_MAX_BYTES {
+        return;
+    }
+    let mut guard = privacy_model_cache()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if guard.entries.iter().any(|entry| {
+        entry.pack_id == pack_id
+            && entry.digest == digest
+            && entry.runtime_requirements == runtime_requirements
+    }) {
+        return;
+    }
+    while guard.entries.len() >= PRIVACY_MODEL_CACHE_CAPACITY
+        || guard.total_bytes.saturating_add(resident_bytes) > PRIVACY_MODEL_CACHE_MAX_BYTES
+    {
+        let Some(evicted) = guard.entries.pop_front() else {
+            break;
+        };
+        guard.total_bytes = guard.total_bytes.saturating_sub(evicted.resident_bytes);
+    }
+    guard.total_bytes = guard.total_bytes.saturating_add(resident_bytes);
+    guard.entries.push_back(PrivacyModelCacheEntry {
+        pack_id,
+        digest,
+        runtime_requirements,
+        resident_bytes,
+        model,
+    });
 }
 
 /// Authenticated Privacy Gate authority view for one request.
@@ -559,11 +707,28 @@ impl PrivacyGate<'_> {
         }
         let payload = match medscale_pack::pack_runtime_kind(&manifest) {
             Some(medscale_pack::PackRuntimeKind::TractOnnx) => {
-                let Ok(runtime) = medscale_pack::OnnxTokenClassifierRuntime::new(512) else {
-                    return (result(RecognizerStatus::Unavailable, 0), Vec::new());
-                };
-                let Ok(prepared) = runtime.prepare(path, &manifest) else {
-                    return (result(RecognizerStatus::Unavailable, 0), Vec::new());
+                let prepared = if let Some(cached) = get_cached_privacy_onnx(
+                    &manifest.pack_id,
+                    &manifest.content_digest,
+                    &manifest.runtime_requirements,
+                ) {
+                    cached
+                } else {
+                    let Ok(runtime) = medscale_pack::OnnxTokenClassifierRuntime::new(512) else {
+                        return (result(RecognizerStatus::Unavailable, 0), Vec::new());
+                    };
+                    let Ok(fresh) = runtime.prepare(path, &manifest) else {
+                        return (result(RecognizerStatus::Unavailable, 0), Vec::new());
+                    };
+                    let arc = Arc::new(fresh);
+                    insert_cached_privacy_model(
+                        manifest.pack_id.clone(),
+                        manifest.content_digest.clone(),
+                        manifest.runtime_requirements.clone(),
+                        privacy_pack_resident_bytes(path, &manifest),
+                        CachedRecognizerModel::Onnx(Arc::clone(&arc)),
+                    );
+                    arc
                 };
                 if text.trim().is_empty() {
                     return (result(RecognizerStatus::Completed, 0), Vec::new());
@@ -583,9 +748,26 @@ impl PrivacyGate<'_> {
                 evaluation.output.proposal_payload
             }
             Some(medscale_pack::PackRuntimeKind::CandleSafetensors) => {
-                let Ok(prepared) = medscale_pack::prepare_candle_token_classifier(path, &manifest)
-                else {
-                    return (result(RecognizerStatus::Unavailable, 0), Vec::new());
+                let prepared = if let Some(cached) = get_cached_privacy_candle(
+                    &manifest.pack_id,
+                    &manifest.content_digest,
+                    &manifest.runtime_requirements,
+                ) {
+                    cached
+                } else {
+                    let Ok(fresh) = medscale_pack::prepare_candle_token_classifier(path, &manifest)
+                    else {
+                        return (result(RecognizerStatus::Unavailable, 0), Vec::new());
+                    };
+                    let arc = Arc::new(fresh);
+                    insert_cached_privacy_model(
+                        manifest.pack_id.clone(),
+                        manifest.content_digest.clone(),
+                        manifest.runtime_requirements.clone(),
+                        privacy_pack_resident_bytes(path, &manifest),
+                        CachedRecognizerModel::Candle(Arc::clone(&arc)),
+                    );
+                    arc
                 };
                 if text.trim().is_empty() {
                     return (result(RecognizerStatus::Completed, 0), Vec::new());
@@ -607,7 +789,11 @@ impl PrivacyGate<'_> {
             Some(
                 medscale_pack::PackRuntimeKind::TractOnnxSequence
                 | medscale_pack::PackRuntimeKind::CandleSequence
-                | medscale_pack::PackRuntimeKind::CandleT5Seq2Seq,
+                | medscale_pack::PackRuntimeKind::CandleT5Seq2Seq
+                | medscale_pack::PackRuntimeKind::CandleTextGeneration
+                | medscale_pack::PackRuntimeKind::CandleGgufGeneration
+                | medscale_pack::PackRuntimeKind::GlinerZeroShot
+                | medscale_pack::PackRuntimeKind::CandleWhisperAsr,
             )
             | None => return (result(RecognizerStatus::Unavailable, 0), Vec::new()),
         };
@@ -1117,6 +1303,7 @@ fn transformed_regions(text: &str) -> Vec<(usize, usize)> {
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'['
+            && text.is_char_boundary(i)
             && let Some(close) = text[i..].find(']')
         {
             let inner = &text[i + 1..i + close];
@@ -1129,7 +1316,8 @@ fn transformed_regions(text: &str) -> Vec<(usize, usize)> {
                 continue;
             }
         }
-        if text[i..].starts_with("PSN-")
+        if text.is_char_boundary(i)
+            && text[i..].starts_with("PSN-")
             && text.len() >= i + 16
             && text.is_char_boundary(i + 16)
             && is_pseudonym(&text[i..i + 16])
@@ -1138,7 +1326,12 @@ fn transformed_regions(text: &str) -> Vec<(usize, usize)> {
             i += 16;
             continue;
         }
-        i += 1;
+        let step = if text.is_char_boundary(i) {
+            text[i..].chars().next().map_or(1, char::len_utf8)
+        } else {
+            1
+        };
+        i += step;
     }
     out
 }
@@ -1165,5 +1358,14 @@ mod tests {
         assert_eq!(regions.len(), 2);
         assert_eq!(&text[regions[0].0..regions[0].1], "[REDACTED:PERSON_NAME]");
         assert_eq!(&text[regions[1].0..regions[1].1], "PSN-0123456789ab");
+    }
+
+    #[test]
+    fn transformed_regions_handles_multibyte_utf8_without_panicking() {
+        let text = "المريض [REDACTED:PERSON_NAME] — Müller 🩺 PSN-abcdef012345";
+        let regions = transformed_regions(text);
+        assert_eq!(regions.len(), 2);
+        assert_eq!(&text[regions[0].0..regions[0].1], "[REDACTED:PERSON_NAME]");
+        assert_eq!(&text[regions[1].0..regions[1].1], "PSN-abcdef012345");
     }
 }

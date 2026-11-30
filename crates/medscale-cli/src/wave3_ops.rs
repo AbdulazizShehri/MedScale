@@ -1,11 +1,11 @@
 //! OpenMed v4.0.0 Wave 3 CLI surface (`multimodal`, `dicom`, `interop`, `eval`,
 //! `batch` JSONL streaming, opt-in stdio MCP server & loopback-only `serve`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener};
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use clap::{Args, Subcommand};
 use medscale_contracts::envelopes::AuthorityError;
@@ -1408,7 +1408,7 @@ fn constant_time_bearer_ok(header_val: &str, expected: &str) -> bool {
 }
 
 fn is_valid_token_secret(tok: &str) -> bool {
-    if tok.len() < 16 {
+    if tok.len() < 16 || tok.chars().count() < 16 {
         return false;
     }
     if tok.chars().any(|c| c.is_whitespace() || c.is_control()) {
@@ -1484,9 +1484,13 @@ struct ParsedHttp {
 fn read_http_request(
     stream: &mut std::net::TcpStream,
     carry: &mut Vec<u8>,
+    stop: &std::sync::atomic::AtomicBool,
 ) -> Result<Option<ParsedHttp>, (u16, Value)> {
     let mut raw = std::mem::take(carry);
     let mut chunk = [0u8; 4096];
+    let idle_started = Instant::now();
+    let mut req_deadline: Option<Instant> =
+        (!raw.is_empty()).then(|| Instant::now() + Duration::from_secs(5));
     let header_end = loop {
         if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
             if pos > MAX_HTTP_HEADER_BYTES {
@@ -1510,14 +1514,31 @@ fn read_http_request(
                 }
                 return Err((400, error_envelope("bad_request", "truncated HTTP request")));
             }
-            Ok(n) => raw.extend_from_slice(&chunk[..n]),
+            Ok(n) => {
+                if req_deadline.is_none() {
+                    req_deadline = Some(Instant::now() + Duration::from_secs(5));
+                }
+                raw.extend_from_slice(&chunk[..n]);
+            }
             Err(e)
                 if matches!(
                     e.kind(),
                     std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-                ) && raw.is_empty() =>
+                ) =>
             {
-                return Ok(None);
+                if stop.load(std::sync::atomic::Ordering::Acquire) && raw.is_empty() {
+                    return Ok(None);
+                }
+                if let Some(dl) = req_deadline {
+                    if Instant::now() >= dl {
+                        return Err((
+                            408,
+                            error_envelope("request_timeout", "HTTP request timed out"),
+                        ));
+                    }
+                } else if idle_started.elapsed() >= Duration::from_secs(5) {
+                    return Ok(None);
+                }
             }
             Err(_) => {
                 return Err((400, error_envelope("bad_request", "socket read failed")));
@@ -1651,18 +1672,32 @@ fn read_http_request(
     }
     let body_start = header_end + 4;
     let body_end = body_start.saturating_add(content_length);
+    let body_deadline = req_deadline.unwrap_or_else(|| Instant::now() + Duration::from_secs(5));
     while raw.len() < body_end {
         let to_read = (body_end - raw.len()).min(chunk.len());
-        let n = stream.read(&mut chunk[..to_read]).map_err(|_| {
-            (
-                400,
-                error_envelope("bad_request", "incomplete request body"),
-            )
-        })?;
-        if n == 0 {
-            return Err((400, error_envelope("bad_request", "truncated HTTP body")));
+        match stream.read(&mut chunk[..to_read]) {
+            Ok(0) => return Err((400, error_envelope("bad_request", "truncated HTTP body"))),
+            Ok(n) => raw.extend_from_slice(&chunk[..n]),
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) =>
+            {
+                if Instant::now() >= body_deadline {
+                    return Err((
+                        408,
+                        error_envelope("request_timeout", "incomplete request body timed out"),
+                    ));
+                }
+            }
+            Err(_) => {
+                return Err((
+                    400,
+                    error_envelope("bad_request", "incomplete request body"),
+                ));
+            }
         }
-        raw.extend_from_slice(&chunk[..n]);
     }
     let body = raw[body_start..body_end].to_vec();
     if raw.len() > body_end {
@@ -1675,6 +1710,86 @@ fn read_http_request(
         headers,
         body,
     }))
+}
+
+struct ServeWorkflowState {
+    workflow_runs: BTreeMap<String, Value>,
+    workflow_run_order: VecDeque<String>,
+    issued_tokens: BTreeMap<String, String>,
+    issued_tokens_order: VecDeque<String>,
+    used_workflow_tokens: BTreeSet<String>,
+    used_tokens_order: VecDeque<String>,
+}
+
+impl ServeWorkflowState {
+    fn insert_workflow_run(&mut self, run_id: String, snapshot: Value) -> Result<(), Value> {
+        if !self.workflow_runs.contains_key(&run_id) {
+            while self.workflow_runs.len() >= 256 {
+                let evict_pos = self.workflow_run_order.iter().position(|id| {
+                    self.workflow_runs
+                        .get(id)
+                        .and_then(|v| v.get("phase").and_then(Value::as_str))
+                        .is_some_and(|p| p == "completed" || p == "aborted")
+                });
+                let Some(pos) = evict_pos else {
+                    return Err(error_envelope(
+                        "workflow_unavailable",
+                        "active workflow run table full; complete or cancel existing runs first",
+                    ));
+                };
+                if let Some(old_id) = self.workflow_run_order.remove(pos) {
+                    self.workflow_runs.remove(&old_id);
+                }
+            }
+            self.workflow_run_order.push_back(run_id.clone());
+        }
+        self.workflow_runs.insert(run_id, snapshot);
+        Ok(())
+    }
+
+    fn record_issued_token(&mut self, token_digest: String, action_digest: String) {
+        if !self.issued_tokens.contains_key(&token_digest) {
+            while self.issued_tokens.len() >= 4096 {
+                let Some(old) = self.issued_tokens_order.pop_front() else {
+                    break;
+                };
+                self.issued_tokens.remove(&old);
+            }
+            self.issued_tokens_order.push_back(token_digest.clone());
+        }
+        self.issued_tokens.insert(token_digest, action_digest);
+    }
+
+    fn consume_issued_token(
+        &mut self,
+        token_digest: &str,
+        action_digest: &str,
+    ) -> Result<(), &'static str> {
+        if self.used_workflow_tokens.contains(token_digest) {
+            return Err("approval receipt token already consumed");
+        }
+        let Some(issued_action) = self.issued_tokens.remove(token_digest) else {
+            return Err("approval receipt token was not issued by authority");
+        };
+        let norm_issued = issued_action
+            .strip_prefix("sha256:")
+            .unwrap_or(&issued_action);
+        let norm_req = action_digest
+            .strip_prefix("sha256:")
+            .unwrap_or(action_digest);
+        if norm_issued != norm_req {
+            return Err("approval receipt token does not bind requested action_digest");
+        }
+        while self.used_tokens_order.len() >= 4096 {
+            let Some(old) = self.used_tokens_order.pop_front() else {
+                break;
+            };
+            self.used_workflow_tokens.remove(&old);
+        }
+        self.used_workflow_tokens.insert(token_digest.to_owned());
+        self.used_tokens_order.push_back(token_digest.to_owned());
+        Ok(())
+    }
 }
 
 pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
@@ -1732,142 +1847,245 @@ pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
     }
     let _ = std::io::stdout().flush();
 
-    let mut session =
-        CliSession::connect_wave3_studio("ephemeral-serve").map_err(|e| cli_fail(&e, args.json))?;
-    let mut workflow_runs: BTreeMap<String, Value> = BTreeMap::new();
-    let mut used_workflow_tokens: std::collections::BTreeSet<String> =
-        std::collections::BTreeSet::new();
-    let mut handled = 0usize;
+    let sessions: Vec<CliSession> = (0..SERVE_WORKERS)
+        .map(|idx| CliSession::connect_serve_studio(&format!("ephemeral-serve-{idx}")))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| cli_fail(&e, args.json))?;
+    let workflow_state = std::sync::Arc::new(std::sync::Mutex::new(ServeWorkflowState {
+        workflow_runs: BTreeMap::new(),
+        workflow_run_order: VecDeque::new(),
+        issued_tokens: BTreeMap::new(),
+        issued_tokens_order: VecDeque::new(),
+        used_workflow_tokens: BTreeSet::new(),
+        used_tokens_order: VecDeque::new(),
+    }));
+    let handled = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let max_requests = args.max_requests;
+    let is_loopback = local.ip().is_loopback();
+    let _ = listener.set_nonblocking(true);
 
-    loop {
-        if args.max_requests > 0 && handled >= args.max_requests {
-            break;
-        }
-        let Ok((mut stream, _)) = listener.accept() else {
-            break;
-        };
-        let _ = stream.set_nodelay(true);
-        let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-        let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
-        let mut carry = Vec::new();
+    const SERVE_WORKERS: usize = 8;
+    std::thread::scope(|scope| {
+        let (tx, rx) = std::sync::mpsc::sync_channel::<std::net::TcpStream>(32);
+        let shared_rx = std::sync::Arc::new(std::sync::Mutex::new(rx));
+        for mut session in sessions {
+            let worker_rx = std::sync::Arc::clone(&shared_rx);
+            let worker_wf = std::sync::Arc::clone(&workflow_state);
+            let worker_handled = std::sync::Arc::clone(&handled);
+            let worker_stop = std::sync::Arc::clone(&stop);
+            let worker_token = effective_token.clone();
+            scope.spawn(move || {
+                loop {
+                    let stream_opt = {
+                        let guard = worker_rx
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        guard.recv().ok()
+                    };
+                    let Some(mut stream) = stream_opt else {
+                        break;
+                    };
+                    let _ = stream.set_nonblocking(false);
+                    let _ = stream.set_nodelay(true);
+                    let _ = stream.set_read_timeout(Some(Duration::from_millis(100)));
+                    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+                    let mut carry = Vec::new();
 
-        while args.max_requests == 0 || handled < args.max_requests {
-            let parsed = read_http_request(&mut stream, &mut carry);
-            let (status, content_type, body_bytes, wants_close): (u16, &str, Vec<u8>, bool) =
-                match parsed {
-                    Ok(None) => break,
-                    Err((err_status, env)) => {
-                        if args.max_requests > 0 {
-                            handled += 1;
-                        }
-                        (
-                            err_status,
-                            "application/json",
-                            serde_json::to_vec(&env).unwrap_or_default(),
-                            true,
-                        )
-                    }
-                    Ok(Some(req)) => {
-                        let conn_hdr = req
-                            .headers
-                            .get("connection")
-                            .map(|s| s.to_ascii_lowercase())
-                            .unwrap_or_default();
-                        let has_conn_tok = |tok: &str| conn_hdr.split(',').any(|p| p.trim() == tok);
-                        let client_close = has_conn_tok("close")
-                            || (!req.version.eq_ignore_ascii_case("HTTP/1.1")
-                                && !has_conn_tok("keep-alive"));
+                    while !worker_stop.load(std::sync::atomic::Ordering::Acquire)
+                        && (max_requests == 0
+                            || worker_handled.load(std::sync::atomic::Ordering::Acquire)
+                                < max_requests)
+                    {
+                        let parsed = read_http_request(&mut stream, &mut carry, &worker_stop);
+                        let (status, content_type, body_bytes, wants_close): (
+                            u16,
+                            &str,
+                            Vec<u8>,
+                            bool,
+                        ) = match parsed {
+                            Ok(None) => break,
+                            Err((err_status, env)) => {
+                                let overflow = if max_requests > 0 {
+                                    let prev = worker_handled
+                                        .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+                                    if prev + 1 >= max_requests {
+                                        worker_stop
+                                            .store(true, std::sync::atomic::Ordering::Release);
+                                    }
+                                    prev >= max_requests
+                                } else {
+                                    false
+                                };
+                                if overflow {
+                                    (
+                                        503,
+                                        "application/json",
+                                        serde_json::to_vec(&error_envelope(
+                                            "service_unavailable",
+                                            "server request limit reached",
+                                        ))
+                                        .unwrap_or_default(),
+                                        true,
+                                    )
+                                } else {
+                                    (
+                                        err_status,
+                                        "application/json",
+                                        serde_json::to_vec(&env).unwrap_or_default(),
+                                        true,
+                                    )
+                                }
+                            }
+                            Ok(Some(req)) => {
+                                let overflow = if max_requests > 0 {
+                                    let prev = worker_handled
+                                        .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+                                    if prev + 1 >= max_requests {
+                                        worker_stop
+                                            .store(true, std::sync::atomic::Ordering::Release);
+                                    }
+                                    prev >= max_requests
+                                } else {
+                                    false
+                                };
+                                if overflow {
+                                    (
+                                        503,
+                                        "application/json",
+                                        serde_json::to_vec(&error_envelope(
+                                            "service_unavailable",
+                                            "server request limit reached",
+                                        ))
+                                        .unwrap_or_default(),
+                                        true,
+                                    )
+                                } else {
+                                    let conn_hdr = req
+                                        .headers
+                                        .get("connection")
+                                        .map(|s| s.to_ascii_lowercase())
+                                        .unwrap_or_default();
+                                    let has_conn_tok =
+                                        |tok: &str| conn_hdr.split(',').any(|p| p.trim() == tok);
+                                    let client_close = has_conn_tok("close")
+                                        || (!req.version.eq_ignore_ascii_case("HTTP/1.1")
+                                            && !has_conn_tok("keep-alive"));
 
-                        let public_probe =
-                            req.method == "GET" && (req.path == "/healthz" || req.path == "/livez");
-                        let auth_ok = match effective_token.as_deref() {
-                            Some(expected) if !public_probe => req
-                                .headers
-                                .get("authorization")
-                                .is_some_and(|hv| constant_time_bearer_ok(hv, expected)),
-                            _ => true,
+                                    let public_probe = req.method == "GET"
+                                        && (req.path == "/healthz" || req.path == "/livez");
+                                    let auth_ok = match worker_token.as_deref() {
+                                        Some(expected) if !public_probe => req
+                                            .headers
+                                            .get("authorization")
+                                            .is_some_and(|hv| constant_time_bearer_ok(hv, expected)),
+                                        _ => true,
+                                    };
+                                    let limit_reached = max_requests > 0
+                                        && worker_handled
+                                            .load(std::sync::atomic::Ordering::Acquire)
+                                            >= max_requests;
+                                    let close_after = client_close || limit_reached;
+                                    if !auth_ok {
+                                        (
+                                            401,
+                                            "application/json",
+                                            serde_json::to_vec(&error_envelope(
+                                                "unauthorized",
+                                                "missing or invalid bearer token",
+                                            ))
+                                            .unwrap_or_default(),
+                                            close_after,
+                                        )
+                                    } else if let Ok(body_str) = std::str::from_utf8(&req.body) {
+                                        let (st, ct, bytes) = serve_route(
+                                            &mut session,
+                                            &worker_wf,
+                                            &req.method,
+                                            &req.path,
+                                            body_str,
+                                            is_loopback,
+                                        );
+                                        (st, ct, bytes, close_after)
+                                    } else {
+                                        (
+                                            400,
+                                            "application/json",
+                                            serde_json::to_vec(&error_envelope(
+                                                "invalid_utf8",
+                                                "request body must be valid UTF-8",
+                                            ))
+                                            .unwrap_or_default(),
+                                            close_after,
+                                        )
+                                    }
+                                }
+                            }
                         };
-                        if args.max_requests > 0 {
-                            handled += 1;
-                        }
-                        let limit_reached = args.max_requests > 0 && handled >= args.max_requests;
-                        let close_after = client_close || limit_reached;
-                        if !auth_ok {
-                            (
-                                401,
-                                "application/json",
-                                serde_json::to_vec(&error_envelope(
-                                    "unauthorized",
-                                    "missing or invalid bearer token",
-                                ))
-                                .unwrap_or_default(),
-                                close_after,
-                            )
-                        } else if let Ok(body_str) = std::str::from_utf8(&req.body) {
-                            let (st, ct, bytes) = serve_route(
-                                &mut session,
-                                &mut workflow_runs,
-                                &mut used_workflow_tokens,
-                                &req.method,
-                                &req.path,
-                                body_str,
-                                local.ip().is_loopback(),
-                            );
-                            (st, ct, bytes, close_after)
+                        let reason = match status {
+                            200 => "OK",
+                            400 => "Bad Request",
+                            401 => "Unauthorized",
+                            403 => "Forbidden",
+                            404 => "Not Found",
+                            408 => "Request Timeout",
+                            409 => "Conflict",
+                            413 => "Payload Too Large",
+                            422 => "Unprocessable Entity",
+                            431 => "Request Header Fields Too Large",
+                            503 => "Service Unavailable",
+                            _ => "Error",
+                        };
+                        let conn_header = if wants_close {
+                            "Connection: close\r\n"
                         } else {
-                            (
-                                400,
-                                "application/json",
-                                serde_json::to_vec(&error_envelope(
-                                    "invalid_utf8",
-                                    "request body must be valid UTF-8",
-                                ))
-                                .unwrap_or_default(),
-                                close_after,
-                            )
+                            "Connection: keep-alive\r\nKeep-Alive: timeout=5\r\n"
+                        };
+                        let header = format!(
+                            "HTTP/1.1 {status} {reason}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n{conn_header}\r\n",
+                            body_bytes.len()
+                        );
+                        if stream.write_all(header.as_bytes()).is_err()
+                            || stream.write_all(&body_bytes).is_err()
+                            || stream.flush().is_err()
+                        {
+                            break;
+                        }
+                        if wants_close {
+                            break;
                         }
                     }
-                };
-            let reason = match status {
-                200 => "OK",
-                400 => "Bad Request",
-                401 => "Unauthorized",
-                403 => "Forbidden",
-                404 => "Not Found",
-                409 => "Conflict",
-                413 => "Payload Too Large",
-                422 => "Unprocessable Entity",
-                431 => "Request Header Fields Too Large",
-                503 => "Service Unavailable",
-                _ => "Error",
-            };
-            let conn_header = if wants_close {
-                "Connection: close\r\n"
-            } else {
-                "Connection: keep-alive\r\nKeep-Alive: timeout=5\r\n"
-            };
-            let header = format!(
-                "HTTP/1.1 {status} {reason}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n{conn_header}\r\n",
-                body_bytes.len()
-            );
-            if stream.write_all(header.as_bytes()).is_err()
-                || stream.write_all(&body_bytes).is_err()
-                || stream.flush().is_err()
+                }
+            });
+        }
+
+        loop {
+            if stop.load(std::sync::atomic::Ordering::Acquire)
+                || (max_requests > 0
+                    && handled.load(std::sync::atomic::Ordering::Acquire) >= max_requests)
             {
                 break;
             }
-            if wants_close {
-                break;
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    if tx.send(stream).is_err() {
+                        break;
+                    }
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                Err(_) => break,
             }
         }
-    }
+        drop(tx);
+    });
     Ok(())
 }
 
 fn serve_route(
     session: &mut CliSession,
-    workflow_runs: &mut BTreeMap<String, Value>,
-    used_workflow_tokens: &mut std::collections::BTreeSet<String>,
+    workflow_state: &std::sync::Mutex<ServeWorkflowState>,
     method: &str,
     path: &str,
     body_str: &str,
@@ -1897,7 +2115,30 @@ fn serve_route(
             200,
             json!({"status": "ready", "loopback_only": loopback, "evidence_only": true}),
         ),
-        ("GET", "/models/loaded") => json_resp(200, json!({"models": [], "max_models": 4})),
+        ("GET", "/models/loaded") => match session.packs_list() {
+            Ok(packs) => {
+                let models: Vec<Value> = packs
+                    .iter()
+                    .map(|p| {
+                        json!({
+                            "pack_id": p.pack_id.as_str(),
+                            "version": p.version,
+                            "runtime": p.runtime_requirements,
+                            "content_digest": p.content_digest.to_hex(),
+                        })
+                    })
+                    .collect();
+                json_resp(
+                    200,
+                    json!({
+                        "models": models,
+                        "count": models.len(),
+                        "max_models": 4,
+                    }),
+                )
+            }
+            Err(e) => json_resp(500, error_envelope("internal", format!("{e:?}"))),
+        },
         ("GET", "/v1/skills") => match session.skills_v4_execute(SkillsV4Request {
             operation: "list_skills".to_owned(),
             ..SkillsV4Request::default()
@@ -2020,6 +2261,81 @@ fn serve_route(
                 Err(e) => json_resp(400, error_envelope("invalid_argument", format!("{e:?}"))),
             }
         }
+        ("POST", "/v1/agent/govern") => {
+            use medscale_contracts::objects::DigestSha256;
+
+            let val = match parse_json() {
+                Ok(v) => v,
+                Err(e) => return e,
+            };
+            let op = val
+                .get("operation")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let req = AgentV4GovernRequest {
+                operation: op.clone(),
+                nodes: val
+                    .get("nodes")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default(),
+                current_phase: val
+                    .get("current_phase")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                target_phase: val
+                    .get("target_phase")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                reviewed: val
+                    .get("reviewed")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                text: val.get("text").and_then(Value::as_str).map(str::to_owned),
+                action_digest: val
+                    .get("action_digest")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                reviewer_role: val
+                    .get("reviewer_role")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                nonce: val.get("nonce").and_then(Value::as_str).map(str::to_owned),
+                token: val.get("token").cloned(),
+                workflow_id: val
+                    .get("workflow_id")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                run_id: val.get("run_id").and_then(Value::as_str).map(str::to_owned),
+                receipt_digest: val
+                    .get("receipt_digest")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                cancel: val.get("cancel").and_then(Value::as_bool).unwrap_or(false),
+                ..AgentV4GovernRequest::default()
+            };
+            match session.agent_v4_govern(req.clone()) {
+                Ok(resp) => {
+                    if op.trim().eq_ignore_ascii_case("issue_token")
+                        && resp.allowed
+                        && let Some(action_dig) = req.action_digest.as_deref()
+                    {
+                        let tok_dig = format!(
+                            "sha256:{}",
+                            DigestSha256::of(canonical_ascii_json(&resp.result).as_bytes())
+                                .to_hex()
+                        );
+                        let mut wf_guard = workflow_state
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        wf_guard.record_issued_token(tok_dig, action_dig.to_owned());
+                    }
+                    json_resp(200, json!(resp))
+                }
+                Err(e) => json_resp(400, error_envelope("invalid_argument", format!("{e:?}"))),
+            }
+        }
         (
             "POST",
             "/v1/workflows/preflight"
@@ -2126,7 +2442,10 @@ fn serve_route(
                     );
                 }
 
-                if let Some(existing) = workflow_runs.get(run_id_str) {
+                let mut wf_guard = workflow_state
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if let Some(existing) = wf_guard.workflow_runs.get(run_id_str) {
                     if existing.get("workflow_id").and_then(Value::as_str) != Some(wf_id)
                         || existing.get("action_digest").and_then(Value::as_str)
                             != Some(action_digest)
@@ -2174,16 +2493,10 @@ fn serve_route(
                         error_envelope("workflow_unavailable", "unknown workflow run_id"),
                     );
                 } else if is_review || is_cancel {
-                    let exp_state = obj.get("expected_state_digest").and_then(Value::as_str);
-                    if exp_state.is_none_or(|s| !is_sha256_prefixed_hex(s)) {
-                        return json_resp(
-                            422,
-                            error_envelope(
-                                "workflow_invalid_input",
-                                "expected_state_digest and request_id required for mutation",
-                            ),
-                        );
-                    }
+                    return json_resp(
+                        409,
+                        error_envelope("workflow_conflict", "unknown workflow run_id for mutation"),
+                    );
                 }
 
                 let act_hex = DigestSha256::of(format!("{wf_id}|{run_id_str}").as_bytes()).to_hex();
@@ -2264,16 +2577,10 @@ fn serve_route(
                                 ),
                             );
                         }
-                        if used_workflow_tokens.len() >= 4096 {
-                            used_workflow_tokens.clear();
-                        }
-                        if !used_workflow_tokens.insert(tok_dig.to_owned()) {
+                        if let Err(reason) = wf_guard.consume_issued_token(tok_dig, action_digest) {
                             return json_resp(
                                 403,
-                                error_envelope(
-                                    "workflow_receipt_unverified",
-                                    "approval receipt token already consumed",
-                                ),
+                                error_envelope("workflow_receipt_unverified", reason),
                             );
                         }
                         let receipt_canon = canonical_ascii_json(rcpt_val);
@@ -2360,12 +2667,11 @@ fn serve_route(
                     "receipt_digest": rcpt_dig,
                     "cancellation_requested": cancelled,
                 });
-                if workflow_runs.len() >= 256
-                    && let Some(first_key) = workflow_runs.keys().next().cloned()
+                if let Err(env) =
+                    wf_guard.insert_workflow_run(run_id_str.to_owned(), snapshot.clone())
                 {
-                    workflow_runs.remove(&first_key);
+                    return json_resp(503, env);
                 }
-                workflow_runs.insert(run_id_str.to_owned(), snapshot.clone());
                 return json_resp(200, snapshot);
             }
             let run_id = val
@@ -2373,10 +2679,15 @@ fn serve_route(
                 .and_then(Value::as_str)
                 .unwrap_or("run-1")
                 .to_owned();
-            if path == "/v1/workflows/status"
-                && let Some(existing) = workflow_runs.get(&run_id)
             {
-                return json_resp(200, existing.clone());
+                let wf_guard = workflow_state
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if path == "/v1/workflows/status"
+                    && let Some(existing) = wf_guard.workflow_runs.get(&run_id)
+                {
+                    return json_resp(200, existing.clone());
+                }
             }
             let wf_id = val
                 .get("workflow_id")
@@ -2410,12 +2721,12 @@ fn serve_route(
                 ..AgentV4GovernRequest::default()
             }) {
                 Ok(resp) => {
-                    if workflow_runs.len() >= 256
-                        && let Some(first_key) = workflow_runs.keys().next().cloned()
-                    {
-                        workflow_runs.remove(&first_key);
+                    let mut wf_guard = workflow_state
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    if let Err(env) = wf_guard.insert_workflow_run(run_id, resp.result.clone()) {
+                        return json_resp(503, env);
                     }
-                    workflow_runs.insert(run_id, resp.result.clone());
                     json_resp(200, resp.result)
                 }
                 Err(e) => json_resp(400, error_envelope("invalid_argument", format!("{e:?}"))),

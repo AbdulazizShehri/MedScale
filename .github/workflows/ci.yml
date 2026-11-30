@@ -201,3 +201,5 @@ jobs:
         run: |
           python3 -m unittest scripts/tests/test_medscale_catalog_bundle.py
           python3 scripts/verify_medscale_catalog_bundle.py
+          python3 -m unittest scripts/tests/test_verify_execution_receipts.py
+          python3 scripts/verify_execution_receipts.py

@@ -21,7 +21,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use candle_core::quantized::gguf_file;
 use candle_core::{D, DType, Device, Tensor};
 use candle_nn::VarBuilder;
-use candle_transformers::models::{llama, mistral, quantized_llama, qwen2};
+use candle_transformers::models::{
+    llama, mistral, quantized_llama, quantized_phi3, quantized_qwen2, qwen2,
+};
 use medscale_contracts::objects::{DigestSha256, OpaqueId};
 use medscale_contracts::packs::{ModelSourceProvenance, PackArtifactKind, PackManifestV0};
 use serde_json::{Value, json};
@@ -91,6 +93,16 @@ enum Decoder {
         model: Box<quantized_llama::ModelWeights>,
         fresh: Box<quantized_llama::ModelWeights>,
     },
+    /// Quantized GGUF Qwen2 causal model (`candle_gguf_generation_v1`).
+    QuantizedQwen2 {
+        model: Box<quantized_qwen2::ModelWeights>,
+        device: Device,
+    },
+    /// Quantized GGUF Phi-3 causal model (`candle_gguf_generation_v1`).
+    QuantizedPhi3 {
+        model: Box<quantized_phi3::ModelWeights>,
+        fresh: Box<quantized_phi3::ModelWeights>,
+    },
 }
 
 impl Decoder {
@@ -101,17 +113,41 @@ impl Decoder {
             Self::Mistral(m) => m.forward(ids, offset),
             Self::Llama { model, cache, .. } => model.forward(ids, offset, cache),
             Self::QuantizedLlama { model, .. } => model.forward(ids, offset),
+            Self::QuantizedQwen2 { model, .. } => model.forward(ids, offset),
+            Self::QuantizedPhi3 { model, .. } => model.forward(ids, offset),
         }?;
         logits.flatten_all()
     }
 
-    fn clear(&mut self) {
+    fn clear(&mut self) -> Result<(), GenerationRuntimeError> {
         match self {
             Self::Qwen2(m) => m.clear_kv_cache(),
             Self::Mistral(m) => m.clear_kv_cache(),
             Self::Llama { cache, fresh, .. } => cache.clone_from(fresh),
             Self::QuantizedLlama { model, fresh } => model.clone_from(fresh),
+            Self::QuantizedQwen2 { model, device } => {
+                // Overwrite retained prompt KV state at position 0 with a single 0 token.
+                let t = Tensor::new(&[0u32], device)
+                    .and_then(|t| t.unsqueeze(0))
+                    .map_err(|_| GenerationRuntimeError::ModelExecution)?;
+                model
+                    .forward(&t, 0)
+                    .map_err(|_| GenerationRuntimeError::ModelExecution)?;
+            }
+            Self::QuantizedPhi3 { model, fresh } => model.clone_from(fresh),
         }
+        Ok(())
+    }
+}
+
+fn default_candle_device() -> Device {
+    #[cfg(target_os = "macos")]
+    {
+        Device::new_metal(0).unwrap_or(Device::Cpu)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Device::Cpu
     }
 }
 
@@ -153,6 +189,7 @@ fn check_llama_layers(vb: &VarBuilder, cfg: &llama::Config) -> Result<(), Genera
 pub struct PreparedTextGenerator {
     content_digest: DigestSha256,
     provenance: ModelSourceProvenance,
+    runtime_id: &'static str,
     model_type: String,
     tokenizer: Tokenizer,
     decoder: Mutex<Decoder>,
@@ -168,6 +205,28 @@ impl fmt::Debug for PreparedTextGenerator {
             .field("model_type", &self.model_type)
             .field("context", &self.context)
             .finish_non_exhaustive()
+    }
+}
+
+/// Decoding options for [`PreparedTextGenerator::generate_with_options`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GenerationOptions {
+    pub max_new_tokens: usize,
+    /// `0.0` selects deterministic greedy argmax; `> 0.0` applies temperature + top-p sampling.
+    pub temperature: f64,
+    /// Cumulative nucleus probability cutoff when `temperature > 0.0`.
+    pub top_p: f64,
+    pub seed: u64,
+}
+
+impl Default for GenerationOptions {
+    fn default() -> Self {
+        Self {
+            max_new_tokens: 64,
+            temperature: 0.0,
+            top_p: 1.0,
+            seed: 0,
+        }
     }
 }
 
@@ -301,6 +360,7 @@ pub(crate) fn prepare_generator_from_bytes(
     Ok(PreparedTextGenerator {
         content_digest,
         provenance,
+        runtime_id: CANDLE_TEXT_GENERATION_RUNTIME_ID,
         model_type,
         tokenizer,
         decoder: Mutex::new(decoder),
@@ -352,11 +412,11 @@ pub fn prepare_text_generator(
         &config,
         weights,
         &tokenizer,
-        Device::Cpu,
+        default_candle_device(),
     )
 }
 
-/// Prepares an admitted quantized GGUF text-generation Pack (CPU).
+/// Prepares an admitted quantized GGUF text-generation Pack (Metal on macOS when available, else CPU).
 pub fn prepare_gguf_text_generator(
     pack_dir: &Path,
     pack: &PackManifestV0,
@@ -398,11 +458,11 @@ pub fn prepare_gguf_text_generator(
         &config,
         gguf_bytes,
         &tokenizer,
-        Device::Cpu,
+        default_candle_device(),
     )
 }
 
-/// Prepares a quantized GGUF Llama generator from verified bytes.
+/// Prepares a quantized GGUF generator (`llama`, `qwen2`, or `phi3`) from verified bytes.
 pub(crate) fn prepare_gguf_from_bytes(
     content_digest: DigestSha256,
     provenance: ModelSourceProvenance,
@@ -417,7 +477,7 @@ pub(crate) fn prepare_gguf_from_bytes(
         .as_str()
         .unwrap_or("llama")
         .to_ascii_lowercase();
-    if model_type != "llama" {
+    if !matches!(model_type.as_str(), "llama" | "qwen2" | "phi3") {
         return Err(GenerationRuntimeError::UnsupportedArchitecture(model_type));
     }
     let max_positions = config["max_position_embeddings"]
@@ -432,20 +492,21 @@ pub(crate) fn prepare_gguf_from_bytes(
         .with_truncation(None)
         .map_err(|_| GenerationRuntimeError::Tokenizer)?;
     let eos = eos_ids(&config);
-    let fresh = std::panic::catch_unwind(std::panic::AssertUnwindSafe(
-        || -> Result<quantized_llama::ModelWeights, GenerationRuntimeError> {
+    let arch = model_type.clone();
+    let decoder = std::panic::catch_unwind(std::panic::AssertUnwindSafe(
+        || -> Result<Decoder, GenerationRuntimeError> {
             let mut cursor = Cursor::new(&gguf_bytes);
             let ct = gguf_file::Content::read(&mut cursor).map_err(prep)?;
             let heads = ct
                 .metadata
-                .get("llama.attention.head_count")
+                .get(&format!("{arch}.attention.head_count"))
                 .and_then(|v| v.to_u32().ok())
                 .ok_or_else(|| {
                     GenerationRuntimeError::InvalidConfig("GGUF head_count missing".into())
                 })?;
             let blocks = ct
                 .metadata
-                .get("llama.block_count")
+                .get(&format!("{arch}.block_count"))
                 .and_then(|v| v.to_u32().ok())
                 .ok_or_else(|| {
                     GenerationRuntimeError::InvalidConfig("GGUF block_count missing".into())
@@ -455,19 +516,46 @@ pub(crate) fn prepare_gguf_from_bytes(
                     "GGUF layer/head count out of bounds".into(),
                 ));
             }
-            quantized_llama::ModelWeights::from_gguf(ct, &mut cursor, &device).map_err(prep)
+            match arch.as_str() {
+                "llama" => {
+                    let fresh = quantized_llama::ModelWeights::from_gguf(ct, &mut cursor, &device)
+                        .map_err(prep)?;
+                    Ok(Decoder::QuantizedLlama {
+                        model: Box::new(fresh.clone()),
+                        fresh: Box::new(fresh),
+                    })
+                }
+                "qwen2" => {
+                    let model = quantized_qwen2::ModelWeights::from_gguf(ct, &mut cursor, &device)
+                        .map_err(prep)?;
+                    Ok(Decoder::QuantizedQwen2 {
+                        model: Box::new(model),
+                        device: device.clone(),
+                    })
+                }
+                "phi3" => {
+                    let fresh =
+                        quantized_phi3::ModelWeights::from_gguf(false, ct, &mut cursor, &device)
+                            .map_err(prep)?;
+                    Ok(Decoder::QuantizedPhi3 {
+                        model: Box::new(fresh.clone()),
+                        fresh: Box::new(fresh),
+                    })
+                }
+                other => Err(GenerationRuntimeError::UnsupportedArchitecture(
+                    other.to_owned(),
+                )),
+            }
         },
     ))
     .map_err(|_| GenerationRuntimeError::Prepare("GGUF preparation panicked".into()))??;
     Ok(PreparedTextGenerator {
         content_digest,
         provenance,
-        model_type: "llama_gguf".to_owned(),
+        runtime_id: CANDLE_GGUF_GENERATION_RUNTIME_ID,
+        model_type: format!("{model_type}_gguf"),
         tokenizer,
-        decoder: Mutex::new(Decoder::QuantizedLlama {
-            model: Box::new(fresh.clone()),
-            fresh: Box::new(fresh),
-        }),
+        decoder: Mutex::new(decoder),
         eos,
         context: max_positions.min(MAX_CONTEXT),
         device,
@@ -505,11 +593,48 @@ impl PreparedTextGenerator {
         max_new_tokens: usize,
         cancel: &AtomicBool,
     ) -> Result<RuntimeOutput, GenerationRuntimeError> {
+        self.generate_with_options_cancellable(
+            pack_id,
+            prompt,
+            GenerationOptions {
+                max_new_tokens,
+                ..GenerationOptions::default()
+            },
+            cancel,
+        )
+    }
+
+    /// Bounded generation with optional deterministic seeded temperature/top-p sampling.
+    pub fn generate_with_options(
+        &self,
+        pack_id: &OpaqueId,
+        prompt: &str,
+        options: GenerationOptions,
+    ) -> Result<RuntimeOutput, GenerationRuntimeError> {
+        self.generate_with_options_cancellable(pack_id, prompt, options, &AtomicBool::new(false))
+    }
+
+    pub fn generate_with_options_cancellable(
+        &self,
+        pack_id: &OpaqueId,
+        prompt: &str,
+        options: GenerationOptions,
+        cancel: &AtomicBool,
+    ) -> Result<RuntimeOutput, GenerationRuntimeError> {
+        let max_new_tokens = options.max_new_tokens;
         if prompt.trim().is_empty() || prompt.len() > MAX_PROMPT_BYTES {
             return Err(GenerationRuntimeError::InputBound);
         }
         if !(1..=MAX_NEW_TOKENS).contains(&max_new_tokens) {
             return Err(GenerationRuntimeError::InvalidBudget);
+        }
+        if !options.temperature.is_finite()
+            || options.temperature < 0.0
+            || !options.top_p.is_finite()
+            || options.top_p <= 0.0
+            || options.top_p > 1.0
+        {
+            return Err(GenerationRuntimeError::InputBound);
         }
         let encoding = self
             .tokenizer
@@ -523,25 +648,31 @@ impl PreparedTextGenerator {
             .decoder
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        decoder.clear();
-        let decoded = self.decode_greedy(&mut decoder, &prompt_ids, max_new_tokens, cancel);
-        decoder.clear();
+        decoder.clear()?;
+        let decoded = self.decode_with_options(&mut decoder, &prompt_ids, options, cancel);
+        let clear_res = decoder.clear();
         drop(decoder);
+        clear_res?;
         let (generated, stop) = decoded?;
         let text = self
             .tokenizer
             .decode(&generated, true)
             .map_err(|_| GenerationRuntimeError::Tokenizer)?;
+        let decoding_mode = if options.temperature > 0.0 {
+            "sampled"
+        } else {
+            "greedy"
+        };
         Ok(RuntimeOutput {
             proposal_payload: json!({
                 "kind": "candle_text_generation_v1",
-                "runtime": CANDLE_TEXT_GENERATION_RUNTIME_ID,
+                "runtime": self.runtime_id,
                 "model_type": self.model_type,
                 "content_digest": self.content_digest.to_hex(),
                 "source_kind": self.provenance.source_kind,
                 "source_repository": self.provenance.repository,
                 "source_revision": self.provenance.revision,
-                "decoding": "greedy",
+                "decoding": decoding_mode,
                 "prompt_tokens": prompt_ids.len(),
                 "generated_tokens": generated.len(),
                 "max_new_tokens": max_new_tokens,
@@ -555,18 +686,74 @@ impl PreparedTextGenerator {
     }
 }
 
+fn sample_top_p(logits: &[f32], temperature: f64, top_p: f64, state: &mut u64) -> Option<u32> {
+    if logits.is_empty() || !logits.iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    let inv_t = 1.0 / temperature.max(1e-6);
+    let max_logit = logits
+        .iter()
+        .copied()
+        .fold(f64::NEG_INFINITY, |acc, v| acc.max(f64::from(v) * inv_t));
+    let mut probs: Vec<(usize, f64)> = logits
+        .iter()
+        .enumerate()
+        .map(|(idx, &v)| (idx, ((f64::from(v) * inv_t) - max_logit).exp()))
+        .collect();
+    let sum: f64 = probs.iter().map(|(_, p)| *p).sum();
+    if !(sum.is_finite() && sum > 0.0) {
+        return None;
+    }
+    for (_, p) in &mut probs {
+        *p /= sum;
+    }
+    probs.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let cutoff = if top_p > 0.0 && top_p < 1.0 {
+        top_p
+    } else {
+        1.0
+    };
+    let mut cum = 0.0;
+    let mut kept = Vec::new();
+    for (idx, p) in probs {
+        kept.push((idx, p));
+        cum += p;
+        if cum >= cutoff {
+            break;
+        }
+    }
+    let norm: f64 = kept.iter().map(|(_, p)| *p).sum();
+    *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    let u = ((z >> 11) as f64) / ((1u64 << 53) as f64);
+    let target = u * norm;
+    let mut acc = 0.0;
+    for (idx, p) in &kept {
+        acc += *p;
+        if acc >= target {
+            return u32::try_from(*idx).ok();
+        }
+    }
+    kept.last().and_then(|(idx, _)| u32::try_from(*idx).ok())
+}
+
 impl PreparedTextGenerator {
-    fn decode_greedy(
+    fn decode_with_options(
         &self,
         decoder: &mut Decoder,
         prompt_ids: &[u32],
-        max_new_tokens: usize,
+        options: GenerationOptions,
         cancel: &AtomicBool,
     ) -> Result<(Vec<u32>, StopReason), GenerationRuntimeError> {
         let exec = |_| GenerationRuntimeError::ModelExecution;
+        let max_new_tokens = options.max_new_tokens;
         let mut generated: Vec<u32> = Vec::with_capacity(max_new_tokens);
         let mut input = prompt_ids.to_vec();
         let mut offset = 0;
+        let mut rng_state = options.seed ^ 0xA076_1D64_78BD_642F;
         for _ in 0..max_new_tokens {
             if cancel.load(Ordering::Relaxed) {
                 return Err(GenerationRuntimeError::Cancelled);
@@ -574,11 +761,17 @@ impl PreparedTextGenerator {
             let ids = Tensor::new(input.as_slice(), &self.device)
                 .and_then(|t| t.unsqueeze(0))
                 .map_err(exec)?;
-            let next = decoder
-                .forward(&ids, offset)
-                .and_then(|l| l.argmax(D::Minus1))
-                .and_then(|t| t.to_scalar::<u32>())
-                .map_err(exec)?;
+            let logits = decoder.forward(&ids, offset).map_err(exec)?;
+            let next = if options.temperature > 0.0 {
+                let raw = logits.to_vec1::<f32>().map_err(exec)?;
+                sample_top_p(&raw, options.temperature, options.top_p, &mut rng_state)
+                    .ok_or(GenerationRuntimeError::ModelExecution)?
+            } else {
+                logits
+                    .argmax(D::Minus1)
+                    .and_then(|t| t.to_scalar::<u32>())
+                    .map_err(exec)?
+            };
             offset += input.len();
             if self.eos.contains(&next) {
                 return Ok((generated, StopReason::EndOfSequence));
@@ -863,10 +1056,160 @@ mod tests {
         let pid = OpaqueId::new("gguf-pack");
         let first = g.generate(&pid, "patient has fever", 4).unwrap();
         assert!(first.evidence_only);
+        assert_eq!(
+            first.proposal_payload["runtime"],
+            CANDLE_GGUF_GENERATION_RUNTIME_ID
+        );
         assert_eq!(first, g.generate(&pid, "patient has fever", 4).unwrap());
+        let bad_temp = g
+            .generate_with_options(
+                &pid,
+                "patient has fever",
+                GenerationOptions {
+                    max_new_tokens: 4,
+                    temperature: f64::NAN,
+                    top_p: 0.9,
+                    seed: 42,
+                },
+            )
+            .unwrap_err();
+        assert!(matches!(bad_temp, GenerationRuntimeError::InputBound));
+        let sampled = g
+            .generate_with_options(
+                &pid,
+                "patient has fever",
+                GenerationOptions {
+                    max_new_tokens: 4,
+                    temperature: 0.8,
+                    top_p: 0.9,
+                    seed: 42,
+                },
+            )
+            .unwrap();
+        assert_eq!(sampled.proposal_payload["decoding"], "sampled");
         let err = g
             .generate_cancellable(&pid, "patient has fever", 4, &AtomicBool::new(true))
             .unwrap_err();
         assert!(matches!(err, GenerationRuntimeError::Cancelled));
+    }
+
+    #[test]
+    fn gguf_quantized_qwen2_and_phi3_run_deterministically() {
+        use candle_core::quantized::{GgmlDType, QTensor, gguf_file};
+        let vocab = 12usize;
+        let emb = 32usize;
+        let inter = 32usize;
+        let heads = 2u32;
+        let head_dim = emb / heads as usize;
+        let dev = Device::Cpu;
+        let zeros = |r: usize, c: usize, dt: GgmlDType| -> QTensor {
+            let t = Tensor::zeros((r, c), DType::F32, &dev).unwrap();
+            QTensor::quantize(&t, dt).unwrap()
+        };
+        let ones1d = Tensor::ones(emb, DType::F32, &dev).unwrap();
+        let q_norm = QTensor::quantize(&ones1d, GgmlDType::F32).unwrap();
+        let q_bias = QTensor::quantize(
+            &Tensor::zeros(emb, DType::F32, &dev).unwrap(),
+            GgmlDType::F32,
+        )
+        .unwrap();
+        let q_embd = zeros(vocab, emb, GgmlDType::Q8_0);
+        let q_proj = zeros(emb, emb, GgmlDType::Q8_0);
+        let q_mlp = zeros(inter, emb, GgmlDType::Q8_0);
+        let q_down = zeros(emb, inter, GgmlDType::Q8_0);
+        let q_qkv = zeros(emb * 3, emb, GgmlDType::Q8_0);
+        let q_phi_up = zeros(inter * 2, emb, GgmlDType::Q8_0);
+
+        let v_heads = gguf_file::Value::U32(heads);
+        let v_kv = gguf_file::Value::U32(heads);
+        let v_blocks = gguf_file::Value::U32(1);
+        let v_emb = gguf_file::Value::U32(emb as u32);
+        let v_ctx = gguf_file::Value::U32(64);
+        let v_ffn = gguf_file::Value::U32(inter as u32);
+        let v_rope = gguf_file::Value::U32(head_dim as u32);
+        let v_eps = gguf_file::Value::F32(1e-5);
+
+        let qwen_meta: [(&str, &gguf_file::Value); 6] = [
+            ("qwen2.attention.head_count", &v_heads),
+            ("qwen2.attention.head_count_kv", &v_kv),
+            ("qwen2.block_count", &v_blocks),
+            ("qwen2.embedding_length", &v_emb),
+            ("qwen2.context_length", &v_ctx),
+            ("qwen2.attention.layer_norm_rms_epsilon", &v_eps),
+        ];
+        let qwen_tensors: [(&str, &QTensor); 14] = [
+            ("token_embd.weight", &q_embd),
+            ("output_norm.weight", &q_norm),
+            ("blk.0.attn_q.weight", &q_proj),
+            ("blk.0.attn_k.weight", &q_proj),
+            ("blk.0.attn_v.weight", &q_proj),
+            ("blk.0.attn_q.bias", &q_bias),
+            ("blk.0.attn_k.bias", &q_bias),
+            ("blk.0.attn_v.bias", &q_bias),
+            ("blk.0.attn_output.weight", &q_proj),
+            ("blk.0.ffn_gate.weight", &q_mlp),
+            ("blk.0.ffn_down.weight", &q_down),
+            ("blk.0.ffn_up.weight", &q_mlp),
+            ("blk.0.attn_norm.weight", &q_norm),
+            ("blk.0.ffn_norm.weight", &q_norm),
+        ];
+        let mut qwen_cur = Cursor::new(Vec::<u8>::new());
+        gguf_file::write(&mut qwen_cur, &qwen_meta, &qwen_tensors).unwrap();
+        let qwen_gen = prepare_gguf_from_bytes(
+            DigestSha256::of(b"tiny-qwen2-gguf"),
+            provenance(),
+            tiny_config("qwen2").to_string().as_bytes(),
+            qwen_cur.into_inner(),
+            tiny_tokenizer().as_bytes(),
+            Device::Cpu,
+        )
+        .unwrap();
+        let pid = OpaqueId::new("qwen2-gguf-pack");
+        let out_q1 = qwen_gen.generate(&pid, "patient has fever", 3).unwrap();
+        assert_eq!(out_q1.proposal_payload["model_type"], "qwen2_gguf");
+        assert_eq!(
+            out_q1,
+            qwen_gen.generate(&pid, "patient has fever", 3).unwrap()
+        );
+
+        let phi_meta: [(&str, &gguf_file::Value); 8] = [
+            ("phi3.attention.head_count", &v_heads),
+            ("phi3.attention.head_count_kv", &v_kv),
+            ("phi3.block_count", &v_blocks),
+            ("phi3.embedding_length", &v_emb),
+            ("phi3.context_length", &v_ctx),
+            ("phi3.feed_forward_length", &v_ffn),
+            ("phi3.rope.dimension_count", &v_rope),
+            ("phi3.attention.layer_norm_rms_epsilon", &v_eps),
+        ];
+        let phi_tensors: [(&str, &QTensor); 9] = [
+            ("token_embd.weight", &q_embd),
+            ("output_norm.weight", &q_norm),
+            ("output.weight", &q_embd),
+            ("blk.0.attn_qkv.weight", &q_qkv),
+            ("blk.0.attn_output.weight", &q_proj),
+            ("blk.0.ffn_up.weight", &q_phi_up),
+            ("blk.0.ffn_down.weight", &q_down),
+            ("blk.0.attn_norm.weight", &q_norm),
+            ("blk.0.ffn_norm.weight", &q_norm),
+        ];
+        let mut phi_cur = Cursor::new(Vec::<u8>::new());
+        gguf_file::write(&mut phi_cur, &phi_meta, &phi_tensors).unwrap();
+        let phi_gen = prepare_gguf_from_bytes(
+            DigestSha256::of(b"tiny-phi3-gguf"),
+            provenance(),
+            tiny_config("phi3").to_string().as_bytes(),
+            phi_cur.into_inner(),
+            tiny_tokenizer().as_bytes(),
+            Device::Cpu,
+        )
+        .unwrap();
+        let pid_phi = OpaqueId::new("phi3-gguf-pack");
+        let out_p1 = phi_gen.generate(&pid_phi, "patient has fever", 3).unwrap();
+        assert_eq!(out_p1.proposal_payload["model_type"], "phi3_gguf");
+        assert_eq!(
+            out_p1,
+            phi_gen.generate(&pid_phi, "patient has fever", 3).unwrap()
+        );
     }
 }
