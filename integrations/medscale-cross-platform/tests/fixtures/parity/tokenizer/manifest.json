@@ -25,15 +25,15 @@
     {
       "path": "tokenizer_conformance_v1.json",
       "role": "vectors",
-      "bytes": 21773,
-      "sha256": "688aef6280a5eaa467654c2d185ddc8ffa8732a0f1a5fa7c2ab57da4b4f57e03"
+      "bytes": 21776,
+      "sha256": "962fd94e597f1036a6cfc437ace17df15844305cac99caa7c5e7a13400f07cfa"
     },
     {
       "path": "tokenizer_runtime_support_v1.json",
       "role": "runtime_support",
-      "bytes": 5879,
-      "sha256": "dd1c788de62c89d2f2884688e5ef9fffedbe5fa8756f6c1f69a6eb528681e784"
+      "bytes": 7890,
+      "sha256": "943464337a167a8e0075e6c869dfb3ce4eea13d5d32f6b858784f0590b7721a6"
     }
   ],
-  "contract_digest": "sha256:818d31049b14f066733a084fbd9dad85168ef660d55e8d4f32634ec2ec0be59d"
+  "contract_digest": "sha256:1039216c99ff9690c3c396c2c2699bf5dcebd29b694c5fd3b3a3940468afb3b1"
 }

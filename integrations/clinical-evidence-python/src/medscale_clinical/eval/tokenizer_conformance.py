@@ -63,10 +63,10 @@ __all__ = [
     "write_fixture_dir",
 ]
 
-TOKENIZER_CONTRACT_VERSION = "medscale_clinical.tokenizer-conformance.v1"
-VECTORS_SCHEMA = "medscale_clinical.tokenizer-conformance.vectors"
-SUPPORT_SCHEMA = "medscale_clinical.tokenizer-conformance.runtime-support"
-MANIFEST_SCHEMA = "medscale_clinical.tokenizer-conformance.manifest"
+TOKENIZER_CONTRACT_VERSION = "medscale.tokenizer-conformance.v1"
+VECTORS_SCHEMA = "medscale.tokenizer-conformance.vectors"
+SUPPORT_SCHEMA = "medscale.tokenizer-conformance.runtime-support"
+MANIFEST_SCHEMA = "medscale.tokenizer-conformance.manifest"
 FORMAT_VERSION = 1
 SYNTHETIC_TOKENIZER_ID = "synthetic-wordpiece-uncased-v1"
 DEFAULT_FIXTURE_DIR = Path("tests/fixtures/parity/tokenizer")
@@ -635,7 +635,7 @@ def build_vectors(
         "offset_unit": "unicode_scalar",
         "reference": {
             "semantics": "huggingface-tokenizers-rust",
-            "implementation": "medscale_clinical.eval.tokenizer_reference",
+            "implementation": "medscale.eval.tokenizer_reference",
         },
         "tokenizer": {
             "id": SYNTHETIC_TOKENIZER_ID,

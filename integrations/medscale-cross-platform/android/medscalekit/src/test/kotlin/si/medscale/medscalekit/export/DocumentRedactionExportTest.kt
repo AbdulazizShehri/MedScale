@@ -283,7 +283,7 @@ class DocumentRedactionExportTest {
         val masks = listOf(Mask.Span(0, 4), Mask.Box(0, DocumentBox(1.0, 2.0, 3.0, 4.5)))
         val request = DocumentRedactionRequest(report, masks)
         // The same vector is asserted by Swift's DocumentRedactionContractTests.
-        assertEquals("9e1f9f4ea6a29afb6aeaddae7371b52ea919ae6e800b19c320d8b5a688eb2d4d", request.binding)
+        assertEquals("6928553e9eba19dc4d257969bd387371987ba83bbf9e7c29adea8fd541509a20", request.binding)
         assertEquals(request.binding, DocumentRedactionRequest(report, masks.reversed() + masks).binding)
         assertNotEquals(request.binding, DocumentRedactionRequest(report, masks.take(1)).binding)
         val padded = DocumentRedactionPolicy(padding = 3.0)

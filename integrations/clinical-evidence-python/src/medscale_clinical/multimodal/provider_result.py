@@ -30,8 +30,8 @@ __all__ = [
     "ProviderResultOutcome",
 ]
 
-PROVIDER_RESULT_SCHEMA_VERSION: Final = "medscale_clinical.multimodal.provider_result.v1"
-PROVIDER_RESULT_SCHEMA_VERSION_V2: Final = "medscale_clinical.multimodal.provider_result.v2"
+PROVIDER_RESULT_SCHEMA_VERSION: Final = "medscale.multimodal.provider_result.v1"
+PROVIDER_RESULT_SCHEMA_VERSION_V2: Final = "medscale.multimodal.provider_result.v2"
 MAX_PROVIDER_RESULT_JSON_BYTES: Final = 64 * 1024
 
 _MAX_COUNT: Final = (1 << 63) - 1

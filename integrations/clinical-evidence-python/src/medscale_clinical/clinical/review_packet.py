@@ -25,7 +25,7 @@ from typing import Any, Literal
 
 from medscale_clinical.core.audit import hash_text, stable_hash
 
-REVIEW_PACKET_SCHEMA_VERSION = "medscale_clinical.clinical.review_packet.v1"
+REVIEW_PACKET_SCHEMA_VERSION = "medscale.clinical.review_packet.v1"
 REVIEW_PACKET_ADVISORY = (
     "Human-review packets are assistive evidence summaries, not clinical "
     "decisions, release approvals, or compliance certifications."

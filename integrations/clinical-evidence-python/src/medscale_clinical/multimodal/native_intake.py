@@ -63,7 +63,7 @@ __all__ = [
     "refuse_document",
 ]
 
-SCHEMA_VERSION = "medscale_clinical.multimodal.document-intake.v1"
+SCHEMA_VERSION = "medscale.multimodal.document-intake.v1"
 PAGE_SEPARATOR = "\n\n"
 # OCR engines report boxes that overshoot the image edge by a few pixels. A
 # coordinate up to this fraction of the image dimension outside the image is

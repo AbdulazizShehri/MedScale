@@ -418,7 +418,7 @@
       "output_hash": "sha256:4dc25b3e2eca2c08b7ea14f581bf534d952c0cdd73e6631a8d9d83a273f1d18e",
       "output_kind": "clinical_output",
       "policy_fingerprint": "sha256:b9b7aff9af4ecd4dd6b1540ede85864a317e46656b23866ac0387c05bd566f35",
-      "record_hash": "sha256:262c821e6226eb3bb5987de36679787886cad9a27560d40e133c7d9ff6a628b2",
+      "record_hash": "sha256:e71128b872246fbe260a98de65d8dfe84f84371245c48ce0a4e999ae9c7dfc38",
       "record_id": "sha256:623d04710423d928137bf439335e2bb578521ad5d1ff17318d10ee7c87b463a9",
       "record_type": "medscale.clinical.guarded_output_provenance",
       "review": {
@@ -546,7 +546,7 @@
         "label": "entailment"
       }
     ],
-    "digest": "sha256:543d227430b79ddc4df2461c4c79e1f383f8fc1e4c2b2dd84721aba16281e25c",
+    "digest": "sha256:90ccfa849025fa156b9de287c907fbcc8b193fabde65092371d6565a4f36c942",
     "summary": "The admission problem was pneumonia. The discharge diagnosis was pneumonia. Symptoms improved after supportive care."
   }
 }

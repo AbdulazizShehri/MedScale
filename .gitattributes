@@ -13,3 +13,4 @@ assets/brand/*.svg text eol=lf
 web/public/brand/*.svg text eol=lf
 crates/medscale-desktop/ui/assets/*.svg text eol=lf
 fixtures/public/hl7/*.json -text -whitespace
+integrations/medscale-cross-platform/** text=auto eol=lf

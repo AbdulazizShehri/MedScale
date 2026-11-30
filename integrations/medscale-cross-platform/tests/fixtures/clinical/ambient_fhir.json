@@ -6,7 +6,7 @@
     "sections": [
       {
         "code": "history",
-        "note": "Synthetic patient reports improvement <today> & says \"better\". Café.",
+        "note": "Synthetic patient reports improvement <today> & says \"better\". Caf\u00e9.",
         "evidence": [
           {
             "reference": "urn:uuid:20000000-0000-4000-8000-000000000001",
@@ -50,18 +50,18 @@
       }
     ],
     "review": {
-      "digest": "2a4d93109464bda7618df8477db3868b80b03ccbb446d63d34485226891f82b9",
+      "digest": "204156eda31f4905c630133e8d06a6a38d8d2ae8d9fbd3123d9a09b6038e922e",
       "reviewer": "urn:uuid:40000000-0000-4000-8000-000000000001"
     },
     "correction_pending": false
   },
-  "digest": "2a4d93109464bda7618df8477db3868b80b03ccbb446d63d34485226891f82b9",
+  "digest": "204156eda31f4905c630133e8d06a6a38d8d2ae8d9fbd3123d9a09b6038e922e",
   "final_document": {
     "resourceType": "Bundle",
     "type": "document",
     "entry": [
       {
-        "fullUrl": "urn:uuid:073ca7a5-e14e-58d0-9b31-76fea1bc2cd1",
+        "fullUrl": "urn:uuid:fa78c732-d583-5e5b-95f6-28a8b77bb7de",
         "resource": {
           "resourceType": "Composition",
           "id": "ambient-note",
@@ -99,7 +99,7 @@
             },
             {
               "url": "https://medscale.dev/fhir/StructureDefinition/ambient-draft-digest",
-              "valueString": "2a4d93109464bda7618df8477db3868b80b03ccbb446d63d34485226891f82b9"
+              "valueString": "204156eda31f4905c630133e8d06a6a38d8d2ae8d9fbd3123d9a09b6038e922e"
             },
             {
               "url": "https://medscale.dev/fhir/StructureDefinition/ambient-evidence-digest",
@@ -165,7 +165,7 @@
               },
               "text": {
                 "status": "additional",
-                "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Synthetic patient reports improvement &lt;today&gt; &amp; says &quot;better&quot;. Café.</p></div>"
+                "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Synthetic patient reports improvement &lt;today&gt; &amp; says &quot;better&quot;. Caf\u00e9.</p></div>"
               },
               "extension": [
                 {
@@ -253,13 +253,13 @@
         }
       },
       {
-        "fullUrl": "urn:uuid:e9e1a7ca-322d-5817-badf-94b93f993b7b",
+        "fullUrl": "urn:uuid:8aff4778-4cca-58f6-b013-a9e2e3bb17ca",
         "resource": {
           "resourceType": "Provenance",
           "id": "ambient-provenance",
           "target": [
             {
-              "reference": "urn:uuid:073ca7a5-e14e-58d0-9b31-76fea1bc2cd1"
+              "reference": "urn:uuid:fa78c732-d583-5e5b-95f6-28a8b77bb7de"
             }
           ],
           "recorded": "2026-01-02T03:04:05Z",
@@ -306,7 +306,7 @@
     ],
     "identifier": {
       "system": "https://medscale.dev/fhir/StructureDefinition/ambient-draft-digest",
-      "value": "2a4d93109464bda7618df8477db3868b80b03ccbb446d63d34485226891f82b9"
+      "value": "204156eda31f4905c630133e8d06a6a38d8d2ae8d9fbd3123d9a09b6038e922e"
     },
     "timestamp": "2026-01-02T03:04:05Z"
   }

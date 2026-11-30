@@ -381,7 +381,7 @@
             let outside = cacheRoot.appending(path: "outside")
             try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
             try FileManager.default.createSymbolicLink(
-                at: cacheRoot.appending(path: "MedScale__Synthetic"), withDestinationURL: outside)
+                at: cacheRoot.appending(path: "OpenMed__Synthetic"), withDestinationURL: outside)
             XCTAssertThrowsError(
                 try MedScaleModelStore.cachedMLXModelDirectory(
                     repoID: "OpenMed/Synthetic", cacheDirectory: cacheRoot)

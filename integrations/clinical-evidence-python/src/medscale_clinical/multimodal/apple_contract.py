@@ -39,7 +39,7 @@ from .streaming.transcript.revision_ledger import (
     SpanReference,
 )
 
-SCHEMA = "medscale_clinical.multimodal.apple.v1"
+SCHEMA = "medscale.multimodal.apple.v1"
 MAX_WIRE_BYTES = 65536
 MAX_INTEGER = (1 << 63) - 1
 
@@ -161,7 +161,7 @@ def _visual(payload: dict[str, Any]) -> None:
         "source_schema node_ref source_digest kind page width_f64 height_f64 unit box_f64 span rotation display_width_f64 display_height_f64 display_box_f64",
     )
     _check(
-        payload["source_schema"] == "medscale_clinical.multimodal.fused-evidence.v1",
+        payload["source_schema"] == "medscale.multimodal.fused-evidence.v1",
         ContractRefusal.SCHEMA,
     )
     _hex(payload["node_ref"], 32)
@@ -470,7 +470,7 @@ def project_visual(node: EvidenceNode, *, rotation: int = 0) -> MultimodalPacket
     return _packet(
         ProjectionKind.VISUAL,
         {
-            "source_schema": "medscale_clinical.multimodal.fused-evidence.v1",
+            "source_schema": "medscale.multimodal.fused-evidence.v1",
             "node_ref": node.node_id,
             "source_digest": node.source_digest,
             "kind": node.kind.value,

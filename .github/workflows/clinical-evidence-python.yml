@@ -163,8 +163,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SDKM="$(command -v sdkmanager || echo "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager")"
-          ndk="$(sed -n 's/^android-ndk = "\([0-9.]*\)"$/\1/p' integrations/medscale-cross-platform/android/gradle/libs.versions.toml)"
+          SDKM="$(command -v sdkmanager || true)"
+          if [ -z "$SDKM" ] && [ -x "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKM="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          elif [ -z "$SDKM" ]; then
+            SDKM="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n1)"
+          fi
+          test -x "$SDKM"
+          ndk="$(tr -d '\r' < integrations/medscale-cross-platform/android/gradle/libs.versions.toml | sed -n 's/^android-ndk = "\([0-9.]*\)"$/\1/p')"
           test -n "$ndk"
           "$SDKM" --install "platforms;android-35" "build-tools;35.0.0" "ndk;$ndk" < /dev/null
           test -f "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/ndk/$ndk/source.properties"
