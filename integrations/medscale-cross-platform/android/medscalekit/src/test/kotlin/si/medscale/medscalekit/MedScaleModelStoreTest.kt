@@ -117,7 +117,7 @@ class MedScaleModelStoreTest {
         val outside = temporaryFolder.newFolder("outside")
         File(outside, "main").mkdirs()
         File(outside, "main/.medscale-artifact-ready").writeText("")
-        Files.createSymbolicLink(File(cacheDirectory, "MedScale_linked").toPath(), outside.toPath())
+        Files.createSymbolicLink(File(cacheDirectory, "OpenMed_linked").toPath(), outside.toPath())
 
         val error = assertFailsWith<IllegalArgumentException> {
             MedScaleModelStore.cachedMLXModelDirectory("OpenMed/linked", "main", cacheDirectory)

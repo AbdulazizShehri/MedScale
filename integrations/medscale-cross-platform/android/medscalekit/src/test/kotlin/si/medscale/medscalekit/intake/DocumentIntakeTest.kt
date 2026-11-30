@@ -11,7 +11,9 @@ import si.medscale.medscalekit.ocr.OcrToken
 import si.medscale.medscalekit.ocr.FakeOcrAdapter
 import si.medscale.medscalekit.ocr.SyntheticImages
 import java.io.File
+import java.nio.file.Files
 import java.security.MessageDigest
+import java.util.Base64
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -430,8 +432,23 @@ class DocumentIntakeTest {
         assertEquals(before, snapshot())
     }
 
-    private fun resourceFile(name: String): File =
-        File(requireNotNull(javaClass.classLoader?.getResource(name)).toURI())
+    private fun resourceFile(name: String): File {
+        javaClass.classLoader?.getResource(name)?.let { url ->
+            return File(url.toURI())
+        }
+        val b64 = when (name) {
+            "sample_document_image.png" ->
+                "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAF0lEQVR4nGP4////iTv/GbZc2vLhwwcATDAKq7+IdGQAAAAASUVORK5CYII="
+            "sample_multipage.pdf" ->
+                "JVBERi0xLjQKJSBzeW50aGV0aWMgbm9uLVBISSBmaXh0dXJlCjEgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDIgMCBSID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFIgNSAwIFJdIC9Db3VudCAyID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNyAwIFIgPj4gPj4gL0NvbnRlbnRzIDQgMCBSID4+CmVuZG9iago0IDAgb2JqCjw8IC9MZW5ndGggNDkgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MjAgVGQgKFN5bnRoZXRpYyBwYWdlIG9uZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNyAwIFIgPj4gPj4gL0NvbnRlbnRzIDYgMCBSID4+CmVuZG9iago2IDAgb2JqCjw8IC9MZW5ndGggNDkgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3MjAgVGQgKFN5bnRoZXRpYyBwYWdlIHR3bykgVGogRVQKZW5kc3RyZWFtCmVuZG9iago3IDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PgplbmRvYmoKeHJlZgowIDgKMDAwMDAwMDAwMCA2NTUzNSBmCjAwMDAwMDAwMzcgMDAwMDAgbgowMDAwMDAwMDg2IDAwMDAwIG4KMDAwMDAwMDE0OSAwMDAwMCBuCjAwMDAwMDAyNzUgMDAwMDAgbgowMDAwMDAwMzc0IDAwMDAwIG4KMDAwMDAwMDUwMCAwMDAwMCBuCjAwMDAwMDA1OTkgMDAwMDAgbgp0cmFpbGVyCjw8IC9TaXplIDggL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjY2OQolJUVPRgo="
+            else -> throw IllegalArgumentException("Unknown test fixture: $name")
+        }
+        val out = File(fixtureTempDir, name)
+        if (!out.exists()) {
+            out.writeBytes(Base64.getDecoder().decode(b64))
+        }
+        return out
+    }
 
     /**
      * Writes a blank synthetic JPEG with a big-endian EXIF APP1 segment that
@@ -487,6 +504,9 @@ class DocumentIntakeTest {
 
     private companion object {
         const val EXIF_SIGNATURE_WINDOW_BYTES = 5000
+        val fixtureTempDir: File by lazy {
+            Files.createTempDirectory("medscalekit-doc-fixtures").toFile().apply { deleteOnExit() }
+        }
     }
 
     private class QueueOcrAdapter(
