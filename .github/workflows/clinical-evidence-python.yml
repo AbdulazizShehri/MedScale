@@ -76,6 +76,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@d1031067263f94b142dd6c0ce24c5eb9d02d52a0 # pinned stable
         with:
           toolchain: stable
+      - name: Install Tauri Linux system libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
       - name: Install TypeScript toolchain in isolated scratch dir
         shell: bash
         run: |
@@ -148,16 +156,18 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: tools platform-tools
       - name: Install Android SDK 35 & pinned NDK
         shell: bash
         run: |
           set -euo pipefail
-          SDKM="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          SDKM="$(command -v sdkmanager || echo "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager")"
           ndk="$(sed -n 's/^android-ndk = "\([0-9.]*\)"$/\1/p' integrations/medscale-cross-platform/android/gradle/libs.versions.toml)"
           test -n "$ndk"
-          (yes || true) | "$SDKM" --licenses >/dev/null 2>&1 || true
           "$SDKM" --install "platforms;android-35" "build-tools;35.0.0" "ndk;$ndk" < /dev/null
-          test -f "$ANDROID_HOME/ndk/$ndk/source.properties"
+          test -f "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/ndk/$ndk/source.properties"
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           gradle-version: '8.11.1'
