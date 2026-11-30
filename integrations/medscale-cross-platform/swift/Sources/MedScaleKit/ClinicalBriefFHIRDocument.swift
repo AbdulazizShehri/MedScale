@@ -308,7 +308,7 @@ public struct ClinicalBriefFHIRDocument: Sendable, CustomStringConvertible {
     }
     /// UUIDv5 matches the existing Python FHIR Bundle helper's namespace/seed.
     private static func fullURL(_ seed: String, _ index: Int) -> String {
-        let namespace: [UInt8] = [0x9e, 0xee, 0xc1, 0x44, 0xaf, 0xaa, 0x5c, 0xa6, 0x94, 0x65, 0x09, 0x1c, 0xbb, 0xcd, 0x46, 0x3f]
+        let namespace: [UInt8] = [0x84, 0x5f, 0x45, 0xe7, 0xe6, 0x4e, 0x5f, 0xe8, 0x82, 0xf3, 0x51, 0x4b, 0x8b, 0x0e, 0x76, 0x7f]
         var bytes = Array(Insecure.SHA1.hash(data: Data(namespace) + Data("\(seed):\(index)".utf8)).prefix(16))
         bytes[6] = (bytes[6] & 0x0f) | 0x50
         bytes[8] = (bytes[8] & 0x3f) | 0x80
