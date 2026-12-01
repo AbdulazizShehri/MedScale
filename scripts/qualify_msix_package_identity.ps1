@@ -10,12 +10,136 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $IsWindows) { throw 'Windows only' }
+if ($env:OS -ne 'Windows_NT') { throw 'Windows only' }
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Refusing to run outside GitHub Actions (disposable runner required)' }
 if ($env:MEDSCALE_ALLOW_EPHEMERAL_RUNNER_CERT -ne '1') { throw 'Refusing without MEDSCALE_ALLOW_EPHEMERAL_RUNNER_CERT=1' }
 
+. (Join-Path $PSScriptRoot 'msix_qualification_helpers.ps1')
+
+if (@(Get-Process -Name 'MedScale' -ErrorAction SilentlyContinue).Count -gt 0) {
+    throw 'Pre-existing MedScale process detected; refusing'
+}
+if (Get-AppxPackage -Name 'MedScale.Desktop.Preview' -ErrorAction SilentlyContinue) {
+    throw 'MedScale.Desktop.Preview is already installed; refusing'
+}
+
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class MsixProcNative {
+    private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+    private const uint TOKEN_QUERY = 0x0008;
+    private const int TokenUser = 1;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SID_AND_ATTRIBUTES {
+        public IntPtr Sid;
+        public uint Attributes;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct TOKEN_USER {
+        public SID_AND_ATTRIBUTES User;
+    }
+
+    public enum ActivateOptions { None = 0 }
+
+    [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IApplicationActivationManager {
+        [PreserveSig]
+        int ActivateApplication([In, MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, [In, MarshalAs(UnmanagedType.LPWStr)] string arguments, [In] ActivateOptions options, out uint processId);
+        [PreserveSig]
+        int ActivateForFile([In, MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, [In] IntPtr itemArray, [In, MarshalAs(UnmanagedType.LPWStr)] string verb, out uint processId);
+        [PreserveSig]
+        int ActivateForProtocol([In, MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, [In] IntPtr itemArray, out uint processId);
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr hObject);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetPackageFullName(IntPtr hProcess, ref int packageFullNameLength, StringBuilder packageFullName);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool OpenProcessToken(IntPtr ProcessHandle, uint DesiredAccess, out IntPtr TokenHandle);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool GetTokenInformation(IntPtr TokenHandle, int TokenInformationClass, IntPtr TokenInformation, int TokenInformationLength, out int ReturnLength);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool ConvertSidToStringSid(IntPtr Sid, out IntPtr StringSid);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr LocalFree(IntPtr hMem);
+
+    public static string GetProcessPackageFullName(int pid) {
+        if (pid <= 0) return null;
+        IntPtr hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (hProc == IntPtr.Zero) return null;
+        try {
+            int len = 0;
+            int rc = GetPackageFullName(hProc, ref len, null);
+            if (rc != 122 || len <= 0) return null;
+            var sb = new StringBuilder(len);
+            rc = GetPackageFullName(hProc, ref len, sb);
+            return rc == 0 ? sb.ToString() : null;
+        } finally {
+            CloseHandle(hProc);
+        }
+    }
+
+    public static string GetProcessUserSid(int pid) {
+        if (pid <= 0) return null;
+        IntPtr hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (hProc == IntPtr.Zero) return null;
+        IntPtr hToken = IntPtr.Zero;
+        IntPtr buf = IntPtr.Zero;
+        IntPtr pSidStr = IntPtr.Zero;
+        try {
+            if (!OpenProcessToken(hProc, TOKEN_QUERY, out hToken) || hToken == IntPtr.Zero) return null;
+            int needed = 0;
+            GetTokenInformation(hToken, TokenUser, IntPtr.Zero, 0, out needed);
+            if (needed <= 0) return null;
+            buf = Marshal.AllocHGlobal(needed);
+            if (!GetTokenInformation(hToken, TokenUser, buf, needed, out needed)) return null;
+            var tu = (TOKEN_USER)Marshal.PtrToStructure(buf, typeof(TOKEN_USER));
+            if (tu.User.Sid == IntPtr.Zero) return null;
+            if (!ConvertSidToStringSid(tu.User.Sid, out pSidStr) || pSidStr == IntPtr.Zero) return null;
+            return Marshal.PtrToStringUni(pSidStr);
+        } finally {
+            if (pSidStr != IntPtr.Zero) LocalFree(pSidStr);
+            if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf);
+            if (hToken != IntPtr.Zero) CloseHandle(hToken);
+            CloseHandle(hProc);
+        }
+    }
+
+    public static int ActivatePackagedApp(string aumid, out uint processId) {
+        processId = 0;
+        var clsid = new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C");
+        Type comType = Type.GetTypeFromCLSID(clsid, false);
+        if (comType == null) return unchecked((int)0x80040154);
+        object obj = Activator.CreateInstance(comType);
+        try {
+            var mgr = (IApplicationActivationManager)obj;
+            return mgr.ActivateApplication(aumid, null, ActivateOptions.None, out processId);
+        } finally {
+            if (obj != null && Marshal.IsComObject(obj)) {
+                Marshal.FinalReleaseComObject(obj);
+            }
+        }
+    }
+}
+'@
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$workRoot = Join-Path ($env:RUNNER_TEMP ? $env:RUNNER_TEMP : [IO.Path]::GetTempPath()) ('medscale-msix-qual-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$tempBase = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
+$workRoot = Join-Path $tempBase ('medscale-msix-qual-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Force -Path $workRoot | Out-Null
 
 $zipUrl = "https://github.com/AbdulazizShehri/MedScale/releases/download/$ReleaseTag/MedScale_0.1.0_x64-portable.zip"
@@ -76,24 +200,90 @@ $testMsix = Join-Path $testWork 'MedScale_0.1.0.0_x64.msix'
 $cerPath = Join-Path $testWork 'ephemeral.cer'
 $cert = $null
 $installedPkgName = $null
+$expectedPkgFullName = $null
+$expectedUserSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$trackedRootPids = [System.Collections.Generic.HashSet[int]]::new()
+
 $report = [ordered]@{
-    schema = 'medscale.msix-package-identity-qualification.v1'
-    release_tag = $ReleaseTag
-    portable_zip_sha256 = $actualZipSha
-    medscale_exe_sha256 = $exeSha
-    unsigned_msix_bytes = $unsignedMsixBytes
-    unsigned_msix_sha256 = $unsignedMsixSha
-    store_published = $false
-    production_trust_claimed = $false
-    install_status = 'NOT_RUN'
-    launch_status = 'NOT_RUN'
-    webview2_process_seen = $false
-    remote_tcp_connections = 0
-    package_family_name = $null
-    vfs_local_cache_exists = $false
-    uninstall_verified = $false
-    cert_cleaned_up = $false
-    msix_deleted = $false
+    schema                       = 'medscale.msix-package-identity-qualification.v1'
+    release_tag                  = $ReleaseTag
+    portable_zip_sha256          = $actualZipSha
+    medscale_exe_sha256          = $exeSha
+    unsigned_msix_bytes          = $unsignedMsixBytes
+    unsigned_msix_sha256         = $unsignedMsixSha
+    store_published              = $false
+    production_trust_claimed     = $false
+    install_status               = 'NOT_RUN'
+    launch_status                = 'NOT_RUN'
+    launch_method                = $null
+    package_family_name          = $null
+    package_full_name            = $null
+    observed_package_full_name   = $null
+    package_identity_verified    = $false
+    expected_user_sid            = $expectedUserSid
+    observed_user_sid            = $null
+    process_owner_verified       = $false
+    webview2_process_seen        = $false
+    webview2_tree_pid_count      = 0
+    network_polls_completed      = 0
+    network_observation_verified = $false
+    remote_tcp_connections       = 0
+    observed_remote_endpoints    = @()
+    vfs_local_cache_exists       = $false
+    uninstall_verified           = $false
+    cert_cleaned_up              = $false
+    msix_deleted                 = $false
+    work_root_deleted            = $false
+}
+
+function Find-PackagedMedScaleRootPids {
+    param([string]$TargetPackageFullName)
+    $rawProcs = @(Get-Process -Name 'MedScale' -ErrorAction SilentlyContinue)
+    $candidatePids = ConvertTo-ProcessIdArray $rawProcs
+    $matched = [System.Collections.Generic.List[int]]::new()
+    if (-not [string]::IsNullOrWhiteSpace($TargetPackageFullName)) {
+        foreach ($candidatePid in $candidatePids) {
+            if ([MsixProcNative]::GetProcessPackageFullName($candidatePid) -eq $TargetPackageFullName) {
+                [void]$matched.Add($candidatePid)
+            }
+        }
+    }
+    $arr = [int[]]$matched.ToArray()
+    return ,$arr
+}
+
+function Stop-PackagedAppTree {
+    param(
+        [string]$TargetPackageFullName,
+        [int[]]$SeedRootPids = @()
+    )
+
+    $allCim = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
+    $pkgMatched = [System.Collections.Generic.List[int]]::new()
+    if (-not [string]::IsNullOrWhiteSpace($TargetPackageFullName)) {
+        foreach ($row in $allCim) {
+            $rowPidArr = ConvertTo-ProcessIdArray $row.ProcessId
+            if ($rowPidArr.Count -eq 0) { continue }
+            $rowPid = [int]$rowPidArr[0]
+            if ([MsixProcNative]::GetProcessPackageFullName($rowPid) -eq $TargetPackageFullName) {
+                [void]$pkgMatched.Add($rowPid)
+            }
+        }
+    }
+
+    $roots = ConvertTo-ProcessIdArray $SeedRootPids ([int[]]$pkgMatched.ToArray())
+    if ($roots.Count -eq 0) { return }
+
+    $tree = Get-ProcessTreeSnapshot -AllProcessRows $allCim -RootPids $roots
+    foreach ($targetPid in $tree.TerminationOrder) {
+        Stop-Process -Id $targetPid -Force -ErrorAction SilentlyContinue
+    }
+
+    for ($waitIdx = 0; $waitIdx -lt 10; $waitIdx++) {
+        $remaining = Find-PackagedMedScaleRootPids -TargetPackageFullName $TargetPackageFullName
+        if ($remaining.Count -eq 0) { break }
+        Start-Sleep -Milliseconds 500
+    }
 }
 
 try {
@@ -120,78 +310,177 @@ try {
     $pkg = Get-AppxPackage -Name 'MedScale.Desktop.Preview' | Select-Object -First 1
     if (-not $pkg -or $pkg.Status -ne 'Ok') { throw "Installed MSIX package status invalid: $($pkg.Status)" }
     $installedPkgName = $pkg.PackageFullName
+    $expectedPkgFullName = $pkg.PackageFullName
     $report.install_status = 'PASS'
     $report.package_family_name = $pkg.PackageFamilyName
+    $report.package_full_name = $expectedPkgFullName
 
-    # Launch via packaged shell AUMID or Invoke-CommandInDesktopPackage inside the package identity.
-    $launched = $false
+    # Launch via packaged shell AUMID / COM ApplicationActivationManager / Invoke-CommandInDesktopPackage.
+    $aumid = "$($pkg.PackageFamilyName)!MedScaleDesktop"
+    $rootPids = [int[]]@()
+
     try {
-        Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!MedScaleDesktop"
-        $launched = $true
-        Start-Sleep -Seconds 3
+        [uint32]$activatedPid = 0
+        $hr = [MsixProcNative]::ActivatePackagedApp($aumid, [ref]$activatedPid)
+        if ($hr -eq 0) {
+            $report.launch_method = 'application_activation_manager'
+            for ($poll = 0; $poll -lt 8; $poll++) {
+                Start-Sleep -Milliseconds 500
+                $rootPids = Find-PackagedMedScaleRootPids -TargetPackageFullName $expectedPkgFullName
+                if ($rootPids.Count -gt 0) { break }
+            }
+        }
     } catch {
-        $launched = $false
+        Write-Warning "ApplicationActivationManager activation failed: $($_.Exception.Message)"
     }
-    $medProcs = @(Get-Process -Name 'MedScale' -ErrorAction SilentlyContinue)
-    if ($medProcs.Count -eq 0) {
+
+    if ($rootPids.Count -eq 0) {
+        try {
+            Start-Process "shell:AppsFolder\$aumid"
+            $report.launch_method = 'shell_appsfolder'
+            for ($poll = 0; $poll -lt 10; $poll++) {
+                Start-Sleep -Milliseconds 500
+                $rootPids = Find-PackagedMedScaleRootPids -TargetPackageFullName $expectedPkgFullName
+                if ($rootPids.Count -gt 0) { break }
+            }
+        } catch {
+            Write-Warning "shell:AppsFolder launch failed: $($_.Exception.Message)"
+        }
+    }
+
+    if ($rootPids.Count -eq 0) {
         try {
             $exeInPkg = Join-Path $pkg.InstallLocation 'MedScale.exe'
             Invoke-CommandInDesktopPackage -PackageFamilyName $pkg.PackageFamilyName -AppId 'MedScaleDesktop' -Command $exeInPkg -PreventBreakaway
-            $launched = $true
+            $report.launch_method = 'invoke_command_in_desktop_package'
+            for ($poll = 0; $poll -lt 12; $poll++) {
+                Start-Sleep -Milliseconds 500
+                $rootPids = Find-PackagedMedScaleRootPids -TargetPackageFullName $expectedPkgFullName
+                if ($rootPids.Count -gt 0) { break }
+            }
         } catch {
-            Write-Warning "Desktop package launch fallback failed: $($_.Exception.Message)"
+            Write-Warning "Invoke-CommandInDesktopPackage fallback failed: $($_.Exception.Message)"
         }
-        Start-Sleep -Seconds 6
-    } else {
-        Start-Sleep -Seconds 5
     }
 
-    $medProcs = @(Get-Process -Name 'MedScale' -ErrorAction SilentlyContinue)
-    $wvProcs = @(Get-Process -Name 'msedgewebview2' -ErrorAction SilentlyContinue)
-    $pids = @($medProcs.Id + $wvProcs.Id)
-    $remoteConns = @(
-        Get-NetTCPConnection -State Established, SynSent -ErrorAction SilentlyContinue |
-            Where-Object { ($pids -contains $_.OwningProcess) -and ($_.RemoteAddress -notmatch '^(127\.|::1$|0\.0\.0\.0$|::$)') }
-    )
-    $report.remote_tcp_connections = $remoteConns.Count
-    $report.webview2_process_seen = ($wvProcs.Count -gt 0)
-    $report.launch_status = if ($launched -and $medProcs.Count -gt 0 -and $remoteConns.Count -eq 0) { 'PASS' } else { 'LAUNCHED_NO_PERSISTENT_PID' }
+    # Observe live packaged process tree, package identity, owner SID, WebView2 children, and TCP sockets.
+    $seenWebView2Pids = [System.Collections.Generic.HashSet[int]]::new()
+    $observedRemoteEndpoints = [System.Collections.Generic.HashSet[string]]::new()
+    $identityOkAcrossPolls = ($rootPids.Count -gt 0)
+    $ownerOkAcrossPolls = ($rootPids.Count -gt 0)
+    $networkPollsCompleted = 0
+
+    for ($obsIdx = 0; $obsIdx -lt 8; $obsIdx++) {
+        $liveRoots = Find-PackagedMedScaleRootPids -TargetPackageFullName $expectedPkgFullName
+        if ($liveRoots.Count -eq 0) {
+            $identityOkAcrossPolls = $false
+            break
+        }
+        foreach ($rPid in $liveRoots) {
+            [void]$trackedRootPids.Add($rPid)
+            $obsPkg = [MsixProcNative]::GetProcessPackageFullName($rPid)
+            if ($null -eq $report.observed_package_full_name -and $obsPkg) {
+                $report.observed_package_full_name = $obsPkg
+            }
+            if ($obsPkg -ne $expectedPkgFullName) {
+                $identityOkAcrossPolls = $false
+            }
+            $obsSid = [MsixProcNative]::GetProcessUserSid($rPid)
+            if ($null -eq $report.observed_user_sid -and $obsSid) {
+                $report.observed_user_sid = $obsSid
+            }
+            if ([string]::IsNullOrWhiteSpace($obsSid) -or $obsSid -ne $expectedUserSid) {
+                $ownerOkAcrossPolls = $false
+            }
+        }
+
+        $allCim = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
+        $tree = Get-ProcessTreeSnapshot -AllProcessRows $allCim -RootPids $liveRoots
+        foreach ($wvPid in $tree.WebView2TreePids) {
+            [void]$seenWebView2Pids.Add($wvPid)
+            $wvSid = [MsixProcNative]::GetProcessUserSid($wvPid)
+            if ($wvSid -and $wvSid -ne $expectedUserSid) {
+                $ownerOkAcrossPolls = $false
+            }
+        }
+
+        $conns = @(Get-NetTCPConnection -State Established, SynSent -ErrorAction SilentlyContinue)
+        $remoteConns = Select-PackageScopedRemoteTcpConnections -Connections $conns -ScopedPids $tree.AllTreePids
+        foreach ($rc in $remoteConns) {
+            [void]$observedRemoteEndpoints.Add("pid:$($rc.OwningProcess)->$($rc.RemoteAddress):$($rc.RemotePort)")
+        }
+        $networkPollsCompleted += 1
+        Start-Sleep -Seconds 1
+    }
+
+    $finalRoots = Find-PackagedMedScaleRootPids -TargetPackageFullName $expectedPkgFullName
+    $aliveAtEnd = ($finalRoots.Count -gt 0)
+
+    $report.package_identity_verified = ($aliveAtEnd -and $identityOkAcrossPolls -and ($report.observed_package_full_name -eq $expectedPkgFullName))
+    $report.process_owner_verified = ($aliveAtEnd -and $ownerOkAcrossPolls -and ($report.observed_user_sid -eq $expectedUserSid))
+    $report.webview2_process_seen = ($seenWebView2Pids.Count -gt 0)
+    $report.webview2_tree_pid_count = $seenWebView2Pids.Count
+    $report.network_polls_completed = $networkPollsCompleted
+    $report.network_observation_verified = ($networkPollsCompleted -ge 3)
+    $report.remote_tcp_connections = $observedRemoteEndpoints.Count
+    $report.observed_remote_endpoints = @($observedRemoteEndpoints)
+    $report.launch_status = if (
+        $aliveAtEnd -and
+        $report.package_identity_verified -and
+        $report.process_owner_verified -and
+        $report.webview2_process_seen -and
+        $report.network_observation_verified -and
+        ($report.remote_tcp_connections -eq 0)
+    ) { 'PASS' } else { 'FAIL' }
+
     $pkgCache = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalCache"
     $report.vfs_local_cache_exists = (Test-Path -LiteralPath $pkgCache)
 
-    Get-Process -Name 'MedScale', 'msedgewebview2' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Seconds 2
+    Stop-PackagedAppTree -TargetPackageFullName $expectedPkgFullName -SeedRootPids @($trackedRootPids)
+
     for ($attempt = 1; $attempt -le 3; $attempt++) {
         try {
             Remove-AppxPackage -Package $installedPkgName -ErrorAction Stop
             break
         } catch {
             if ($attempt -eq 3) { throw }
-            Get-Process -Name 'MedScale', 'msedgewebview2' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            Stop-PackagedAppTree -TargetPackageFullName $expectedPkgFullName -SeedRootPids @($trackedRootPids)
             Start-Sleep -Seconds 2
         }
     }
     $installedPkgName = $null
     $after = Get-AppxPackage -Name 'MedScale.Desktop.Preview'
-    if ($after) { throw 'MSIX package still present after Remove-AppxPackage' }
+    $leftoverProcs = Find-PackagedMedScaleRootPids -TargetPackageFullName $expectedPkgFullName
+    if ($after -or $leftoverProcs.Count -gt 0) {
+        throw 'MSIX package or packaged process still present after Remove-AppxPackage'
+    }
     $report.uninstall_verified = $true
 } finally {
-    Get-Process -Name 'MedScale', 'msedgewebview2' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Stop-PackagedAppTree -TargetPackageFullName $expectedPkgFullName -SeedRootPids @($trackedRootPids)
     if ($installedPkgName) {
         Remove-AppxPackage -Package $installedPkgName -ErrorAction SilentlyContinue
     }
     if ($cert) {
         $thumb = $cert.Thumbprint
-        foreach ($store in @('Cert:\CurrentUser\My', 'Cert:\LocalMachine\Root', 'Cert:\LocalMachine\TrustedPeople')) {
-            Get-ChildItem $store -ErrorAction SilentlyContinue | Where-Object { $_.Thumbprint -eq $thumb } | Remove-Item -Force -ErrorAction SilentlyContinue
+        $stores = @('Cert:\CurrentUser\My', 'Cert:\LocalMachine\Root', 'Cert:\LocalMachine\TrustedPeople')
+        foreach ($store in $stores) {
+            Get-ChildItem $store -ErrorAction SilentlyContinue |
+                Where-Object { $_.Thumbprint -eq $thumb -or $_.Subject -eq $testSubject } |
+                Remove-Item -Force -ErrorAction SilentlyContinue
         }
-        $report.cert_cleaned_up = $true
+        $remainingCerts = @()
+        foreach ($store in $stores) {
+            $remainingCerts += @(Get-ChildItem $store -ErrorAction SilentlyContinue |
+                Where-Object { $_.Thumbprint -eq $thumb -or $_.Subject -eq $testSubject })
+        }
+        $report.cert_cleaned_up = ($remainingCerts.Count -eq 0)
     }
     if (Test-Path -LiteralPath $testMsix) {
         Remove-Item -LiteralPath $testMsix -Force -ErrorAction SilentlyContinue
     }
     $report.msix_deleted = -not (Test-Path -LiteralPath $testMsix)
     Remove-Item -LiteralPath $workRoot -Recurse -Force -ErrorAction SilentlyContinue
+    $report.work_root_deleted = -not (Test-Path -LiteralPath $workRoot)
 }
 
 $jsonText = $report | ConvertTo-Json -Depth 6
@@ -202,6 +491,7 @@ if ($OutReport) {
 }
 Write-Output $jsonText
 
-if ($report.install_status -ne 'PASS' -or -not $report.uninstall_verified -or $report.remote_tcp_connections -ne 0) {
-    throw "MSIX qualification failed: $($report | ConvertTo-Json -Compress)"
+$verdict = Test-MsixQualificationAcceptance -Report $report
+if (-not $verdict.Passed) {
+    throw "MSIX qualification failed: $($verdict.Failures -join '; ')"
 }

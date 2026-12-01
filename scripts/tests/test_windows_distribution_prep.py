@@ -4,7 +4,9 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import shutil
 import struct
+import subprocess
 import sys
 from unittest import mock
 import xml.etree.ElementTree as ET
@@ -294,3 +296,136 @@ def test_verify_signpath_readiness_and_ephemeral_ps1_guard() -> None:
     ps1 = (REPO_ROOT / "scripts" / "qualify_msix_package_identity.ps1").read_text(encoding="utf-8")
     assert "$env:GITHUB_ACTIONS -ne 'true'" in ps1
     assert "$env:MEDSCALE_ALLOW_EPHEMERAL_RUNNER_CERT -ne '1'" in ps1
+    assert ".Id +" not in ps1
+    assert "Get-Process -Name 'msedgewebview2'" not in ps1
+    assert 'Get-Process -Name "msedgewebview2"' not in ps1
+    assert "GetPackageFullName" in ps1
+    assert "GetProcessUserSid" in ps1
+    assert "Stop-PackagedAppTree" in ps1
+    assert "Test-MsixQualificationAcceptance" in ps1
+
+
+def test_msix_qualification_helpers_powershell_matrix() -> None:
+    shells = [name for name in ("pwsh", "powershell") if shutil.which(name)]
+    if os.name == "nt":
+        assert shells, "Expected pwsh or powershell on Windows"
+    elif not shells:
+        pytest.skip("No PowerShell executable installed on non-Windows host")
+
+    helpers = str(REPO_ROOT / "scripts" / "msix_qualification_helpers.ps1")
+    qualify = str(REPO_ROOT / "scripts" / "qualify_msix_package_identity.ps1")
+
+    ps_test = r"""
+$ErrorActionPreference = 'Stop'
+foreach ($scriptFile in @($env:HELPERS_PS1, $env:QUALIFY_PS1)) {
+    $tokens = $null
+    $errors = $null
+    [void][System.Management.Automation.Language.Parser]::ParseFile($scriptFile, [ref]$tokens, [ref]$errors)
+    if ($errors -and $errors.Count -gt 0) {
+        throw "PowerShell syntax error in ${scriptFile}: $($errors[0].Message)"
+    }
+}
+
+. $env:HELPERS_PS1
+
+# 1. Zero, one, and multiple process cases (reproducing the former [int] + [object[]] op_Addition trap).
+$empty0 = @()
+$oneProc = @([pscustomobject]@{ Id = 101 })
+$twoProcs = @([pscustomobject]@{ Id = 201 }, [pscustomobject]@{ Id = 202 })
+$cimProcs = @([pscustomobject]@{ ProcessId = 101 }, [pscustomobject]@{ ProcessId = 303 })
+
+$r00 = ConvertTo-ProcessIdArray $empty0 $empty0
+$r01 = ConvertTo-ProcessIdArray $empty0 $oneProc
+$r02 = ConvertTo-ProcessIdArray $empty0 $twoProcs
+$r10 = ConvertTo-ProcessIdArray $oneProc $empty0
+$r11 = ConvertTo-ProcessIdArray $oneProc ([pscustomobject]@{ Id = 201 })
+$r12 = ConvertTo-ProcessIdArray $oneProc $twoProcs
+$rDup = ConvertTo-ProcessIdArray $oneProc $twoProcs $cimProcs $null 0 -5
+
+if (($r00 -join ',') -ne '') { throw "0+0 failed: $($r00 -join ',')" }
+if (($r01 -join ',') -ne '101') { throw "0+1 failed: $($r01 -join ',')" }
+if (($r02 -join ',') -ne '201,202') { throw "0+2 failed: $($r02 -join ',')" }
+if (($r10 -join ',') -ne '101') { throw "1+0 failed: $($r10 -join ',')" }
+if (($r11 -join ',') -ne '101,201') { throw "1+1 must not add scalars: $($r11 -join ',')" }
+if (($r12 -join ',') -ne '101,201,202') { throw "1+2 failed: $($r12 -join ',')" }
+if (($rDup -join ',') -ne '101,201,202,303') { throw "dedup failed: $($rDup -join ',')" }
+
+# 2. Process-tree scoping excludes unrelated msedgewebview2 processes and stops deepest children first.
+$rows = @(
+    [pscustomobject]@{ ProcessId = 1000; ParentProcessId = 500; Name = 'MedScale.exe' },
+    [pscustomobject]@{ ProcessId = 1010; ParentProcessId = 1000; Name = 'msedgewebview2.exe' },
+    [pscustomobject]@{ ProcessId = 1011; ParentProcessId = 1010; Name = 'msedgewebview2.exe' },
+    [pscustomobject]@{ ProcessId = 9000; ParentProcessId = 8000; Name = 'unrelated.exe' },
+    [pscustomobject]@{ ProcessId = 9010; ParentProcessId = 9000; Name = 'msedgewebview2.exe' }
+)
+$tree0 = Get-ProcessTreeSnapshot -AllProcessRows $rows -RootPids @()
+if ($tree0.AllTreePids.Count -ne 0) { throw 'Expected empty tree for empty roots' }
+
+$tree = Get-ProcessTreeSnapshot -AllProcessRows $rows -RootPids @(1000)
+if (($tree.AllTreePids -join ',') -ne '1000,1010,1011') { throw "Wrong tree PIDs: $($tree.AllTreePids -join ',')" }
+if (($tree.WebView2TreePids -join ',') -ne '1010,1011') { throw "Wrong WebView2 tree PIDs: $($tree.WebView2TreePids -join ',')" }
+if (($tree.TerminationOrder -join ',') -ne '1011,1010,1000') { throw "Wrong termination order: $($tree.TerminationOrder -join ',')" }
+
+# 3. Package-scoped TCP filtering ignores loopback and unrelated PIDs, catches tree remote connections.
+$conns = @(
+    [pscustomobject]@{ OwningProcess = 1010; State = 'Established'; RemoteAddress = '127.0.0.1'; RemotePort = 8080 },
+    [pscustomobject]@{ OwningProcess = 1011; State = 'Established'; RemoteAddress = '::1'; RemotePort = 8080 },
+    [pscustomobject]@{ OwningProcess = 9010; State = 'Established'; RemoteAddress = '93.184.216.34'; RemotePort = 443 },
+    [pscustomobject]@{ OwningProcess = 1010; State = 'Listen'; RemoteAddress = '0.0.0.0'; RemotePort = 0 }
+)
+$cleanRemote = Select-PackageScopedRemoteTcpConnections -Connections $conns -ScopedPids $tree.AllTreePids
+if ($cleanRemote.Count -ne 0) { throw "Expected 0 remote connections, got $($cleanRemote.Count)" }
+
+$badConn = $conns + @([pscustomobject]@{ OwningProcess = 1011; State = 'SynSent'; RemoteAddress = '198.51.100.44'; RemotePort = 443 })
+$flagged = Select-PackageScopedRemoteTcpConnections -Connections $badConn -ScopedPids $tree.AllTreePids
+if ($flagged.Count -ne 1 -or [int]$flagged[0].OwningProcess -ne 1011) { throw 'Failed to flag tree-scoped remote TCP connection' }
+
+# 4. Acceptance matrix must enforce all 8 required conditions.
+$passingReport = @{
+    install_status               = 'PASS'
+    launch_status                = 'PASS'
+    package_identity_verified    = $true
+    process_owner_verified       = $true
+    network_observation_verified = $true
+    remote_tcp_connections       = 0
+    uninstall_verified           = $true
+    cert_cleaned_up              = $true
+    msix_deleted                 = $true
+}
+$ok = Test-MsixQualificationAcceptance -Report $passingReport
+if (-not $ok.Passed) { throw "Expected PASS, failed: $($ok.Failures -join ';')" }
+
+$mutations = @(
+    @{ k = 'install_status'; v = 'FAIL' },
+    @{ k = 'launch_status'; v = 'FAIL' },
+    @{ k = 'launch_status'; v = 'LAUNCHED_NO_PERSISTENT_PID' },
+    @{ k = 'package_identity_verified'; v = $false },
+    @{ k = 'process_owner_verified'; v = $false },
+    @{ k = 'network_observation_verified'; v = $false },
+    @{ k = 'remote_tcp_connections'; v = 1 },
+    @{ k = 'uninstall_verified'; v = $false },
+    @{ k = 'cert_cleaned_up'; v = $false },
+    @{ k = 'msix_deleted'; v = $false }
+)
+foreach ($m in $mutations) {
+    $bad = @{} + $passingReport
+    $bad[$m.k] = $m.v
+    $res = Test-MsixQualificationAcceptance -Report $bad
+    if ($res.Passed) { throw "Acceptance gate unexpectedly passed when $($m.k)=$($m.v)" }
+}
+Write-Output 'POWERSHELL_MATRIX_PASS'
+"""
+
+    env = dict(os.environ)
+    env["HELPERS_PS1"] = helpers
+    env["QUALIFY_PS1"] = qualify
+    for shell in shells:
+        proc = subprocess.run(
+            [shell, "-NoProfile", "-NonInteractive", "-Command", ps_test],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=60,
+        )
+        assert proc.returncode == 0, f"{shell} failed ({proc.returncode}): stdout={proc.stdout!r} stderr={proc.stderr!r}"
+        assert "POWERSHELL_MATRIX_PASS" in proc.stdout
