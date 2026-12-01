@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { checkedManifest, manifestFromInventory, type Inventory } from "./release-manifest-gen.ts";
+import { runActivateRelease } from "../../scripts/activate-release.mjs";
 
 /** The 19 files of release candidate 0.1.0-beta.1 (docs/release/RELEASE_CANDIDATE_0.1.0-beta.1.md). */
 const RC: Inventory = {
@@ -74,4 +78,39 @@ test("an unknown file or a missing notices archive is refused", () => {
 
 test("an approval that isn't a comment in this repository fails validation", () => {
   assert.throws(() => checkedManifest(RC, { tag: "v0.1.0-beta.1", founderApproval: "https://example.com/ok" }), /invalid/);
+});
+
+test("activate-release dry-run keeps manifest inactive and --apply rolls back on failure", async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "medscale-activate-"));
+  try {
+    const invFile = path.join(tmp, "inventory.json");
+    const webDir = path.join(tmp, "web");
+    fs.mkdirSync(path.join(webDir, "src/lib"), { recursive: true });
+    fs.writeFileSync(invFile, JSON.stringify(RC));
+    const initialManifest = '{\n  "schema": 1,\n  "release": null\n}\n';
+    const initialReleaseTs = 'export const QUALIFIED_RELEASE_TAGS: readonly string[] = [];\n';
+    fs.writeFileSync(path.join(webDir, "src/lib/release-manifest.json"), initialManifest);
+    fs.writeFileSync(path.join(webDir, "src/lib/release.ts"), initialReleaseTs);
+
+    const logs: string[] = [];
+    const dry = await runActivateRelease([invFile, "v0.1.0-beta.1", APPROVAL], { webRoot: webDir, log: (m: string) => logs.push(m) });
+    assert.equal(dry.applied, false);
+    assert.equal(dry.platformCount, 13);
+    assert.equal(fs.readFileSync(path.join(webDir, "src/lib/release-manifest.json"), "utf8"), initialManifest);
+    assert.equal(fs.readFileSync(path.join(webDir, "src/lib/release.ts"), "utf8"), initialReleaseTs);
+
+    await assert.rejects(
+      () =>
+        runActivateRelease([invFile, "v0.1.0-beta.1", APPROVAL, "--apply"], {
+          webRoot: webDir,
+          fetcher: (async () => new Response("Not Found", { status: 404 })) as typeof fetch,
+          log: (m: string) => logs.push(m),
+        }),
+      /activation verification failed \(rolled back\)/,
+    );
+    assert.equal(fs.readFileSync(path.join(webDir, "src/lib/release-manifest.json"), "utf8"), initialManifest);
+    assert.equal(fs.readFileSync(path.join(webDir, "src/lib/release.ts"), "utf8"), initialReleaseTs);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
