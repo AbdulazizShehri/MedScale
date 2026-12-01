@@ -1,6 +1,6 @@
 # MedScale 0.1.0-beta.1 release candidate
 
-**Status: candidate, not published.** Built from commit `3d120c0100d0c8ffc74c3bd681d6a00a8937f75a` in [this run](https://github.com/AbdulazizShehri/MedScale/actions/runs/46340120610).
+**Status: candidate, not published.** Built from commit `3341ddb9f9d0ce15d6cee1326dd3ad2dabd8105d` in [this run](https://github.com/AbdulazizShehri/MedScale/actions/runs/46553394643) (`15/15` jobs `success`, Candidate Artifact ID `15451789240`).
 Every file below passed its installation test in that run, a ClamAV scan with fresh signatures and a checksum re-verification, and has a GitHub build-provenance attestation
 (`gh attestation verify <file> --repo AbdulazizShehri/MedScale`).
 
@@ -11,40 +11,40 @@ No file is code-signed by a trusted publisher. See [ZERO_COST_DISTRIBUTION.md](Z
 
 | File | Platform | Arch | Kind | Bytes | SHA-256 | Tested |
 |---|---|---|---|---|---|---|
-| `MedScale_0.1.0-beta.1_SBOM.cdx.json` | all | all | sbom | 328,867 | `849522a8895088cccfee7f2cc0b19cd1072e06ebe662a4be29645662ea17024f` | n/a (CycloneDX SBOM) |
+| `MedScale_0.1.0-beta.1_SBOM.cdx.json` | all | all | sbom | 328,867 | `ae4397e19871f37947aca193a17cf3391299ef79901920bc37872dd69bd0dc6a` | n/a (CycloneDX SBOM) |
 | `MedScale_0.1.0-beta.1_linux-arm64-NOTICE.md` | linux | arm64 | platform-notice | 2,539 | `ee8e6987f0ea2d814f5709fd9b20a260512f8c962109066e5622e1f9828ad6cd` | n/a (per-platform third-party notices) |
-| `MedScale_0.1.0-beta.1_linux-arm64-SBOM.cdx.json` | linux | arm64 | platform-sbom | 328,868 | `334f9c6f1dbcf67031533f1106c0eee18517e68b0b7b7a42583cdf858b676c1f` | n/a (per-platform CycloneDX SBOM) |
-| `MedScale_0.1.0-beta.1_linux-arm64-notices.zip` | linux | arm64 | notices | 3,539,636 | `d78c583b05effb366edbee071b90e27cb06c7cc2d3f3e8a32b0950d941d726a7` | n/a (licenses, notices and MPL sources) |
-| `MedScale_0.1.0-beta.1_linux-arm64-package-manifest.json` | linux | arm64 | package-manifest | 296,942 | `e7ec2096fe7350edd7ea5917542d70f90c836c50a1cdcc748c74d8bf40941810` | n/a (signed/pinned per-installer JSON manifest) |
+| `MedScale_0.1.0-beta.1_linux-arm64-SBOM.cdx.json` | linux | arm64 | platform-sbom | 328,868 | `81efbca978172ed5878e7a4171b193812fe9e53d7e71b02d808cdbc330f9f5cf` | n/a (per-platform CycloneDX SBOM) |
+| `MedScale_0.1.0-beta.1_linux-arm64-notices.zip` | linux | arm64 | notices | 3,539,649 | `66aa75bc45ca4d54d0e8ffa2f78975e8c3d5dd9a42e0bbde5d63f823f6e1bff1` | n/a (licenses, notices and MPL sources) |
+| `MedScale_0.1.0-beta.1_linux-arm64-package-manifest.json` | linux | arm64 | package-manifest | 296,942 | `d07521de4437de59f1a312d00c58cd6cf5eb2c089dd182b96c6c823366c79682` | n/a (signed/pinned per-installer JSON manifest) |
 | `MedScale_0.1.0-beta.1_linux-x64-NOTICE.md` | linux | x64 | platform-notice | 2,539 | `ee8e6987f0ea2d814f5709fd9b20a260512f8c962109066e5622e1f9828ad6cd` | n/a (per-platform third-party notices) |
-| `MedScale_0.1.0-beta.1_linux-x64-SBOM.cdx.json` | linux | x64 | platform-sbom | 328,867 | `849522a8895088cccfee7f2cc0b19cd1072e06ebe662a4be29645662ea17024f` | n/a (per-platform CycloneDX SBOM) |
-| `MedScale_0.1.0-beta.1_linux-x64-notices.zip` | linux | x64 | notices | 3,539,643 | `57d22244ca2db0f3a9d72fa320e8c16399877ff490fbfb14a2e3fbba4b3a55b0` | n/a (licenses, notices and MPL sources) |
-| `MedScale_0.1.0-beta.1_linux-x64-package-manifest.json` | linux | x64 | package-manifest | 296,940 | `79b3f24eff0a12c86b864142d4296766d1c67454d283d828f626fdcb19792349` | n/a (signed/pinned per-installer JSON manifest) |
+| `MedScale_0.1.0-beta.1_linux-x64-SBOM.cdx.json` | linux | x64 | platform-sbom | 328,867 | `ae4397e19871f37947aca193a17cf3391299ef79901920bc37872dd69bd0dc6a` | n/a (per-platform CycloneDX SBOM) |
+| `MedScale_0.1.0-beta.1_linux-x64-notices.zip` | linux | x64 | notices | 3,539,641 | `f183448cb58135d7cbe4f92a11add0ed6b0b3c3b86e128e3241adcc5363069ba` | n/a (licenses, notices and MPL sources) |
+| `MedScale_0.1.0-beta.1_linux-x64-package-manifest.json` | linux | x64 | package-manifest | 296,940 | `825cd2c5a99b3eada61ddb002ce832d072d53f2ff8d0d7f9cbb12ce77cd0ed54` | n/a (signed/pinned per-installer JSON manifest) |
 | `MedScale_0.1.0-beta.1_macos-arm64-NOTICE.md` | macos | arm64 | platform-notice | 2,539 | `ee8e6987f0ea2d814f5709fd9b20a260512f8c962109066e5622e1f9828ad6cd` | n/a (per-platform third-party notices) |
-| `MedScale_0.1.0-beta.1_macos-arm64-SBOM.cdx.json` | macos | arm64 | platform-sbom | 328,859 | `ccf31023b0bbfc25a330431a58ce7eb4e46dd0699df5501ded45bf6b02b2e31d` | n/a (per-platform CycloneDX SBOM) |
-| `MedScale_0.1.0-beta.1_macos-arm64-notices.zip` | macos | arm64 | notices | 3,539,903 | `d49ec49ae9644ebd607a372cd0404a14d4a82d87152bb5ae00ef0a49d9ae7b1a` | n/a (licenses, notices and MPL sources) |
-| `MedScale_0.1.0-beta.1_macos-arm64-package-manifest.json` | macos | arm64 | package-manifest | 297,614 | `edae3c9d1dc12ef0951000fb723438432e57f98d151ae385761a7fd438da4adf` | n/a (signed/pinned per-installer JSON manifest) |
+| `MedScale_0.1.0-beta.1_macos-arm64-SBOM.cdx.json` | macos | arm64 | platform-sbom | 328,859 | `d7b3cc5eacf7482396bf685ed08b15ed973c9d37e4cfd95fb659858476e7b450` | n/a (per-platform CycloneDX SBOM) |
+| `MedScale_0.1.0-beta.1_macos-arm64-notices.zip` | macos | arm64 | notices | 3,539,916 | `9ee1db53d9cc14533c8f98b3816784fed57b1a777d6a6b6f1429b999005574f6` | n/a (licenses, notices and MPL sources) |
+| `MedScale_0.1.0-beta.1_macos-arm64-package-manifest.json` | macos | arm64 | package-manifest | 297,614 | `33eb43c403dd3c2399de64cb442b6fed7cd0e87cc1dfc8ea13463c99a9494709` | n/a (signed/pinned per-installer JSON manifest) |
 | `MedScale_0.1.0-beta.1_macos-x64-NOTICE.md` | macos | x64 | platform-notice | 2,539 | `ee8e6987f0ea2d814f5709fd9b20a260512f8c962109066e5622e1f9828ad6cd` | n/a (per-platform third-party notices) |
-| `MedScale_0.1.0-beta.1_macos-x64-SBOM.cdx.json` | macos | x64 | platform-sbom | 328,858 | `8ae46cd6eac50eb81e2cc0a2cdae1a4cd4039a99d410a19616ae1bc81e2d831e` | n/a (per-platform CycloneDX SBOM) |
-| `MedScale_0.1.0-beta.1_macos-x64-notices.zip` | macos | x64 | notices | 3,539,899 | `31bab20b5d8fbd34a06be4666f7b51cd6efd325f31494ad0cc4b9d4f4bb711e5` | n/a (licenses, notices and MPL sources) |
-| `MedScale_0.1.0-beta.1_macos-x64-package-manifest.json` | macos | x64 | package-manifest | 297,604 | `ae6f7095f5e6d769e95d24d6f63bc1ed069311b5006d9aee3526fc0a2824f25d` | n/a (signed/pinned per-installer JSON manifest) |
+| `MedScale_0.1.0-beta.1_macos-x64-SBOM.cdx.json` | macos | x64 | platform-sbom | 328,858 | `85beeba9a12cc24962fade8b08bd031a50677e851eeceee2c8795b25de06f530` | n/a (per-platform CycloneDX SBOM) |
+| `MedScale_0.1.0-beta.1_macos-x64-notices.zip` | macos | x64 | notices | 3,539,914 | `41dd4d7c982063d28eb624cecbddcb6327f75a9b614e510929a5c455c0e8f846` | n/a (licenses, notices and MPL sources) |
+| `MedScale_0.1.0-beta.1_macos-x64-package-manifest.json` | macos | x64 | package-manifest | 297,604 | `707f62f40c055ff604e66f04d111a0dade9279c366eecc03d58f34bf1dc9cb73` | n/a (signed/pinned per-installer JSON manifest) |
 | `MedScale_0.1.0-beta.1_windows-x64-NOTICE.md` | windows | x64 | platform-notice | 2,555 | `a46f98e4755339cd57e459a7760b4030da2d271c01c09e8dc58a23cb3def0fa5` | n/a (per-platform third-party notices) |
-| `MedScale_0.1.0-beta.1_windows-x64-SBOM.cdx.json` | windows | x64 | platform-sbom | 344,639 | `5a3a3e9adfdcb607dd106f050b11f7e872e3842d52dbbcf2bb28a7dabba557b0` | n/a (per-platform CycloneDX SBOM) |
-| `MedScale_0.1.0-beta.1_windows-x64-notices.zip` | windows | x64 | notices | 3,540,221 | `d8a960304dd357ec60b2bc7d9ae739421c685adc08d0446a0d3c52fefd74e295` | n/a (licenses, notices and MPL sources) |
-| `MedScale_0.1.0-beta.1_windows-x64-package-manifest.json` | windows | x64 | package-manifest | 305,293 | `9916116ca3538fecac922386aa2519dc19abcf9aa91c90637416616ca46ef7ff` | n/a (signed/pinned per-installer JSON manifest) |
-| `MedScale_0.1.0_aarch64.AppImage` | linux | arm64 | appimage | 99,826,184 | `55013405ae090aaeae820e0f5b2c9bd85fa96b1219bea8264c4fb4e743052899` | Opened without installing on a clean runner |
-| `MedScale_0.1.0_aarch64.dmg` | macos | arm64 | dmg | 22,679,427 | `92e67c136f88922cc22478d96525682d7b449619c5445ca97b45bd81cdbfdd2e` | Mounted, copied to Applications, opened and removed on a clean runner |
-| `MedScale_0.1.0_amd64.AppImage` | linux | x64 | appimage | 101,489,144 | `1da05db3e59afab564078844a5210792fd4d51358097ea9c757783c6d80043a2` | Opened without installing on a clean runner |
-| `MedScale_0.1.0_amd64.deb` | linux | x64 | deb | 25,806,156 | `963e24b5d4d36e31700647ab2c81daa7b70f2a10226b0398b2e44787dca13508` | Installed, opened, reinstalled keeping data, and removed on a clean runner |
-| `MedScale_0.1.0_arm64.deb` | linux | arm64 | deb | 26,205,184 | `cd210c46f985a77b32feed0f25e656b10ba39a04d70a8fc4ce8f843cfb4affdb` | Installed, opened, reinstalled keeping data, and removed on a clean runner |
-| `MedScale_0.1.0_x64-portable.zip` | windows | x64 | portable | 26,272,004 | `b1e096e42586b022e7ced69a3df35c3cc75a27c0a933269e049c030ffc819303` | Extracted and opened on a clean runner |
-| `MedScale_0.1.0_x64-setup.exe` | windows | x64 | installer | 15,247,559 | `980cdcc33c8e530fcd5169152f6d02ce6ab5793b12dbdd6dc5a32ae26c1a10a3` | Installed, opened and uninstalled on a clean runner (Windows installed journey) |
-| `MedScale_0.1.0_x64.dmg` | macos | x64 | dmg | 24,850,556 | `2d6a812796ce6a6949b0830c0606b1526b6bf923d1fbacb4ee870c85fd6e1d10` | Mounted, copied to Applications, opened and removed on a clean runner |
-| `medscale-0.1.0-aarch64-apple-darwin.tar.gz` | cli | aarch64-apple-darwin | cli | 24,014,005 | `1a68ebc6475ede3bd3b33f5f660bb1ff0b669f5654d777141a7cd487ecde2dfb` | Binary tests, then extracted and run from a clean PATH |
-| `medscale-0.1.0-aarch64-unknown-linux-gnu.tar.gz` | cli | aarch64-unknown-linux-gnu | cli | 26,857,445 | `5c18b93c99eb2d71df972fb7b9bdcc3bcfc9bc9d9f0308058746c8240402f148` | Binary tests, then extracted and run from a clean PATH |
-| `medscale-0.1.0-x86_64-apple-darwin.tar.gz` | cli | x86_64-apple-darwin | cli | 25,287,339 | `f6f76209e23d3704a06f60055e0f2c167633e2454a96ae66f2fbcbec72503d15` | Extracted and run (version, status) under Rosetta 2; binary tests not run on Intel |
-| `medscale-0.1.0-x86_64-pc-windows-msvc.zip` | cli | x86_64-pc-windows-msvc | cli | 26,683,164 | `c838f900f3dc0c73898d8deba8dd1e81e031f7025906519ebb4055d7d1bcff5d` | Binary tests, then extracted and run from a clean PATH |
-| `medscale-0.1.0-x86_64-unknown-linux-gnu.tar.gz` | cli | x86_64-unknown-linux-gnu | cli | 26,484,214 | `1eac098dae47e03e3cc6963a96aab9d7f258d0f819002f5ca958ee67c28cd84c` | Binary tests, then extracted and run from a clean PATH |
+| `MedScale_0.1.0-beta.1_windows-x64-SBOM.cdx.json` | windows | x64 | platform-sbom | 344,639 | `49088068740d3b87b0443d7db4b48993caf4484df9c4bc2cba98690b72287ce4` | n/a (per-platform CycloneDX SBOM) |
+| `MedScale_0.1.0-beta.1_windows-x64-notices.zip` | windows | x64 | notices | 3,540,219 | `eca6ef828f4cddf3d43ec511b259a400d9e74fcc2a324b1245b82dbf76b1d19e` | n/a (licenses, notices and MPL sources) |
+| `MedScale_0.1.0-beta.1_windows-x64-package-manifest.json` | windows | x64 | package-manifest | 305,293 | `604128bcfa2891233cf8371fd43ada35c12466459f38a4cdec0a5b8f8843798b` | n/a (signed/pinned per-installer JSON manifest) |
+| `MedScale_0.1.0_aarch64.AppImage` | linux | arm64 | appimage | 100,243,976 | `11bc332a78efe0be7de8abfed34c74e6d9d3c0663d0c7d1ce3c332d9701f8128` | Opened without installing on a clean runner |
+| `MedScale_0.1.0_aarch64.dmg` | macos | arm64 | dmg | 22,976,496 | `1c798e66bf04bffeb72edf4f6ca8d3f986ab838e9e33425eeff0e1848c146364` | Mounted, copied to Applications, opened and removed on a clean runner |
+| `MedScale_0.1.0_amd64.AppImage` | linux | x64 | appimage | 101,796,344 | `e67a97fe22e61154e353fe6cfd09aed541241b77df645ea9f5ea6b81ae592a2b` | Opened without installing on a clean runner |
+| `MedScale_0.1.0_amd64.deb` | linux | x64 | deb | 26,149,578 | `d38e64257eca0a04b8035269c624be7de893bd0c6b517f8c4f127a9979188eba` | Installed, opened, reinstalled keeping data, and removed on a clean runner |
+| `MedScale_0.1.0_arm64.deb` | linux | arm64 | deb | 26,683,296 | `5aa4bc1a2b00a7a48d26a2f72993584eb097765d56d387bd045f42657d760344` | Installed, opened, reinstalled keeping data, and removed on a clean runner |
+| `MedScale_0.1.0_x64-portable.zip` | windows | x64 | portable | 26,681,272 | `a38ea84dae66ce6cb5355676413dc7fddd35ad2ae7b265e45c867bbbbbc0c3dc` | Extracted and opened on a clean runner |
+| `MedScale_0.1.0_x64-setup.exe` | windows | x64 | installer | 15,491,263 | `9df17290e7ed2685fcf7b8efad33aae2e7200c2dfc35714c267b0968667c1e26` | Installed, opened and uninstalled on a clean runner (Windows installed journey) |
+| `MedScale_0.1.0_x64.dmg` | macos | x64 | dmg | 25,200,534 | `65fa760a9a2701301150095c6e73ffab8677b6063517a30e4db8975b01e6abb6` | Mounted, copied to Applications, opened and removed on a clean runner |
+| `medscale-0.1.0-aarch64-apple-darwin.tar.gz` | cli | aarch64-apple-darwin | cli | 24,410,469 | `fd79d0aa19228d367d937b55482ce6dfe569ef7226d1b7c1165ec06f46df9640` | Binary tests, then extracted and run from a clean PATH |
+| `medscale-0.1.0-aarch64-unknown-linux-gnu.tar.gz` | cli | aarch64-unknown-linux-gnu | cli | 27,350,363 | `29f08222459fba6a75e9d3d375dc6b59adf9416ab4c2ac6f91631b66b681a362` | Binary tests, then extracted and run from a clean PATH |
+| `medscale-0.1.0-x86_64-apple-darwin.tar.gz` | cli | x86_64-apple-darwin | cli | 25,678,414 | `a5882a5f3d5826a860e187142493a01b1735c4c604c12ba8142b2c73cef9fc66` | Extracted and run (version, status) under Rosetta 2; binary tests not run on Intel |
+| `medscale-0.1.0-x86_64-pc-windows-msvc.zip` | cli | x86_64-pc-windows-msvc | cli | 27,140,602 | `fa09c185586c2a51a77f2023c8807ada9da5781fe20f059c383091c1d3e6fb02` | Binary tests, then extracted and run from a clean PATH |
+| `medscale-0.1.0-x86_64-unknown-linux-gnu.tar.gz` | cli | x86_64-unknown-linux-gnu | cli | 26,876,916 | `77cfc814ac5e1421bb0b585b0e4e0d5f1e41f7fab1e388f49dda15cb822f5258` | Binary tests, then extracted and run from a clean PATH |
 
 ## Warnings shown with each download
 
@@ -55,32 +55,32 @@ No file is code-signed by a trusted publisher. See [ZERO_COST_DISTRIBUTION.md](Z
 
 ## Still open (not blocking an unsigned engineering beta, stated publicly)
 
-- Not code-signed by a trusted publisher (founder decision; SignPath Foundation possible after a first release).
+- Not code-signed by a trusted publisher (founder decision; non-publishing MSIX layout / SignPath prep is in `packaging/`, with Partner Center submission and SignPath application available after a first release).
 - Smart App Control on Windows 11 blocks unsigned apps; there is no workaround we recommend.
 - No automatic updates. Users install a newer version over the old one; back up the vault first.
 - Upgrades between released versions are untested: this is the first release.
-- Real patient data blockers B2, B3 and B4 remain (REAL_DATA_READINESS.md).
+- Real patient data blockers remain open pending external human security review, legal review (B6), and explicit written founder authorization (`REAL_DATA_READINESS.md`).
 
 ## To publish (founder only)
 
-1. Review the files and the run above.
-2. Create the GitHub Release `v0.1.0-beta.1` from commit `3d120c0100d0c8ffc74c3bd681d6a00a8937f75a` with these exact files and make it immutable.
+1. Review the files and the run above (`medscale-release-candidate-0.1.0-beta.1`, Artifact ID `15451789240`, `499,173,515` bytes).
+2. Create the GitHub Release `v0.1.0-beta.1` from commit `3341ddb9f9d0ce15d6cee1326dd3ad2dabd8105d` with these exact files (`files/*` + `SHA256SUMS`) and make it immutable.
 3. Post one GitHub comment containing these 13 `APPROVE` lines and 13 `SIGNING` lines:
 
 ```
-APPROVE 55013405ae090aaeae820e0f5b2c9bd85fa96b1219bea8264c4fb4e743052899
-APPROVE 92e67c136f88922cc22478d96525682d7b449619c5445ca97b45bd81cdbfdd2e
-APPROVE 1da05db3e59afab564078844a5210792fd4d51358097ea9c757783c6d80043a2
-APPROVE 963e24b5d4d36e31700647ab2c81daa7b70f2a10226b0398b2e44787dca13508
-APPROVE cd210c46f985a77b32feed0f25e656b10ba39a04d70a8fc4ce8f843cfb4affdb
-APPROVE b1e096e42586b022e7ced69a3df35c3cc75a27c0a933269e049c030ffc819303
-APPROVE 980cdcc33c8e530fcd5169152f6d02ce6ab5793b12dbdd6dc5a32ae26c1a10a3
-APPROVE 2d6a812796ce6a6949b0830c0606b1526b6bf923d1fbacb4ee870c85fd6e1d10
-APPROVE 1a68ebc6475ede3bd3b33f5f660bb1ff0b669f5654d777141a7cd487ecde2dfb
-APPROVE 5c18b93c99eb2d71df972fb7b9bdcc3bcfc9bc9d9f0308058746c8240402f148
-APPROVE f6f76209e23d3704a06f60055e0f2c167633e2454a96ae66f2fbcbec72503d15
-APPROVE c838f900f3dc0c73898d8deba8dd1e81e031f7025906519ebb4055d7d1bcff5d
-APPROVE 1eac098dae47e03e3cc6963a96aab9d7f258d0f819002f5ca958ee67c28cd84c
+APPROVE 11bc332a78efe0be7de8abfed34c74e6d9d3c0663d0c7d1ce3c332d9701f8128
+APPROVE 1c798e66bf04bffeb72edf4f6ca8d3f986ab838e9e33425eeff0e1848c146364
+APPROVE e67a97fe22e61154e353fe6cfd09aed541241b77df645ea9f5ea6b81ae592a2b
+APPROVE d38e64257eca0a04b8035269c624be7de893bd0c6b517f8c4f127a9979188eba
+APPROVE 5aa4bc1a2b00a7a48d26a2f72993584eb097765d56d387bd045f42657d760344
+APPROVE a38ea84dae66ce6cb5355676413dc7fddd35ad2ae7b265e45c867bbbbbc0c3dc
+APPROVE 9df17290e7ed2685fcf7b8efad33aae2e7200c2dfc35714c267b0968667c1e26
+APPROVE 65fa760a9a2701301150095c6e73ffab8677b6063517a30e4db8975b01e6abb6
+APPROVE fd79d0aa19228d367d937b55482ce6dfe569ef7226d1b7c1165ec06f46df9640
+APPROVE 29f08222459fba6a75e9d3d375dc6b59adf9416ab4c2ac6f91631b66b681a362
+APPROVE a5882a5f3d5826a860e187142493a01b1735c4c604c12ba8142b2c73cef9fc66
+APPROVE fa09c185586c2a51a77f2023c8807ada9da5781fe20f059c383091c1d3e6fb02
+APPROVE 77cfc814ac5e1421bb0b585b0e4e0d5f1e41f7fab1e388f49dda15cb822f5258
 SIGNING windows unsigned
 SIGNING windows-portable unsigned
 SIGNING macos ad-hoc
