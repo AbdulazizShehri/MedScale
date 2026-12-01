@@ -1,11 +1,13 @@
 # MedScale 0.1.0-beta.1 release candidate
 
-**Status: candidate, not published.** Built from commit `3341ddb9f9d0ce15d6cee1326dd3ad2dabd8105d` in [this run](https://github.com/AbdulazizShehri/MedScale/actions/runs/46553394643) (`15/15` jobs `success`, Candidate Artifact ID `15451789240`).
-Every file below passed its installation test in that run, a ClamAV scan with fresh signatures and a checksum re-verification, and has a GitHub build-provenance attestation
-(`gh attestation verify <file> --repo AbdulazizShehri/MedScale`).
+**Status: candidate, not published.** Built from commit `3341ddb9f9d0ce15d6cee1326dd3ad2dabd8105d` in [run 46553394643](https://github.com/AbdulazizShehri/MedScale/actions/runs/46553394643) (`15/15` jobs `success`, Candidate Artifact ID `15451789240`, `499,173,515` bytes, preserved locally at `D:\MedScale-RC-0.1.0-beta.1-46553394643`).
+Every file below passed its installation/binary test in that run, ClamAV `1.5.4` malware scanning (`34` scanned, `0` infected), and checksum re-verification (`34/34` OK), and has a verified GitHub SLSA v1 build-provenance attestation ([attestations/74436760](https://github.com/AbdulazizShehri/MedScale/attestations/74436760), `gh attestation verify <file> --repo AbdulazizShehri/MedScale` **34/34 PASS**).
+
+- **Staged unpublished Draft Release (`draft: true`, `prerelease: true`):** [Draft Release `464747000`](https://github.com/AbdulazizShehri/MedScale/releases/tag/untagged-147ccb8159224f42b171) (`35/35` assets uploaded: `34` files + `SHA256SUMS`; `target_commitish: 3341ddb9f9d0ce15d6cee1326dd3ad2dabd8105d`; supersedes deleted draft `460344459`).
+- **Founder Approval Issue:** [Issue `#554`](https://github.com/AbdulazizShehri/MedScale/issues/554) (`0` comments posted; supersedes closed Issue `#534`).
 
 `REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`. Synthetic workspaces and licensed non-patient audio only. Not for clinical use.
-No file is code-signed by a trusted publisher. See [ZERO_COST_DISTRIBUTION.md](ZERO_COST_DISTRIBUTION.md).
+No file is code-signed by a trusted publisher. See [ZERO_COST_DISTRIBUTION.md](ZERO_COST_DISTRIBUTION.md) and [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 
 ## Files
 
@@ -63,9 +65,8 @@ No file is code-signed by a trusted publisher. See [ZERO_COST_DISTRIBUTION.md](Z
 
 ## To publish (founder only)
 
-1. Review the files and the run above (`medscale-release-candidate-0.1.0-beta.1`, Artifact ID `15451789240`, `499,173,515` bytes).
-2. Create the GitHub Release `v0.1.0-beta.1` from commit `3341ddb9f9d0ce15d6cee1326dd3ad2dabd8105d` with these exact files (`files/*` + `SHA256SUMS`) and make it immutable.
-3. Post one GitHub comment containing these 13 `APPROVE` lines and 13 `SIGNING` lines:
+1. Review the staged files in [`medscale-release-candidate-0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/actions/runs/46553394643) (Artifact ID `15451789240`, `499,173,515` bytes) and confirm **Settings -> General -> Releases -> Enable immutable releases** is checked on `AbdulazizShehri/MedScale`.
+2. Post **one single unedited comment** on [Issue `#554`](https://github.com/AbdulazizShehri/MedScale/issues/554) from `@AbdulazizShehri` containing these exact `13` `APPROVE` lines and `13` `SIGNING` lines:
 
 ```
 APPROVE 11bc332a78efe0be7de8abfed34c74e6d9d3c0663d0c7d1ce3c332d9701f8128
@@ -96,4 +97,5 @@ SIGNING cli-linux-x64 unsigned
 SIGNING cli-linux-arm64 unsigned
 ```
 
-4. Engineering then adds the tag to the download page's qualification gate and fills `release-manifest.json`; `npm run verify-release` must pass before any link appears.
+3. Publish staged [Draft Release `464747000`](https://github.com/AbdulazizShehri/MedScale/releases/tag/untagged-147ccb8159224f42b171) (`tag_name: v0.1.0-beta.1`, targeted to commit `3341ddb9f9d0ce15d6cee1326dd3ad2dabd8105d`, with all `35` uploaded assets intact).
+4. Once published and approved, activate `medscale.si` downloads safely via `npm --prefix web run activate-release -- --inventory <path-to-artifact-inventory.json> --issue 554 --apply` and `npm --prefix web run verify-release` (both dry-run and rollback-safe on failure), merge to `main`, and manually dispatch `website.yml`.

@@ -123,7 +123,7 @@ def test_prepare_msix_layout_cli_and_pack_paths(tmp_path: Path, capsys: pytest.C
 
     # --pack fails loudly when MakeAppx.exe is absent, and invokes it cleanly when present.
     out_pack = tmp_path / "out-pack"
-    with mock.patch("prepare_msix_layout.shutil.which", return_value=None):
+    with mock.patch("prepare_msix_layout.find_makeappx", return_value=None):
         with pytest.raises(RuntimeError, match="MakeAppx"):
             prepare_msix_layout.prepare_msix_layout(
                 exe_path=exe, icons_dir=store_icons, out_dir=out_pack, version="0.1.0-beta.1", pack=True
@@ -139,6 +139,41 @@ def test_prepare_msix_layout_cli_and_pack_paths(tmp_path: Path, capsys: pytest.C
         )
         run_mock.assert_called_once()
         assert receipt["msix_package"].endswith("MedScale_0.1.0.0_x64.msix")
+
+    # Default checked-in Store assets (packaging/windows-msix/assets) are staged when --icons-dir is omitted.
+    out_default = tmp_path / "out-default-assets"
+    rc_default = prepare_msix_layout.main(
+        [
+            "--exe",
+            str(exe),
+            "--out-dir",
+            str(out_default),
+            "--version",
+            "0.1.0-beta.1",
+        ]
+    )
+    assert rc_default == 0
+    _ = json.loads(capsys.readouterr().out)
+    assert prepare_msix_layout._read_png_dimensions(out_default / "Assets" / "StoreLogo.png") == (50, 50)
+    assert prepare_msix_layout._read_png_dimensions(out_default / "Assets" / "Square44x44Logo.png") == (44, 44)
+    assert prepare_msix_layout._read_png_dimensions(out_default / "Assets" / "Square150x150Logo.png") == (150, 150)
+    assert prepare_msix_layout._read_png_dimensions(out_default / "Assets" / "Wide310x150Logo.png") == (310, 150)
+
+    # find_makeappx falls back to newest Windows Kits 10 bin/<arch>/makeappx.exe when PATH lacks it.
+    fake_sdk_root = tmp_path / "Program Files (x86)"
+    old_ver = fake_sdk_root / "Windows Kits" / "10" / "bin" / "10.0.19041.0" / "x64"
+    new_ver = fake_sdk_root / "Windows Kits" / "10" / "bin" / "10.0.26100.0" / "arm64"
+    old_ver.mkdir(parents=True)
+    new_ver.mkdir(parents=True)
+    (old_ver / "makeappx.exe").write_bytes(b"MZ")
+    (new_ver / "makeappx.exe").write_bytes(b"MZ")
+    with (
+        mock.patch("prepare_msix_layout.shutil.which", return_value=None),
+        mock.patch("prepare_msix_layout.os.name", "nt"),
+        mock.patch.dict(prepare_msix_layout.os.environ, {"ProgramFiles(x86)": str(fake_sdk_root)}),
+    ):
+        found = prepare_msix_layout.find_makeappx("arm64")
+        assert found == str(new_ver / "makeappx.exe")
 
 
 def test_prepare_msix_layout_rejects_bad_inputs_traversal_and_invalid_xml(tmp_path: Path) -> None:

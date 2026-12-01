@@ -17,6 +17,8 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+import tarfile
+import zipfile
 
 BRAND_PATTERN = re.compile(
     r"(?:openmed|(?<![a-z])open[_-]med(?![a-z])|medorigin|everhealth|scalefold|\bmesc(?:_[a-z0-9_]+)?\b)",
@@ -564,6 +566,111 @@ def audit_cli_binary(cli_bin: Path) -> list[AuditFinding]:
     return findings
 
 
+RC_SCANNABLE_EXTS = {".md", ".txt", ".json", ".sums", ".xml", ".toml", ".yml", ".yaml"}
+WEB_SCANNABLE_EXTS = {".html", ".txt", ".json", ".xml", ".svg", ".js", ".css", ".webmanifest"}
+
+
+def _is_allowed_rc_member_path(rel: str) -> bool:
+    lower = rel.lower()
+    name = PurePosixPath(rel).name.lower()
+    return "third_party" in lower or "licenses/" in lower or "license" in name or "notice" in name
+
+
+def _is_verbatim_upstream_notice_member(rel: str) -> bool:
+    norm = rel.replace("\\", "/").lstrip("./").lower()
+    return (
+        norm.startswith("licenses/medscale-model-catalog-v3/")
+        or "third_party/medscale-model-catalog-v3/" in norm
+    )
+
+
+def _scan_rc_text(label: str, text: str, *, legal_notice_member: bool = False, member_path: str = "") -> list[AuditFinding]:
+    findings: list[AuditFinding] = []
+    verbatim_notice = _is_verbatim_upstream_notice_member(member_path) if member_path else False
+    for idx, line in enumerate(text.splitlines(), 1):
+        m = BRAND_PATTERN.search(line)
+        if not m:
+            continue
+        lower = line.lower()
+        if (
+            (verbatim_notice and "openmed" in lower and not any(b in lower for b in ("everhealth", "scalefold", "medorigin")))
+            or re.search(r"\"?OpenMed/[A-Za-z0-9_.\-]+\"?", line)
+            or "https://huggingface.co/openmed" in lower
+            or "third_party/" in lower
+            or "licenses/medscale-model-catalog-v3" in lower
+            or "bundles the openmed v3.0.0 model catalog" in lower
+            or (
+                "maziyarpanahi/openmed" in lower
+                and ("apache-2.0" in lower or "license" in lower or "notice" in lower or "upstream" in lower or "adapted" in lower)
+            )
+            or (legal_notice_member and ("openmed" in lower and ("apache" in lower or "copyright" in lower or "upstream" in lower or "notice" in lower or "license" in lower or "model" in lower)))
+        ):
+            continue
+        findings.append(
+            AuditFinding("unnecessary_inherited_branding", label, idx, m.group(0), line.strip()[:160])
+        )
+    return findings
+
+
+def _scan_rc_archive(rel: str, archive_path: Path) -> list[AuditFinding]:
+    findings: list[AuditFinding] = []
+    suffixes = "".join(archive_path.suffixes).lower()
+    if suffixes.endswith(".zip"):
+        with zipfile.ZipFile(archive_path) as zf:
+            for info in zf.infolist():
+                member = info.filename.replace("\\", "/")
+                if BRAND_PATTERN.search(member) and not _is_allowed_rc_member_path(member):
+                    findings.append(
+                        AuditFinding("unnecessary_inherited_branding", f"rc:{rel}!{member}", 0, "PATH", member)
+                    )
+                if info.is_dir():
+                    continue
+                mpath = PurePosixPath(member)
+                if mpath.suffix.lower() in RC_SCANNABLE_EXTS or mpath.name.upper() in {"NOTICE", "LICENSE", "README"}:
+                    if info.file_size > 8 * 1024 * 1024:
+                        continue
+                    data = zf.read(info.filename)
+                    if b"\x00" in data[:4096]:
+                        continue
+                    findings.extend(
+                        _scan_rc_text(
+                            f"rc:{rel}!{member}",
+                            data.decode("utf-8", errors="replace"),
+                            legal_notice_member=_is_allowed_rc_member_path(member) or "notices.zip" in rel.lower(),
+                            member_path=member,
+                        )
+                    )
+    elif suffixes.endswith(".tar.gz") or suffixes.endswith(".tgz"):
+        with tarfile.open(archive_path, "r:gz") as tf:
+            for info in tf.getmembers():
+                member = info.name.replace("\\", "/")
+                if BRAND_PATTERN.search(member) and not _is_allowed_rc_member_path(member):
+                    findings.append(
+                        AuditFinding("unnecessary_inherited_branding", f"rc:{rel}!{member}", 0, "PATH", member)
+                    )
+                if not info.isfile():
+                    continue
+                mpath = PurePosixPath(member)
+                if mpath.suffix.lower() in RC_SCANNABLE_EXTS or mpath.name.upper() in {"NOTICE", "LICENSE", "README"}:
+                    if info.size > 8 * 1024 * 1024:
+                        continue
+                    extracted = tf.extractfile(info)
+                    if extracted is None:
+                        continue
+                    data = extracted.read()
+                    if b"\x00" in data[:4096]:
+                        continue
+                    findings.extend(
+                        _scan_rc_text(
+                            f"rc:{rel}!{member}",
+                            data.decode("utf-8", errors="replace"),
+                            legal_notice_member=_is_allowed_rc_member_path(member),
+                            member_path=member,
+                        )
+                    )
+    return findings
+
+
 def audit_rc_directory(rc_dir: Path) -> list[AuditFinding]:
     findings: list[AuditFinding] = []
     if not rc_dir.exists():
@@ -571,35 +678,76 @@ def audit_rc_directory(rc_dir: Path) -> list[AuditFinding]:
             AuditFinding("unnecessary_inherited_branding", str(rc_dir), 0, "MISSING", "RC directory does not exist")
         )
         return findings
-    scannable_exts = {".md", ".txt", ".json", ".sums", ".xml", ".toml", ".yml", ".yaml"}
     for p in sorted(rc_dir.rglob("*")):
         rel = p.relative_to(rc_dir).as_posix()
         if BRAND_PATTERN.search(rel):
-            if "third_party" in rel or "license" in p.name.lower() or "notice" in p.name.lower():
-                continue
-            findings.append(
-                AuditFinding("unnecessary_inherited_branding", f"rc:{rel}", 0, "PATH", rel)
-            )
-        if p.is_file() and (
-            p.suffix.lower() in scannable_exts
-            or p.name in {"SHA256SUMS", "RELEASE_NOTES.md", "NOTICE.md"}
+            if _is_allowed_rc_member_path(rel):
+                pass
+            else:
+                findings.append(
+                    AuditFinding("unnecessary_inherited_branding", f"rc:{rel}", 0, "PATH", rel)
+                )
+        if not p.is_file():
+            continue
+        if rel.startswith("files/") and not (
+            p.name.startswith("MedScale_") or p.name.startswith("medscale-") or p.name == "SHA256SUMS"
         ):
-            for idx, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                m = BRAND_PATTERN.search(line)
-                if not m:
-                    continue
-                lower = line.lower()
-                # Allow only explicit HF model IDs, verbatim third_party notices, or upstream Apache-2.0 attribution lines.
+            findings.append(
+                AuditFinding("unnecessary_inherited_branding", f"rc:{rel}", 0, "FILENAME", p.name)
+            )
+        suffixes = "".join(p.suffixes).lower()
+        if p.suffix.lower() in RC_SCANNABLE_EXTS or p.name in {"SHA256SUMS", "RELEASE_NOTES.md", "NOTICE.md"}:
+            findings.extend(
+                _scan_rc_text(
+                    f"rc:{rel}",
+                    p.read_text(encoding="utf-8", errors="replace"),
+                    legal_notice_member=_is_allowed_rc_member_path(rel),
+                )
+            )
+        elif suffixes.endswith(".zip") or suffixes.endswith(".tar.gz") or suffixes.endswith(".tgz"):
+            findings.extend(_scan_rc_archive(rel, p))
+    return findings
+
+
+def audit_web_export_directory(web_out_dir: Path) -> list[AuditFinding]:
+    findings: list[AuditFinding] = []
+    if not web_out_dir.is_dir():
+        findings.append(
+            AuditFinding("unnecessary_inherited_branding", str(web_out_dir), 0, "MISSING", "Web export directory does not exist")
+        )
+        return findings
+    for p in sorted(web_out_dir.rglob("*")):
+        rel = p.relative_to(web_out_dir).as_posix()
+        if BRAND_PATTERN.search(rel):
+            findings.append(
+                AuditFinding("unnecessary_inherited_branding", f"web_out:{rel}", 0, "PATH", rel)
+            )
+        if not p.is_file() or p.suffix.lower() not in WEB_SCANNABLE_EXTS:
+            continue
+        text = p.read_text(encoding="utf-8", errors="replace")
+        for idx, line in enumerate(text.splitlines(), 1):
+            for m in BRAND_PATTERN.finditer(line):
+                start = max(0, m.start() - 60)
+                end = min(len(line), m.end() + 80)
+                window = line[start:end]
+                wlower = window.lower()
                 if (
-                    re.search(r"\"?OpenMed/[A-Za-z0-9_.\-]+\"?", line)
-                    or "third_party/" in lower
-                    or "licenses/medscale-model-catalog-v3" in lower
-                    or "bundles the openmed v3.0.0 model catalog" in lower
-                    or ("maziyarpanahi/openmed" in lower and ("apache-2.0" in lower or "license" in lower or "notice" in lower))
+                    re.search(r"OpenMed/[A-Za-z0-9_.\-]+", window)
+                    or "https://huggingface.co/openmed" in wlower
+                    or "maziyarpanahi/openmed" in wlower
+                    or "bundles the openmed" in wlower
+                    or "openmed catalog" in wlower
+                    or "openmed model" in wlower
                 ):
                     continue
                 findings.append(
-                    AuditFinding("unnecessary_inherited_branding", f"rc:{rel}", idx, m.group(0), line.strip()[:160])
+                    AuditFinding(
+                        "unnecessary_inherited_branding",
+                        f"web_out:{rel}",
+                        idx,
+                        m.group(0),
+                        window.strip()[:160],
+                    )
                 )
     return findings
 
@@ -609,6 +757,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo-root", type=Path, default=Path("."))
     parser.add_argument("--cli-bin", type=Path, default=None)
     parser.add_argument("--rc-dir", type=Path, default=None)
+    parser.add_argument("--web-out-dir", type=Path, default=None)
     parser.add_argument("--strict", action="store_true", help="Exit non-zero if any unnecessary inherited branding exists.")
     parser.add_argument("--json", action="store_true", help="Emit structured JSON report.")
     args = parser.parse_args(argv)
@@ -619,6 +768,8 @@ def main(argv: list[str] | None = None) -> int:
         grouped["unnecessary_inherited_branding"].extend(audit_cli_binary(args.cli_bin))
     if args.rc_dir is not None:
         grouped["unnecessary_inherited_branding"].extend(audit_rc_directory(args.rc_dir))
+    if args.web_out_dir is not None:
+        grouped["unnecessary_inherited_branding"].extend(audit_web_export_directory(args.web_out_dir))
 
     counts = {k: len(v) for k, v in grouped.items()}
     if args.json:

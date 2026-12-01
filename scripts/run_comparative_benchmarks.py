@@ -165,6 +165,166 @@ def run_rust_bench(
     }
 
 
+def _summarize_samples_ms(samples: list[float]) -> dict[str, float]:
+    ordered = sorted(samples)
+    n = len(ordered)
+    if n == 0:
+        raise ValueError("samples must not be empty")
+    return {
+        "iters": n,
+        "min_ms": round(ordered[0], 3),
+        "p50_ms": round(ordered[n // 2], 3),
+        "mean_ms": round(sum(ordered) / n, 3),
+        "p95_ms": round(ordered[(n * 95) // 100], 3),
+        "max_ms": round(ordered[-1], 3),
+    }
+
+
+_ORT_WORKER = r"""
+import json, sys, time
+from pathlib import Path
+import numpy as np
+import onnxruntime as ort
+from tokenizers import Tokenizer
+
+cfg = json.loads(sys.stdin.read())
+snap = Path(cfg["snapshot_dir"])
+model_path = snap / cfg["onnx_file"]
+tok = Tokenizer.from_file(str(snap / "tokenizer.json"))
+tok.no_padding()
+tok.no_truncation()
+
+raw_enc = tok.encode(cfg["sample_text"])
+raw_len = len(raw_enc.ids)
+model_cfg = json.loads((snap / "config.json").read_text(encoding="utf-8"))
+pad_id = int(model_cfg.get("pad_token_id", 0) or 0)
+id2label = {int(k): v for k, v in model_cfg.get("id2label", {}).items()}
+
+modes = [("unpadded", raw_len)]
+if raw_len <= 48:
+    modes.append(("bucket_48", 48))
+if raw_len <= 128:
+    modes.append(("static_128", 128))
+
+def pct_stats(vals):
+    s = sorted(vals)
+    n = len(s)
+    return {
+        "iters": n,
+        "min_ms": round(s[0], 3),
+        "p50_ms": round(s[n // 2], 3),
+        "mean_ms": round(sum(s) / n, 3),
+        "p95_ms": round(s[(n * 95) // 100], 3),
+        "max_ms": round(s[-1], 3),
+    }
+
+results = []
+for th in cfg["threads"]:
+    so = ort.SessionOptions()
+    so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    so.inter_op_num_threads = 1
+    if th is not None:
+        so.intra_op_num_threads = int(th)
+
+    t0 = time.perf_counter()
+    tok_local = Tokenizer.from_file(str(snap / "tokenizer.json"))
+    tok_local.no_padding()
+    tok_local.no_truncation()
+    sess = ort.InferenceSession(str(model_path), sess_options=so, providers=["CPUExecutionProvider"])
+    prepare_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+    input_names = [inp.name for inp in sess.get_inputs()]
+
+    mode_out = {}
+    for label, target_len in modes:
+        pad = target_len - raw_len
+        ids = raw_enc.ids + [pad_id] * pad
+        mask = [1] * raw_len + [0] * pad
+        types = list(raw_enc.type_ids) + [0] * pad
+        feeds = {}
+        if "input_ids" in input_names:
+            feeds["input_ids"] = np.asarray([ids], dtype=np.int64)
+        if "attention_mask" in input_names:
+            feeds["attention_mask"] = np.asarray([mask], dtype=np.int64)
+        if "token_type_ids" in input_names:
+            feeds["token_type_ids"] = np.asarray([types], dtype=np.int64)
+
+        for _ in range(2):
+            sess.run(None, feeds)
+
+        kernel_ms = []
+        for _ in range(cfg["iters"]):
+            s = time.perf_counter()
+            out = sess.run(None, feeds)
+            kernel_ms.append((time.perf_counter() - s) * 1000.0)
+
+        e2e_ms = []
+        for _ in range(cfg["iters"]):
+            s = time.perf_counter()
+            enc = tok_local.encode(cfg["sample_text"])
+            n_tok = len(enc.ids)
+            p = target_len - n_tok
+            f = {}
+            if "input_ids" in input_names:
+                f["input_ids"] = np.asarray([enc.ids + [pad_id] * p], dtype=np.int64)
+            if "attention_mask" in input_names:
+                f["attention_mask"] = np.asarray([[1] * n_tok + [0] * p], dtype=np.int64)
+            if "token_type_ids" in input_names:
+                f["token_type_ids"] = np.asarray([list(enc.type_ids) + [0] * p], dtype=np.int64)
+            logits = sess.run(None, f)[0][0][:n_tok]
+            shifted = logits - logits.max(axis=-1, keepdims=True)
+            exp = np.exp(shifted)
+            probs = exp / exp.sum(axis=-1, keepdims=True)
+            _pred_ids = probs.argmax(axis=-1)
+            e2e_ms.append((time.perf_counter() - s) * 1000.0)
+
+        mode_out[label] = {
+            "seq_len": target_len,
+            "session_run_ms": pct_stats(kernel_ms),
+            "end_to_end_ms": pct_stats(e2e_ms),
+        }
+
+    results.append({
+        "threads": th if th is not None else "default",
+        "intra_op_num_threads": so.intra_op_num_threads,
+        "inter_op_num_threads": so.inter_op_num_threads,
+        "raw_token_len": raw_len,
+        "prepare_ms": prepare_ms,
+        "providers": sess.get_providers(),
+        "modes": mode_out,
+        "label_count": len(id2label),
+    })
+
+print(json.dumps({"onnxruntime_version": ort.__version__, "runs": results}))
+"""
+
+
+def run_ort_bench(
+    *,
+    ort_python: Path,
+    snapshot_dir: Path,
+    onnx_file: str,
+    sample_text: str,
+    iters: int,
+    threads: list[int | None],
+) -> dict[str, object]:
+    payload = {
+        "snapshot_dir": str(snapshot_dir),
+        "onnx_file": onnx_file,
+        "sample_text": sample_text,
+        "iters": iters,
+        "threads": threads,
+    }
+    proc = subprocess.run(
+        [str(ort_python), "-c", _ORT_WORKER],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(proc.stdout)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run MedScale same-snapshot ONNX benchmark")
     parser.add_argument("--repo-id", default=DEFAULT_REPO)
@@ -175,6 +335,12 @@ def main() -> int:
     parser.add_argument("--text", default=DEFAULT_TEXT)
     parser.add_argument("--iters", type=int, default=25)
     parser.add_argument("--threads", default="default,1", help="Comma-separated thread settings ('default' omits override)")
+    parser.add_argument(
+        "--ort-python",
+        type=Path,
+        default=None,
+        help="Optional Python executable with onnxruntime + tokenizers for equal-thread reference runs",
+    )
     parser.add_argument("--json-out", type=Path)
     args = parser.parse_args()
 
@@ -198,9 +364,12 @@ def main() -> int:
         else:
             parser.error("Provide --model-dir or --download")
 
+        thread_specs = [part.strip() for part in args.threads.split(",") if part.strip()]
         runs = []
-        for spec in [part.strip() for part in args.threads.split(",") if part.strip()]:
+        ort_threads: list[int | None] = []
+        for spec in thread_specs:
             th = None if spec == "default" else spec
+            ort_threads.append(None if th is None else int(th))
             runs.append(
                 run_rust_bench(
                     snapshot_dir=snapshot_dir,
@@ -210,13 +379,22 @@ def main() -> int:
                     threads=th,
                 )
             )
-        report = {
+        report: dict[str, object] = {
             "repo_id": repo_id,
             "revision": revision,
             "onnx_file": onnx_file,
             "runs": runs,
             "weights_retained_on_disk": False if temp_dir is not None else "caller_managed",
         }
+        if args.ort_python is not None:
+            report["ort_reference"] = run_ort_bench(
+                ort_python=args.ort_python,
+                snapshot_dir=snapshot_dir,
+                onnx_file=onnx_file,
+                sample_text=args.text,
+                iters=args.iters,
+                threads=ort_threads,
+            )
         rendered = json.dumps(report, indent=2)
         if args.json_out:
             args.json_out.write_text(rendered + "\n", encoding="utf-8")

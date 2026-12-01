@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import io
 import os
 from pathlib import Path
 import sys
+import tarfile
 import tempfile
 import unittest
+import zipfile
 
 SCRIPT = Path(__file__).resolve().parents[1] / "audit_medscale_identity.py"
 sys.path.insert(0, str(SCRIPT.parent))
@@ -97,6 +100,56 @@ class AuditMedScaleIdentityTests(unittest.TestCase):
                 fake_cli.chmod(0o755)
             hits = audit_medscale_identity.audit_cli_binary(fake_cli)
             self.assertTrue(any(h.category == "unnecessary_inherited_branding" for h in hits))
+
+    def test_rc_archive_and_web_export_audits_flag_planted_branding(self) -> None:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TEMP")) as tmp:
+            rc = Path(tmp) / "rc"
+            files_dir = rc / "files"
+            files_dir.mkdir(parents=True)
+            with zipfile.ZipFile(files_dir / "MedScale_0.1.0-beta.1_windows-x64-notices.zip", "w") as zf:
+                zf.writestr(
+                    "licenses/medscale-model-catalog-v3/NOTICE",
+                    "Ported into OpenMed clinical-context modules under Apache-2.0.\n",
+                )
+            with zipfile.ZipFile(files_dir / "MedScale_0.1.0_x64-portable.zip", "w") as zf:
+                zf.writestr("README.md", "# MedScale Portable\n")
+            self.assertEqual(audit_medscale_identity.audit_rc_directory(rc), [])
+
+            # Planted product branding inside an archive README.md must be flagged.
+            with zipfile.ZipFile(files_dir / "MedScale_0.1.0_x64-portable.zip", "w") as zf:
+                zf.writestr("README.md", "Welcome to OpenMed Clinical Studio\n")
+            hits_zip = audit_medscale_identity.audit_rc_directory(rc)
+            self.assertEqual(len(hits_zip), 1)
+            self.assertIn("MedScale_0.1.0_x64-portable.zip!README.md", hits_zip[0].path)
+
+            # Reset zip and verify .tar.gz member scanning too.
+            with zipfile.ZipFile(files_dir / "MedScale_0.1.0_x64-portable.zip", "w") as zf:
+                zf.writestr("README.md", "# MedScale Portable\n")
+            tgz_path = files_dir / "medscale-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+            with tarfile.open(tgz_path, "w:gz") as tf:
+                payload = b"Run EverHealth CLI now\n"
+                info = tarfile.TarInfo("medscale-0.1.0/README.md")
+                info.size = len(payload)
+                tf.addfile(info, io.BytesIO(payload))
+            hits_tgz = audit_medscale_identity.audit_rc_directory(rc)
+            self.assertEqual(len(hits_tgz), 1)
+            self.assertIn("README.md", hits_tgz[0].path)
+
+            web_out = Path(tmp) / "web-out"
+            web_out.mkdir()
+            (web_out / "index.html").write_text(
+                '<html><body><p>Catalog OpenMed/OpenMed-PII-Tiny and Apache-2.0 bundles the OpenMed v3.0.0 model catalog.</p></body></html>',
+                encoding="utf-8",
+            )
+            self.assertEqual(audit_medscale_identity.audit_web_export_directory(web_out), [])
+
+            (web_out / "download.html").write_text(
+                "<html><body><h1>Download OpenMed Desktop</h1></body></html>",
+                encoding="utf-8",
+            )
+            web_hits = audit_medscale_identity.audit_web_export_directory(web_out)
+            self.assertEqual(len(web_hits), 1)
+            self.assertIn("web_out:download.html", web_hits[0].path)
 
 
 if __name__ == "__main__":
