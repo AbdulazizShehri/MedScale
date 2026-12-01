@@ -14,6 +14,8 @@ export const docs = {
   desktop: blob("apps/desktop-tauri/README.md"),
   cli: blob("docs/product/CLI_PRODUCT_GUIDE.md"),
   qualification: blob("docs/qualification/EXTERNAL_GATES.md"),
+  zeroCostDistribution: blob("docs/release/ZERO_COST_DISTRIBUTION.md"),
+  codeSigningPolicy: blob("docs/release/CODE_SIGNING_POLICY.md"),
   contributing: blob("CONTRIBUTING.md"),
   security: blob("SECURITY.md"),
   governance: blob("GOVERNANCE.md"),

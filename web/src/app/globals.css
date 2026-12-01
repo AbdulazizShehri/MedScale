@@ -511,6 +511,7 @@ tr:last-child td { border-bottom: 0; }
 
 /* A release's status line can wrap on three narrow cards: keep what follows level. */
 @media (min-width: 961px) and (max-width: 1240px) {
+  .platform-sub { min-height: 3em; }
   .platform-state { min-height: 2.8em; align-items: flex-start; }
   .platform-state::before { margin-top: 0.45em; flex: none; }
 }
