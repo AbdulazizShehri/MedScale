@@ -310,6 +310,6 @@
     "integrity_hash"
   ],
   "schema_version": 1,
-  "title": "OpenMedDataResidencyAttestation",
+  "title": "MedScaleDataResidencyAttestation",
   "type": "object"
 }

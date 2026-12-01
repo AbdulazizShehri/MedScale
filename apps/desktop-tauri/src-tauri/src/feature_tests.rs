@@ -1507,7 +1507,7 @@ fn medagent_workbench_agent_context_evidence_and_resume() {
         "invalid"
     );
 
-    // Wave 1 (OpenMed v4.0.0): hardware-tier recommend, Model Card, preflight, and batch eval.
+    // MedScale v4: hardware-tier recommend, Model Card, preflight, and batch eval.
     let rec = h.ok(
         "models_recommend",
         json!({ "deviceTier": "phone", "task": "token-classification", "limit": 10 }),

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/v3/clinical/care-gap.schema.json",
-  "title": "OpenMed evidence-bound care gap",
+  "title": "MedScale evidence-bound care gap",
   "schema_version": "1.0.0",
   "type": "object",
   "additionalProperties": false,

@@ -1055,7 +1055,7 @@ function MedAgentBody({ projectId }: { projectId: string }) {
         </> : <Empty icon="medagent" title="No run selected">Choose an agent and the sources it may read, then create a run.</Empty>}
         <AgentGovernanceVerifier />
         <ClinicalSkillsStudio />
-        <PythonWorkerStudio />
+        <ClinicalWorkerStudio />
       </div>
       <aside className="agent-side" aria-label="Agents and models">
         <Section title="Agents" count={agents.length}>
@@ -1358,7 +1358,7 @@ function ClinicalSkillsStudio() {
   );
 }
 
-function PythonWorkerStudio() {
+function ClinicalWorkerStudio() {
   const [op, setOp] = useState("capabilities");
   const [text, setText] = useState("SPECIMEN: Right lung core biopsy.\nDIAGNOSIS: Adenocarcinoma.");
   const [out, setOut] = useState<Record<string, unknown> | null>(null);
@@ -1390,7 +1390,7 @@ function PythonWorkerStudio() {
   }
 
   return (
-    <Section title="Supervised Python evidence bridge">
+    <Section title="Supervised clinical evidence worker">
       <form onSubmit={runWorker} className="viz-frame stack" style={{ gap: 10 }}>
         <div style={{ display: "grid", gridTemplateColumns: "220px minmax(0, 1fr)", gap: 10 }}>
           <div>
@@ -1409,9 +1409,9 @@ function PythonWorkerStudio() {
         </div>
         <div className="row-gap" style={{ gap: 10 }}>
           <button type="submit" className="btn btn-s" disabled={busy}>
-            {busy ? <><Glyph kind="running" />Running isolated worker</> : "Run supervised Python worker"}
+            {busy ? <><Glyph kind="running" />Running isolated worker</> : "Run supervised clinical worker"}
           </button>
-          <Status kind="proposal" weight="weak">Subprocess env-cleared · opt-in local bridge</Status>
+          <Status kind="proposal" weight="weak">Env-cleared subprocess · opt-in local bridge</Status>
         </div>
         {err && <ErrorState error={err} />}
         {out && (

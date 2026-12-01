@@ -439,7 +439,7 @@ def _config_template(preset_name: str, preset: _Preset) -> str:
 def _readme_template(preset_name: str, preset: _Preset) -> str:
     return dedent(
         f"""\
-        # OpenMed {preset.title} starter
+        # MedScale {preset.title} starter
 
         This deterministic scaffold uses the `{preset_name}` persona preset and
         the `{preset.policy}` policy. All bundled inputs are explicitly synthetic.
@@ -456,14 +456,14 @@ def _readme_template(preset_name: str, preset: _Preset) -> str:
 
         ## Validate locally
 
-        Install OpenMed, then run the model-free configuration check:
+        Install MedScale, then run the model-free configuration check:
 
         ```bash
         python pipeline.py --check
         ```
 
         This check does not load or download a model. To run the actual synthetic
-        pipeline, first place the required PII model in the OpenMed cache from an
+        pipeline, first place the required PII model in the MedScale cache from an
         explicitly approved connected environment. Then return offline and run:
 
         ```bash
@@ -474,7 +474,7 @@ def _readme_template(preset_name: str, preset: _Preset) -> str:
         closed instead of attempting a network download. Keep real clinical data
         out of source control and review residual disclosure risk before release.
 
-        See the OpenMed project-scaffold and persona-quickstart documentation for
+        See the MedScale project-scaffold and persona-quickstart documentation for
         cache preparation, service deployment, and batch-processing next steps.
         """
     )

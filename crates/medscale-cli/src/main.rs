@@ -318,8 +318,9 @@ enum Commands {
         #[command(subcommand)]
         action: Box<wave3_ops::SkillsCmd>,
     },
-    /// Supervised offline JSON-over-stdio Python clinical worker bridge (`medscale_clinical`).
-    PythonWorker {
+    /// Supervised offline JSON-over-stdio clinical worker bridge (`medscale_clinical`).
+    #[command(alias = "python-worker")]
+    Worker {
         #[command(subcommand)]
         action: Box<wave3_ops::PythonWorkerCmd>,
     },
@@ -2102,7 +2103,7 @@ fn run() -> Result<()> {
         Commands::Mcp(args) => wave3_ops::run_mcp(args),
         Commands::Serve(args) => wave3_ops::run_serve(args),
         Commands::Skills { action } => wave3_ops::run_skills(*action),
-        Commands::PythonWorker { action } => wave3_ops::run_python_worker(*action),
+        Commands::Worker { action } => wave3_ops::run_python_worker(*action),
         Commands::Browse { action } => browse::run_browse(*action),
         Commands::Audio { action } => audio::run_audio(*action),
         Commands::Analytics { action } => analytics::run_analytics(*action),

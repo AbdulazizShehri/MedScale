@@ -233,7 +233,7 @@ def journey_workflow_output_schema(
         "https://medscale.si/schemas/journey-workflow-result/"
         f"{JOURNEY_WORKFLOW_SCHEMA_VERSION}/{definition.name}"
     )
-    schema["title"] = f"OpenMed {definition.title} Result"
+    schema["title"] = f"MedScale {definition.title} Result"
     properties = schema["properties"]
     properties.update(
         {

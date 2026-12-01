@@ -1,10 +1,10 @@
--- Install OpenMed de-identification functions for PostgreSQL PL/Python.
+-- Install MedScale de-identification functions for PostgreSQL PL/Python.
 --
 -- Contract:
 --   medscale_deidentify(text) -> text
 --   medscale_deidentify_batch(text[]) -> SETOF text
 --
--- Prerequisite: OpenMed must be installed in the Python environment used by
+-- Prerequisite: MedScale must be installed in the Python environment used by
 -- PostgreSQL's plpython3u extension. Creating the extension normally requires
 -- a PostgreSQL superuser. Re-running this migration replaces both functions.
 

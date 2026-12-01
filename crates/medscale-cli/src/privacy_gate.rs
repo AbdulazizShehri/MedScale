@@ -833,9 +833,9 @@ pub fn run_privacy(cmd: PrivacyCmd) -> anyhow::Result<()> {
                 medscale_core::CliSession::connect_wave2_studio("ephemeral-privacy-v4")
                     .map_err(|err| privacy_fail(&err, json))?;
             let resp = session
-                .privacy_v4_presets(medscale_contracts::openmed_wave2::PrivacyV4PresetsRequest {
-                    filter,
-                })
+                .privacy_v4_presets(
+                    medscale_contracts::clinical_privacy_v4::PrivacyV4PresetsRequest { filter },
+                )
                 .map_err(|err| privacy_fail(&err, json))?;
             if json {
                 return print_json_or_debug(&resp, true);
@@ -885,7 +885,7 @@ pub fn run_privacy(cmd: PrivacyCmd) -> anyhow::Result<()> {
                     .map_err(|err| privacy_fail(&err, json))?;
             let resp = session
                 .privacy_v4_deidentify(
-                    medscale_contracts::openmed_wave2::PrivacyV4DeidentifyRequest {
+                    medscale_contracts::clinical_privacy_v4::PrivacyV4DeidentifyRequest {
                         text: input_text,
                         policy_name: Some(policy),
                         calendar: Some(calendar),
@@ -928,11 +928,13 @@ pub fn run_privacy(cmd: PrivacyCmd) -> anyhow::Result<()> {
                 medscale_core::CliSession::connect_wave2_studio("ephemeral-privacy-v4")
                     .map_err(|err| privacy_fail(&err, json))?;
             let resp = session
-                .privacy_v4_risk(medscale_contracts::openmed_wave2::PrivacyV4RiskRequest {
-                    records,
-                    quasi_identifiers: quasi,
-                    sensitive_attributes: sensitive,
-                })
+                .privacy_v4_risk(
+                    medscale_contracts::clinical_privacy_v4::PrivacyV4RiskRequest {
+                        records,
+                        quasi_identifiers: quasi,
+                        sensitive_attributes: sensitive,
+                    },
+                )
                 .map_err(|err| privacy_fail(&err, json))?;
             if json {
                 return print_json_or_debug(&resp, true);

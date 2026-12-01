@@ -29,6 +29,6 @@
   },
   "required": ["attributes", "entity_type", "policy_id", "policy_version", "purpose", "request_id", "requested_at", "role", "schema_version", "source_keys"],
   "schema_version": 1,
-  "title": "OpenMedIdentityResolutionRequest",
+  "title": "MedScaleIdentityResolutionRequest",
   "type": "object"
 }

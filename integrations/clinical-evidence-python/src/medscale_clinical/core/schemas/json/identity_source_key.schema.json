@@ -10,6 +10,6 @@
   },
   "required": ["entity_type", "local_key", "schema_version", "source_id"],
   "schema_version": 1,
-  "title": "OpenMedSourceIdentityKey",
+  "title": "MedScaleSourceIdentityKey",
   "type": "object"
 }

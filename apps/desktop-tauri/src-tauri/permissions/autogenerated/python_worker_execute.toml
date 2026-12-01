@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-python-worker-execute"
+description = "Enables the python_worker_execute command without any pre-configured scope."
+commands.allow = ["python_worker_execute"]
+
+[[permission]]
+identifier = "deny-python-worker-execute"
+description = "Denies the python_worker_execute command without any pre-configured scope."
+commands.deny = ["python_worker_execute"]

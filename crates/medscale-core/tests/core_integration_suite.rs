@@ -97,6 +97,10 @@ mod local_asr_106;
 mod macos_ci_accessibility_029;
 #[path = "medagent_077.rs"]
 mod medagent_077;
+#[path = "medscale_wave2.rs"]
+mod medscale_wave2;
+#[path = "medscale_wave3.rs"]
+mod medscale_wave3;
 #[path = "migration_recovery_048.rs"]
 mod migration_recovery_048;
 #[path = "mobile_009.rs"]
@@ -121,10 +125,6 @@ mod native_workflow_studio_063;
 mod network_broker_013;
 #[path = "online_packs_015.rs"]
 mod online_packs_015;
-#[path = "openmed_wave2.rs"]
-mod openmed_wave2;
-#[path = "openmed_wave3.rs"]
-mod openmed_wave3;
 #[path = "os_sandbox_026.rs"]
 mod os_sandbox_026;
 #[path = "os_sandbox_044.rs"]

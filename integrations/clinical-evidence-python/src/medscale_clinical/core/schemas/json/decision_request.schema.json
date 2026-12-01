@@ -541,6 +541,6 @@
     "mode",
     "input_text"
   ],
-  "title": "OpenMed Fixed-Option Decision Request",
+  "title": "MedScale Fixed-Option Decision Request",
   "type": "object"
 }

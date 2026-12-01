@@ -1,5 +1,5 @@
-//! Core authority + CLI session tests for Wave 1 OpenMed v4.0.0 Model Ecosystem
-//! parity: hardware-tier recommendation, MedScale Model Cards, RAM/disk
+//! Core authority + CLI session tests for MedScale v4 Model Ecosystem
+//! capabilities: hardware-tier recommendation, MedScale Model Cards, RAM/disk
 //! preflight, manifest diffing, and ordered batch evaluation.
 
 use crate::support;

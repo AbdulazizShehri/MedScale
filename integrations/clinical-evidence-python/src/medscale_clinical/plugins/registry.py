@@ -619,7 +619,7 @@ def _metadata_rejection(
         return (
             REASON_PROTOCOL_VERSION_MISMATCH,
             f"plugin targets SDK {metadata.sdk_version!r}; "
-            f"OpenMed supports major {PLUGIN_SDK_MAJOR}",
+            f"MedScale supports major {PLUGIN_SDK_MAJOR}",
         )
 
     label_error = _label_rejection(metadata)
@@ -660,7 +660,7 @@ def _label_rejection(
         if label not in CANONICAL_LABELS:
             return (
                 REASON_INVALID_LABEL,
-                f"label {label!r} is not in the canonical OpenMed label schema",
+                f"label {label!r} is not in the canonical MedScale label schema",
             )
     return None
 

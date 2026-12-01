@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
-use medscale_contracts::envelopes::AuthorityError;
-use medscale_contracts::openmed_wave2::{
+use medscale_contracts::clinical_privacy_v4::{
     PrivacyV4DeidentifyBatchRequest, PrivacyV4DeidentifyRequest,
 };
-use medscale_contracts::openmed_wave3::{
+use medscale_contracts::envelopes::AuthorityError;
+use medscale_contracts::intelligence_interop_v4::{
     AgentV4GovernRequest, ArchiveMemberDto, DicomV4DeidentifyRequest, EvalV4RunRequest,
     InteropV4ProcessRequest, McpV4PolicyCheckRequest, MultimodalV4ProcessRequest, SkillsV4Request,
 };

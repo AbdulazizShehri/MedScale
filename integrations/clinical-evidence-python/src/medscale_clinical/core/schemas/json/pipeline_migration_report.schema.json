@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/pipeline-migration-report/1.0.0",
-  "title": "OpenMed Pipeline Migration Report",
+  "title": "MedScale Pipeline Migration Report",
   "type": "object",
   "additionalProperties": false,
   "required": ["compatibility_policy", "native_config", "report_id", "schema_version", "source_digest", "stages", "state"],

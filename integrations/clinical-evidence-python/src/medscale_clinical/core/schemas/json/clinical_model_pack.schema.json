@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/clinical_model_pack.schema.json",
-  "title": "OpenMed clinical model pack",
+  "title": "MedScale clinical model pack",
   "type": "object",
   "additionalProperties": false,
   "required": ["compatibility_policy", "entries", "pack_id", "schema_version"],

@@ -489,7 +489,7 @@ def _command_parts(command: _CommandSpec) -> list[str]:
 def _not_available_message() -> str:
     return (
         "Install ARX and provide an executable wrapper with arx_command or set "
-        f"{ARX_COMMAND_ENV}; OpenMed does not bundle the ARX JAR or a JVM. The "
+        f"{ARX_COMMAND_ENV}; MedScale does not bundle the ARX JAR or a JVM. The "
         "wrapper must accept --input, --config, and --output paths."
     )
 

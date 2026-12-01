@@ -117,7 +117,7 @@ def cblue_task_shape(task: str) -> CblueTaskShape:
     key = _task_key(task)
     if key in CBLUE_UNSUPPORTED_TASKS:
         raise ValueError(
-            f"CBLUE task {task!r} is intentionally out of scope: OpenMed does "
+            f"CBLUE task {task!r} is intentionally out of scope: MedScale does "
             "not implement relation decoding"
         )
     try:

@@ -4,7 +4,7 @@
 // Third-party attributions preserved in bundled tables:
 //   - hijridate 2.6.0 (MIT, Copyright (c) Mohammed Alshehri) via data/hijri_umm_al_qura.json
 //   - py-nepali 1.2.0 (MIT, opensource-nepal/py-nepali) via data/bikram_sambat.json
-//! OpenMed v4.0.0 deterministic privacy, multilingual calendar, date-shift, RTL rendering,
+//! MedScale v4 deterministic privacy, multilingual calendar, date-shift, RTL rendering,
 //! 25-profile policy presets (including `saudi_pdpl`), clinical protection, safety sweep,
 //! k/l/t + prosecutor/journalist/marketer risk analysis, and tamper-evident compliance receipts.
 
@@ -587,7 +587,7 @@ pub fn render_redacted_rtl(text: &str, char_spans: &[(usize, usize)]) -> RtlRend
 }
 
 // ---------------------------------------------------------------------------
-// 25 Policy Presets (24 OpenMed v4 JSONs + Saudi PDPL)
+// 25 Policy Presets (24 regulatory profiles + Saudi PDPL)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

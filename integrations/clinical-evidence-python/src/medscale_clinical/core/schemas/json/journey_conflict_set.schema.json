@@ -16,6 +16,6 @@
   },
   "required": ["attributes", "conflict_id", "conflict_type", "derivation_hash", "detected_by", "evidence_ids", "fact_ids", "schema_version", "status", "subject_id"],
   "schema_version": 1,
-  "title": "OpenMedJourneyConflictSet",
+  "title": "MedScaleJourneyConflictSet",
   "type": "object"
 }

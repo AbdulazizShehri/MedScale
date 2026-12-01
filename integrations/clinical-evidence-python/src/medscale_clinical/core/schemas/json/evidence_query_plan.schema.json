@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/v3/agent/evidence-query-plan.schema.json",
-  "title": "OpenMed evidence query plan",
+  "title": "MedScale evidence query plan",
   "schema_version": "1.0.0",
   "type": "object",
   "additionalProperties": false,

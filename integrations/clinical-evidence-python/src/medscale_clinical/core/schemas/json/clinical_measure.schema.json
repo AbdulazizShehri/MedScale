@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/v3/clinical/measure.schema.json",
-  "title": "OpenMed clinical measure artifacts",
+  "title": "MedScale clinical measure artifacts",
   "schema_version": "1.0.0",
   "oneOf": [
     {"$ref": "#/$defs/definition"},

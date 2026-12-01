@@ -1631,7 +1631,7 @@ pub fn privacy_v4_presets(
         .transpose()?;
     let mut state = lock(&host)?;
     let res = state.wave2()?.privacy_v4_presets(
-        medscale_contracts::openmed_wave2::PrivacyV4PresetsRequest { filter },
+        medscale_contracts::clinical_privacy_v4::PrivacyV4PresetsRequest { filter },
     )?;
     Ok(json!(res))
 }
@@ -1659,7 +1659,7 @@ pub fn privacy_v4_deidentify(
         .transpose()?;
     let mut state = lock(&host)?;
     let res = state.wave2()?.privacy_v4_deidentify(
-        medscale_contracts::openmed_wave2::PrivacyV4DeidentifyRequest {
+        medscale_contracts::clinical_privacy_v4::PrivacyV4DeidentifyRequest {
             text,
             policy_name,
             calendar,
@@ -1696,7 +1696,7 @@ pub fn privacy_v4_risk(
         .collect::<CmdResult<Vec<_>>>()?;
     let mut state = lock(&host)?;
     let res = state.wave2()?.privacy_v4_risk(
-        medscale_contracts::openmed_wave2::PrivacyV4RiskRequest {
+        medscale_contracts::clinical_privacy_v4::PrivacyV4RiskRequest {
             records,
             quasi_identifiers,
             sensitive_attributes,
@@ -1750,7 +1750,7 @@ pub fn clinical_v4_analyze(
         .unwrap_or_default();
     let mut state = lock(&host)?;
     let res = state.wave2()?.clinical_v4_analyze(
-        medscale_contracts::openmed_wave2::ClinicalV4AnalyzeRequest {
+        medscale_contracts::clinical_privacy_v4::ClinicalV4AnalyzeRequest {
             text,
             specialty,
             sig_lines,
@@ -1784,7 +1784,7 @@ pub fn units_v4_convert(
         .transpose()?;
     let mut state = lock(&host)?;
     let res = state.wave2()?.units_v4_convert(
-        medscale_contracts::openmed_wave2::UnitsV4ConvertRequest {
+        medscale_contracts::clinical_privacy_v4::UnitsV4ConvertRequest {
             value,
             from_unit,
             to_unit,
@@ -1795,7 +1795,7 @@ pub fn units_v4_convert(
     Ok(json!(res))
 }
 
-// ─────────────── Wave 3 multimodal, DICOM, interop, agent, MCP & eval ───────────────
+// ─────────────── Multimodal, DICOM, interop, agent, MCP & eval ───────────────
 
 const MAX_WAVE3_REQUEST_JSON_BYTES: usize = 4 * 1024 * 1024;
 
@@ -1822,7 +1822,7 @@ fn parse_wave3_req<T: serde::de::DeserializeOwned>(request: Value) -> CmdResult<
 
 #[tauri::command(async)]
 pub fn multimodal_v4_process(host: tauri::State<'_, Host>, request: Value) -> CmdResult<Value> {
-    let req: medscale_contracts::openmed_wave3::MultimodalV4ProcessRequest =
+    let req: medscale_contracts::intelligence_interop_v4::MultimodalV4ProcessRequest =
         parse_wave3_req(request)?;
     let mut state = lock(&host)?;
     Ok(json!(state.wave3()?.multimodal_v4_process(req)?))
@@ -1830,7 +1830,7 @@ pub fn multimodal_v4_process(host: tauri::State<'_, Host>, request: Value) -> Cm
 
 #[tauri::command(async)]
 pub fn dicom_v4_deidentify(host: tauri::State<'_, Host>, request: Value) -> CmdResult<Value> {
-    let req: medscale_contracts::openmed_wave3::DicomV4DeidentifyRequest =
+    let req: medscale_contracts::intelligence_interop_v4::DicomV4DeidentifyRequest =
         parse_wave3_req(request)?;
     let mut state = lock(&host)?;
     Ok(json!(state.wave3()?.dicom_v4_deidentify(req)?))
@@ -1838,35 +1838,40 @@ pub fn dicom_v4_deidentify(host: tauri::State<'_, Host>, request: Value) -> CmdR
 
 #[tauri::command(async)]
 pub fn interop_v4_process(host: tauri::State<'_, Host>, request: Value) -> CmdResult<Value> {
-    let req: medscale_contracts::openmed_wave3::InteropV4ProcessRequest = parse_wave3_req(request)?;
+    let req: medscale_contracts::intelligence_interop_v4::InteropV4ProcessRequest =
+        parse_wave3_req(request)?;
     let mut state = lock(&host)?;
     Ok(json!(state.wave3()?.interop_v4_process(req)?))
 }
 
 #[tauri::command(async)]
 pub fn agent_v4_govern(host: tauri::State<'_, Host>, request: Value) -> CmdResult<Value> {
-    let req: medscale_contracts::openmed_wave3::AgentV4GovernRequest = parse_wave3_req(request)?;
+    let req: medscale_contracts::intelligence_interop_v4::AgentV4GovernRequest =
+        parse_wave3_req(request)?;
     let mut state = lock(&host)?;
     Ok(json!(state.wave3()?.agent_v4_govern(req)?))
 }
 
 #[tauri::command(async)]
 pub fn mcp_v4_policy_check(host: tauri::State<'_, Host>, request: Value) -> CmdResult<Value> {
-    let req: medscale_contracts::openmed_wave3::McpV4PolicyCheckRequest = parse_wave3_req(request)?;
+    let req: medscale_contracts::intelligence_interop_v4::McpV4PolicyCheckRequest =
+        parse_wave3_req(request)?;
     let mut state = lock(&host)?;
     Ok(json!(state.wave3()?.mcp_v4_policy_check(req)?))
 }
 
 #[tauri::command(async)]
 pub fn eval_v4_run(host: tauri::State<'_, Host>, request: Value) -> CmdResult<Value> {
-    let req: medscale_contracts::openmed_wave3::EvalV4RunRequest = parse_wave3_req(request)?;
+    let req: medscale_contracts::intelligence_interop_v4::EvalV4RunRequest =
+        parse_wave3_req(request)?;
     let mut state = lock(&host)?;
     Ok(json!(state.wave3()?.eval_v4_run(req)?))
 }
 
 #[tauri::command(async)]
 pub fn skills_v4_execute(host: tauri::State<'_, Host>, request: Value) -> CmdResult<Value> {
-    let mut req: medscale_contracts::openmed_wave3::SkillsV4Request = parse_wave3_req(request)?;
+    let mut req: medscale_contracts::intelligence_interop_v4::SkillsV4Request =
+        parse_wave3_req(request)?;
     // Ignore arbitrary WebView path overrides; Core resolves the local skills bundle safely.
     req.skills_root = None;
     let mut state = lock(&host)?;
@@ -1968,7 +1973,7 @@ pub fn python_worker_execute(host: tauri::State<'_, Host>, request: Value) -> Cm
             "error": host::sanitize_error_message(&err.to_string()),
         })),
         Err(err) => Err(CmdError::invalid(format!(
-            "Python worker: {}",
+            "Clinical worker: {}",
             host::sanitize_error_message(&err.to_string())
         ))),
     }

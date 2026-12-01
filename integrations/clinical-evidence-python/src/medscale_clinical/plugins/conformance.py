@@ -131,7 +131,7 @@ class PluginConformanceError(AssertionError):
     def __init__(self, report: PluginConformanceReport) -> None:
         self.report = report
         details = "\n".join(f"- {failure.format()}" for failure in report.failures)
-        super().__init__(f"OpenMed plugin conformance failed:\n{details}")
+        super().__init__(f"MedScale plugin conformance failed:\n{details}")
 
 
 @dataclass(frozen=True)
@@ -438,7 +438,7 @@ def _metadata_contract_failures(
             failures.append(
                 PluginConformanceFailure(
                     REASON_INVALID_LABEL,
-                    f"label {label!r} is not in the canonical OpenMed label schema",
+                    f"label {label!r} is not in the canonical MedScale label schema",
                     component_id,
                 )
             )

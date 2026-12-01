@@ -13,6 +13,6 @@
   },
   "required": ["acquired_at", "epoch", "expires_at", "job_id", "lease_id", "schema_version", "worker_id"],
   "schema_version": 1,
-  "title": "OpenMedIngestionLease",
+  "title": "MedScaleIngestionLease",
   "type": "object"
 }

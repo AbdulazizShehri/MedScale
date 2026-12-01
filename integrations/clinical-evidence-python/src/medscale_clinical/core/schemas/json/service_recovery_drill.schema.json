@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/service_recovery_drill.schema.json",
-  "title": "OpenMed v4.0 reference service recovery-drill report",
+  "title": "MedScale v4.0 reference service recovery-drill report",
   "description": "Value-free report of the reference recovery drill: one scenario per failure category, six phases each, data-integrity objectives and a canonical self-digest. It never records paths, record contents or exception text.",
   "type": "object",
   "additionalProperties": false,

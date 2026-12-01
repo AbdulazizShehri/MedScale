@@ -28,14 +28,14 @@ pub mod medagent;
 /// New code should import `external_artifact` directly.
 #[doc(hidden)]
 pub use external_artifact as mesc;
+pub mod clinical_privacy_v4;
+pub mod intelligence_interop_v4;
 pub mod mobile;
 pub mod model_catalog;
 pub mod model_fleet;
 pub mod network;
 pub mod objects;
 pub mod online_packs;
-pub mod openmed_wave2;
-pub mod openmed_wave3;
 pub mod os_sandbox;
 pub mod packs;
 pub mod presentation;

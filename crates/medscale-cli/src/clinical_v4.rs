@@ -4,11 +4,11 @@
 use std::path::PathBuf;
 
 use clap::Subcommand;
-use medscale_contracts::envelopes::AuthorityError;
-use medscale_contracts::openmed_wave2::{
+use medscale_contracts::clinical_privacy_v4::{
     ClaimDto, ClinicalV4AnalyzeRequest, DoseCheckDto, DoseRangeDto, MedMentionDto,
     UnitsV4ConvertRequest,
 };
+use medscale_contracts::envelopes::AuthorityError;
 use medscale_core::CliSession;
 
 use super::{fail_json, print_json_or_debug};

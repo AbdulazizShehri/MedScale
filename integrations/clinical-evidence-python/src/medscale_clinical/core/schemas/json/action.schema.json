@@ -39,6 +39,6 @@
     "metadata"
   ],
   "schema_version": 1,
-  "title": "OpenMedAction",
+  "title": "MedScaleAction",
   "type": "object"
 }

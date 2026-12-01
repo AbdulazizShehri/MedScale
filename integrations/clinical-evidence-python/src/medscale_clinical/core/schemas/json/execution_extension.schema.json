@@ -1,7 +1,7 @@
 {
   "$id": "https://medscale.si/schemas/v4/runtimes/execution-extension.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "OpenMed portable-bundle execution extension (org.openmed.execution)",
+  "title": "MedScale portable-bundle execution extension (org.openmed.execution)",
   "description": "Signed per-runtime execution metadata: ordered providers, required features, operator-set floor, sequence limit, model tier, and the bundle evidence kinds that qualify the runtime. Resolvers also require every runtime key to name a declared runtime, every provider to suit the runtime format, and every evidence kind to appear in the manifest evidence list.",
   "schema_version": 1,
   "type": "object",

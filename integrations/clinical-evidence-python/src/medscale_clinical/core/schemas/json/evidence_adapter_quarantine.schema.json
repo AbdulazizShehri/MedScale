@@ -20,6 +20,6 @@
   },
   "required": ["candidate_count", "classification", "compatibility_policy", "created_at", "failure_count", "parser_id", "parser_version", "quarantine_id", "reason_code", "schema_version", "source_byte_size", "source_digest", "source_format", "source_version"],
   "schema_version": 1,
-  "title": "OpenMedStructuredEvidenceQuarantine",
+  "title": "MedScaleStructuredEvidenceQuarantine",
   "type": "object"
 }

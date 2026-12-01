@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
-use medscale_contracts::envelopes::AuthorityError;
-use medscale_contracts::openmed_wave2::{
+use medscale_contracts::clinical_privacy_v4::{
     ClaimDto, ClinicalV4AnalyzeRequest, DoseCheckDto, DoseRangeDto, MedMentionDto,
     PrivacyV4DeidentifyRequest, PrivacyV4PresetsRequest, PrivacyV4RiskRequest,
     UnitsV4ConvertRequest,
 };
+use medscale_contracts::envelopes::AuthorityError;
 use medscale_core::CliSession;
 use serde_json::json;
 

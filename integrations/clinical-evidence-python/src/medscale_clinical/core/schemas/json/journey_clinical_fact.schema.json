@@ -20,6 +20,6 @@
   },
   "required": ["attributes", "confidence", "derivation_hash", "effective_time", "encounter_id", "evidence_ids", "fact_id", "fact_type", "parent_fact_ids", "schema_version", "status", "subject_id", "unit", "value"],
   "schema_version": 1,
-  "title": "OpenMedJourneyClinicalFact",
+  "title": "MedScaleJourneyClinicalFact",
   "type": "object"
 }

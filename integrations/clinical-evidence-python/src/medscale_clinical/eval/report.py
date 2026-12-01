@@ -545,7 +545,7 @@ def render_leaderboard(
         )
         lines.append(
             "| "
-            f"OpenMed | "
+            f"MedScale | "
             f"`{aggregate['family']}` | "
             f"`{_display_value(aggregate['tier'])}` | "
             f"`{aggregate['format']}` | "

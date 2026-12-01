@@ -94,7 +94,7 @@ export default function Product() {
             </div>
             <div className="arch-links" aria-hidden="true"><i /><i /></div>
             <div className="arch-node arch-core"><small>Authority</small><strong>MedScale Core</strong><span>Records · provenance · policy · audit</span></div>
-            <div className="crate-list">{["medscale-core", "medscale-storage", "medscale-fhir", "medscale-pack", "medscale-network", "medscale-keys", "medscale-contracts"].map((c) => <code key={c}>{c}</code>)}</div>
+            <div className="crate-list">{["medscale-core", "medscale-clinical", "medscale-storage", "medscale-fhir", "medscale-pack", "medscale-network", "medscale-keys", "medscale-contracts"].map((c) => <code key={c}>{c}</code>)}</div>
           </div>
         </div>
       </section>
@@ -135,7 +135,7 @@ export default function Product() {
         <div className="shell feature-row">
           <div className="feature-copy">
             <span className="eyebrow">Also in the workspace</span>
-            <p className="body">Projects, data snapshots and analytics queries, a governed browser, collaboration rooms, synthetic audio import, the model fleet and FHIR exports are each covered by the desktop end-to-end journeys that run on the release binary. Workflows, tasks, messages and privacy settings are there too.</p>
+            <p className="body">Projects, data snapshots and analytics queries, a governed browser, collaboration rooms, synthetic audio import, the model fleet and FHIR exports are each covered by the desktop end-to-end journeys that run on the release binary. Workflows, tasks, messages, privacy settings and cross-platform SDK integrations (Python, TypeScript, Swift, Kotlin, Dart and Go) are there too.</p>
           </div>
           <div className="notice"><strong>Supported today</strong><p>Synthetic workspaces and user-approved licensed nonpatient audio are supported. Real patient data and clinical decisions are not authorized; MedScale is not clinically validated. See the <a className="text-link" href={docs.qualification}>external gates</a>.</p></div>
         </div>

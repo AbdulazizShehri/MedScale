@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/journey-resource-page/1.0.0",
-  "title": "OpenMed Journey Resource Page",
+  "title": "MedScale Journey Resource Page",
   "type": "object",
   "additionalProperties": false,
   "required": [

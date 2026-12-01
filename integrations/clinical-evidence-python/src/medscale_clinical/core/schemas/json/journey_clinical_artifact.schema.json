@@ -19,6 +19,6 @@
   },
   "required": ["artifact_id", "artifact_type", "attributes", "byte_size", "content_hash", "derivation_hash", "encounter_id", "media_type", "parent_artifact_ids", "recorded_at", "schema_version", "source_id", "subject_id"],
   "schema_version": 1,
-  "title": "OpenMedJourneyClinicalArtifact",
+  "title": "MedScaleJourneyClinicalArtifact",
   "type": "object"
 }

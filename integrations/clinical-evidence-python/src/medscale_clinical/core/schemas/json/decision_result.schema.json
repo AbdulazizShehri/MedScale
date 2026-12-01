@@ -694,6 +694,6 @@
     "compatibility_policy",
     "extensions"
   ],
-  "title": "OpenMed Fixed-Option Decision Result",
+  "title": "MedScale Fixed-Option Decision Result",
   "type": "object"
 }

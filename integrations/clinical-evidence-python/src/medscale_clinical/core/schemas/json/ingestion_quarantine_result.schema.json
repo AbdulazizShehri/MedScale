@@ -16,6 +16,6 @@
   },
   "required": ["candidate_count", "classification", "created_at", "failure_count", "job_id", "manifest_digest", "output_digest", "quarantine_id", "reason_code", "schema_version"],
   "schema_version": 1,
-  "title": "OpenMedIngestionQuarantineResult",
+  "title": "MedScaleIngestionQuarantineResult",
   "type": "object"
 }

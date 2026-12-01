@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/ingestion_stage_invalidation.schema.json",
   "schema_version": 1,
-  "title": "OpenMed ingestion pipeline stage invalidation",
+  "title": "MedScale ingestion pipeline stage invalidation",
   "type": "object",
   "additionalProperties": false,
   "required": [

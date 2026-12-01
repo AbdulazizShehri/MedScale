@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/omop_fact_projection.schema.json",
-  "title": "OpenMed OMOP 5.4 clinical fact projection",
+  "title": "MedScale OMOP 5.4 clinical fact projection",
   "schema_version": "1.0.0",
   "type": "object",
   "additionalProperties": false,

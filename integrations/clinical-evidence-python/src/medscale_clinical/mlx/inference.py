@@ -1173,7 +1173,7 @@ def _download_preconverted_mlx_model(
         from huggingface_hub import snapshot_download
     except ImportError as e:
         raise ImportError(
-            f"Missing dependency: {e}. Install with: pip install openmed[mlx]"
+            f"Missing dependency: {e}. Install with: pip install medscale-clinical[mlx]"
         ) from e
 
     return snapshot_download(

@@ -597,7 +597,7 @@ def _resolve_effective_pii_model(model_name: str, lang: str) -> str:
         no_weights = sorted(USER_SUPPLIED_MODEL_LANGUAGES - INDIC_NER_LANGUAGES)
         if lang in no_weights:
             return ModelLoadError(
-                f"Language '{lang}' has no bundled OpenMed PII model; pass an "
+                f"Language '{lang}' has no bundled MedScale PII model; pass an "
                 "explicit model_name (user-supplied-model languages: "
                 f"{', '.join(no_weights)})."
             )

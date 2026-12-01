@@ -1,4 +1,4 @@
-//! OpenMed v4.0.0 Wave 3 native pure-Rust DICOM Part 10 parser & PS3.15
+//! MedScale v4 native pure-Rust DICOM Part 10 parser & PS3.15
 //! Basic Application Level Confidentiality Profile de-identifier
 //! (header tags, HMAC `2.25.<u128>` UID remap, uncompressed pixel blackout,
 //! Structured Report redaction & residual verification).

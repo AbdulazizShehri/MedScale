@@ -39,10 +39,10 @@ python -m pip install -e ".[test]"
 python -m pytest tests -q
 ```
 
-There is no runtime dependency on the original OpenMed package, a hosted API,
-or model weights. The optional test dependencies are development-only. The
-vendor-copy script requires `gh` and GitHub access only when deliberately run
-by a developer.
+There is no runtime dependency on an upstream OpenMed package, a hosted API,
+or model weights. The optional test dependencies are development-only. (The
+historical `scripts/vendor_openmed_*.py` import scripts were retired after
+repository unification; see `UPSTREAM.md` and `docs/identity/PROVENANCE_AND_ATTRIBUTION.md`.)
 
 ## Safety and integration status
 

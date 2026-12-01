@@ -554,7 +554,7 @@ def _edge(
 ) -> TransferEdge:
     adapter_id = f"family-transfer/{family_id}-{donor}-to-{target}"
     provenance = (
-        f"OpenMed built-in planning metadata for {donor}-to-{target} clinical "
+        f"MedScale built-in planning metadata for {donor}-to-{target} clinical "
         "PII transfer; no model weights are bundled."
     )
     return TransferEdge(

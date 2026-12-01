@@ -33,7 +33,7 @@ pub struct ModelCatalogQueryRequest {
     pub architecture: Option<String>,
     #[serde(default)]
     pub license_claim: Option<String>,
-    /// OpenMed size tier, for example `Tiny` or `Base`.
+    /// Model catalog size tier, for example `Tiny` or `Base`.
     #[serde(default)]
     pub tier: Option<String>,
     /// `cpu_portable`, `apple_silicon_only` or `unknown`.
@@ -67,7 +67,7 @@ pub struct ModelCatalogPage {
     pub rows: Vec<serde_json::Value>,
 }
 
-/// Wave 1 (OpenMed v4.0.0): hardware-tier model recommendation query.
+/// MedScale v4: hardware-tier model recommendation query.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ModelCatalogRecommendRequest {
     pub snapshot_path: Option<String>,
@@ -86,7 +86,7 @@ pub struct ModelCatalogRecommendResponse {
     pub items: Vec<serde_json::Value>,
 }
 
-/// Wave 1 (OpenMed v4.0.0): MedScale model card request by source `repo_id`.
+/// MedScale v4: MedScale model card request by source `repo_id`.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ModelCatalogCardRequest {
     pub snapshot_path: Option<String>,
@@ -103,7 +103,7 @@ pub struct ModelCatalogCardResponse {
     pub row: serde_json::Value,
 }
 
-/// Wave 1 (OpenMed v4.0.0): local RAM/disk preflight assessment request.
+/// MedScale v4: local RAM/disk preflight assessment request.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ModelCatalogPreflightRequest {
     pub snapshot_path: Option<String>,
@@ -130,7 +130,7 @@ pub struct ModelCatalogPreflightResponse {
     pub recommended_tier: Option<String>,
 }
 
-/// Wave 1 (OpenMed v4.0.0): structural manifest diff between two JSONL snapshots.
+/// MedScale v4: structural manifest diff between two JSONL snapshots.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ModelCatalogManifestDiffRequest {
     pub old_snapshot_path: String,

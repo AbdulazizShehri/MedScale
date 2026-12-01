@@ -67,6 +67,6 @@ The [contribution guide](CONTRIBUTING.md), [engineering guide](docs/engineering/
 
 ## Working on MedScale
 
-- Ecosystem provenance, capability matrix, and reproducible benchmarks: [`docs/openmed/`](docs/openmed/)
+- Product identity architecture, capability matrix, provenance, and benchmarks: [`docs/identity/`](docs/identity/)
 - Final engineering status & release candidate readiness: [`docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md`](docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md)
 - Distribution & zero-cost signing notes: [`docs/release/ZERO_COST_DISTRIBUTION.md`](docs/release/ZERO_COST_DISTRIBUTION.md)

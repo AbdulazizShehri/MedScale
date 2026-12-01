@@ -41,6 +41,6 @@
     "metadata"
   ],
   "schema_version": 1,
-  "title": "OpenMedRelation",
+  "title": "MedScaleRelation",
   "type": "object"
 }

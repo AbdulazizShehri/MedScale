@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-skills-v4-execute"
+description = "Enables the skills_v4_execute command without any pre-configured scope."
+commands.allow = ["skills_v4_execute"]
+
+[[permission]]
+identifier = "deny-skills-v4-execute"
+description = "Denies the skills_v4_execute command without any pre-configured scope."
+commands.deny = ["skills_v4_execute"]

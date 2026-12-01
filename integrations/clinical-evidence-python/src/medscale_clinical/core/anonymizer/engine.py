@@ -168,7 +168,7 @@ class Anonymizer:
             faker = Faker(backend_locale)
         except (AttributeError, KeyError):
             warnings.warn(
-                f"OpenMed: Faker locale {backend_locale!r} is unavailable; "
+                f"MedScale: Faker locale {backend_locale!r} is unavailable; "
                 "falling back to 'en_US'. Pass locale=... to override.",
                 UserWarning,
                 stacklevel=2,

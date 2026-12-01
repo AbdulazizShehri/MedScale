@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/archive-limit-decision/1.0.0",
-  "title": "OpenMed Archive Limit Decision",
+  "title": "MedScale Archive Limit Decision",
   "type": "object",
   "additionalProperties": false,
   "required": [

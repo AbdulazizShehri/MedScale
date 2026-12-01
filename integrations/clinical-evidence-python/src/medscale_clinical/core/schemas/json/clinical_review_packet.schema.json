@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/clinical_review_packet.schema.json",
-  "title": "OpenMed clinical review packet",
+  "title": "MedScale clinical review packet",
   "schema_version": "1.1.0",
   "type": "object",
   "additionalProperties": false,

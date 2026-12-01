@@ -298,7 +298,7 @@ def install_hint(package: str, extra: str | None = None) -> str:
 
     if extra:
         return (
-            f"Install with `pip install openmed[{extra}]` or `pip install {package}`."
+            f"Install with `pip install medscale-clinical[{extra}]` or `pip install {package}`."
         )
     return f"Install with `pip install {package}`."
 
@@ -482,7 +482,7 @@ def warn_backend_unavailable(
     status = backend_status(name)
     if not status.available:
         warnings.warn(
-            f"OpenMed: {feature or status.description} is unavailable "
+            f"MedScale: {feature or status.description} is unavailable "
             f"({action}) because optional dependency "
             f"{', '.join(status.missing) or status.name} is not installed. "
             f"{status.install_hint}",

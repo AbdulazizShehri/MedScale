@@ -504,7 +504,7 @@ class SecurityProfileReport:
         """Return the human report with the same fields as the JSON form."""
         profile = self.resolved.profile
         lines = [
-            f"OpenMed service security profile: {profile.name.value} "
+            f"MedScale service security profile: {profile.name.value} "
             f"v{profile.version} (source: {self.resolved.source.value})",
             f"Status: {self.status.value} "
             f"({len(self.blocking_checks)} blocking, "

@@ -48,6 +48,6 @@
   },
   "required": ["artifact", "compatibility_policy", "coordinate_convention", "locators", "normalization_transform", "parser_id", "parser_version", "result_id", "schema_version", "source_byte_size", "source_digest", "source_format", "source_version"],
   "schema_version": 1,
-  "title": "OpenMedStructuredEvidenceResult",
+  "title": "MedScaleStructuredEvidenceResult",
   "type": "object"
 }

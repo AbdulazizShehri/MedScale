@@ -232,7 +232,7 @@ def span_from_offsets(
     if canonical_label == OTHER and source_label.upper() != OTHER:
         raise AnnotationValidationError(
             AnnotationIssue(
-                f"unknown label {source_label!r}; use an OpenMed canonical label"
+                f"unknown label {source_label!r}; use a MedScale canonical label"
             )
         )
     try:

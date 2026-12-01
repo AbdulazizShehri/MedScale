@@ -1,5 +1,5 @@
-//! Authority execution handlers for OpenMed v4.0.0 Wave 3 (multimodal/DICOM,
-//! healthcare interop, agent governance kernel, MCP SSRF/consent & DUA eval).
+//! Authority execution handlers for MedScale v4 intelligence & interop
+//! (multimodal/DICOM, healthcare interop, agent governance kernel, MCP SSRF/consent & DUA eval).
 
 use std::collections::{BTreeSet, VecDeque};
 use std::net::{IpAddr, ToSocketAddrs};
@@ -22,9 +22,9 @@ use medscale_clinical::skills_v4::{
     SkillError, discover_bundled_skills, discover_skills, execute_bundled_skill,
     execute_skill as run_clinical_skill, inspect_bundled_skill, inspect_skill,
 };
+use medscale_contracts::clinical_privacy_v4::PrivacyV4DeidentifyRequest;
 use medscale_contracts::envelopes::AuthorityError;
-use medscale_contracts::openmed_wave2::PrivacyV4DeidentifyRequest;
-use medscale_contracts::openmed_wave3::{
+use medscale_contracts::intelligence_interop_v4::{
     AgentV4GovernRequest, AgentV4GovernResponse, DicomV4DeidentifyRequest,
     DicomV4DeidentifyResponse, EvalV4RunRequest, EvalV4RunResponse, InteropV4ProcessRequest,
     InteropV4ProcessResponse, McpV4PolicyCheckRequest, McpV4PolicyCheckResponse,
@@ -143,7 +143,7 @@ fn core_text_scrubber<'a>(policy_name: Option<&'a str>) -> impl Fn(&str) -> Stri
                 clinical_protect: true,
                 safety_sweep: true,
             };
-            match super::openmed_wave2::handle_deidentify(&req) {
+            match super::clinical_privacy_v4::handle_deidentify(&req) {
                 Ok(r) => out.push_str(&r.redacted_text),
                 Err(_) => return "[REDACTED_UNSCRUBBED]".to_owned(),
             }

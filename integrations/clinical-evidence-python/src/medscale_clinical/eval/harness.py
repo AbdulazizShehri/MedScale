@@ -4206,7 +4206,7 @@ def _resolve_report_signing_key(
     if key is None:
         raise ValueError(
             f"{artifact} signing requires a key: pass signing_key or set "
-            f"{env_var}; OpenMed has no built-in signing key"
+            f"{env_var}; MedScale has no built-in signing key"
         )
     _key_bytes(key)
     return key

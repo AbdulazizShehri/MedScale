@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/operational-alert/1.0.0",
-  "title": "OpenMed Operational Alert",
+  "title": "MedScale Operational Alert",
   "type": "object",
   "additionalProperties": false,
   "required": [

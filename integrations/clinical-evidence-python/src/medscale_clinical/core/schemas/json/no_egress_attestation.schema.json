@@ -1,7 +1,7 @@
 {
   "$id": "https://medscale.si/schemas/v1/no_egress_attestation.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "OpenMed OS-enforced no-egress attestation",
+  "title": "MedScale OS-enforced no-egress attestation",
   "description": "Value-free evidence that a synthetic service workflow ran inside an operating-system network boundary that blocked every external-egress negative control. Every string is a controlled identifier, a digest, a version, or a declared timestamp.",
   "type": "object",
   "additionalProperties": false,

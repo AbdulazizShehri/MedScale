@@ -1,7 +1,7 @@
 {
   "$id": "https://medscale.si/schemas/v4/models/portable-bundle-decision-calibration.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "OpenMed portable-bundle decision calibration extension (org.medscale.decision_calibration)",
+  "title": "MedScale portable-bundle decision calibration extension (org.medscale.decision_calibration)",
   "description": "Signed decision calibration profiles for the model in a portable bundle. Probabilities are integers in parts per million. Readers also require each profile_digest to match the profile, the model id and revision to match the manifest model, each runtime digest to match the declared runtime, a labels scope to match the label map digest, the evaluation report to be a declared file with that digest, unique (calibration_id, runtime) bindings, strictly increasing isotonic inputs with non-decreasing outputs, a non-zero Platt slope, minimum_margin_ppm at most minimum_confidence_ppm, and decision_schema.min below max_exclusive.",
   "schema_version": 1,
   "$defs": {

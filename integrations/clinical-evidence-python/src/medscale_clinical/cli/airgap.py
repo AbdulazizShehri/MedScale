@@ -925,30 +925,30 @@ fi
 mkdir -p "$MODEL_TARGET"
 cp -R "$MODEL_SOURCE/." "$MODEL_TARGET/"
 
-# OpenMed 1.x uses ~/.cache/medscale by default while Transformers uses the
+# MedScale uses ~/.cache/medscale by default while Transformers uses the
 # standard Hub cache above. Bridge each repository without duplicating blobs.
 MEDSCALE_CACHE=${{MEDSCALE_AIRGAP_CACHE:-"${{HOME:?HOME must be set}}/.cache/medscale"}}
 if [ "$MEDSCALE_CACHE" != "$MODEL_TARGET" ]; then
   mkdir -p "$MEDSCALE_CACHE"
   for MODEL_REPO in "$MODEL_TARGET"/models--*; do
     [ -e "$MODEL_REPO" ] || continue
-    OPENMED_REPO="$MEDSCALE_CACHE/$(basename -- "$MODEL_REPO")"
-    if [ ! -e "$OPENMED_REPO" ]; then
-      ln -s "$MODEL_REPO" "$OPENMED_REPO"
-    elif [ ! -L "$OPENMED_REPO" ]; then
-      cp -R "$MODEL_REPO/." "$OPENMED_REPO/"
+    MEDSCALE_REPO="$MEDSCALE_CACHE/$(basename -- "$MODEL_REPO")"
+    if [ ! -e "$MEDSCALE_REPO" ]; then
+      ln -s "$MODEL_REPO" "$MEDSCALE_REPO"
+    elif [ ! -L "$MEDSCALE_REPO" ]; then
+      cp -R "$MODEL_REPO/." "$MEDSCALE_REPO/"
     fi
   done
 fi
 
 cat <<'EOF'
-OpenMed and its model cache are installed.
+MedScale and its model cache are installed.
 
 Before offline use:
-  export OPENMED_OFFLINE=1
-  openmed doctor
+  export MEDSCALE_OFFLINE=1
+  medscale doctor
 
-Keep OPENMED_OFFLINE=1 set whenever clinical data is processed without a
+Keep MEDSCALE_OFFLINE=1 set whenever clinical data is processed without a
 network connection. See INSTALL.md for a synthetic de-identification check.
 EOF
 """
@@ -961,7 +961,7 @@ def _render_install_readme(
 ) -> str:
     model_lines = "\n".join(f"- `{item['repo_id']}`" for item in models)
     return f"""\
-# Install OpenMed without internet access
+# Install MedScale without internet access
 
 This bundle targets `{target["platform"]}`, Python `{target["python_version"]}`,
 implementation `{target["implementation"]}`, and ABI `{target["abi"]}`.
@@ -977,7 +977,7 @@ Included model snapshots:
 Verify the copied kit before disconnecting:
 
 ```console
-medscale airgap verify /path/to/openmed-airgap
+medscale airgap verify /path/to/medscale-airgap
 ```
 
 Copy the whole directory or archive to removable media. Do not edit files after
@@ -985,20 +985,20 @@ verification.
 
 ## On the offline machine
 
-Copy the kit to local storage, verify it if OpenMed is already available, then
+Copy the kit to local storage, verify it if MedScale is already available, then
 run:
 
 ```console
 ./install.sh
-export OPENMED_OFFLINE=1
-openmed doctor
+export MEDSCALE_OFFLINE=1
+medscale doctor
 ```
 
 The installer uses only `pip install --no-index --find-links wheels/`, copies the
 bundled snapshots into `HF_HUB_CACHE`, `$HF_HOME/hub`, or the default
 `$HOME/.cache/huggingface/hub` cache, and links those repositories into
-OpenMed's default model cache without duplicating the model blobs. Set
-`MEDSCALE_AIRGAP_CACHE` during installation if OpenMed is configured with a
+MedScale's default model cache without duplicating the model blobs. Set
+`MEDSCALE_AIRGAP_CACHE` during installation if MedScale is configured with a
 different `cache_dir`.
 
 ## Synthetic safety check
@@ -1007,10 +1007,10 @@ Never use real patient data for the first check:
 
 ```console
 printf '%s\n' 'Patient Jane Example called 555-0100 on 2025-01-20.' | \\
-  OPENMED_OFFLINE=1 openmed deid --model {models[0]["repo_id"]}
+  MEDSCALE_OFFLINE=1 medscale deid --model {models[0]["repo_id"]}
 ```
 
-The command must finish from the local cache. OpenMed's offline guard blocks
+The command must finish from the local cache. MedScale's offline guard blocks
 outbound socket connections while local-only inference runs.
 """
 
@@ -1019,7 +1019,7 @@ def _package_spec(extras: Sequence[str]) -> str:
     # Model inference needs the HF runtime even though it is not a selectable
     # bundle profile. The user-selected profiles remain visible in the manifest.
     runtime_extras = sorted(set(extras) | {"hf"})
-    return f"openmed[{','.join(runtime_extras)}]=={__version__}"
+    return f"medscale-clinical[{','.join(runtime_extras)}]=={__version__}"
 
 
 def _validate_extras(extras: Sequence[str]) -> list[str]:

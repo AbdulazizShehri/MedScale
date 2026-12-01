@@ -125,6 +125,6 @@
   },
   "required": ["artifact_id", "location", "location_type", "locator_id", "schema_version", "transform"],
   "schema_version": 1,
-  "title": "OpenMedJourneyEvidenceLocator",
+  "title": "MedScaleJourneyEvidenceLocator",
   "type": "object"
 }

@@ -761,7 +761,7 @@ Regenerate: `pwsh ./scripts/generate-notice-inventory.ps1`.
 
 ## OpenMed v4.0.0 & `openmed-agent` v1.0.3 Transplanted Source & Reference Assets (PRs #537, #538, #539)
 
-All adapted Python reference modules (`integrations/clinical-evidence-python`, package `medscale_clinical` v0.4.0, generated via `scripts/vendor_openmed_v4.py`), zero-dependency TypeScript SDK (`integrations/medscale-sdk-ts`, `@medscale/sdk`), conformance vector sets, and clean-room native Rust implementations are derived from or held to pinned Apache-2.0 upstream commits with full notice preservation and product identity separation (while keeping immutable HuggingFace `OpenMed/...` `repo_id` lookup keys).
+All adapted Python reference modules (`integrations/clinical-evidence-python`, package `medscale_clinical` v1.0.0, originally imported via the retired one-time `scripts/vendor_openmed_v4.py` script; see [`docs/identity/PROVENANCE_AND_ATTRIBUTION.md`](../identity/PROVENANCE_AND_ATTRIBUTION.md)), zero-dependency TypeScript SDK (`integrations/medscale-sdk-ts`, `@medscale/sdk`), conformance vector sets, and clean-room native Rust implementations are derived from or held to pinned Apache-2.0 upstream commits with full notice preservation and product identity separation (while keeping immutable HuggingFace `OpenMed/...` `repo_id` lookup keys).
 
 ### Pinned Upstream Commits
 

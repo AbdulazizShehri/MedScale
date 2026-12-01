@@ -307,7 +307,7 @@ pub struct CatalogFilter {
     pub format: Option<String>,
     pub architecture: Option<String>,
     pub license_claim: Option<String>,
-    /// OpenMed size tier (`Tiny`, `Small`, `Base`, `Medium`, `Large`,
+    /// Model catalog size tier (`Tiny`, `Small`, `Base`, `Medium`, `Large`,
     /// `XLarge`); rows without a tier never match a tier filter.
     pub tier: Option<String>,
     pub device_fit: Option<DeviceFit>,

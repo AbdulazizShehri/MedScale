@@ -1,4 +1,4 @@
-//! Consolidated Wave 1 OpenMed v4.0.0 Model Ecosystem conformance & runtime tests.
+//! Consolidated MedScale v4 Model Ecosystem conformance & runtime tests.
 
 use std::sync::atomic::AtomicBool;
 

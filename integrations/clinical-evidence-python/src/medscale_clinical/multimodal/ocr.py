@@ -296,7 +296,7 @@ def _lookup_language(mapping: Mapping[str, str], code: str) -> str:
     except KeyError:
         raise ValueError(
             f"Unsupported OCR language {code!r}. "
-            f"Supported OpenMed language codes: {', '.join(SUPPORTED_OCR_LANGUAGES)}."
+            f"Supported MedScale language codes: {', '.join(SUPPORTED_OCR_LANGUAGES)}."
         ) from None
 
 

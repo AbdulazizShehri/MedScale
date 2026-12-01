@@ -582,7 +582,7 @@ fn cli_wave_g_skills_python_worker_batch_and_keepalive_serve() {
     );
     assert!(hard_srv.wait().expect("wait hard_srv").success());
 
-    // 4. Supervised Python worker CLI (`medscale python-worker`) when Python is available
+    // 4. Supervised clinical evidence worker CLI (`medscale worker` & legacy `python-worker` alias)
     let py_src_root = repo_root
         .join("integrations")
         .join("clinical-evidence-python")
@@ -593,7 +593,7 @@ fn cli_wave_g_skills_python_worker_batch_and_keepalive_serve() {
     if py_cfg.python_exe.is_some() && py_cfg.package_src_root.is_some() {
         let ucum = Command::new(bin)
             .args([
-                "python-worker",
+                "worker",
                 "ucum",
                 "--src-root",
                 &py_src_arg,
@@ -606,7 +606,7 @@ fn cli_wave_g_skills_python_worker_batch_and_keepalive_serve() {
                 "--json",
             ])
             .output()
-            .expect("run python-worker ucum");
+            .expect("run worker ucum");
         assert!(
             ucum.status.success(),
             "stderr={}",
@@ -630,7 +630,7 @@ fn cli_wave_g_skills_python_worker_batch_and_keepalive_serve() {
                 "--json",
             ])
             .output()
-            .expect("run python-worker extract");
+            .expect("run python-worker extract alias");
         assert!(
             spec.status.success(),
             "stderr={}",

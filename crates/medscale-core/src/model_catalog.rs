@@ -27,7 +27,7 @@ pub struct CatalogQuery {
     pub format: Option<String>,
     pub architecture: Option<String>,
     pub license_claim: Option<String>,
-    /// OpenMed size tier, for example `Tiny` or `Base`.
+    /// Model catalog size tier, for example `Tiny` or `Base`.
     pub tier: Option<String>,
     /// `cpu_portable`, `apple_silicon_only` or `unknown`.
     pub device_fit: Option<String>,
@@ -448,7 +448,7 @@ fn load_or_bundled(
     }
 }
 
-/// Wave 1 (OpenMed v4.0.0): hardware-tier recommendation query across local or bundled catalog.
+/// MedScale v4: hardware-tier recommendation query across local or bundled catalog.
 pub fn catalog_recommend(
     request: &medscale_contracts::model_catalog::ModelCatalogRecommendRequest,
 ) -> Result<medscale_contracts::model_catalog::ModelCatalogRecommendResponse, ModelCatalogError> {
@@ -487,7 +487,7 @@ pub fn catalog_recommend(
     )
 }
 
-/// Wave 1 (OpenMed v4.0.0): renders a MedScale Model Card for a catalog repository.
+/// MedScale v4: renders a MedScale Model Card for a catalog repository.
 pub fn catalog_model_card(
     request: &medscale_contracts::model_catalog::ModelCatalogCardRequest,
 ) -> Result<medscale_contracts::model_catalog::ModelCatalogCardResponse, ModelCatalogError> {
@@ -515,7 +515,7 @@ pub fn catalog_model_card(
     )
 }
 
-/// Wave 1 (OpenMed v4.0.0) + Wave C: evaluates RAM & disk preflight fit against a catalog model.
+/// MedScale v4: evaluates RAM & disk preflight fit against a catalog model.
 /// When `available_ram_mb <= 0.0`, `free_disk_mb <= 0.0`, or `device_tier == "auto"`, populates
 /// live host OS telemetry via `medscale_pack::detect_host_preflight_context` (zero `psapi.dll`).
 pub fn catalog_preflight(
@@ -583,7 +583,7 @@ pub fn catalog_preflight(
     )
 }
 
-/// Wave 1 (OpenMed v4.0.0): computes structural manifest diff across two snapshots.
+/// MedScale v4: computes structural manifest diff across two snapshots.
 pub fn catalog_manifest_diff(
     request: &medscale_contracts::model_catalog::ModelCatalogManifestDiffRequest,
 ) -> Result<medscale_contracts::model_catalog::ModelCatalogManifestDiffResponse, ModelCatalogError>

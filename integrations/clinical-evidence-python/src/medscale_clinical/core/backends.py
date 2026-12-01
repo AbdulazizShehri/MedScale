@@ -443,7 +443,7 @@ def resolve_privacy_filter_model(
         target = _torch_fallback_for(model_name)
         if model_name not in _warned_substitutions:
             warnings.warn(
-                f"OpenMed: {model_name!r} is an MLX-only artifact and "
+                f"MedScale: {model_name!r} is an MLX-only artifact and "
                 f"cannot run on this host. Substituting "
                 f"{target!r} via Transformers. "
                 "To silence, request the PyTorch model directly.",

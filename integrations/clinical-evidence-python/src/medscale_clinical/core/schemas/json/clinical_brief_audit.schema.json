@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medscale.si/schemas/clinical_brief_audit.schema.json",
-  "title": "OpenMed clinical brief audit record",
+  "title": "MedScale clinical brief audit record",
   "schema_version": 1,
   "type": "object",
   "additionalProperties": false,

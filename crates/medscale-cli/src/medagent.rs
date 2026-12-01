@@ -866,7 +866,7 @@ pub fn run_medagent(action: MedAgentCmd) -> anyhow::Result<()> {
             let nodes: Vec<serde_json::Value> =
                 serde_json::from_str(&nodes_json).map_err(|e| invalid(e.to_string(), json))?;
             dispatch_wave3_medagent(
-                medscale_contracts::openmed_wave3::AgentV4GovernRequest {
+                medscale_contracts::intelligence_interop_v4::AgentV4GovernRequest {
                     operation: "validate_graph".to_owned(),
                     nodes,
                     ..Default::default()
@@ -880,7 +880,7 @@ pub fn run_medagent(action: MedAgentCmd) -> anyhow::Result<()> {
             reviewed,
             json,
         } => dispatch_wave3_medagent(
-            medscale_contracts::openmed_wave3::AgentV4GovernRequest {
+            medscale_contracts::intelligence_interop_v4::AgentV4GovernRequest {
                 operation: "check_phase".to_owned(),
                 current_phase: Some(from),
                 target_phase: Some(to),
@@ -890,7 +890,7 @@ pub fn run_medagent(action: MedAgentCmd) -> anyhow::Result<()> {
             json,
         ),
         MedAgentCmd::ScanInjection { text, json } => dispatch_wave3_medagent(
-            medscale_contracts::openmed_wave3::AgentV4GovernRequest {
+            medscale_contracts::intelligence_interop_v4::AgentV4GovernRequest {
                 operation: "scan_injection".to_owned(),
                 text: Some(text),
                 strict: true,
@@ -908,7 +908,7 @@ pub fn run_medagent(action: MedAgentCmd) -> anyhow::Result<()> {
             let evidence: Vec<serde_json::Value> =
                 serde_json::from_str(&evidence_json).map_err(|e| invalid(e.to_string(), json))?;
             dispatch_wave3_medagent(
-                medscale_contracts::openmed_wave3::AgentV4GovernRequest {
+                medscale_contracts::intelligence_interop_v4::AgentV4GovernRequest {
                     operation: "prior_auth_draft".to_owned(),
                     requirements,
                     evidence,
@@ -925,7 +925,7 @@ pub fn run_medagent(action: MedAgentCmd) -> anyhow::Result<()> {
             let criteria: Vec<serde_json::Value> =
                 serde_json::from_str(&criteria_json).map_err(|e| invalid(e.to_string(), json))?;
             dispatch_wave3_medagent(
-                medscale_contracts::openmed_wave3::AgentV4GovernRequest {
+                medscale_contracts::intelligence_interop_v4::AgentV4GovernRequest {
                     operation: "trial_eligibility_draft".to_owned(),
                     trial_id: Some(trial_id),
                     criteria,
@@ -938,7 +938,7 @@ pub fn run_medagent(action: MedAgentCmd) -> anyhow::Result<()> {
 }
 
 fn dispatch_wave3_medagent(
-    req: medscale_contracts::openmed_wave3::AgentV4GovernRequest,
+    req: medscale_contracts::intelligence_interop_v4::AgentV4GovernRequest,
     json: bool,
 ) -> anyhow::Result<()> {
     let mut session = medscale_core::CliSession::connect_wave3_studio("cli-medagent-wave3")

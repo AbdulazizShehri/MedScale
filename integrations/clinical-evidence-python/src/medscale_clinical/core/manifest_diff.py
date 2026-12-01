@@ -520,7 +520,7 @@ def _render_registry_cards(
                 raise ValueError("model-card generator notice is missing")
             title = f"{slot} {pointer_name.replace('_', '-')} registry checkpoint"
             description = (
-                f"Manifest-backed model metadata for the OpenMed {slot} "
+                f"Manifest-backed model metadata for the MedScale {slot} "
                 f"{pointer_name.replace('_', '-')} registry pointer targeting "
                 f"{repo_id}."
             )
