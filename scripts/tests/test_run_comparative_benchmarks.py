@@ -1,9 +1,17 @@
 """Unit tests for ONNX comparative benchmark output parsing."""
 from __future__ import annotations
 
+from pathlib import Path
 import unittest
+from unittest import mock
 
-from scripts.run_comparative_benchmarks import BENCH_LINE_RE, SNAPSHOT_LINE_RE, STAGES_LINE_RE
+from scripts.run_comparative_benchmarks import (
+    BENCH_LINE_RE,
+    SNAPSHOT_LINE_RE,
+    STAGES_LINE_RE,
+    _summarize_samples_ms,
+    run_ort_bench,
+)
 
 
 class ComparativeBenchmarkParserTests(unittest.TestCase):
@@ -25,6 +33,31 @@ class ComparativeBenchmarkParserTests(unittest.TestCase):
         self.assertIsNotNone(m)
         self.assertEqual(m.group(2), "8")
         self.assertEqual(m.group(5), "68.450")
+
+    def test_summarize_samples_ms(self):
+        stats = _summarize_samples_ms([10.0, 20.0, 30.0, 40.0, 50.0])
+        self.assertEqual(stats["iters"], 5)
+        self.assertEqual(stats["min_ms"], 10.0)
+        self.assertEqual(stats["p50_ms"], 30.0)
+        self.assertEqual(stats["mean_ms"], 30.0)
+        self.assertEqual(stats["p95_ms"], 50.0)
+        self.assertEqual(stats["max_ms"], 50.0)
+
+    def test_run_ort_bench_invokes_python_and_parses_json(self):
+        sample = {"onnxruntime_version": "1.32.0", "runs": [{"threads": 8, "prepare_ms": 110.2}]}
+        fake_proc = mock.Mock(stdout=str(sample).replace("'", '"'))
+        with mock.patch("scripts.run_comparative_benchmarks.subprocess.run", return_value=fake_proc) as run_mock:
+            out = run_ort_bench(
+                ort_python=Path("ort-python"),
+                snapshot_dir=Path("snap"),
+                onnx_file="model.onnx",
+                sample_text="hello",
+                iters=10,
+                threads=[8, 1],
+            )
+        run_mock.assert_called_once()
+        self.assertEqual(out["onnxruntime_version"], "1.32.0")
+        self.assertEqual(out["runs"][0]["threads"], 8)
 
 
 if __name__ == "__main__":

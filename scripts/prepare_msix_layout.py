@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -29,6 +30,7 @@ QUAD_VERSION_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-
 IDENTITY_NAME_RE = re.compile(r"^(?!.*\.\.)[A-Za-z0-9.-]{3,50}$")
 PUBLISHER_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]*=.+")
 DEFAULT_TEMPLATE = Path(__file__).resolve().parents[1] / "packaging" / "windows-msix" / "AppxManifest.template.xml"
+DEFAULT_ICONS_DIR = Path(__file__).resolve().parents[1] / "packaging" / "windows-msix" / "assets"
 REQUIRED_PLACEHOLDERS = (
     "__MSIX_IDENTITY_NAME__",
     "__MSIX_PUBLISHER__",
@@ -270,10 +272,36 @@ def _render_and_validate_manifest(
     return rendered
 
 
+def find_makeappx(arch: str = "x64") -> str | None:
+    """Locate MakeAppx.exe on PATH or in installed Windows 10/11 SDK directories."""
+    on_path = shutil.which("makeappx") or shutil.which("MakeAppx.exe")
+    if on_path:
+        return on_path
+    if os.name != "nt":
+        return None
+    prog_x86 = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+    sdk_bin = prog_x86 / "Windows Kits" / "10" / "bin"
+    if not sdk_bin.is_dir():
+        return None
+    ver_dirs: list[tuple[tuple[int, ...], Path]] = []
+    for entry in sdk_bin.iterdir():
+        if not entry.is_dir():
+            continue
+        parts = entry.name.split(".")
+        if parts and all(p.isdigit() for p in parts):
+            ver_dirs.append((tuple(int(p) for p in parts), entry))
+    for _, ver_dir in sorted(ver_dirs, reverse=True):
+        for candidate_arch in (arch, "x64", "arm64"):
+            candidate = ver_dir / candidate_arch / "makeappx.exe"
+            if candidate.is_file():
+                return str(candidate)
+    return None
+
+
 def prepare_msix_layout(
     *,
     exe_path: Path,
-    icons_dir: Path,
+    icons_dir: Path | None = None,
     out_dir: Path,
     version: str,
     arch: str = "x64",
@@ -287,18 +315,19 @@ def prepare_msix_layout(
     if arch not in {"x64", "arm64"}:
         raise ValueError(f"unsupported MSIX architecture {arch!r}; expected 'x64' or 'arm64'")
 
+    resolved_arg_icons = icons_dir if icons_dir is not None else DEFAULT_ICONS_DIR
     msix_version = semver_to_msix_version(version)
     clean_name, clean_pub, clean_display = _validate_identity_and_publisher(
         identity_name, publisher, publisher_display
     )
     resolved_exe, resolved_icons, resolved_out, resolved_template = _validate_paths(
-        exe_path=exe_path, icons_dir=icons_dir, out_dir=out_dir, template_path=template_path
+        exe_path=exe_path, icons_dir=resolved_arg_icons, out_dir=out_dir, template_path=template_path
     )
 
     icon_sources: dict[str, Path] = {}
     for target_name, candidates in ICON_ASSET_MAP.items():
         icon_sources[target_name] = _resolve_icon_source(
-            icons_dir, resolved_icons, candidates, target_name=target_name, require_wide=pack
+            resolved_arg_icons, resolved_icons, candidates, target_name=target_name, require_wide=pack
         )
 
     template_text = resolved_template.read_text(encoding="utf-8")
@@ -331,9 +360,9 @@ def prepare_msix_layout(
 
     msix_package: Path | None = None
     if pack:
-        makeappx = shutil.which("makeappx") or shutil.which("MakeAppx.exe")
+        makeappx = find_makeappx(arch)
         if not makeappx:
-            raise RuntimeError("MakeAppx.exe was not found on PATH for --pack")
+            raise RuntimeError("MakeAppx.exe was not found on PATH or in Windows Kits 10 SDK for --pack")
         msix_package = resolved_out.parent / f"MedScale_{msix_version}_{arch}.msix"
         subprocess.run(
             [makeappx, "pack", "/o", "/d", str(resolved_out), "/p", str(msix_package)],
@@ -366,7 +395,12 @@ def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint for staging a non-publishing MedScale MSIX layout."""
     parser = argparse.ArgumentParser(description="Stage a non-publishing MedScale Windows MSIX layout.")
     parser.add_argument("--exe", type=Path, required=True, help="Path to built MedScale Desktop executable.")
-    parser.add_argument("--icons-dir", type=Path, required=True, help="Directory containing PNG icon assets.")
+    parser.add_argument(
+        "--icons-dir",
+        type=Path,
+        default=DEFAULT_ICONS_DIR,
+        help=f"Directory containing PNG icon assets (default: {DEFAULT_ICONS_DIR}).",
+    )
     parser.add_argument("--out-dir", type=Path, required=True, help="Target layout staging directory.")
     parser.add_argument("--version", required=True, help="Release version (semver or 4-part Windows version).")
     parser.add_argument("--arch", default="x64", choices=("x64", "arm64"))

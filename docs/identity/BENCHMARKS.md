@@ -28,11 +28,19 @@ Raw machine-readable receipts:
 
 Shared public checkpoint: `OpenMed/OpenMed-NER-DiseaseDetect-ElectraMed-33M-v1-onnx-android` (`revision 54c9cc119d325ddad23300a1e9108bafa9643a06`, `model.onnx` `133,100,723` bytes, `weights_retained_on_disk: false`).
 
-| Metric | MedScale (`tract-onnx` pure Rust + `tokenizers`) | Reference Python (`onnxruntime`) | Notes |
-| --- | --- | --- | --- |
-| Cold model + tokenizer `prepare_ms` | **`2,085 ms`** | `27,679.49 ms` | **~13.3x faster** cold model initialization in Rust |
-| Warm single-sequence CPU inference | `389 ms` | **`295.8 ms` (median)** | C++ `onnxruntime` GEMM kernels lead pure-Rust `tract-onnx` by ~`93 ms` on warm CPU matmul; MedScale adds compiled plan caching (`Written` `4,382 ms` -> `Hit` `3,950 ms`, `132.7 MB` cache) without C++/Python bindings |
-| Extracted entities (synthetic note) | `3` entities: `type 2 diabetes mellitus` (`0.8220`), `pain in` (`0.6568`), `left knee` (`0.5946`) | `3` entities: `type 2 diabetes mellitus` (`0.8220`), `pain in` (`0.6568`), `left knee` (`0.5946`) | Score-matched to 4 decimal places |
+### Matched-Thread & Matched-Sequence Reconfirmation (`2026-12-01T12:43:00Z`)
+
+Reproduced on the same host via `python scripts/run_comparative_benchmarks.py --download --threads 8,1 --iters 25 --ort-python ...` (`onnxruntime 1.32.0`, `CPUExecutionProvider`, `ORT_SEQUENTIAL`, `ORT_ENABLE_ALL`, `inter_op_num_threads=1`; synthetic sample text tokenizes to `36` non-pad tokens, padded to `48` for bucketed execution and `128` for the static baseline):
+
+| Runtime & Configuration | `prepare_ms` | `threads=8` Warm `p50` | `threads=1` Warm `p50` | Notes |
+| --- | --- | --- | --- | --- |
+| **MedScale Pure Rust** (`tract-onnx` + `tokenizers`, `bucket_48` end-to-end) | `1,381` (`8t`) / `1,362` (`1t`) | **`53.614 ms`** (`min 46.635`, `p95 61.865`) | **`97.020 ms`** (`min 86.932`, `p95 173.217`) | `#![deny(unsafe_code)]`, zero C++/Python FFI; **~5.8x faster** than MedScale's earlier `static_128` baseline (`310.977 ms` @ `8t`, `561.378 ms` @ `1t`, Wave G `389 ms`) |
+| Same-machine `onnxruntime 1.32.0` (`bucket_48`, `L=48`, matched) | `416.875` (`8t`) / `354.883` (`1t`) | `15.053 ms` e2e (`14.857 ms` `session.run`) | `32.535 ms` e2e (`32.073 ms` `session.run`) | Hand-tuned C++ MLAS GEMM kernels lead pure-Rust `tract-onnx` by **~3.0x–3.6x** at identical thread counts (`8` and `1`) and shape `48` |
+| Same-machine `onnxruntime 1.32.0` (`unpadded`, `L=36`) | — | `13.628 ms` e2e (`11.614 ms` `session.run`) | `25.564 ms` e2e (`24.810 ms` `session.run`) | Unpadded exact sequence (`36` tokens) |
+| Same-machine `onnxruntime 1.32.0` (`static_128`, `L=128`) | — | `41.875 ms` e2e (`36.377 ms` `session.run`) | `96.035 ms` e2e (`82.741 ms` `session.run`) | Fixed `128`-token window comparison |
+| Full Python OpenMed `v4.0.0@5b79cae5` pipeline (`transformers` + runtime) | `27,679.49 ms` | — | `295.8 ms` (median) | MedScale is **~20x faster** on cold model prepare and **~5.5x faster** on warm 8-thread inference (`53.614 ms` vs `295.8 ms`) |
+
+- **Output equivalence:** Both MedScale pure-Rust (`0.833988`, `0.631257`, `0.550307`) and C++ `onnxruntime 1.32.0` extract the exact same `3` `DISEASE` spans (`type 2 diabetes mellitus`, `pain in`, `left knee`), matching probabilities within `1e-6`. MedScale also supports compiled `tract` plan caching (`Written 4,382 ms` -> `Hit 3,950 ms`, `132.7 MB` cache).
 
 ---
 

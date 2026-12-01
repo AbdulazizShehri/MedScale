@@ -211,6 +211,64 @@
           }
         ]
       },
+      "equal_thread_onnx_reconfirmation_2026_12_01": {
+        "note": "Matched-thread (intra_op=8 and intra_op=1, inter_op=1) and matched-sequence-length (unpadded L=36, bucket L=48, static L=128) reconfirmation run on the exact same ElectraMed-33M@54c9cc11 snapshot; weights purged after run.",
+        "measured_at_utc": "2026-12-01T12:43:00Z",
+        "onnxruntime_version": "1.32.0",
+        "raw_token_len": 36,
+        "medscale_tract_bucket_48_ms": {
+          "threads_8": {
+            "iters": 25,
+            "prepare_ms": 1381,
+            "min_ms": 46.635,
+            "p50_ms": 53.614,
+            "mean_ms": 55.145,
+            "p95_ms": 61.865,
+            "max_ms": 79.352
+          },
+          "threads_1": {
+            "iters": 25,
+            "prepare_ms": 1362,
+            "min_ms": 86.932,
+            "p50_ms": 97.020,
+            "mean_ms": 110.572,
+            "p95_ms": 173.217,
+            "max_ms": 195.868
+          }
+        },
+        "onnxruntime_cpu_matched_ms": {
+          "threads_8": {
+            "prepare_ms": 416.875,
+            "unpadded_36": {
+              "session_run_p50_ms": 11.614,
+              "end_to_end_p50_ms": 13.628
+            },
+            "bucket_48": {
+              "session_run_p50_ms": 14.857,
+              "end_to_end_p50_ms": 15.053
+            },
+            "static_128": {
+              "session_run_p50_ms": 36.377,
+              "end_to_end_p50_ms": 41.875
+            }
+          },
+          "threads_1": {
+            "prepare_ms": 354.883,
+            "unpadded_36": {
+              "session_run_p50_ms": 24.810,
+              "end_to_end_p50_ms": 25.564
+            },
+            "bucket_48": {
+              "session_run_p50_ms": 32.073,
+              "end_to_end_p50_ms": 32.535
+            },
+            "static_128": {
+              "session_run_p50_ms": 82.741,
+              "end_to_end_p50_ms": 96.035
+            }
+          }
+        }
+      },
       "upstream_prepare_ms": 27679.49,
       "upstream_warm_run_ms_median": 295.8,
       "upstream_entity_count": 3,

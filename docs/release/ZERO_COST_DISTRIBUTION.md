@@ -82,11 +82,11 @@ SignPath Foundation signs open-source Windows binaries for free with a certifica
 | Functionality described on the download page | Met by `medscale.si` |
 | Privacy: no unsolicited telemetry / network calls | Met by design |
 | A matching uninstall for every install method | Met (NSIS per-user uninstaller) |
-| MFA, author/reviewer/approver role split & code-signing policy page | **Founder-owned** during SignPath onboarding |
+| MFA, author/reviewer/approver role split & code-signing policy page | Policy staged at [docs/release/CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) (`PREPARED_NOT_ACTIVE`); MFA & role onboarding remain **Founder-owned** during SignPath onboarding |
 
 **Plan if the founder chooses to apply:**
 1. Publish the first unsigned beta (after founder artifact approval).
-2. Confirm GitHub/SignPath MFA, define maintainer roles, and add a `Code Signing Policy` page citing SignPath Foundation attribution.
+2. Confirm GitHub/SignPath MFA, define maintainer roles, and activate the prepared [Code Signing Policy](CODE_SIGNING_POLICY.md) citing SignPath Foundation attribution upon acceptance.
 3. Submit application at <https://signpath.org/apply>.
 4. Upon acceptance, add SignPath Foundation signing inside `release-candidate.yml` / release workflow with manual approver sign-off.
 
@@ -99,5 +99,5 @@ Microsoft eliminated the individual developer registration fee for Windows apps 
 | Criterion | MedScale assessment |
 |---|---|
 | Direct GitHub Release NSIS & ZIP CLI | Works today at $0 with no third-party store approval (`unsigned` warning disclosed) |
-| Microsoft Store MSIX route | Optional post-beta channel: requires packaging Tauri desktop + `medscale.exe` into MSIX (`fullTrust` / `runFullTrust` desktop-bridge declaration for embedded WebView2 + SQLCipher), Store age/health/privacy disclosures, and founder Partner Center onboarding |
-| Automated MSIX CI status | Not yet enabled; kept non-blocking so the `0.1.0-beta.1` engineering beta does not depend on Partner Center review timelines |
+| Microsoft Store MSIX route | Prepared offline & verified locally (`packaging/windows-msix/`, `scripts/prepare_msix_layout.py --pack` produced unsigned `MedScale_0.1.0.0_x64.msix` from candidate `MedScale.exe`, `23,506,205` bytes, `store_published: false`). Requires founder Partner Center onboarding, Store age/health/privacy disclosures, and countersigning before any Store publication |
+| Automated MSIX CI / Store upload | Intentionally disabled (`PREPARED_LAYOUT_ONLY`); never enabled without explicit founder authorization so `0.1.0-beta.1` never bypasses Partner Center review |
