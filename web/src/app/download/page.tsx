@@ -8,10 +8,11 @@ import { docs, pageMeta } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta("/download/", "Download", "MedScale desktop and CLI for Windows, macOS and Linux. Release status, install guides, checksums and build-from-source steps.");
 
+const stageLabel = publicRelease ? `${publicRelease.version} Beta` : "Not released yet";
 const status = [
-  ["Windows x64", "Desktop app + CLI", "Not released yet", "CI builds and tests an unsigned per-user installer (installed, opened, uninstalled) and a portable zip (opened). Not code-signed."],
-  ["macOS (Apple silicon and Intel)", "Desktop app + CLI", "Not released yet", "CI builds and tests DMGs on Apple silicon and on Intel (installed, opened, removed). Ad-hoc signed, not notarized."],
-  ["Linux (x64 and arm64)", "Desktop app + CLI", "Not released yet", "CI builds and tests .deb packages (installed, opened, removed) and AppImages (opened). Not signed."],
+  ["Windows x64", "Desktop app + CLI", stageLabel, "CI builds and tests an unsigned per-user installer (installed, opened, uninstalled) and a portable zip (opened). Not code-signed."],
+  ["macOS (Apple silicon and Intel)", "Desktop app + CLI", stageLabel, "CI builds and tests DMGs on Apple silicon and on Intel (installed, opened, removed). Ad-hoc signed, not notarized."],
+  ["Linux (x64 and arm64)", "Desktop app + CLI", stageLabel, "CI builds and tests .deb packages (installed, opened, removed) and AppImages (opened). Not signed."],
 ];
 
 export default function Download() {

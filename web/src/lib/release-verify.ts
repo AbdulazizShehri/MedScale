@@ -126,10 +126,24 @@ export async function verifyPlatformAssets(release: PublicRelease, key: Installe
  */
 export async function verifyReleaseRecords(release: PublicRelease, fetcher: Fetcher = fetch): Promise<string[]> {
   const errors: string[] = [];
-  const api = async (path: string) => {
-    const response = await fetcher(`${API}/${path}`, { redirect: "follow", credentials: "omit", headers: { accept: "application/vnd.github+json" } });
+  // Deduplicate shared comment and workflow-run lookups across platforms, and use
+  // GITHUB_TOKEN when running in CI so GitHub REST API rate limits never block checks.
+  const token = fetcher === fetch && typeof process !== "undefined" ? process.env.GITHUB_TOKEN?.trim() : undefined;
+  async function fetchJson(path: string) {
+    const headers: Record<string, string> = { accept: "application/vnd.github+json" };
+    if (token) headers.authorization = `Bearer ${token}`;
+    const response = await fetcher(`${API}/${path}`, { redirect: "follow", credentials: "omit", headers });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response.json();
+  }
+  const cache = new Map<string, ReturnType<typeof fetchJson>>();
+  const api = (path: string) => {
+    let pending = cache.get(path);
+    if (!pending) {
+      pending = fetchJson(path);
+      cache.set(path, pending);
+    }
+    return pending;
   };
   const attempt = async (what: string, run: () => Promise<void>) => {
     try { await run(); } catch (e) { errors.push(`${what}: ${(e as Error).message}`); }

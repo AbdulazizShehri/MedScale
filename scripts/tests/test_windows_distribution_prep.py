@@ -280,3 +280,17 @@ def test_templates_and_signpath_policy_stay_non_publishing() -> None:
     assert policy["autoPublish"] is False
     assert policy["trustedBuildEnvironment"]["requireImmutableSourceSha"] is True
     assert policy["verificationRequirements"]["requireFounderExplicitApproval"] is True
+
+
+def test_verify_signpath_readiness_and_ephemeral_ps1_guard() -> None:
+    import verify_signpath_readiness  # noqa: E402
+
+    summary = verify_signpath_readiness.verify_signpath_readiness(REPO_ROOT)
+    assert summary["signpath_status"] == "PREPARED_NOT_ACTIVE"
+    assert summary["auto_publish"] is False
+    assert summary["published_release_tag"] == "v0.1.0-beta.1"
+    assert summary["webpki_roots_disclosed"] is True
+
+    ps1 = (REPO_ROOT / "scripts" / "qualify_msix_package_identity.ps1").read_text(encoding="utf-8")
+    assert "$env:GITHUB_ACTIONS -ne 'true'" in ps1
+    assert "$env:MEDSCALE_ALLOW_EPHEMERAL_RUNNER_CERT -ne '1'" in ps1

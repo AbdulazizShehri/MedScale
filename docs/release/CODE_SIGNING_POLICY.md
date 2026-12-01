@@ -8,7 +8,7 @@
 
 ## 1. Planned SignPath Foundation OSS Integration
 
-MedScale intends to apply for free open-source Windows code signing through **SignPath Foundation** after the founder publishes the first unsigned `0.1.0-beta.1` release (`https://signpath.org/apply`). Nothing in this repository implies SignPath acceptance before onboarding is completed and approved by the founder.
+MedScale has satisfied SignPath Foundation's pre-application public release prerequisites (`v0.1.0-beta.1` published as an immutable unsigned GitHub Release at [`v0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1), described on `https://medscale.si/download/`), and is ready for founder submission at [`https://signpath.org/apply`](https://signpath.org/apply) using [`docs/release/SIGNPATH_APPLICATION_PACKET.md`](SIGNPATH_APPLICATION_PACKET.md) (verified via `scripts/verify_signpath_readiness.py`). Nothing in this repository implies SignPath acceptance before onboarding is completed and approved by the founder.
 
 Upon active onboarding:
 - **Public SignPath attribution (mandatory once active):**  

@@ -2,9 +2,9 @@
 
 ## Scope and support status
 
-MedScale is an **unsigned engineering preview**. It runs on synthetic workspaces and on lawfully sourced **non-patient** recordings a user deliberately chooses. It is not authorized for real patient data, clinical decisions or production deployment. Current gates: `RELEASE_READY = false`, `REAL_PHI_AUTHORIZATION = NOT_AUTHORIZED`, `TAURI_WEBVIEW_PRIVACY_QUALIFICATION = OPEN` ([external gates](docs/qualification/EXTERNAL_GATES.md)). Known risks are in the [Beta readiness report](docs/beta/BETA_READINESS.md). Open-source availability is not a warranty, a vulnerability-free claim or a commitment to support any particular release.
+MedScale `0.1.0-beta.1` is a **public unsigned engineering beta** (Windows/Linux/CLI binaries are unsigned; macOS DMGs are ad-hoc signed and not notarized). It runs on synthetic workspaces and on lawfully sourced **non-patient** recordings a user deliberately chooses. It is not authorized for real patient data, clinical decisions or production deployment. Current gates: `RELEASE_READY = false`, `REAL_PHI_AUTHORIZATION = NOT_AUTHORIZED`, `TAURI_WEBVIEW_PRIVACY_QUALIFICATION = OPEN` ([external gates](docs/qualification/EXTERNAL_GATES.md)). Known risks are in the [Beta readiness report](docs/beta/BETA_READINESS.md). Open-source availability is not a warranty, a vulnerability-free claim or a commitment to support any particular release.
 
-There are no currently supported production releases or clinical deployment versions. We review reports against the current `main` branch and qualifying engineering preview builds.
+There are no clinical or production deployment versions. We triage security reports against `main`, the published [`v0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1) immutable release (`3341ddb9f9d0ce15d6cee1326dd3ad2dabd8105d`), and ongoing qualification builds.
 
 ## Report vulnerabilities privately
 

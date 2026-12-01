@@ -16,9 +16,9 @@ export interface ReleaseAsset { name: string; browser_download_url: string; size
  * release qualification and the founder approves those exact artifacts. Each
  * installer's signing state is recorded per platform in release-manifest.json and
  * shown to visitors, so the gate never implies a signature that doesn't exist.
- * Nothing is approved yet, so this list is empty.
+ * When no release is qualified, this list stays empty.
  */
-export const QUALIFIED_RELEASE_TAGS: readonly string[] = [];
+export const QUALIFIED_RELEASE_TAGS: readonly string[] = ["v0.1.0-beta.1"];
 
 export function detectPlatform(platform: string): Platform {
   const p = platform.toLowerCase();

@@ -405,3 +405,26 @@ test("a download without a package manifest needs its SBOM and notices in the ch
   assert.match(await run(`${digest(bytes)}  ${file.fileName}\n`), /SBOM isn't in the checksums file/);
   assert.match(await run(good.replace(digest("notices"), "0".repeat(64))), /notices isn't in the checksums file/);
 });
+
+test("verifyReleaseRecords deduplicates shared comment and qualification run requests", async () => {
+  const baseWin = records().release.platforms.windows!;
+  const { release, fetcher } = records({
+    approvalBody: `GO.\nAPPROVE ${baseWin.sha256}\nAPPROVE ${"c".repeat(64)}\nSIGNING windows unsigned\nSIGNING windows-portable unsigned`,
+  });
+  release.platforms["windows-portable"] = {
+    ...baseWin,
+    fileName: "MedScale_0.0.0_x64-portable.zip",
+    url: `https://github.com/AbdulazizShehri/MedScale/releases/download/${TAG}/MedScale_0.0.0_x64-portable.zip`,
+    sha256: "c".repeat(64),
+    companions: { checksums: "SHA256SUMS", sbom: "MedScale_0.0.0_SBOM.cdx.json", notices: "MedScale_0.0.0_windows-x64-notices.zip" },
+  };
+  const counts = new Map<string, number>();
+  const countingFetcher = async (url: string, _init: RequestInit) => {
+    counts.set(url, (counts.get(url) ?? 0) + 1);
+    return fetcher(url);
+  };
+  assert.deepEqual(await verifyReleaseRecords(release, countingFetcher), []);
+  for (const [url, count] of counts.entries()) {
+    assert.equal(count, 1, `expected deduplicated single fetch for ${url}, saw ${count}`);
+  }
+});
