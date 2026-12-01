@@ -78,17 +78,17 @@ SignPath Foundation signs open-source Windows binaries for free with a certifica
 | OSI-approved license for all components, no commercial dual licensing | MedScale is Apache-2.0. **Note:** `webpki-roots` carries `CDLA-Permissive-2.0` (root certificates data license, not OSI software-approved — confirm SignPath Foundation data-asset exception during onboarding). Fonts are OFL-1.1 |
 | No proprietary components | Met. Models are opt-in external downloads, not bundled |
 | Actively maintained | Met |
-| **Already released in the form to be signed** | **Not yet met.** Requires the founder to publish the first unsigned release first |
-| Functionality described on the download page | Met by `medscale.si` |
+| **Already released in the form to be signed** | **Met (`2026-12-01`).** Immutable unsigned [`v0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1) Release (`464747000`) is published |
+| Functionality described on the download page | **Met** by <https://medscale.si/download/> |
 | Privacy: no unsolicited telemetry / network calls | Met by design |
 | A matching uninstall for every install method | Met (NSIS per-user uninstaller) |
-| MFA, author/reviewer/approver role split & code-signing policy page | Policy staged at [docs/release/CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) (`PREPARED_NOT_ACTIVE`); MFA & role onboarding remain **Founder-owned** during SignPath onboarding |
+| MFA, author/reviewer/approver role split & code-signing policy page | Public policy staged at [docs/release/CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) (`PREPARED_NOT_ACTIVE`) and form packet at [SIGNPATH_APPLICATION_PACKET.md](SIGNPATH_APPLICATION_PACKET.md); MFA & onboarding remain **Founder-owned** during SignPath review |
 
 **Plan if the founder chooses to apply:**
-1. Publish the first unsigned beta (after founder artifact approval).
-2. Confirm GitHub/SignPath MFA, define maintainer roles, and activate the prepared [Code Signing Policy](CODE_SIGNING_POLICY.md) citing SignPath Foundation attribution upon acceptance.
-3. Submit application at <https://signpath.org/apply>.
-4. Upon acceptance, add SignPath Foundation signing inside `release-candidate.yml` / release workflow with manual approver sign-off.
+1. Verified prerequisites (`python scripts/verify_signpath_readiness.py`): unsigned `v0.1.0-beta.1` Release is published, `medscale.si/download/` is live, and [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) + [SIGNPATH_APPLICATION_PACKET.md](SIGNPATH_APPLICATION_PACKET.md) are ready.
+2. Confirm GitHub/SignPath MFA, define maintainer roles, and submit the prepared packet at <https://signpath.org/apply>.
+3. Upon acceptance, configure protected `SIGNPATH_*` GitHub environment secrets and add SignPath Foundation signing inside `release-candidate.yml` / release workflow with manual founder approver sign-off.
+4. Activate SignPath Foundation attribution on `CODE_SIGNING_POLICY.md` once signed binaries ship.
 
 MedScale has **not** applied, and nothing here implies SignPath approval. macOS has no equivalent free notarization path without a paid Apple Developer membership.
 
@@ -98,6 +98,6 @@ Microsoft eliminated the individual developer registration fee for Windows apps 
 
 | Criterion | MedScale assessment |
 |---|---|
-| Direct GitHub Release NSIS & ZIP CLI | Works today at $0 with no third-party store approval (`unsigned` warning disclosed) |
-| Microsoft Store MSIX route | Prepared offline & verified locally (`packaging/windows-msix/`, `scripts/prepare_msix_layout.py --pack` produced unsigned `MedScale_0.1.0.0_x64.msix` from candidate `MedScale.exe`, `23,506,205` bytes, `store_published: false`). Requires founder Partner Center onboarding, Store age/health/privacy disclosures, and countersigning before any Store publication |
-| Automated MSIX CI / Store upload | Intentionally disabled (`PREPARED_LAYOUT_ONLY`); never enabled without explicit founder authorization so `0.1.0-beta.1` never bypasses Partner Center review |
+| Direct GitHub Release NSIS & ZIP CLI | Active today at $0 with no third-party store approval (`unsigned` warning disclosed) |
+| Microsoft Store MSIX route | Prepared offline, documented ([MICROSOFT_STORE_SUBMISSION.md](MICROSOFT_STORE_SUBMISSION.md)), and equipped with ephemeral runner package-identity CI ([`.github/workflows/windows-msix-qualification.yml`](../../.github/workflows/windows-msix-qualification.yml), `store_published: false`). Requires founder Partner Center onboarding, reserved `Identity.Name` / `CN=` publisher subject, Store health/privacy disclosures, and Microsoft countersigning before any Store publication |
+| Automated Store upload | Intentionally disabled (`PREPARED_LAYOUT_ONLY`); never enabled without explicit founder Partner Center submission |

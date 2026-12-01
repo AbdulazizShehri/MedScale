@@ -14,7 +14,7 @@
 MedScale is an open-source Rust-first platform built around one governing principle: **Evidence first. Action second.** The trusted Rust Core owns encrypted records, privacy gates, provenance, policy checks, and hash-chained audit logs. The Desktop app, CLI, local loopback HTTP service, and MCP stdio server all present that single Core's verified decisions without cloud lock-in or mandatory accounts.
 
 > [!NOTE]
-> **Beta 0.1.0 is in final product QA (`0.1.0-beta.1` candidate).** Public download links on `medscale.si` remain inactive (`"release": null`; the updated Beta installer candidate is **not newly published**) until explicit founder artifact approval and release publication. Synthetic workspaces and opted-in, licensed nonpatient speech only; **patient records and live clinical deployment are not qualified** (`REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`, `CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`).
+> **MedScale `0.1.0-beta.1` (Public Engineering Beta) is published.** Verified binaries for Windows, macOS, Linux, and the CLI are available on [`https://medscale.si/download/`](https://medscale.si/download/) and [GitHub Releases (`v0.1.0-beta.1`)](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1) (`immutable: true`, SLSA v1 provenance attested; Windows/Linux/CLI binaries are unsigned and macOS DMGs are ad-hoc signed/not notarized — see [`docs/release/ZERO_COST_DISTRIBUTION.md`](docs/release/ZERO_COST_DISTRIBUTION.md) and [`docs/release/CODE_SIGNING_POLICY.md`](docs/release/CODE_SIGNING_POLICY.md)). Synthetic workspaces and opted-in, licensed nonpatient speech only; **patient records and live clinical deployment are not authorized** (`REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`, `CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`, `RELEASE_READY=false`).
 
 ## Core capabilities
 
@@ -68,5 +68,5 @@ The [contribution guide](CONTRIBUTING.md), [engineering guide](docs/engineering/
 ## Working on MedScale
 
 - Product identity architecture, capability matrix, provenance, and benchmarks: [`docs/identity/`](docs/identity/)
-- Final engineering status & release candidate readiness: [`docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md`](docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md)
-- Distribution & zero-cost signing notes: [`docs/release/ZERO_COST_DISTRIBUTION.md`](docs/release/ZERO_COST_DISTRIBUTION.md)
+- Final engineering status & published `v0.1.0-beta.1` verification: [`docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md`](docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md)
+- Distribution, zero-cost signing policy, SignPath packet & Microsoft Store MSIX guide: [`docs/release/ZERO_COST_DISTRIBUTION.md`](docs/release/ZERO_COST_DISTRIBUTION.md) · [`docs/release/CODE_SIGNING_POLICY.md`](docs/release/CODE_SIGNING_POLICY.md) · [`docs/release/SIGNPATH_APPLICATION_PACKET.md`](docs/release/SIGNPATH_APPLICATION_PACKET.md) · [`docs/release/MICROSOFT_STORE_SUBMISSION.md`](docs/release/MICROSOFT_STORE_SUBMISSION.md)

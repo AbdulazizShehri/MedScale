@@ -51,23 +51,45 @@ fn assert_clean(surface: &str, text: &str) {
 fn product_facing_surfaces_present_medscale_first() {
     let intro = readme_intro();
     assert!(intro.starts_with("# MedScale"));
-    // The Beta's useful real-data audio path must not be described as
-    // synthetic-only. Keep explicit release and patient-data limitations.
+    // Keep published release status, signing disclosures, and real-patient /
+    // live clinical boundaries aligned with the immutable v0.1.0-beta.1 release.
     assert!(
-        intro.contains("Beta 0.1.0"),
-        "README must identify its Beta stage"
+        intro.contains("0.1.0-beta.1") && intro.contains("Public Engineering Beta"),
+        "README must identify its published 0.1.0-beta.1 Beta stage"
+    );
+    assert!(
+        intro.contains("v0.1.0-beta.1") && intro.contains("immutable: true"),
+        "README must reference the published immutable v0.1.0-beta.1 release"
+    );
+    assert!(
+        !intro.to_lowercase().contains("not newly published"),
+        "README must not retain stale pre-publication wording"
+    );
+    assert!(
+        intro.contains("unsigned") && intro.contains("not notarized"),
+        "README must disclose unsigned Windows/Linux/CLI and unnotarized macOS status"
     );
     assert!(
         intro.contains("Whisper"),
         "README must mention qualified local ASR"
     );
     assert!(
-        intro.contains("not newly published"),
-        "README must not imply that the new installer was released"
+        intro.contains("Synthetic workspaces and opted-in, licensed nonpatient speech only"),
+        "README must state permitted nonpatient data scope"
     );
     assert!(
-        intro.contains("patient records and live clinical deployment are not qualified"),
+        intro.contains("patient records and live clinical deployment are not authorized"),
         "README must retain material real-patient / clinical boundaries"
+    );
+    assert!(
+        intro.contains("REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED")
+            && intro.contains("CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED")
+            && intro.contains("RELEASE_READY=false"),
+        "README must retain explicit authorization gate markers"
+    );
+    assert!(
+        intro.contains("Apache License 2.0") && intro.contains("THIRD_PARTY_NOTICES.md"),
+        "README must retain Apache-2.0 license and third-party attribution references"
     );
     assert_clean("README introduction", &intro);
 

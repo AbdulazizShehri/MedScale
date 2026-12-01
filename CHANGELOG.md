@@ -8,15 +8,17 @@ Each entry links the pull request that made the change.
 
 ## [Unreleased]
 
-### Added
+- Post-release `medscale.si` download activation, Windows Store MSIX ephemeral package-identity CI, and SignPath Foundation application packet (`v0.1.0-beta.1` distribution follow-through).
 
-- Beta release packet for the `main@f01323c` candidate ([#456](https://github.com/AbdulazizShehri/MedScale/pull/456)).
+## [0.1.0-beta.1] - 2026-12-01
 
-## [0.1.0-beta.1] - not yet released
+Published as an **immutable GitHub pre-release** ([`v0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1), Release ID `464747000`, tag commit `3341ddb9f9d0ce15d6cee1326dd3ad2dabd8105d`, CI run [`46553394643`](https://github.com/AbdulazizShehri/MedScale/actions/runs/46553394643), SLSA v1 attestation [`74436760`](https://github.com/AbdulazizShehri/MedScale/attestations/74436760)) with founder approval at [Issue `#554` comment `7322745260`](https://github.com/AbdulazizShehri/MedScale/issues/554#issuecomment-7322745260). Windows/Linux/CLI binaries remain **unsigned** and macOS DMGs remain **ad-hoc signed / not notarized**. See [RELEASE_CANDIDATE_0.1.0-beta.1.md](docs/release/RELEASE_CANDIDATE_0.1.0-beta.1.md), [MEDSCALE_FINAL_ENGINEERING_STATUS.md](docs/handoff/MEDSCALE_FINAL_ENGINEERING_STATUS.md), and [KNOWN_ISSUES.md](docs/beta/KNOWN_ISSUES.md).
 
-This is a **candidate**, not a published release. It is commit `f01323c`, with the proposed tag `v0.1.0-beta.1`. Nothing has been published, signed or notarized. See the [release packet](docs/beta/RELEASE_PACKET.md) and [known issues](docs/beta/KNOWN_ISSUES.md).
-
-This section covers merged pull requests #380 to #463 that are in that commit. Earlier changes since the last engineering preview are not summarized here yet.
+In addition to PRs `#380`–`#463` below, `v0.1.0-beta.1` (`3341ddb9f9d0ce15d6cee1326dd3ad2dabd8105d`) incorporates PRs `#464`–`#555`, including:
+- 64 MiB Argon2id KDF + transparent header rewrap, secret memory zeroization, crash-dump hardening, keyed HMAC-SHA256 sealed blobs (`k1_` prefix), Browse URL PII guards, sealed WebView helper records with CI `0`-residue assertions, and idle vault auto-lock (`#526`–`#531`).
+- Premium Desktop UI overhaul with accessible data visualizations and Dark/Light AA contrast (`#535`–`#536`).
+- Expanded MedScale clinical intelligence, privacy, multimodal, interop, runtime, skill, MCP, HTTP API, and SDK capabilities (`2,266`-model catalog across `35` languages, `53` PII validators, `25` policy presets, Hijri/Solar Hijri/Bikram Sambat shifting, RTL isolation, `k`/`l`/`t` risk, LOINC/ConText/Sig/SDOH/TNM/PGx/UCUM, pure-Rust multimodal & DICOM PS3.15, FHIR/HL7v2/C-CDA/OMOP/DHIS2/openEHR interop, Candle/tract-onnx/GLiNER/Whisper/T5 runtimes, `74` bundled governed skills, `16`-tool MCP server, Bearer HTTP `medscale serve` with OCC receipts, and unified Python/TypeScript/Go/mobile SDKs; upstream third-party notices in `NOTICE-THIRD-PARTY.md`) (`#537`–`#550`).
+- Complete MedScale product identity consolidation (`audit_medscale_identity.py --strict`), Next.js `16.4.6` security upgrade & fail-closed release activator (`#551`–`#555`).
 
 ### Added
 
@@ -69,5 +71,5 @@ This section covers merged pull requests #380 to #463 that are in that commit. E
 - Remaining recovery test gaps closed ([#426](https://github.com/AbdulazizShehri/MedScale/pull/426)).
 - Beta readiness report, QA matrix and security scope ([#435](https://github.com/AbdulazizShehri/MedScale/pull/435)).
 
-[Unreleased]: https://github.com/AbdulazizShehri/MedScale/compare/f01323c9b3d09e6daf20b5753bbd8fbc54a5d960...main
-[0.1.0-beta.1]: https://github.com/AbdulazizShehri/MedScale/tree/f01323c9b3d09e6daf20b5753bbd8fbc54a5d960
+[Unreleased]: https://github.com/AbdulazizShehri/MedScale/compare/v0.1.0-beta.1...main
+[0.1.0-beta.1]: https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1
