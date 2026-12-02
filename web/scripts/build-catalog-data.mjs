@@ -3,9 +3,17 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import {
+  CATALOG_ALIAS_RE,
+  deriveMedScaleCatalogIdentity,
+  formatCatalogProvenance,
+  hasPublisherToken,
+  normalizeExecutionStatus,
+} from "../src/lib/model-identity.ts";
 
 const root = path.resolve(process.cwd(), "..");
 const catalogFile = path.join(root, "third_party/medscale-model-catalog-v3/models.jsonl");
+const sourceMetaFile = path.join(root, "third_party/medscale-model-catalog-v3/source.json");
 const compatFile = path.join(root, "crates/medscale-pack/src/compatibility.rs");
 const summaryOut = path.resolve("src/generated/models-summary.json");
 const indexOut = path.resolve("public/data/models-index.json");
@@ -33,8 +41,10 @@ const CANONICAL_ARCHS = new Set([
 ]);
 const CATALOG_REPO_ID_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const SAFE_DICT_TOKEN_RE = /^[A-Za-z0-9_-]+$/;
+const SAFE_LICENSE_RE = /^[A-Za-z0-9._-]+$/;
 
 const compatText = fs.readFileSync(compatFile, "utf8");
+const sourceMeta = JSON.parse(fs.readFileSync(sourceMetaFile, "utf8"));
 function extractConstBlock(name) {
   const start = compatText.indexOf(`pub const ${name}:`);
   assert.ok(start >= 0, `Missing ${name} in compatibility.rs`);
@@ -46,6 +56,7 @@ const execRe =
   /ExecutedModel\s*\{\s*repo_id:\s*"([^"]+)",\s*revision:\s*"([^"]+)",\s*runtime:\s*"([^"]+)",\s*weight_file:\s*"([^"]+)",\s*evidence_run:\s*"([^"]+)",?\s*\}/gs;
 for (const m of extractConstBlock("EXECUTED_MODELS").matchAll(execRe)) {
   executedMap.set(m[1], {
+    revision: m[2],
     runtime: m[3],
     weightFile: m[4],
     evidenceRun: m[5],
@@ -188,6 +199,7 @@ const formatsSet = new Set();
 const langsSet = new Set();
 const runtimesSet = new Set();
 const expsSet = new Set();
+const licensesSet = new Set();
 
 const familyCounts = {};
 const taskCounts = {};
@@ -205,14 +217,26 @@ const normalized = rawRows.map((row) => {
   const { kind: exp, runtime } = deriveExpectation(row, archNorm);
   const formats = Array.isArray(row.formats) && row.formats.length ? row.formats : ["unknown"];
   const languages = Array.isArray(row.languages) && row.languages.length ? [...new Set(row.languages)].sort() : [];
-  const lic = String(row.license || "").toLowerCase();
+  const rawLicense = row.license ? String(row.license).trim() : "unspecified";
+  const lic = rawLicense.toLowerCase();
   const status = lic === "apache-2.0" || lic === "mit" ? 1 : 0;
   if (status === 1) discoverableCount++;
   else rightsPendingCount++;
 
+  const identity = deriveMedScaleCatalogIdentity(row.repo_id);
+  assert.match(identity.medscale_catalog_id, CATALOG_ALIAS_RE, `Invalid catalog alias: ${identity.medscale_catalog_id}`);
+  assert.ok(!hasPublisherToken(identity.medscale_catalog_id, identity.source_publisher), `Publisher token leaked in alias: ${identity.medscale_catalog_id}`);
+  assert.ok(!hasPublisherToken(identity.display_name, identity.source_publisher), `Publisher token leaked in display name: ${identity.display_name}`);
+
+  const execEntry = executedMap.get(row.repo_id);
+  const sourceRevision = execEntry ? execEntry.revision : null;
+  const executionStatus = normalizeExecutionStatus(exp, status);
+  const provenance = formatCatalogProvenance(identity.source_repo_id, identity.source_publisher, rawLicense, "en");
+
   familiesSet.add(row.family);
   tasksSet.add(row.task);
   archsSet.add(archNorm);
+  licensesSet.add(rawLicense);
   for (const f of formats) formatsSet.add(f);
   for (const l of languages) langsSet.add(l);
   runtimesSet.add(runtime);
@@ -226,15 +250,29 @@ const normalized = rawRows.map((row) => {
   for (const f of formats) formatCounts[f] = (formatCounts[f] || 0) + 1;
   for (const l of languages) langCounts[l] = (langCounts[l] || 0) + 1;
 
-  const paramsM = typeof row.param_count === "number" ? Math.round((row.param_count / 1e6) * 10) / 10 : null;
+  const parameterCount = typeof row.param_count === "number" && Number.isFinite(row.param_count) ? row.param_count : null;
+  const paramsM = parameterCount !== null ? Math.round((parameterCount / 1e6) * 10) / 10 : null;
   const diskMbTenths = computeDiskMbTenths(row);
   const f1Permille =
     row.benchmark && typeof row.benchmark.micro_f1 === "number" ? Math.round(row.benchmark.micro_f1 * 1000) : null;
 
   return {
     id: row.repo_id,
-    family: row.family,
+    medscale_catalog_id: identity.medscale_catalog_id,
+    display_name: identity.display_name,
+    source_publisher: identity.source_publisher,
+    source_repo_id: identity.source_repo_id,
+    source_revision: sourceRevision,
+    license: rawLicense,
+    architecture: archNorm,
+    model_family: row.family,
     task: row.task,
+    parameter_count: parameterCount,
+    format: formats,
+    runtime_compatibility: runtime,
+    execution_status: executionStatus,
+    provenance,
+    family: row.family,
     arch: archNorm,
     formats,
     languages,
@@ -247,6 +285,10 @@ const normalized = rawRows.map((row) => {
   };
 });
 
+// Semantic collision check across all 2,266 catalog entries.
+assert.equal(new Set(normalized.map((m) => m.medscale_catalog_id)).size, normalized.length, "Collision detected in medscale_catalog_id");
+assert.equal(new Set(normalized.map((m) => m.display_name)).size, normalized.length, "Collision detected in display_name");
+
 const families = [...familiesSet].sort();
 const tasks = [...tasksSet].sort();
 const archs = [...archsSet].sort();
@@ -254,9 +296,13 @@ const formats = [...formatsSet].sort();
 const langs = [...langsSet].sort();
 const runtimes = [...runtimesSet].sort();
 const expectations = [...expsSet].sort();
+const licenses = [...licensesSet].sort();
 
 for (const entry of archs) {
   assert.ok(entry === "other" || CANONICAL_ARCHS.has(entry), `Unexpected normalized architecture token: ${entry}`);
+}
+for (const lic of licenses) {
+  assert.match(lic, SAFE_LICENSE_RE, `Disallowed license token: ${lic}`);
 }
 for (const dict of [families, tasks, formats, langs, runtimes, expectations]) {
   for (const entry of dict) {
@@ -271,6 +317,7 @@ const formatIdx = Object.fromEntries(formats.map((v, i) => [v, i]));
 const langIdx = Object.fromEntries(langs.map((v, i) => [v, i]));
 const runtimeIdx = Object.fromEntries(runtimes.map((v, i) => [v, i]));
 const expIdx = Object.fromEntries(expectations.map((v, i) => [v, i]));
+const licenseIdx = Object.fromEntries(licenses.map((v, i) => [v, i]));
 
 const formatSetMap = new Map();
 const formatSets = [];
@@ -300,6 +347,9 @@ const compactRows = normalized.map((m) => [
   expIdx[m.exp],
   runtimeIdx[m.runtime],
   m.f1Permille,
+  licenseIdx[m.license],
+  m.source_revision,
+  m.parameter_count,
 ]);
 
 // Pick 24 representative models across families, Arabic/multilingual PII, biomedical NER, zero-shot, vision, general
@@ -313,12 +363,9 @@ const pickOne = (pred) => {
   }
 };
 
-// Diversity picks first: Arabic PII executed, General, Vision, ZeroShot executed, multilingual NER/PII, lightweight ElectraMed
-pickOne((m) => m.exp === "executed_tested" && m.languages.includes("ar") && m.family === "PII");
-pickOne((m) => m.family === "General");
-pickOne((m) => m.family === "Vision");
-pickOne((m) => m.family === "ZeroShot" && m.exp === "executed_tested");
-pickOne((m) => m.exp === "executed_tested" && m.id.includes("ElectraMed-33M") && m.runtime === "tract_onnx");
+// Diversity picks first: start on an executed_tested permissive row (ElectraMed-33M ONNX), then representative ZeroShot, NER, PII, General, and Vision checkpoints.
+pickOne((m) => m.exp === "executed_tested" && m.status === 1 && m.id.includes("ElectraMed-33M") && m.runtime === "tract_onnx");
+pickOne((m) => m.family === "ZeroShot" && m.exp === "executed_tested" && m.status === 1);
 pickOne((m) => m.exp === "executed_tested" && m.runtime === "candle_safetensors" && m.family === "NER");
 pickOne((m) => m.exp === "executed_tested" && m.runtime === "candle_mlx" && m.family === "NER");
 pickOne((m) => m.exp === "executed_tested" && m.languages.includes("es") && m.family === "PII");
@@ -326,6 +373,8 @@ pickOne((m) => m.exp === "executed_tested" && m.languages.includes("de") && m.fa
 pickOne((m) => m.exp === "executed_tested" && m.languages.includes("fr") && m.family === "PII");
 pickOne((m) => m.exp === "executed_tested" && m.languages.includes("zh") && m.family === "PII");
 pickOne((m) => m.exp === "executed_tested" && m.languages.includes("hi") && m.family === "PII");
+pickOne((m) => m.family === "General");
+pickOne((m) => m.family === "Vision");
 
 for (const m of normalized) {
   if (featured.length >= 24) break;
@@ -344,7 +393,7 @@ for (const m of normalized) {
 
 const sortEntries = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 
-const summary = {
+const summaryHeader = JSON.stringify({
   totalModels: normalized.length,
   discoverableCount,
   rightsPendingCount,
@@ -353,6 +402,7 @@ const summary = {
   executedCatalogCount: executedMap.size,
   measuredOverBoundCount: overBoundSet.size,
   defectiveExportCount: defectiveSet.size,
+  catalogSnapshotCommit: String(sourceMeta.commit || ""),
   byFamily: sortEntries(familyCounts),
   byTask: sortEntries(taskCounts),
   byExpectation: sortEntries(expectationCounts),
@@ -360,13 +410,17 @@ const summary = {
   byFormat: sortEntries(formatCounts),
   byArch: sortEntries(archCounts),
   byLanguage: sortEntries(langCounts),
-  featured,
-};
+}, null, 2);
+const summaryContent =
+  summaryHeader.slice(0, -2) +
+  ',\n  "featured": [\n' +
+  featured.map((f) => "    " + JSON.stringify(f)).join(",\n") +
+  "\n  ]\n}\n";
 
 fs.mkdirSync(path.dirname(summaryOut), { recursive: true });
 fs.mkdirSync(path.dirname(indexOut), { recursive: true });
 
-fs.writeFileSync(summaryOut, JSON.stringify(summary, null, 2) + "\n", "utf8");
+fs.writeFileSync(summaryOut, summaryContent, "utf8");
 
 // Format index with one compact array entry per line so line/window scanners isolate each quoted repo_id cleanly
 const indexHeader = JSON.stringify({
@@ -377,6 +431,7 @@ const indexHeader = JSON.stringify({
   langs,
   runtimes,
   expectations,
+  licenses,
   formatSets,
   langSets,
 });

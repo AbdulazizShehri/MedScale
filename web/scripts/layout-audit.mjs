@@ -101,7 +101,7 @@ function audit() {
 
   // Mobile/touch target height check
   if (innerWidth < 860) {
-    for (const el of document.querySelectorAll("a, button, summary")) {
+    for (const el of document.querySelectorAll("a, button, select, summary")) {
       if (!visible(el) || el.matches(".skip-link, .text-link")) continue;
       const s = getComputedStyle(el);
       if (s.display === "inline") continue;

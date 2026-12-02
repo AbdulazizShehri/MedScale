@@ -8,8 +8,8 @@ import { pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta(
   "/ar/models/",
-  "فهرس النماذج السريرية",
-  "استعرض 2,266 نموذجاً مفتوحاً للذكاء الطبي عبر 35 لغة مع توضيح شفاف لحدود التشغيل المحلية وحالة النماذج العربية.",
+  "فهرس نماذج MedScale",
+  "استعرض 2,266 نموذجاً طبياً بأسماء ومعرّفات MedScale الموحدة عبر 35 لغة مع توثيق كامل للمصدر والترخيص وحالة النماذج العربية.",
   "ar",
 );
 
@@ -49,7 +49,15 @@ export default function ArabicModelsPage() {
 
       <section className="sec">
         <div className="shell">
-          <h2 className="h2" style={{ marginBlockEnd: "18px" }}>البحث والتصفية في فهرس النماذج</h2>
+          <div className="section-head split">
+            <div>
+              <span className="eyebrow">مستكشف فهرس MedScale</span>
+              <h2 className="h2">ابحث باسم النموذج أو معرّف MedScale أو المهمة أو اللغة أو المصدر.</h2>
+            </div>
+            <p className="lede">
+              اختر أي نموذج لعرض وصف القدرات، وحجم المعاملات، والمصدر والترخيص وسلسلة النسب، وأمر الفحص في CLI.
+            </p>
+          </div>
           <ModelExplorer summary={summary} locale="ar" />
           <div className="actions">
             <Link href="/ar/download/" className="btn btn-primary">

@@ -12,6 +12,7 @@
     "activate-release": "node --experimental-strip-types scripts/activate-release.mjs",
     "audit:layout": "node scripts/layout-audit.mjs",
     "audit:a11y": "node scripts/a11y-audit.mjs",
+    "audit:catalog-ui": "node scripts/catalog-identity-ui-audit.mjs",
     "pretest": "node scripts/build-catalog-data.mjs",
     "test": "node --test --experimental-strip-types src/lib/release.test.ts src/lib/release-manifest-gen.test.ts src/lib/catalog.test.ts src/lib/proof.test.ts"
   },

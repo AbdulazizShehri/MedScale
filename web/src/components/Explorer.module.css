@@ -67,6 +67,18 @@
 .rowBtn:hover:not(:disabled) { background-color: var(--bg-hover); border-color: var(--line-strong); }
 .rowBtn:disabled { opacity: 0.45; cursor: not-allowed; }
 
+.compactBtn {
+  min-height: 30px;
+  padding: 3px 9px;
+  font-size: 0.74rem;
+}
+
+.sortSelect {
+  min-height: 38px;
+  padding: 4px 10px;
+  width: auto;
+}
+
 .modelPickBtn {
   background: transparent;
   border: 0;
@@ -74,12 +86,51 @@
   text-align: start;
   color: var(--ink);
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: 0.94rem;
+  line-height: 1.35;
   cursor: pointer;
+}
+.modelPickBtn:hover { color: var(--blue); }
+
+.inspector {
+  padding: 20px 22px;
+  gap: 14px;
+}
+
+.inspectorMetaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--line);
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.provenanceBox {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background-color: var(--bg-elevated);
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.cliBox {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
 }
 
 @media (max-width: 960px) {
   .toolbar { grid-template-columns: minmax(0, 1fr); }
-  .rowBtn { min-height: 44px; padding: 10px 14px; }
+  .rowBtn, .compactBtn, .sortSelect { min-height: 44px; padding: 10px 14px; }
   .modelPickBtn { min-height: 44px; padding: 8px 0; display: inline-flex; align-items: center; }
 }
