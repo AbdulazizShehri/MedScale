@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
 
+from .catalog_identity import derive_medscale_catalog_identity
 from .model_registry import MANIFEST_PATH, load_manifest_rows
 
 
@@ -45,6 +46,9 @@ class ModelSearchResult:
     license: str | None = None
     reproducibility_hash: str | None = None
     released: str | None = None
+    medscale_catalog_id: str = ""
+    display_name: str = ""
+    source_publisher: str = ""
     manifest_row: Mapping[str, Any] = field(
         default_factory=dict,
         compare=False,
@@ -287,12 +291,22 @@ def _matches_free_text(row: Mapping[str, Any], query: str) -> bool:
         value = row.get(key)
         if value is not None and needle in str(value).casefold():
             return True
+    repo_id = row.get("repo_id")
+    if isinstance(repo_id, str) and repo_id:
+        identity = derive_medscale_catalog_identity(repo_id)
+        if (
+            needle in identity.medscale_catalog_id.casefold()
+            or needle in identity.display_name.casefold()
+        ):
+            return True
     return False
 
 
 def _result_from_row(row: Mapping[str, Any]) -> ModelSearchResult:
+    repo_id = str(row["repo_id"])
+    identity = derive_medscale_catalog_identity(repo_id)
     return ModelSearchResult(
-        repo_id=str(row["repo_id"]),
+        repo_id=repo_id,
         family=_optional_str(row.get("family")),
         task=_optional_str(row.get("task")),
         languages=tuple(str(value) for value in _sequence(row, "languages")),
@@ -311,6 +325,9 @@ def _result_from_row(row: Mapping[str, Any]) -> ModelSearchResult:
         license=_optional_str(row.get("license")),
         reproducibility_hash=_optional_str(row.get("reproducibility_hash")),
         released=_optional_str(row.get("released")),
+        medscale_catalog_id=identity.medscale_catalog_id,
+        display_name=identity.display_name,
+        source_publisher=identity.source_publisher,
         manifest_row=dict(row),
     )
 

@@ -151,6 +151,33 @@ class AuditMedScaleIdentityTests(unittest.TestCase):
             self.assertEqual(len(web_hits), 1)
             self.assertIn("web_out:download.html", web_hits[0].path)
 
+    def test_web_semantic_catalog_audit_flags_source_repo_headers_and_donor_titles(self) -> None:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TEMP")) as tmp:
+            web_out = Path(tmp) / "web-out"
+            models_dir = web_out / "models"
+            models_dir.mkdir(parents=True)
+            (models_dir / "index.html").write_text(
+                '<table><thead><tr><th>Model</th></tr></thead><tbody><tr><td><button data-model-title="true"><span>MedScale Anatomy Medium — 209M</span></button></td></tr></tbody></table>',
+                encoding="utf-8",
+            )
+            self.assertEqual(audit_medscale_identity.audit_web_export_directory(web_out), [])
+
+            (models_dir / "index.html").write_text(
+                '<table><thead><tr><th>Source Repository</th></tr></thead><tbody><tr><td><button data-model-title="true"><span>OpenMed/OpenMed-NER-Tiny</span></button></td></tr></tbody></table>',
+                encoding="utf-8",
+            )
+            bad_hits = audit_medscale_identity.audit_web_export_directory(web_out)
+            codes = {h.match for h in bad_hits}
+            self.assertIn("STALE_COLUMN_HEADER", codes)
+            self.assertIn("MODEL_TITLE_BRAND", codes)
+
+            # Verify models-index.json tuple count & donor-leak checks too.
+            data_dir = web_out / "data"
+            data_dir.mkdir(parents=True)
+            (data_dir / "models-index.json").write_text('{"rows": []}', encoding="utf-8")
+            idx_hits = audit_medscale_identity.audit_web_export_directory(web_out)
+            self.assertIn("ROW_COUNT", {h.match for h in idx_hits})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -126,9 +126,9 @@ pub fn catalog_variants(
     host: Option<&str>,
 ) -> Result<Vec<medscale_pack::VariantChoice>, ModelCatalogError> {
     let catalog = load(manifest, repository, commit)?;
-    if catalog.get(repo_id).is_none() {
-        return Err(ModelCatalogError::NotInCatalog(repo_id.to_owned()));
-    }
+    let row = catalog
+        .resolve(repo_id)
+        .ok_or_else(|| ModelCatalogError::NotInCatalog(repo_id.to_owned()))?;
     let host = match host {
         None => medscale_pack::HostPlatform::current(),
         Some("apple_silicon") => medscale_pack::HostPlatform::AppleSilicon,
@@ -140,7 +140,7 @@ pub fn catalog_variants(
             });
         }
     };
-    Ok(medscale_pack::rank_variants(&catalog, repo_id, host))
+    Ok(medscale_pack::rank_variants(&catalog, &row.repo_id, host))
 }
 
 pub fn query_catalog_snapshot(
@@ -311,6 +311,54 @@ mod tests {
             catalog_variants(&path, "org/fixture", COMMIT, "Org/ner-en", Some("other")).unwrap();
         assert_eq!(ranked.len(), 1);
         assert_eq!(ranked[0].runtime, medscale_pack::VariantRuntime::TractOnnx);
+        // Catalog alias resolves identically to immutable source repo_id.
+        let by_alias = catalog_variants(
+            &path,
+            "org/fixture",
+            COMMIT,
+            "medscale/org-ner-en",
+            Some("other"),
+        )
+        .unwrap();
+        assert_eq!(by_alias, ranked);
+        // Bundled catalog card & preflight resolve medscale/anatomy-medium-209m cleanly.
+        let card = catalog_model_card(
+            &medscale_contracts::model_catalog::ModelCatalogCardRequest {
+                snapshot_path: None,
+                repository: None,
+                commit: None,
+                repo_id: "medscale/anatomy-medium-209m".into(),
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            card.repo_id,
+            "OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M"
+        );
+        assert_eq!(card.medscale_catalog_id, "medscale/anatomy-medium-209m");
+        assert_eq!(card.display_name, "MedScale Anatomy Medium — 209M");
+        assert!(card.markdown.contains("MedScale Anatomy Medium — 209M"));
+        assert!(
+            card.markdown
+                .contains("OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M")
+        );
+        let pre = catalog_preflight(
+            &medscale_contracts::model_catalog::ModelCatalogPreflightRequest {
+                snapshot_path: None,
+                repository: None,
+                commit: None,
+                repo_id: "medscale/anatomy-medium-209m".into(),
+                device_tier: "laptop".into(),
+                available_ram_mb: 16_384.0,
+                free_disk_mb: 20_480.0,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            pre.repo_id,
+            "OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M"
+        );
+        assert_eq!(pre.medscale_catalog_id, "medscale/anatomy-medium-209m");
         // Text generation has no runnable token-classification variant.
         assert!(
             catalog_variants(&path, "org/fixture", COMMIT, "Org/gen", None)
@@ -497,7 +545,7 @@ pub fn catalog_model_card(
         request.commit.as_deref(),
     )?;
     let row = catalog
-        .get(&request.repo_id)
+        .resolve(&request.repo_id)
         .ok_or_else(|| ModelCatalogError::NotInCatalog(request.repo_id.clone()))?;
     let markdown = render_medscale_model_card(row);
     let view = CatalogRowView {
@@ -508,6 +556,8 @@ pub fn catalog_model_card(
     Ok(
         medscale_contracts::model_catalog::ModelCatalogCardResponse {
             medscale_id: row.medscale_id.clone(),
+            medscale_catalog_id: row.medscale_catalog_id.clone(),
+            display_name: row.display_name.clone(),
             repo_id: row.repo_id.clone(),
             markdown,
             row: row_json,
@@ -563,13 +613,15 @@ pub fn catalog_preflight(
         request.commit.as_deref(),
     )?;
     let row = catalog
-        .get(&request.repo_id)
+        .resolve(&request.repo_id)
         .ok_or_else(|| ModelCatalogError::NotInCatalog(request.repo_id.clone()))?;
     let assessment = preflight_model_resources(row, tier, available_ram_mb, free_disk_mb);
     Ok(
         medscale_contracts::model_catalog::ModelCatalogPreflightResponse {
             repo_id: assessment.repo_id,
             medscale_id: assessment.medscale_id,
+            medscale_catalog_id: assessment.medscale_catalog_id,
+            display_name: assessment.display_name,
             device_tier: tier.as_str().to_owned(),
             fits_ram: assessment.fits_ram,
             fits_disk: assessment.fits_disk,

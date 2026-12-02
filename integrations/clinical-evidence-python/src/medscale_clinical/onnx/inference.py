@@ -295,10 +295,13 @@ class OnnxModel:
             else:
                 artifact_dir = path.resolve()
         else:
+            from ..core.model_registry import resolve_model_identifier
+
+            resolved_model_id = resolve_model_identifier(str(model_id))
             snapshot_download = _load_snapshot_download()
             artifact_dir = _download_artifact(
                 snapshot_download,
-                model_id=str(model_id),
+                model_id=resolved_model_id,
                 variant=variant,
                 revision=revision,
                 cache_dir=cache_dir,

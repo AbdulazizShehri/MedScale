@@ -1,3 +1,4 @@
+import { resolveCatalogModelId } from "./catalog-identity";
 import { decodeBioTokenSpans } from "./decoder";
 import {
   assertLocalModelReference,
@@ -131,6 +132,12 @@ export {
   loadOnnxModel,
   loadTokenClassificationPipeline,
 } from "./model-loader";
+export {
+  deriveMedScaleCatalogIdentity,
+  formatCatalogProvenance,
+  resolveCatalogModelId,
+} from "./catalog-identity";
+export type { MedScaleCatalogIdentity } from "./catalog-identity";
 export { MedScaleOfflineError, isOfflineOnly, setOfflineOnly } from "./offline";
 export type { MedScaleOfflineErrorCode } from "./offline";
 export {
@@ -615,19 +622,20 @@ function withAcquisitionPolicy(options: ExtractPiiOptions): ExtractPiiOptions {
   if (options.pipeline !== undefined) {
     return options;
   }
-  const model = options.model ?? DEFAULT_MODEL_ID;
+  const rawModel = options.model ?? DEFAULT_MODEL_ID;
   const loaderOptions: LoadModelOptions = { ...options.loaderOptions };
   if (
     resolveOfflineOnly(options.offlineOnly) ||
     loaderOptions.offlineOnly === true
   ) {
-    assertLocalModelReference(model);
+    assertLocalModelReference(rawModel);
     loaderOptions.offlineOnly = true;
   }
+  const model = resolveCatalogModelId(rawModel);
   if (model === DEFAULT_MODEL_ID && loaderOptions.revision === undefined) {
     loaderOptions.revision = DEFAULT_MODEL_REVISION;
   }
-  return { ...options, loaderOptions };
+  return { ...options, model, loaderOptions };
 }
 
 export async function deidentify(

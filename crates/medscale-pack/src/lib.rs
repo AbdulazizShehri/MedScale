@@ -22,6 +22,7 @@ mod hir_const_matmul;
 mod host_metrics;
 pub mod identifier_validators;
 mod mlx_layout;
+mod model_identity;
 mod onnx_optional_inputs;
 mod onnx_runtime;
 mod pack_runtime;
@@ -84,6 +85,9 @@ pub use hf_snapshot::{
     verify_against_catalog, verify_file,
 };
 pub use mlx_layout::{is_mlx_export, mlx_key};
+pub use model_identity::{
+    MedScaleCatalogIdentity, derive_medscale_catalog_identity, format_catalog_provenance,
+};
 pub use onnx_runtime::{
     DocumentRunOptions, ONNX_TOKEN_CLASSIFIER_RUNTIME_ID, OnnxRuntimeError,
     OnnxTokenClassifierRuntime, PlanCacheOutcome, PrepareStageTimings, PreparedOnnxTokenClassifier,

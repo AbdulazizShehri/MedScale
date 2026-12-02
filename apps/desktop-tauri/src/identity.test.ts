@@ -175,3 +175,44 @@ test("license, provenance and release notice sources are present", () => {
   assert.ok(existsSync(join(repo, "scripts/package-tauri-preview.ps1")));
   assert.ok(existsSync(join(repo, "scripts/package-tauri-release.ps1")));
 });
+
+test("desktop catalog identity derivation covers all 2266 models without collisions or donor tokens", async () => {
+  const { deriveMedScaleCatalogIdentity, formatCatalogProvenance } = await import("./model-identity.ts");
+  const raw = read("third_party/medscale-model-catalog-v3/models.jsonl")
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0);
+  assert.equal(raw.length, 2266);
+  const cids = new Set<string>();
+  const names = new Set<string>();
+  let canonical = "";
+  for (const line of raw) {
+    const row = JSON.parse(line) as { repo_id: string };
+    const id = deriveMedScaleCatalogIdentity(row.repo_id);
+    const pubLower = id.source_publisher.toLowerCase();
+    assert.ok(id.medscale_catalog_id.startsWith("medscale/"), id.medscale_catalog_id);
+    assert.ok(id.display_name.startsWith("MedScale "), id.display_name);
+    assert.ok(
+      !id.medscale_catalog_id.split(/[^a-z0-9]+/).includes(pubLower),
+      `publisher leaked in ${id.medscale_catalog_id}`,
+    );
+    assert.ok(
+      !id.display_name.toLowerCase().split(/[^a-z0-9]+/).includes(pubLower),
+      `publisher leaked in ${id.display_name}`,
+    );
+    assert.ok(!cids.has(id.medscale_catalog_id), `duplicate cid: ${id.medscale_catalog_id}`);
+    assert.ok(!names.has(id.display_name), `duplicate display_name: ${id.display_name}`);
+    cids.add(id.medscale_catalog_id);
+    names.add(id.display_name);
+    canonical += `${id.source_repo_id}\t${id.medscale_catalog_id}\t${id.display_name}\n`;
+  }
+  assert.equal(
+    createHash("sha256").update(canonical).digest("hex"),
+    "4ff5eb3ad3d74f3132fa11f707e8f8b09110d80b675ff8185cca0b23b02bd648",
+  );
+  const sample = deriveMedScaleCatalogIdentity("OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M");
+  assert.equal(sample.medscale_catalog_id, "medscale/anatomy-medium-209m");
+  assert.equal(sample.display_name, "MedScale Anatomy Medium — 209M");
+  const prov = formatCatalogProvenance(sample.source_repo_id, sample.source_publisher, "apache-2.0");
+  assert.match(prov, /does not claim original authorship/);
+  assert.match(prov, /OpenMed\/OpenMed-ZeroShot-NER-Anatomy-Medium-209M/);
+});

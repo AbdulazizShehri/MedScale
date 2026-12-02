@@ -12,7 +12,10 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 from medscale_clinical.core.config import MedScaleConfig, get_config
 from medscale_clinical.core.labels import normalize_label
 from medscale_clinical.core.model_integrity import prepare_model_reference
-from medscale_clinical.core.model_registry import get_model_info
+from medscale_clinical.core.model_registry import (
+    get_model_info,
+    resolve_model_identifier,
+)
 from medscale_clinical.core.models import ModelLoader
 from medscale_clinical.core.offline import is_local_only, network_blocked_if_offline
 from medscale_clinical.utils.validation import validate_confidence_threshold
@@ -184,6 +187,10 @@ def _lookup_model(
     model_id: str, index: ModelIndex, *, family: Optional[str] = None
 ) -> ModelRecord:
     record = resolve_model_record(model_id, family=family, index=index)
+    if record is None and not Path(model_id).expanduser().exists():
+        resolved = resolve_model_identifier(model_id)
+        if resolved != model_id:
+            record = resolve_model_record(resolved, family=family, index=index)
     if record is not None:
         return record
     raise ValueError(f"Model '{model_id}' not found in index.")
@@ -231,7 +238,7 @@ def _run_gliner_inference(
     device = effective_config.device
 
     handle = load_gliner_handle(
-        record.path or record.id,
+        record.path or resolve_model_identifier(record.id),
         cache_dir=cache_dir,
         token=token,
         device=device,
@@ -270,7 +277,7 @@ def _load_native_handle(
     else:
         ensure_gliner_available()
         load_handle = load_gliner_handle
-    reference = record.path or record.id
+    reference = record.path or resolve_model_identifier(record.id)
     local_only = (
         is_local_only(config)
         or Path(reference).is_dir()
@@ -392,7 +399,7 @@ class SpanPipeline:
         self.handle = _load_native_handle(record, config, **options)
         native_config = getattr(self.handle.model, "config", None)
         max_length = getattr(native_config, "max_len", None)
-        self.openmed_max_length = (
+        self.medscale_max_length = (
             max_length
             if type(max_length) is int and 0 < max_length < 1_000_000
             else 512
@@ -495,8 +502,9 @@ def _run_other_inference(
     config: Optional[MedScaleConfig],
 ) -> List[Entity]:
     effective_loader = loader or ModelLoader(config)
+    resolved_model_id = record.path or resolve_model_identifier(request.model_id)
     pipeline = effective_loader.create_pipeline(
-        request.model_id,
+        resolved_model_id,
         task="token-classification",
         aggregation_strategy="simple",
     )

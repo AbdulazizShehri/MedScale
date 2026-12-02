@@ -88,6 +88,7 @@ from .model_registry import (
     get_model_info,
     get_model_suggestions,
     get_models_by_category,
+    resolve_model_identifier,
 )
 from .offline import (
     configure_offline_mode,
@@ -473,7 +474,7 @@ class ModelLoader:
 
         try:
             created_pipeline = backend.create_pipeline(
-                model_name,
+                full_model_name,
                 task=task,
                 aggregation_strategy=aggregation_strategy,
                 use_fast_tokenizer=use_fast_tokenizer,
@@ -765,10 +766,14 @@ class ModelLoader:
         if local_path is not None:
             return str(local_path)
 
-        # Check if it's a registry key
+        # Check if it's a registry key or MedScale catalog alias
         registry_info = get_model_info(model_name)
         if registry_info:
             return registry_info.model_id
+
+        resolved = resolve_model_identifier(model_name)
+        if resolved != model_name:
+            return resolved
 
         # Check if it needs org prefix
         if "/" not in model_name:

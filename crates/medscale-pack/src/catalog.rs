@@ -6,10 +6,13 @@
 //! whether it is downloaded, admitted, runnable, qualified or clinically
 //! validated, which is why every row carries an explicit [`CatalogStatus`].
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+
+use crate::compatibility::executed_model;
+use crate::model_identity::{derive_medscale_catalog_identity, format_catalog_provenance};
 
 /// Upper bounds so a hostile or corrupt manifest cannot exhaust memory.
 pub const MAX_CATALOG_BYTES: usize = 64 * 1024 * 1024;
@@ -56,10 +59,24 @@ pub enum SizeMb {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct CatalogRow {
-    /// Stable first-party MedScale catalog lookup ID, never a model-ownership claim.
+    /// Stable first-party MedScale digest lookup ID, never a model-ownership claim.
     pub medscale_id: String,
+    /// Human-friendly deterministic MedScale catalog alias (`medscale/<slug>`).
+    pub medscale_catalog_id: String,
+    /// User-facing MedScale catalog display title (`MedScale ...`).
+    pub display_name: String,
     /// Actual source repository identity used for verification and download.
     pub repo_id: String,
+    /// Explicit immutable upstream repository identity alias of `repo_id`.
+    pub source_repo_id: String,
+    /// Upstream repository publisher namespace (before `/`).
+    pub source_publisher: String,
+    /// Weight-pinned 40-hex upstream commit SHA when execution evidence exists.
+    pub source_revision: Option<String>,
+    /// Declared SPDX/manifest license string (`unspecified` when missing).
+    pub license: String,
+    /// Explicit provenance disclosure clarifying catalog alias vs upstream authorship.
+    pub provenance: String,
     pub family: String,
     pub task: String,
     pub languages: Vec<String>,
@@ -260,10 +277,27 @@ fn row_from_raw(raw: RawRow, line: usize) -> Result<CatalogRow, CatalogError> {
     };
     // Upstream rows may carry null for these; normalise to explicit values.
     let formats = raw.formats.unwrap_or_default();
+    let identity = derive_medscale_catalog_identity(&raw.repo_id);
+    let source_revision = executed_model(&raw.repo_id).map(|m| m.revision.to_owned());
+    let license = license_claim
+        .clone()
+        .unwrap_or_else(|| "unspecified".to_owned());
+    let provenance = format_catalog_provenance(
+        &identity.source_repo_id,
+        &identity.source_publisher,
+        &license,
+    );
     Ok(CatalogRow {
         disk: disk_size(raw.disk_mb, raw.param_count, &formats),
         device_fit: device_fit(&formats),
         medscale_id: medscale_catalog_id(&raw.repo_id),
+        medscale_catalog_id: identity.medscale_catalog_id,
+        display_name: identity.display_name,
+        source_repo_id: identity.source_repo_id,
+        source_publisher: identity.source_publisher,
+        source_revision,
+        license,
+        provenance,
         repo_id: raw.repo_id,
         family: raw.family,
         task: raw.task,
@@ -324,9 +358,16 @@ impl CatalogFilter {
         };
         let text_ok = self.text.as_deref().is_none_or(|t| {
             let t = t.to_ascii_lowercase();
-            [&row.repo_id, &row.family, &row.task, &row.architecture]
-                .iter()
-                .any(|f| f.to_ascii_lowercase().contains(&t))
+            [
+                &row.display_name,
+                &row.medscale_catalog_id,
+                &row.repo_id,
+                &row.family,
+                &row.task,
+                &row.architecture,
+            ]
+            .iter()
+            .any(|f| f.to_ascii_lowercase().contains(&t))
         });
         let disk_ok = self.max_disk_mb.is_none_or(|max| match row.disk {
             SizeMb::Stated(mb) | SizeMb::Estimated(mb) => mb <= max,
@@ -376,6 +417,10 @@ pub struct CatalogPage<'a> {
 pub struct ModelCatalog {
     pub source: CatalogSource,
     rows: Vec<CatalogRow>,
+    #[serde(skip)]
+    by_catalog_alias: HashMap<String, usize>,
+    #[serde(skip)]
+    by_medscale_id: HashMap<String, usize>,
 }
 
 impl ModelCatalog {
@@ -391,6 +436,8 @@ impl ModelCatalog {
         let mut rows = Vec::new();
         let mut seen = HashSet::new();
         let mut seen_ids = HashSet::new();
+        let mut seen_aliases = HashSet::new();
+        let mut seen_display_names = HashSet::new();
         for (index, line) in text.lines().enumerate() {
             let line_no = index + 1;
             if line.trim().is_empty() {
@@ -406,7 +453,7 @@ impl ModelCatalog {
                 line: line_no,
                 reason: e.to_string(),
             })?;
-            let row = row_from_raw(raw, line_no)?;
+            let mut row = row_from_raw(raw, line_no)?;
             if !seen.insert(row.repo_id.clone()) {
                 return Err(CatalogError::Duplicate {
                     line: line_no,
@@ -419,9 +466,49 @@ impl ModelCatalog {
                     reason: "duplicate MedScale catalog ID".to_owned(),
                 });
             }
+            let short = row
+                .medscale_id
+                .rsplit('-')
+                .next()
+                .unwrap_or("alt")
+                .chars()
+                .take(6)
+                .collect::<String>();
+            if !seen_aliases.insert(row.medscale_catalog_id.clone()) {
+                let base_alias = row.medscale_catalog_id.clone();
+                let mut candidate = format!("{base_alias}-{short}");
+                if !seen_aliases.insert(candidate.clone()) {
+                    candidate = format!("medscale/{}", row.medscale_id);
+                    let mut n = 2usize;
+                    while !seen_aliases.insert(candidate.clone()) {
+                        candidate = format!("medscale/{}-{n}", row.medscale_id);
+                        n += 1;
+                    }
+                }
+                row.medscale_catalog_id = candidate;
+            }
+            if !seen_display_names.insert(row.display_name.clone()) {
+                let base_display = row.display_name.clone();
+                let mut candidate = format!("{base_display} ({short})");
+                if !seen_display_names.insert(candidate.clone()) {
+                    candidate = format!("{base_display} ({})", row.medscale_id);
+                    let mut n = 2usize;
+                    while !seen_display_names.insert(candidate.clone()) {
+                        candidate = format!("{base_display} ({}-{n})", row.medscale_id);
+                        n += 1;
+                    }
+                }
+                row.display_name = candidate;
+            }
             rows.push(row);
         }
         rows.sort_by(|a, b| a.repo_id.cmp(&b.repo_id));
+        let mut by_catalog_alias = HashMap::with_capacity(rows.len());
+        let mut by_medscale_id = HashMap::with_capacity(rows.len());
+        for (idx, row) in rows.iter().enumerate() {
+            by_catalog_alias.insert(row.medscale_catalog_id.to_ascii_lowercase(), idx);
+            by_medscale_id.insert(row.medscale_id.to_ascii_lowercase(), idx);
+        }
         let digest = Sha256::digest(manifest);
         Ok(Self {
             source: CatalogSource {
@@ -430,6 +517,8 @@ impl ModelCatalog {
                 manifest_sha256: digest.iter().map(|b| format!("{b:02x}")).collect(),
             },
             rows,
+            by_catalog_alias,
+            by_medscale_id,
         })
     }
 
@@ -452,6 +541,25 @@ impl ModelCatalog {
             .binary_search_by(|r| r.repo_id.as_str().cmp(repo_id))
             .ok()
             .map(|i| &self.rows[i])
+    }
+
+    /// Resolves either an immutable `source_repo_id`, a human-readable
+    /// `medscale/<slug>` catalog alias, or a `medscale-<24hex>` digest ID to
+    /// its canonical `CatalogRow`.
+    #[must_use]
+    pub fn resolve(&self, identifier: &str) -> Option<&CatalogRow> {
+        let trimmed = identifier.trim();
+        if let Some(row) = self.get(trimmed) {
+            return Some(row);
+        }
+        let lower = trimmed.to_ascii_lowercase();
+        if let Some(&idx) = self.by_catalog_alias.get(&lower) {
+            return self.rows.get(idx);
+        }
+        if let Some(&idx) = self.by_medscale_id.get(&lower) {
+            return self.rows.get(idx);
+        }
+        None
     }
 
     /// Deterministic page (rows ordered by repo id).
@@ -536,6 +644,26 @@ mod tests {
             assert_eq!(a.repo_id, b.repo_id);
         }
         assert_eq!(unique.len(), 10);
+        // Verify resolve() accepts repo_id, medscale_catalog_id, and medscale_id.
+        let sample = &one.rows()[0];
+        assert_eq!(
+            one.resolve(&sample.repo_id).unwrap().repo_id,
+            sample.repo_id
+        );
+        assert_eq!(
+            one.resolve(&sample.medscale_catalog_id).unwrap().repo_id,
+            sample.repo_id
+        );
+        assert_eq!(
+            one.resolve(&sample.medscale_catalog_id.to_ascii_uppercase())
+                .unwrap()
+                .repo_id,
+            sample.repo_id
+        );
+        assert_eq!(
+            one.resolve(&sample.medscale_id).unwrap().repo_id,
+            sample.repo_id
+        );
     }
 
     #[test]
@@ -790,5 +918,27 @@ mod tests {
             catalog.query(&onnx, 0, 1).unwrap().total_matching,
             catalog.query(&arabic, 0, 1).unwrap().total_matching
         );
+    }
+
+    #[test]
+    fn colliding_custom_manifest_aliases_and_display_names_disambiguate_uniquely() {
+        let rows = concat!(
+            r#"{"repo_id":"Alpha/Clinical-NER-X","family":"NER","task":"t","license":"apache-2.0"}"#,
+            "\n",
+            r#"{"repo_id":"Alpha/Clinical_NER_X","family":"NER","task":"t","license":"apache-2.0"}"#,
+            "\n",
+            r#"{"repo_id":"Beta/Alpha-Clinical-NER-X","family":"NER","task":"t","license":"apache-2.0"}"#,
+            "\n",
+        );
+        let c = ModelCatalog::import("s/f", COMMIT, rows.as_bytes()).unwrap();
+        assert_eq!(c.len(), 3);
+        let aliases: HashSet<&str> = c
+            .rows()
+            .iter()
+            .map(|r| r.medscale_catalog_id.as_str())
+            .collect();
+        let names: HashSet<&str> = c.rows().iter().map(|r| r.display_name.as_str()).collect();
+        assert_eq!(aliases.len(), 3);
+        assert_eq!(names.len(), 3);
     }
 }

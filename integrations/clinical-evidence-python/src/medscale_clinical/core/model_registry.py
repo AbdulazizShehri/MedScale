@@ -15,6 +15,7 @@ from types import MappingProxyType
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from . import labels as label_taxonomy
+from .catalog_identity import derive_medscale_catalog_identity
 from .manifest_schema import LANGUAGE_SCRIPT_TARGETS
 from .registry_slots import (
     load_registry_state,
@@ -60,6 +61,13 @@ class ModelInfo:
     released: Optional[str] = None
     provenance: Dict[str, Any] = field(default_factory=dict)
     semantic_version: str = "0.0.0"
+    medscale_catalog_id: str = ""
+    source_publisher: str = ""
+
+    @property
+    def source_repo_id(self) -> str:
+        """Immutable upstream Hugging Face repository ID."""
+        return self.model_id
 
     @property
     def size_mb(self) -> Optional[int]:
@@ -661,11 +669,15 @@ def _split_repo_tokens(repo_id: str) -> List[str]:
     return [token for token in re.split(r"[-_]+", _repo_name(repo_id)) if token]
 
 
-def _clean_model_tokens(tokens: Iterable[str]) -> List[str]:
+def _clean_model_tokens(tokens: Iterable[str], repo_id: str = "") -> List[str]:
+    owner = repo_id.split("/", 1)[0].lower() if "/" in repo_id else ""
+    ignored = {"medscale", "medscale_clinical", "ner", "pii"}
+    if owner:
+        ignored.add(owner)
     cleaned: List[str] = []
     for token in tokens:
         lowered = token.lower()
-        if lowered in {"medscale_clinical", "ner", "pii"}:
+        if lowered in ignored:
             continue
         if _VERSION_RE.match(lowered):
             continue
@@ -751,10 +763,7 @@ def _category_from_row(row: Dict[str, Any]) -> str:
 
 
 def _display_name_from_row(row: Dict[str, Any]) -> str:
-    name = _repo_name(row["repo_id"])
-    name = re.sub(r"^MedScale-", "", name)
-    name = name.replace("-", " ")
-    return re.sub(r"\s+", " ", name).strip()
+    return derive_medscale_catalog_identity(row["repo_id"]).display_name
 
 
 def _specialization_from_row(row: Dict[str, Any], category: str) -> str:
@@ -846,9 +855,10 @@ def _languages_from_row(row: Dict[str, Any]) -> List[str]:
 def _model_info_from_row(row: Dict[str, Any]) -> ModelInfo:
     category = _category_from_row(row)
     languages = _languages_from_row(row)
+    identity = derive_medscale_catalog_identity(row["repo_id"])
     return ModelInfo(
         model_id=row["repo_id"],
-        display_name=_display_name_from_row(row),
+        display_name=identity.display_name,
         category=category,
         specialization=_specialization_from_row(row, category),
         description=_description_from_row(row, category),
@@ -886,6 +896,8 @@ def _model_info_from_row(row: Dict[str, Any]) -> ModelInfo:
         if isinstance(row.get("provenance"), dict)
         else {},
         semantic_version=semantic_version(str(row["repo_id"])),
+        medscale_catalog_id=identity.medscale_catalog_id,
+        source_publisher=identity.source_publisher,
     )
 
 
@@ -1062,7 +1074,7 @@ def _strip_language_tokens(tokens: List[str], row: Dict[str, Any]) -> List[str]:
 
 
 def _pii_registry_key(row: Dict[str, Any]) -> str:
-    tokens = _clean_model_tokens(_split_repo_tokens(row["repo_id"]))
+    tokens = _clean_model_tokens(_split_repo_tokens(row["repo_id"]), row["repo_id"])
     tokens = _strip_language_tokens(tokens, row)
     if tokens and tokens[0].lower() == "privacy":
         tokens = ["privacy_filter"] + tokens[2:] if len(tokens) > 1 else tokens
@@ -1071,7 +1083,7 @@ def _pii_registry_key(row: Dict[str, Any]) -> str:
 
 
 def _ner_registry_key(row: Dict[str, Any]) -> str:
-    tokens = _clean_model_tokens(_split_repo_tokens(row["repo_id"]))
+    tokens = _clean_model_tokens(_split_repo_tokens(row["repo_id"]), row["repo_id"])
     if tokens and tokens[0].lower().endswith("detect"):
         head = tokens[0][:-6]
         tail = tokens[1:]
@@ -1117,7 +1129,7 @@ def _pii_compatibility_aliases(row: Dict[str, Any]) -> List[str]:
     repo_id = row["repo_id"]
     if "privacy-filter-multilingual" in repo_id:
         aliases = []
-        tokens = _clean_model_tokens(_split_repo_tokens(repo_id))
+        tokens = _clean_model_tokens(_split_repo_tokens(repo_id), repo_id)
         if tokens and tokens[0].lower() == "privacy":
             tokens = ["privacy_filter"] + tokens[2:] if len(tokens) > 1 else tokens
         suffix = _slug("_".join(tokens))
@@ -1125,10 +1137,10 @@ def _pii_compatibility_aliases(row: Dict[str, Any]) -> List[str]:
             if lang != "en":
                 aliases.append(f"pii_{lang}_{suffix}")
         return aliases
-    if "/MedScale-PII-" not in repo_id:
+    if not repo_id.startswith("OpenMed/OpenMed-PII-") and "/MedScale-PII-" not in repo_id:
         return []
 
-    tokens = _clean_model_tokens(_split_repo_tokens(repo_id))
+    tokens = _clean_model_tokens(_split_repo_tokens(repo_id), repo_id)
     tokens = _strip_language_tokens(tokens, row)
     no_param_tokens = [token for token in tokens if not _PARAM_RE.match(token)]
     aliases = []
@@ -1298,14 +1310,26 @@ SIZE_RECOMMENDATIONS = {
 
 
 def get_model_info(model_key: str) -> Optional[ModelInfo]:
-    """Get model information by registry key or repo id."""
+    """Get model information by registry key, MedScale alias, or repo id."""
     if model_key in MEDSCALE_MODELS:
         return MEDSCALE_MODELS[model_key]
 
+    normalized = model_key.strip().casefold()
     for model in MEDSCALE_MODELS.values():
-        if model.model_id == model_key:
+        if model.model_id == model_key or (
+            model.medscale_catalog_id
+            and model.medscale_catalog_id.casefold() == normalized
+        ):
             return model
     return None
+
+
+def resolve_model_identifier(identifier: str) -> str:
+    """Resolve a MedScale catalog alias or registry key to its upstream repo id."""
+    info = get_model_info(identifier)
+    if info is not None:
+        return info.model_id
+    return identifier
 
 
 def resolve_draft_model_for(
@@ -1656,10 +1680,19 @@ def _configured_indic_encoder_pii_models(lang: str) -> Dict[str, ModelInfo]:
         if metadata.supports_transliterated_text
         else ""
     )
+    ident = (
+        derive_medscale_catalog_identity(config.source)
+        if "/" in config.source
+        else None
+    )
     return {
         key: ModelInfo(
             model_id=config.source,
             display_name=f"{metadata.display_name} Indic encoder adapter",
+            medscale_catalog_id=(
+                ident.medscale_catalog_id if ident else f"medscale/{_slug(key)}"
+            ),
+            source_publisher=ident.source_publisher if ident else "User-supplied",
             category="Privacy",
             specialization="Indic encoder-backed PII",
             description=(
@@ -1766,10 +1799,21 @@ def _configured_indic_pii_model(lang: str) -> Dict[str, ModelInfo]:
     model_id = configured_indic_ner_model()
     if model_id is None:
         return {}
+    ident = (
+        derive_medscale_catalog_identity(model_id)
+        if "/" in model_id
+        else None
+    )
     return {
         f"pii_{lang}_indic_ner": ModelInfo(
             model_id=model_id,
             display_name=f"{LANGUAGE_NAMES[lang]} Indic NER (optional)",
+            medscale_catalog_id=(
+                ident.medscale_catalog_id
+                if ident
+                else f"medscale/pii-{_slug(lang)}-indic-ner"
+            ),
+            source_publisher=ident.source_publisher if ident else "User-supplied",
             category="Privacy",
             specialization="Indic PER/LOC/ORG de-identification",
             description="User-configured CoNLL-2003 Indic NER adapter",

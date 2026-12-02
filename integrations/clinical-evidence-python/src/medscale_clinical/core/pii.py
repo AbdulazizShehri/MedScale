@@ -343,6 +343,7 @@ _PRIVACY_FILTER_FAMILY_ALIASES = frozenset({"openai-privacy-filter", "privacy-fi
 _TRUSTED_PRIVACY_FILTER_PREFIXES = (
     "openai/privacy-filter",
     "openmed/privacy-filter-",
+    "medscale/privacy-filter-",
 )
 
 
@@ -620,6 +621,11 @@ def _resolve_effective_pii_model(model_name: str, lang: str) -> str:
                 details={"argument": "model_name", "language": lang},
             )
         raise _no_model_error()
+
+    if not Path(model_name).expanduser().exists():
+        from .model_registry import resolve_model_identifier
+
+        model_name = resolve_model_identifier(model_name)
 
     if model_name == _DEFAULT_EN_MODEL and lang != "en":
         resolved = get_default_pii_model(lang)

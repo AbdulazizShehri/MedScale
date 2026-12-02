@@ -98,6 +98,10 @@ pub struct ModelCatalogCardRequest {
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ModelCatalogCardResponse {
     pub medscale_id: String,
+    #[serde(default)]
+    pub medscale_catalog_id: String,
+    #[serde(default)]
+    pub display_name: String,
     pub repo_id: String,
     pub markdown: String,
     pub row: serde_json::Value,
@@ -119,6 +123,10 @@ pub struct ModelCatalogPreflightRequest {
 pub struct ModelCatalogPreflightResponse {
     pub repo_id: String,
     pub medscale_id: String,
+    #[serde(default)]
+    pub medscale_catalog_id: String,
+    #[serde(default)]
+    pub display_name: String,
     pub device_tier: String,
     pub fits_ram: bool,
     pub fits_disk: bool,

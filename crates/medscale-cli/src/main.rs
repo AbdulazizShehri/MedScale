@@ -634,8 +634,11 @@ enum PacksCmd {
         /// Catalog source identity; never inferred from another product.
         #[arg(long)]
         repository: String,
-        #[arg(long)]
-        repo_id: String,
+        #[arg(long, required_unless_present = "model")]
+        repo_id: Option<String>,
+        /// MedScale catalog alias (`medscale/...`) or source repository ID (`owner/name`).
+        #[arg(long, required_unless_present = "repo_id")]
+        model: Option<String>,
         #[arg(long)]
         host: Option<String>,
     },
@@ -676,9 +679,12 @@ enum PacksCmd {
         /// Catalog source identity; never inferred from another product.
         #[arg(long)]
         repository: String,
-        /// Actual model repository ID, in the format provider/model.
-        #[arg(long)]
-        repo_id: String,
+        /// Source model repository ID, in the format provider/model.
+        #[arg(long, required_unless_present = "model")]
+        repo_id: Option<String>,
+        /// MedScale catalog alias (`medscale/...`) or source repository ID (`owner/name`).
+        #[arg(long, required_unless_present = "repo_id")]
+        model: Option<String>,
         #[arg(long, default_value = "model.onnx")]
         onnx_file: String,
         /// Maximum total bytes you approve for this download.
@@ -711,7 +717,7 @@ enum PacksCmd {
         #[arg(long, default_value_t = 20)]
         limit: usize,
     },
-    /// Render a MedScale Model Card for a source repository ID (`owner/name`).
+    /// Render a MedScale Model Card by catalog alias (`medscale/...`) or source repository ID (`owner/name`).
     Card {
         #[arg(long)]
         snapshot: Option<PathBuf>,
@@ -719,8 +725,11 @@ enum PacksCmd {
         commit: Option<String>,
         #[arg(long)]
         repository: Option<String>,
-        #[arg(long)]
-        repo_id: String,
+        #[arg(long, required_unless_present = "model")]
+        repo_id: Option<String>,
+        /// MedScale catalog alias (`medscale/...`) or source repository ID (`owner/name`).
+        #[arg(long, required_unless_present = "repo_id")]
+        model: Option<String>,
         #[arg(long)]
         json: bool,
     },
@@ -1783,13 +1792,15 @@ fn run() -> Result<()> {
                 commit,
                 repository,
                 repo_id,
+                model,
                 host,
             } => {
+                let target_id = select_model_identifier(repo_id, model)?;
                 let variants = medscale_core::model_catalog::catalog_variants(
                     &snapshot,
                     &repository,
                     &commit,
-                    &repo_id,
+                    &target_id,
                     host.as_deref(),
                 )?;
                 println!("{}", serde_json::to_string_pretty(&variants)?);
@@ -1847,6 +1858,7 @@ fn run() -> Result<()> {
                 commit,
                 repository,
                 repo_id,
+                model,
                 onnx_file,
                 approve_bytes,
                 i_consent_to_download,
@@ -1857,6 +1869,7 @@ fn run() -> Result<()> {
                         "refusing to download: pass --i-consent-to-download to approve this acquisition"
                     );
                 }
+                let target_id = select_model_identifier(repo_id, model)?;
                 let bytes = std::fs::read(&snapshot)?;
                 let catalog =
                     medscale_core::model_catalog::import_catalog(&repository, &commit, &bytes)?;
@@ -1864,7 +1877,7 @@ fn run() -> Result<()> {
                     &medscale_core::model_acquisition::live_transport(),
                     &catalog,
                     &medscale_core::model_acquisition::AcquisitionConsent {
-                        repo_id,
+                        repo_id: target_id,
                         onnx_file,
                         approved_bytes: approve_bytes,
                     },
@@ -1900,22 +1913,9 @@ fn run() -> Result<()> {
                 commit,
                 repository,
                 repo_id,
+                model,
                 json,
-            } => {
-                let req = medscale_contracts::model_catalog::ModelCatalogCardRequest {
-                    snapshot_path: snapshot.map(|p| p.display().to_string()),
-                    repository,
-                    commit,
-                    repo_id,
-                };
-                let card = medscale_core::model_catalog::catalog_model_card(&req)?;
-                if json {
-                    println!("{}", serde_json::to_string_pretty(&card)?);
-                } else {
-                    println!("{}", card.markdown);
-                }
-                Ok(())
-            }
+            } => run_packs_card(snapshot, commit, repository, repo_id, model, json),
             PacksCmd::ManifestDiff {
                 old_snapshot,
                 new_snapshot,
@@ -2298,6 +2298,45 @@ fn print_json_or_debug<T: serde::Serialize + std::fmt::Debug>(value: &T, json: b
         println!("{value:?}");
     }
     Ok(())
+}
+
+fn run_packs_card(
+    snapshot: Option<PathBuf>,
+    commit: Option<String>,
+    repository: Option<String>,
+    repo_id: Option<String>,
+    model: Option<String>,
+    json: bool,
+) -> Result<()> {
+    let target_id = select_model_identifier(repo_id, model)
+        .map_err(|e| fail_json("invalid_argument", e.to_string(), json))?;
+    let req = medscale_contracts::model_catalog::ModelCatalogCardRequest {
+        snapshot_path: snapshot.map(|p| p.display().to_string()),
+        repository,
+        commit,
+        repo_id: target_id,
+    };
+    let card = medscale_core::model_catalog::catalog_model_card(&req)
+        .map_err(|e| fail_json("card_failed", e.to_string(), json))?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&card)?);
+    } else {
+        println!("{}", card.markdown);
+    }
+    Ok(())
+}
+
+fn select_model_identifier(repo_id: Option<String>, model: Option<String>) -> Result<String> {
+    match (model, repo_id) {
+        (Some(m), Some(r)) if m != r => {
+            bail!(
+                "conflicting identifiers: pass either --model or --repo-id, not two different values"
+            )
+        }
+        (Some(m), _) => Ok(m),
+        (None, Some(r)) => Ok(r),
+        (None, None) => bail!("missing model identifier: pass --model or --repo-id"),
+    }
 }
 
 fn assert_no_secret_markers(text: &str) -> Result<()> {
@@ -2876,5 +2915,155 @@ mod tests {
         );
         session.close_encrypted_vault().unwrap();
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn packs_card_variants_and_acquire_accept_medscale_alias_and_source_repo_id() {
+        let via_model = Cli::try_parse_from([
+            "medscale",
+            "packs",
+            "card",
+            "--model",
+            "medscale/anatomy-medium-209m",
+            "--json",
+        ])
+        .expect("parse card --model");
+        let via_repo = Cli::try_parse_from([
+            "medscale",
+            "packs",
+            "card",
+            "--repo-id",
+            "OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M",
+            "--json",
+        ])
+        .expect("parse card --repo-id");
+
+        let extract_req = |cli: Cli| match cli.command {
+            Commands::Packs {
+                action:
+                    PacksCmd::Card {
+                        snapshot,
+                        commit,
+                        repository,
+                        repo_id,
+                        model,
+                        json,
+                    },
+            } => {
+                assert!(json);
+                medscale_contracts::model_catalog::ModelCatalogCardRequest {
+                    snapshot_path: snapshot.map(|p| p.display().to_string()),
+                    repository,
+                    commit,
+                    repo_id: select_model_identifier(repo_id, model).unwrap(),
+                }
+            }
+            other => panic!("unexpected command parsed: {other:?}"),
+        };
+
+        let card_by_model =
+            medscale_core::model_catalog::catalog_model_card(&extract_req(via_model)).unwrap();
+        let card_by_repo =
+            medscale_core::model_catalog::catalog_model_card(&extract_req(via_repo)).unwrap();
+
+        assert_eq!(
+            card_by_model.medscale_catalog_id,
+            "medscale/anatomy-medium-209m"
+        );
+        assert_eq!(card_by_model.display_name, "MedScale Anatomy Medium — 209M");
+        assert_eq!(
+            card_by_model.repo_id,
+            "OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M"
+        );
+        assert_eq!(
+            serde_json::to_string(&card_by_model).unwrap(),
+            serde_json::to_string(&card_by_repo).unwrap()
+        );
+        assert!(
+            card_by_model
+                .markdown
+                .starts_with("# MedScale Model Card — MedScale Anatomy Medium — 209M")
+        );
+        assert!(
+            card_by_model
+                .markdown
+                .contains("## Source, License & Provenance")
+        );
+
+        assert!(
+            select_model_identifier(
+                Some("OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M".into()),
+                Some("medscale/anatomy-small-166m".into()),
+            )
+            .is_err()
+        );
+
+        assert!(
+            Cli::try_parse_from([
+                "medscale",
+                "packs",
+                "variants",
+                "--snapshot",
+                "catalog.jsonl",
+                "--commit",
+                "1234567890123456789012345678901234567890",
+                "--repository",
+                "owner/catalog",
+                "--model",
+                "medscale/anatomy-medium-209m",
+            ])
+            .is_ok()
+        );
+
+        assert!(
+            Cli::try_parse_from([
+                "medscale",
+                "packs",
+                "acquire",
+                "--snapshot",
+                "catalog.jsonl",
+                "--commit",
+                "1234567890123456789012345678901234567890",
+                "--repository",
+                "owner/catalog",
+                "--model",
+                "medscale/anatomy-medium-209m",
+                "--approve-bytes",
+                "1024",
+                "--out",
+                "out",
+            ])
+            .is_ok()
+        );
+
+        let arg_err = run_packs_card(
+            None,
+            None,
+            None,
+            Some("OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M".into()),
+            Some("medscale/anatomy-small-166m".into()),
+            true,
+        )
+        .unwrap_err();
+        let json_failure = arg_err
+            .downcast_ref::<JsonCliFailure>()
+            .expect("json error");
+        let parsed: serde_json::Value = serde_json::from_str(&json_failure.0).unwrap();
+        assert_eq!(parsed["code"], "invalid_argument");
+
+        let card_err = run_packs_card(
+            None,
+            None,
+            None,
+            None,
+            Some("medscale/missing-model".into()),
+            true,
+        )
+        .unwrap_err();
+        let card_json = card_err
+            .downcast_ref::<JsonCliFailure>()
+            .expect("json error");
+        let card_parsed: serde_json::Value = serde_json::from_str(&card_json.0).unwrap();
+        assert_eq!(card_parsed["code"], "card_failed");
     }
 }

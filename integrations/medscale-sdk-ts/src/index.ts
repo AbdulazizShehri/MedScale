@@ -3,6 +3,11 @@
 
 import { GovernedWorkflowClient, type WorkflowSnapshot, type WorkflowReadOptions, type WorkflowMutationOptions, type WorkflowPollOptions } from "./workflow-client.js";
 export { WorkflowClientError, parseWorkflowResponse, type WorkflowSnapshot, type WorkflowEffect, type WorkflowOutcome, type WorkflowPhase, type WorkflowReadOptions, type WorkflowMutationOptions, type WorkflowPollOptions, type WorkflowMutationOutcome } from "./workflow-client.js";
+export {
+  deriveMedScaleCatalogIdentity,
+  formatCatalogProvenance,
+  type MedScaleCatalogIdentity,
+} from "./catalog-identity.js";
 
 import {
   JOURNEY_WORKFLOW_RESOURCE_TYPES,

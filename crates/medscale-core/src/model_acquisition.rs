@@ -472,7 +472,7 @@ pub fn acquire_snapshot(
     dest_dir: &Path,
 ) -> Result<AcquisitionReport, AcquisitionError> {
     let row: &CatalogRow = catalog
-        .get(&consent.repo_id)
+        .resolve(&consent.repo_id)
         .ok_or_else(|| AcquisitionError::NotInCatalog(consent.repo_id.clone()))?;
     let weight_file = consent.onnx_file.to_ascii_lowercase();
     if !(weight_file.ends_with(".onnx") || weight_file.ends_with(".safetensors")) {
@@ -941,6 +941,21 @@ mod tests {
             assert!(d.join(name).is_file(), "{name}");
         }
         assert!(!d.with_extension("partial").exists());
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn acquires_verified_files_via_medscale_catalog_alias() {
+        let f = fixture(false);
+        let alias = f.catalog.get(REPO).unwrap().medscale_catalog_id.clone();
+        let t = transport(&f, &f.onnx, "cdn-lfs.huggingface.co");
+        let d = dest("alias-ok");
+        let mut c = consent(1_000_000);
+        c.repo_id = alias;
+        let report = acquire_snapshot(&t, &f.catalog, &c, &d).unwrap();
+        assert_eq!(report.repo_id, REPO);
+        assert_eq!(report.revision, SHA);
+        assert!(d.join("model.onnx").is_file());
         let _ = std::fs::remove_dir_all(d);
     }
 
