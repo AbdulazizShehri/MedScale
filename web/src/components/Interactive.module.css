@@ -1,0 +1,138 @@
+.splitStage {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.34fr) minmax(0, 0.66fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.tabColumn {
+  display: grid;
+  gap: 6px;
+}
+
+.tabBtn {
+  width: 100%;
+  text-align: start;
+  display: grid;
+  gap: 2px;
+  padding: 11px 14px;
+  min-height: 46px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background-color: var(--bg-elevated);
+  cursor: pointer;
+}
+.tabBtn:hover { background-color: var(--bg-hover); }
+.tabBtnActive {
+  border-color: var(--blue);
+  background-color: var(--bg-surface);
+}
+.tabBtnMeta { font-size: 0.74rem; color: var(--blue); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.tabBtnTitle { font-size: 0.92rem; color: var(--ink); font-weight: 600; }
+
+.stageCard {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-elevated);
+  overflow: hidden;
+  display: grid;
+}
+
+.stageMeta {
+  padding: 20px 22px;
+  display: grid;
+  gap: 10px;
+  border-block-start: 1px solid var(--line);
+}
+
+.factList {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+
+.codeBox {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--bg-surface);
+  overflow: hidden;
+}
+.codeHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-block-end: 1px solid var(--line);
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+.codeBody {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  font-size: 0.83rem;
+  line-height: 1.58;
+  color: var(--ink);
+  text-align: left;
+  direction: ltr;
+}
+
+.pillTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 18px;
+}
+.pillTab {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background-color: var(--bg-elevated);
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pillTab:hover { background-color: var(--bg-hover); color: var(--ink); }
+.pillTabActive {
+  background-color: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.markSpan {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: var(--blue-soft);
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  font-weight: 600;
+  font-size: 0.84em;
+  margin-inline: 2px;
+}
+
+.barTrack {
+  width: 100%;
+  height: 10px;
+  border-radius: 4px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.barFillBlue { height: 100%; background-color: var(--blue); }
+.barFillMuted { height: 100%; background-color: var(--ink-3); }
+.barFillOrange { height: 100%; background-color: var(--orange); }
+
+@media (max-width: 960px) {
+  .splitStage { grid-template-columns: minmax(0, 1fr); }
+  .tabColumn { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}

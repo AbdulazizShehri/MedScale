@@ -1,0 +1,787 @@
+{
+  "totalModels": 2266,
+  "discoverableCount": 2259,
+  "rightsPendingCount": 7,
+  "languagesCount": 35,
+  "familiesCount": 5,
+  "executedCatalogCount": 1473,
+  "measuredOverBoundCount": 262,
+  "defectiveExportCount": 28,
+  "byFamily": [
+    [
+      "NER",
+      1093
+    ],
+    [
+      "PII",
+      1018
+    ],
+    [
+      "ZeroShot",
+      143
+    ],
+    [
+      "General",
+      9
+    ],
+    [
+      "Vision",
+      3
+    ]
+  ],
+  "byTask": [
+    [
+      "token-classification",
+      2254
+    ],
+    [
+      "text-generation",
+      6
+    ],
+    [
+      "unknown",
+      3
+    ],
+    [
+      "visual-question-answering",
+      3
+    ]
+  ],
+  "byExpectation": [
+    [
+      "executed_tested",
+      1473
+    ],
+    [
+      "known_unsupported",
+      435
+    ],
+    [
+      "measured_over_bound",
+      262
+    ],
+    [
+      "estimated_over_bound",
+      83
+    ],
+    [
+      "unsupported_task",
+      12
+    ],
+    [
+      "untested",
+      1
+    ]
+  ],
+  "byRuntime": [
+    [
+      "none",
+      793
+    ],
+    [
+      "tract_onnx",
+      630
+    ],
+    [
+      "candle_safetensors",
+      495
+    ],
+    [
+      "candle_mlx",
+      322
+    ],
+    [
+      "candle_gliner",
+      26
+    ]
+  ],
+  "byFormat": [
+    [
+      "pytorch",
+      1512
+    ],
+    [
+      "onnx",
+      753
+    ],
+    [
+      "mlx-fp",
+      652
+    ],
+    [
+      "mlx-8bit",
+      7
+    ],
+    [
+      "mlx-4bit",
+      2
+    ]
+  ],
+  "byArch": [
+    [
+      "bert",
+      754
+    ],
+    [
+      "xlm-roberta",
+      366
+    ],
+    [
+      "deberta-v2",
+      304
+    ],
+    [
+      "modernbert",
+      227
+    ],
+    [
+      "roberta",
+      209
+    ],
+    [
+      "distilbert",
+      204
+    ],
+    [
+      "gliner",
+      91
+    ],
+    [
+      "eurobert",
+      33
+    ],
+    [
+      "qwen",
+      30
+    ],
+    [
+      "clinical-longformer",
+      20
+    ],
+    [
+      "unknown",
+      9
+    ],
+    [
+      "privacy-filter",
+      5
+    ],
+    [
+      "maple-preview",
+      4
+    ],
+    [
+      "privacy-filter-multilingual",
+      2
+    ],
+    [
+      "privacy-filter-multilingual-v2",
+      2
+    ],
+    [
+      "privacy-filter-nemotron",
+      2
+    ],
+    [
+      "privacy-filter-nemotron-v2",
+      2
+    ],
+    [
+      "laneformer",
+      1
+    ],
+    [
+      "ministral-3-3b-instruct-2512-bf16",
+      1
+    ]
+  ],
+  "byLanguage": [
+    [
+      "en",
+      1310
+    ],
+    [
+      "de",
+      106
+    ],
+    [
+      "es",
+      106
+    ],
+    [
+      "fr",
+      106
+    ],
+    [
+      "it",
+      106
+    ],
+    [
+      "nl",
+      106
+    ],
+    [
+      "hi",
+      103
+    ],
+    [
+      "te",
+      102
+    ],
+    [
+      "pt",
+      99
+    ],
+    [
+      "tr",
+      96
+    ],
+    [
+      "vi",
+      27
+    ],
+    [
+      "ja",
+      14
+    ],
+    [
+      "ar",
+      13
+    ],
+    [
+      "am",
+      6
+    ],
+    [
+      "as",
+      6
+    ],
+    [
+      "cs",
+      6
+    ],
+    [
+      "da",
+      6
+    ],
+    [
+      "el",
+      6
+    ],
+    [
+      "gu",
+      6
+    ],
+    [
+      "he",
+      6
+    ],
+    [
+      "id",
+      6
+    ],
+    [
+      "kn",
+      6
+    ],
+    [
+      "mr",
+      6
+    ],
+    [
+      "no",
+      6
+    ],
+    [
+      "or",
+      6
+    ],
+    [
+      "ro",
+      6
+    ],
+    [
+      "sv",
+      6
+    ],
+    [
+      "sw",
+      6
+    ],
+    [
+      "th",
+      6
+    ],
+    [
+      "uk",
+      6
+    ],
+    [
+      "xh",
+      6
+    ],
+    [
+      "zu",
+      6
+    ],
+    [
+      "ko",
+      5
+    ],
+    [
+      "bn",
+      3
+    ],
+    [
+      "zh",
+      3
+    ]
+  ],
+  "featured": [
+    {
+      "id": "OpenMed/laneformer-2b-it-q4-mlx",
+      "family": "General",
+      "task": "text-generation",
+      "arch": "laneformer",
+      "formats": [
+        "mlx-4bit"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": 2320.1,
+      "diskMbTenths": 11063,
+      "status": 0,
+      "exp": "unsupported_task",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/Ministral-3B-MedVL",
+      "family": "Vision",
+      "task": "visual-question-answering",
+      "arch": "ministral-3-3b-instruct-2512-bf16",
+      "formats": [
+        "pytorch"
+      ],
+      "languages": [],
+      "paramsM": 3000,
+      "diskMbTenths": 114441,
+      "status": 1,
+      "exp": "unsupported_task",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M-mlx",
+      "family": "ZeroShot",
+      "task": "token-classification",
+      "arch": "deberta-v2",
+      "formats": [
+        "mlx-fp",
+        "pytorch"
+      ],
+      "languages": [],
+      "paramsM": 209,
+      "diskMbTenths": 3986,
+      "status": 1,
+      "exp": "executed_tested",
+      "runtime": "candle_gliner",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-NER-AnatomyDetect-ElectraMed-33M-v1-onnx-android",
+      "family": "NER",
+      "task": "token-classification",
+      "arch": "bert",
+      "formats": [
+        "onnx"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": 33,
+      "diskMbTenths": 1259,
+      "status": 1,
+      "exp": "executed_tested",
+      "runtime": "tract_onnx",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-NER-AnatomyDetect-BigMed-278M",
+      "family": "NER",
+      "task": "token-classification",
+      "arch": "xlm-roberta",
+      "formats": [
+        "pytorch"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": 278,
+      "diskMbTenths": 10605,
+      "status": 1,
+      "exp": "executed_tested",
+      "runtime": "candle_safetensors",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-NER-AnatomyDetect-BioClinical-108M-mlx",
+      "family": "NER",
+      "task": "token-classification",
+      "arch": "bert",
+      "formats": [
+        "mlx-fp",
+        "pytorch"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": 108,
+      "diskMbTenths": 2060,
+      "status": 1,
+      "exp": "executed_tested",
+      "runtime": "candle_mlx",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-PII-Spanish-BigMed-Large-278M-v1-onnx-android",
+      "family": "PII",
+      "task": "token-classification",
+      "arch": "xlm-roberta",
+      "formats": [
+        "onnx"
+      ],
+      "languages": [
+        "es"
+      ],
+      "paramsM": 278,
+      "diskMbTenths": 10605,
+      "status": 1,
+      "exp": "executed_tested",
+      "runtime": "tract_onnx",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-PII-German-BigMed-Large-278M-v1-onnx-android",
+      "family": "PII",
+      "task": "token-classification",
+      "arch": "xlm-roberta",
+      "formats": [
+        "onnx"
+      ],
+      "languages": [
+        "de"
+      ],
+      "paramsM": 278,
+      "diskMbTenths": 10605,
+      "status": 1,
+      "exp": "executed_tested",
+      "runtime": "tract_onnx",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-PII-French-BigMed-Large-278M-v1-onnx-android",
+      "family": "PII",
+      "task": "token-classification",
+      "arch": "xlm-roberta",
+      "formats": [
+        "onnx"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "paramsM": 278,
+      "diskMbTenths": 10605,
+      "status": 1,
+      "exp": "executed_tested",
+      "runtime": "tract_onnx",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-PII-Hindi-BigMed-Large-278M-v1-onnx-android",
+      "family": "PII",
+      "task": "token-classification",
+      "arch": "xlm-roberta",
+      "formats": [
+        "onnx"
+      ],
+      "languages": [
+        "hi"
+      ],
+      "paramsM": 278,
+      "diskMbTenths": 10605,
+      "status": 1,
+      "exp": "executed_tested",
+      "runtime": "tract_onnx",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/maple-preview-4bit-mlx",
+      "family": "General",
+      "task": "text-generation",
+      "arch": "maple-preview",
+      "formats": [
+        "mlx-4bit",
+        "pytorch"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": null,
+      "diskMbTenths": null,
+      "status": 1,
+      "exp": "unsupported_task",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/maple-preview-4bit-onnx-android",
+      "family": "General",
+      "task": "text-generation",
+      "arch": "maple-preview",
+      "formats": [
+        "onnx"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": null,
+      "diskMbTenths": null,
+      "status": 1,
+      "exp": "unsupported_task",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/maple-preview-4bit-onnx-webgpu",
+      "family": "General",
+      "task": "text-generation",
+      "arch": "maple-preview",
+      "formats": [
+        "onnx"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": null,
+      "diskMbTenths": null,
+      "status": 1,
+      "exp": "unsupported_task",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/maple-preview-8bit-mlx",
+      "family": "General",
+      "task": "text-generation",
+      "arch": "maple-preview",
+      "formats": [
+        "mlx-8bit",
+        "pytorch"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": null,
+      "diskMbTenths": null,
+      "status": 1,
+      "exp": "unsupported_task",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/Ministral-3B-Medical-v1",
+      "family": "General",
+      "task": "unknown",
+      "arch": "unknown",
+      "formats": [
+        "pytorch"
+      ],
+      "languages": [],
+      "paramsM": 3000,
+      "diskMbTenths": 114441,
+      "status": 0,
+      "exp": "unsupported_task",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/Ministral-3B-PII-Preview",
+      "family": "General",
+      "task": "text-generation",
+      "arch": "unknown",
+      "formats": [
+        "pytorch"
+      ],
+      "languages": [
+        "ar",
+        "bn",
+        "de",
+        "en",
+        "es",
+        "fr",
+        "hi",
+        "it",
+        "ja",
+        "ko",
+        "nl",
+        "pt",
+        "tr",
+        "zh"
+      ],
+      "paramsM": 3000,
+      "diskMbTenths": 114441,
+      "status": 1,
+      "exp": "unsupported_task",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-ClinicalNER-SuperClinical-Large-434M-v1-onnx-android",
+      "family": "NER",
+      "task": "token-classification",
+      "arch": "deberta-v2",
+      "formats": [
+        "onnx"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": 434,
+      "diskMbTenths": 16556,
+      "status": 1,
+      "exp": "executed_tested",
+      "runtime": "tract_onnx",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-NER-AnatomyDetect-BigMed-278M-mlx",
+      "family": "NER",
+      "task": "token-classification",
+      "arch": "xlm-roberta",
+      "formats": [
+        "mlx-fp",
+        "pytorch"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": 278,
+      "diskMbTenths": 5302,
+      "status": 1,
+      "exp": "known_unsupported",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-NER-AnatomyDetect-BigMed-278M-v1-onnx-android",
+      "family": "NER",
+      "task": "token-classification",
+      "arch": "xlm-roberta",
+      "formats": [
+        "onnx"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": 278,
+      "diskMbTenths": 10605,
+      "status": 1,
+      "exp": "known_unsupported",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-NER-AnatomyDetect-BigMed-560M",
+      "family": "NER",
+      "task": "token-classification",
+      "arch": "xlm-roberta",
+      "formats": [
+        "pytorch"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": 560,
+      "diskMbTenths": 21362,
+      "status": 1,
+      "exp": "known_unsupported",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-NER-AnatomyDetect-BigMed-560M-mlx",
+      "family": "NER",
+      "task": "token-classification",
+      "arch": "xlm-roberta",
+      "formats": [
+        "mlx-fp",
+        "pytorch"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": 560,
+      "diskMbTenths": 10681,
+      "status": 1,
+      "exp": "known_unsupported",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-NER-AnatomyDetect-BigMed-560M-v1-onnx-android",
+      "family": "NER",
+      "task": "token-classification",
+      "arch": "xlm-roberta",
+      "formats": [
+        "onnx"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": 560,
+      "diskMbTenths": 21362,
+      "status": 1,
+      "exp": "known_unsupported",
+      "runtime": "none",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-NER-AnatomyDetect-BioClinical-108M",
+      "family": "NER",
+      "task": "token-classification",
+      "arch": "bert",
+      "formats": [
+        "pytorch"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": 108,
+      "diskMbTenths": 4120,
+      "status": 1,
+      "exp": "executed_tested",
+      "runtime": "candle_safetensors",
+      "f1Permille": null
+    },
+    {
+      "id": "OpenMed/OpenMed-NER-AnatomyDetect-BioClinical-108M-v1-onnx-android",
+      "family": "NER",
+      "task": "token-classification",
+      "arch": "bert",
+      "formats": [
+        "onnx"
+      ],
+      "languages": [
+        "en"
+      ],
+      "paramsM": 108,
+      "diskMbTenths": 4120,
+      "status": 1,
+      "exp": "executed_tested",
+      "runtime": "tract_onnx",
+      "f1Permille": null
+    }
+  ]
+}

@@ -1,24 +1,29 @@
 /**
- * Numbers the site may show. Each one comes from a public file, and
- * `npm run check` recounts them, so a figure here can't drift from its source.
- * None of them measures users, adoption or clinical outcomes: MedScale has no such data yet.
+ * Checked against repository sources on every build by scripts/check-proof.mjs.
  */
 export const PROOF = {
-  /** third_party/medscale-model-catalog-v3/models.jsonl. */
+  /** third_party/medscale-model-catalog-v3/models.jsonl */
   catalogModels: 2266,
   catalogLanguages: 35,
   catalogFamilies: 5,
-  /** EXECUTED_MODELS in crates/medscale-pack/src/compatibility.rs. */
+  /** Permissive license claims (Apache-2.0 / MIT) vs rights-pending in models.jsonl */
+  catalogDiscoverable: 2259,
+  catalogRightsPending: 7,
+  /** crates/medscale-pack/src/compatibility.rs */
   catalogExecuted: 1473,
-  /** MEASURED_OVER_BOUND in the same file. */
   catalogOverBound: 262,
-  /** A floor, not an exact count: #[test] functions in crates/ and the desktop host. */
-  rustTestsFloor: 1300,
-  /** Directories in specs/. */
+  catalogDefective: 28,
+  /** evidence/103-local-model-catalog/wave_g_multifamily_execution_receipts.json */
+  executionReceipts: 1482,
+  uniqueExecutedCheckpoints: 1477,
+  runtimeFamilies: 7,
+  clinicallyValidated: 0,
+  /** integrations/medscale-skills SKILL.md count */
+  clinicalSkills: 74,
+  /** src/lib/release.ts DOWNLOADS entries */
+  releaseDeliverables: 13,
+  /** Directories in specs/ */
   specs: 103,
+  /** Floor (not exact count): non-ignored #[test] / #[tokio::test] functions in crates/ and apps/desktop-tauri */
+  rustTestsFloor: 1300,
 } as const;
-
-/** How the home page shows the catalog count: "large" in the lead row, or "quiet" among the supporting numbers. */
-export const CATALOG_NUMBER: "large" | "quiet" = "quiet";
-
-export const count = (n: number) => n.toLocaleString("en-US");
