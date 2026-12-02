@@ -1,69 +1,200 @@
 "use client";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { asset, github, nav } from "@/lib/site";
-import { Close, GitHub, Menu } from "./Icons";
+import { asset, github, languageSwitchHref, navAr, navEn, type NavGroup } from "@/lib/site";
+import { ChevronDown, Close, GitHub, GlobeIcon, Menu } from "./Icons";
+import styles from "./Header.module.css";
 
-export function Header() {
-  const pathname = usePathname() || "/";
-  const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
+function isGroupActive(pathname: string, g: NavGroup): boolean {
+  if (g.href === "/" || g.href === "/ar/") return pathname === g.href;
+  if (pathname === g.href || pathname.startsWith(g.href)) return true;
+  return Boolean(g.items?.some((item) => pathname === item.href || pathname.startsWith(item.href)));
+}
+
+export function Header({ locale = "en" }: { locale?: "en" | "ar" }) {
+  const pathname = usePathname() || (locale === "ar" ? "/ar/" : "/");
+  const isAr = locale === "ar";
+  const groups = isAr ? navAr : navEn;
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    setOpenMenu(null);
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpenMenu(null);
+        setMobileOpen(false);
+      }
+    }
+    function onPointerDown(e: MouseEvent) {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("mousedown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("mousedown", onPointerDown);
+    };
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setOpen(false); toggle.current?.focus(); }
-      // The open menu covers the page, so Tab stays between the toggle and the menu.
-      if (e.key === "Tab" && toggle.current) {
-        const stops = [toggle.current, ...document.querySelectorAll<HTMLElement>("#mobile-menu a")];
-        const first = stops[0], last = stops[stops.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", onKey); };
-  }, [open]);
-
-  useEffect(() => setOpen(false), [pathname]);
-
-  const current = (href: string) => (pathname.replace(/\/?$/, "/").endsWith(href) ? "page" : undefined);
+  const switchHref = languageSwitchHref(pathname, isAr ? "en" : "ar");
+  const downloadHref = isAr ? "/ar/download/" : "/download/";
+  const homeHref = isAr ? "/ar/" : "/";
 
   return (
-    <header className="site-header" data-scrolled={scrolled || open}>
-      <div className="shell header-inner">
-        <Link href="/" className="brand-link" aria-label="MedScale home">
-          <img src={asset("/brand/medscale-horizontal-white.svg")} alt="" width={110} height={18} fetchPriority="high" />
+    <header ref={headerRef} className={styles.siteHeader}>
+      <div className={`shell ${styles.headerInner}`}>
+        <Link className={styles.brandLink} href={homeHref} aria-label={isAr ? "الصفحة الرئيسية لميدسكيل" : "MedScale home"}>
+          <img
+            src={asset("/brand/medscale-horizontal-white.svg")}
+            alt="MedScale"
+            width={132}
+            height={22}
+          />
         </Link>
-        <nav className="main-nav" aria-label="Main">
-          {nav.map((item) => <Link key={item.href} href={item.href} aria-current={current(item.href)}>{item.label}</Link>)}
+
+        <nav className={styles.nav} aria-label={isAr ? "التنقل الرئيسي" : "Main navigation"}>
+          {groups.map((g) => {
+            const isActive = isGroupActive(pathname, g);
+            if (!g.items) {
+              return (
+                <Link
+                  key={g.id}
+                  href={g.href}
+                  aria-current={pathname === g.href ? "page" : undefined}
+                  className={`${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+                >
+                  {g.label}
+                </Link>
+              );
+            }
+            const isOpen = openMenu === g.id;
+            return (
+              <div
+                key={g.id}
+                className={styles.navGroup}
+                onBlur={(e) => {
+                  if (isOpen && !e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setOpenMenu(null);
+                  }
+                }}
+              >
+                <button
+                  type="button"
+                  className={`${styles.navTrigger} ${isActive ? styles.navLinkActive : ""}`}
+                  aria-expanded={isOpen}
+                  aria-controls={`nav-menu-${g.id}`}
+                  onClick={() => setOpenMenu(isOpen ? null : g.id)}
+                >
+                  <span>{g.label}</span>
+                  <ChevronDown size={13} />
+                </button>
+                <div id={`nav-menu-${g.id}`} className={styles.dropdown} hidden={!isOpen}>
+                  {g.items.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={pathname === item.href ? "page" : undefined}
+                      className={styles.dropdownItem}
+                      onClick={() => setOpenMenu(null)}
+                    >
+                      <strong>{item.label}</strong>
+                      <span>{item.desc}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </nav>
-        <div className="header-actions">
-          <a className="btn btn-secondary btn-sm gh-link" href={github}><GitHub size={15} /> GitHub</a>
-          <Link className="btn btn-primary btn-sm" href="/download/">Get MedScale</Link>
-          <button ref={toggle} type="button" className="menu-toggle" aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>
-            {open ? <Close /> : <Menu />}
+
+        <div className={styles.utility}>
+          <Link
+            href={switchHref}
+            prefetch={false}
+            className={styles.langBtn}
+            lang={isAr ? "en" : "ar"}
+            aria-label={isAr ? "Switch to English" : "التبديل إلى العربية"}
+          >
+            <GlobeIcon size={14} />
+            <span>{isAr ? "EN" : "العربية"}</span>
+          </Link>
+
+          <a
+            href={github}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`btn btn-secondary ${styles.ctaBtn} ${styles.ghBtn}`}
+          >
+            <GitHub size={15} />
+            <span>GitHub</span>
+          </a>
+
+          <Link href={downloadHref} className={`btn btn-primary ${styles.ctaBtn}`}>
+            {isAr ? "تنزيل MedScale" : "Download MedScale"}
+          </Link>
+
+          <button
+            type="button"
+            className={styles.menuToggle}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={
+              mobileOpen
+                ? isAr
+                  ? "إغلاق القائمة"
+                  : "Close menu"
+                : isAr
+                  ? "فتح القائمة"
+                  : "Open menu"
+            }
+            onClick={() => setMobileOpen((v) => !v)}
+          >
+            {mobileOpen ? <Close /> : <Menu />}
           </button>
         </div>
       </div>
-      <div id="mobile-menu" className="mobile-menu" data-open={open} hidden={!open}>
-        <nav aria-label="Main">
-          <Link href="/" onClick={() => setOpen(false)}>Home</Link>
-          {nav.map((item) => <Link key={item.href} href={item.href} aria-current={current(item.href)} onClick={() => setOpen(false)}>{item.label}</Link>)}
-        </nav>
-        <div className="actions">
-          <a className="btn btn-secondary" href={github}><GitHub size={15} /> GitHub</a>
-          <Link className="btn btn-primary" href="/download/">Get MedScale</Link>
+
+      <div id="mobile-nav-drawer" className={styles.mobileMenu} hidden={!mobileOpen}>
+        <div className={`shell ${styles.mobileList}`}>
+          <Link href={downloadHref} className="btn btn-primary" onClick={() => setMobileOpen(false)}>
+            {isAr ? "تنزيل MedScale" : "Download MedScale"}
+          </Link>
+          {groups.map((g) => (
+            <div key={g.id}>
+              {g.items ? (
+                <>
+                  <div className={styles.mobileSectionLabel}>{g.label}</div>
+                  {g.items.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={styles.mobileLink}
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      <span>{item.label}</span>
+                    </Link>
+                  ))}
+                </>
+              ) : (
+                <Link href={g.href} className={styles.mobileLink} onClick={() => setMobileOpen(false)}>
+                  <span>{g.label}</span>
+                </Link>
+              )}
+            </div>
+          ))}
+          <a href={github} target="_blank" rel="noopener noreferrer" className={styles.mobileLink}>
+            <span>GitHub</span>
+          </a>
         </div>
       </div>
     </header>
