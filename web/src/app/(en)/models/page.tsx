@@ -9,12 +9,15 @@ import { docs, pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta(
   "/models/",
-  "Model Catalog",
-  "Explore 2,266 clinical and biomedical catalog models across 35 languages and 5 families, with exact executed test evidence across 7 local runtime families.",
+  "MedScale Model Catalog",
+  "Explore 2,266 clinical and biomedical catalog models under unified MedScale identifiers across 35 languages and 5 families, with full upstream source attribution and local execution evidence.",
   "en",
 );
 
 const summary = summaryJson as unknown as CatalogSummary;
+const expCount = (k: string) => summary.byExpectation.find(([key]) => key === k)?.[1] ?? 0;
+const rtCount = (k: string) => summary.byRuntime.find(([key]) => key === k)?.[1] ?? 0;
+const estimatedOverBound = expCount("estimated_over_bound");
 
 export default function ModelsPage() {
   return (
@@ -60,7 +63,7 @@ export default function ModelsPage() {
             <div className="proof-item">
               <strong>{summary.executedCatalogCount.toLocaleString()}</strong>
               <span>Executed catalog models</span>
-              <small>tract ONNX (630) · Safetensors (495) · MLX (322) · GLiNER (26)</small>
+              <small>tract ONNX ({rtCount("tract_onnx")}) · Safetensors ({rtCount("candle_safetensors")}) · MLX ({rtCount("candle_mlx")}) · GLiNER ({rtCount("candle_gliner")})</small>
             </div>
             <div className="proof-item">
               <strong>{PROOF.executionReceipts.toLocaleString()}</strong>
@@ -68,9 +71,9 @@ export default function ModelsPage() {
               <small>+ Whisper ASR, T5 Seq2Seq, Sequence Classifier & GGUF</small>
             </div>
             <div className="proof-item">
-              <strong>{summary.measuredOverBoundCount} + {summary.totalModels - summary.executedCatalogCount - 435 - summary.measuredOverBoundCount - 12 - 1}</strong>
+              <strong>{summary.measuredOverBoundCount} + {estimatedOverBound}</strong>
               <span>Over 1 GiB signed Pack cap</span>
-              <small>262 measured + 83 estimated; {summary.defectiveExportCount} defective tokenizers</small>
+              <small>{summary.measuredOverBoundCount} measured + {estimatedOverBound} estimated; {summary.defectiveExportCount} defective tokenizers</small>
             </div>
           </div>
         </div>
@@ -80,11 +83,11 @@ export default function ModelsPage() {
         <div className="shell">
           <div className="section-head split">
             <div>
-              <span className="eyebrow">Searchable Model Index</span>
-              <h2 className="h2">Filter by task family, 35 languages, export format, or runtime gate.</h2>
+              <span className="eyebrow">MedScale Catalog Explorer</span>
+              <h2 className="h2">Search by MedScale model name, alias, task, language, runtime, or source ID.</h2>
             </div>
             <p className="lede">
-              Click any row to inspect hardware size estimates and copy the exact CLI card inspection command.
+              Select any model to inspect capabilities, hardware estimates, upstream source attribution, license, and the CLI inspection command.
             </p>
           </div>
           <ModelExplorer summary={summary} locale="en" />

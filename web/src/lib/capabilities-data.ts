@@ -439,7 +439,7 @@ console.log(snap.state, snap.unknownEffect);`,
     install: "workspace package: integrations/medscale-kit-web (@medscale/kit-web)",
     code: `import { deidentify, loadOnnxModel } from "@medscale/kit-web";
 
-// Runs purely inside browser WebAssembly / WebGPU or Node.js after weight cache
+// MedScale PII ClinicalE5 Small — 33M (ONNX Mobile), executed locally inside WebAssembly / WebGPU or Node.js
 const model = await loadOnnxModel(
   "OpenMed/OpenMed-PII-ClinicalE5-Small-33M-v1-onnx-android",
 );

@@ -1,3 +1,9 @@
+import {
+  deriveMedScaleCatalogIdentity,
+  formatCatalogProvenance,
+  normalizeExecutionStatus,
+} from "./model-identity.ts";
+
 export type ExpectationKind =
   | "executed_tested"
   | "expected_runnable"
@@ -12,8 +18,21 @@ export type ExpectationKind =
 
 export interface CatalogModelRecord {
   id: string;
-  family: string;
+  medscale_catalog_id: string;
+  display_name: string;
+  source_repo_id: string;
+  source_publisher: string;
+  source_revision: string | null;
+  license: string;
+  architecture: string;
+  model_family: string;
   task: string;
+  parameter_count: number | null;
+  format: string[];
+  runtime_compatibility: string;
+  execution_status: string;
+  provenance: string;
+  family: string;
   arch: string;
   formats: string[];
   languages: string[];
@@ -34,6 +53,7 @@ export interface CatalogSummary {
   executedCatalogCount: number;
   measuredOverBoundCount: number;
   defectiveExportCount: number;
+  catalogSnapshotCommit: string;
   byFamily: [string, number][];
   byTask: [string, number][];
   byExpectation: [string, number][];
@@ -45,7 +65,7 @@ export interface CatalogSummary {
 }
 
 export type CompactModelTuple = [
-  string, // 0: repo_id
+  string, // 0: source_repo_id
   number, // 1: famIdx
   number, // 2: taskIdx
   number, // 3: archIdx
@@ -57,6 +77,9 @@ export type CompactModelTuple = [
   number, // 9: expIdx
   number, // 10: runtimeIdx
   number | null, // 11: f1Permille
+  number, // 12: licenseIdx
+  string | null, // 13: source_revision
+  number | null, // 14: parameter_count
 ];
 
 export interface CompactCatalogIndex {
@@ -67,6 +90,7 @@ export interface CompactCatalogIndex {
   langs: string[];
   runtimes: string[];
   expectations: ExpectationKind[];
+  licenses: string[];
   formatSets: number[][];
   langSets: number[][];
   rows: CompactModelTuple[];
@@ -86,20 +110,50 @@ export interface CatalogFilter {
 export function hydrateCatalogRows(index: CompactCatalogIndex): CatalogModelRecord[] {
   const fmtSets = index.formatSets.map((set) => set.map((i) => index.formats[i]));
   const lngSets = index.langSets.map((set) => set.map((i) => index.langs[i]));
-  return index.rows.map((t) => ({
-    id: t[0],
-    family: index.families[t[1]],
-    task: index.tasks[t[2]],
-    arch: index.archs[t[3]],
-    formats: fmtSets[t[4]] ?? [],
-    languages: lngSets[t[5]] ?? [],
-    paramsM: t[6],
-    diskMbTenths: t[7],
-    status: t[8],
-    exp: index.expectations[t[9]],
-    runtime: index.runtimes[t[10]],
-    f1Permille: t[11],
-  }));
+  return index.rows.map((t) => {
+    const sourceRepoId = t[0];
+    const identity = deriveMedScaleCatalogIdentity(sourceRepoId);
+    const family = index.families[t[1]];
+    const task = index.tasks[t[2]];
+    const arch = index.archs[t[3]];
+    const formats = fmtSets[t[4]] ?? [];
+    const languages = lngSets[t[5]] ?? [];
+    const paramsM = t[6];
+    const status = t[8];
+    const exp = index.expectations[t[9]];
+    const runtime = index.runtimes[t[10]];
+    const license = index.licenses?.[t[12]] ?? (status === 1 ? "apache-2.0" : "other");
+    const sourceRevision = t[13] ?? null;
+    const parameterCount = t[14] ?? (paramsM !== null ? Math.round(paramsM * 1e6) : null);
+
+    return {
+      id: sourceRepoId,
+      medscale_catalog_id: identity.medscale_catalog_id,
+      display_name: identity.display_name,
+      source_repo_id: identity.source_repo_id,
+      source_publisher: identity.source_publisher,
+      source_revision: sourceRevision,
+      license,
+      architecture: arch,
+      model_family: family,
+      task,
+      parameter_count: parameterCount,
+      format: formats,
+      runtime_compatibility: runtime,
+      execution_status: normalizeExecutionStatus(exp, status),
+      provenance: formatCatalogProvenance(identity.source_repo_id, identity.source_publisher, license, "en"),
+      family,
+      arch,
+      formats,
+      languages,
+      paramsM,
+      diskMbTenths: t[7],
+      status,
+      exp,
+      runtime,
+      f1Permille: t[11],
+    };
+  });
 }
 
 export function isRunnableExpectation(exp: ExpectationKind): boolean {
@@ -110,22 +164,6 @@ export function isRunnableExpectation(exp: ExpectationKind): boolean {
     exp === "expected_zeroshot"
   );
 }
-
-export function filterCatalogRows(rows: CatalogModelRecord[], filter: CatalogFilter): CatalogModelRecord[] {
-  const q = (filter.query || "").trim().toLowerCase();
-  const filtered = rows.filter((m) => {
-    if (filter.family && filter.family !== "all" && m.family !== filter.family) return false;
-    if (filter.language && filter.language !== "all" && !m.languages.includes(filter.language)) return false;
-    if (filter.format && filter.format !== "all" && !m.formats.includes(filter.format)) return false;
-    if (filter.expectation && filter.expectation !== "all" && m.exp !== filter.expectation) return false;
-    if (filter.runtime && filter.runtime !== "all" && m.runtime !== filter.runtime) return false;
-    if (filter.onlyRunnable && !isRunnableExpectation(m.exp)) return false;
-    if (q) {
-      const hay = `${m.id} ${m.family} ${m.arch} ${m.task} ${m.formats.join(" ")} ${m.languages.join(" ")}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
 
 const EXP_RANK: Record<ExpectationKind, number> = {
   executed_tested: 0,
@@ -139,16 +177,36 @@ const EXP_RANK: Record<ExpectationKind, number> = {
   unsupported_task: 3,
   untested: 3,
 };
+
+export function filterCatalogRows(rows: CatalogModelRecord[], filter: CatalogFilter): CatalogModelRecord[] {
+  const q = (filter.query || "").trim().toLowerCase();
+  const filtered = rows.filter((m) => {
+    if (filter.family && filter.family !== "all" && m.family !== filter.family) return false;
+    if (filter.language && filter.language !== "all" && !m.languages.includes(filter.language)) return false;
+    if (filter.format && filter.format !== "all" && !m.formats.includes(filter.format)) return false;
+    if (filter.expectation && filter.expectation !== "all" && m.exp !== filter.expectation) return false;
+    if (filter.runtime && filter.runtime !== "all" && m.runtime !== filter.runtime) return false;
+    if (filter.onlyRunnable && !isRunnableExpectation(m.exp)) return false;
+    if (q) {
+      const hay = `${m.display_name} ${m.medscale_catalog_id} ${m.source_repo_id} ${m.source_publisher} ${m.license} ${m.family} ${m.arch} ${m.task} ${m.runtime} ${m.runtime_compatibility} ${m.execution_status} ${m.formats.join(" ")} ${m.languages.join(" ")}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
   const sortBy = filter.sortBy || "relevance";
+  const byDisplay = (a: CatalogModelRecord, b: CatalogModelRecord) =>
+    a.display_name.localeCompare(b.display_name, undefined, { numeric: true, sensitivity: "base" }) ||
+    a.source_repo_id.localeCompare(b.source_repo_id);
 
   return [...filtered].sort((a, b) => {
-    if (sortBy === "params_asc") return (a.paramsM ?? 1e9) - (b.paramsM ?? 1e9) || a.id.localeCompare(b.id);
-    if (sortBy === "params_desc") return (b.paramsM ?? -1) - (a.paramsM ?? -1) || a.id.localeCompare(b.id);
-    if (sortBy === "f1_desc") return (b.f1Permille ?? -1) - (a.f1Permille ?? -1) || a.id.localeCompare(b.id);
-    if (sortBy === "name_asc") return a.id.localeCompare(b.id);
+    if (sortBy === "params_asc") return (a.paramsM ?? 1e9) - (b.paramsM ?? 1e9) || byDisplay(a, b);
+    if (sortBy === "params_desc") return (b.paramsM ?? -1) - (a.paramsM ?? -1) || byDisplay(a, b);
+    if (sortBy === "f1_desc") return (b.f1Permille ?? -1) - (a.f1Permille ?? -1) || byDisplay(a, b);
+    if (sortBy === "name_asc") return byDisplay(a, b);
     const rd = EXP_RANK[a.exp] - EXP_RANK[b.exp];
     if (rd !== 0) return rd;
-    return (b.f1Permille ?? -1) - (a.f1Permille ?? -1) || a.id.localeCompare(b.id);
+    return (b.f1Permille ?? -1) - (a.f1Permille ?? -1) || byDisplay(a, b);
   });
 }
 

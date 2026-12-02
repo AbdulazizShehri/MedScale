@@ -3,6 +3,7 @@
 // disclosures, the release gate, size budgets, and strict internal/external link safety.
 import fs from "node:fs";
 import path from "node:path";
+import { hasPublisherToken } from "../src/lib/model-identity.ts";
 import { QUALIFIED_RELEASE_TAGS, formatSize, releaseAssetUrl, validateRelease } from "../src/lib/release.ts";
 
 const root = process.cwd();
@@ -196,6 +197,27 @@ if (offered.length === 0) {
   check(!dl.includes("Signed with Apple Developer ID") || offered.some((p) => p.signing === "developer-id-notarized"), "download: claims notarization no installer has");
 }
 check(dl.includes("Not a production release"), "download: production disclaimer missing");
+
+const modelsHtml = read(path.join(out, "models/index.html")).replaceAll("<!-- -->", "");
+const arModelsHtml = read(path.join(out, "ar/models/index.html")).replaceAll("<!-- -->", "");
+check(!modelsHtml.includes("<th>Source Repository</th>"), "models: stale Source Repository column header present");
+check(modelsHtml.includes("<th>Model</th>"), "models: missing primary Model column header");
+check(modelsHtml.includes("Source, License &amp; Provenance"), "models: missing Source, License & Provenance section");
+check(!arModelsHtml.includes("<th>معرّف النموذج المصدري</th>"), "ar/models: stale Arabic Source Repository column header present");
+check(arModelsHtml.includes("<th>النموذج</th>"), "ar/models: missing primary Arabic Model column header");
+check(arModelsHtml.includes("المصدر والترخيص وسلسلة النسب"), "ar/models: missing Arabic provenance section");
+
+const modelsIdx = JSON.parse(read(path.join(root, "public/data/models-index.json")));
+const publishers = [...new Set(modelsIdx.rows.map((r) => String(r[0]).split("/")[0].toLowerCase()))].filter(Boolean);
+for (const [label, html] of [["models", modelsHtml], ["ar/models", arModelsHtml]]) {
+  const titleMatches = [...html.matchAll(/data-model-title="true"[^>]*>([\s\S]*?)<\/button>/g)];
+  check(titleMatches.length >= 24, `${label}: expected SSR featured model titles, found ${titleMatches.length}`);
+  for (const [, rawTitle] of titleMatches) {
+    const plain = rawTitle.replace(/<[^>]+>/g, "").trim();
+    check(plain.startsWith("MedScale "), `${label}: rendered primary model title must use MedScale display name, got "${plain}"`);
+    check(!publishers.some((pub) => hasPublisherToken(plain, pub)), `${label}: upstream publisher prefix leaked into primary title "${plain}"`);
+  }
+}
 
 if (failures.length) {
   console.error("FAIL\n- " + failures.join("\n- "));
