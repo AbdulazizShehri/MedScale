@@ -7,6 +7,7 @@ use medscale_contracts::presentation::{
 use medscale_contracts::text::{CoordinateSystem, TextRepresentation, TextSpan};
 use serde_json::Value;
 
+use crate::units::ucum_v4::{UcumV4Status, convert_analyte_concentration};
 use crate::units::{compare_units, evaluate_unit};
 
 /// Extractor version identifiers.
@@ -502,6 +503,35 @@ impl TypedResourceExtractor for ObservationExtractor {
             fields.push(absent_field("observation.effective", ctx));
         }
 
+        let reference_range = resource.get("referenceRange").and_then(|rr| {
+            rr.as_array().and_then(|arr| arr.first()).map(|first| {
+                let low = first.get("low").cloned().unwrap_or(Value::Null);
+                let high = first.get("high").cloned().unwrap_or(Value::Null);
+                let text = first.get("text").cloned().unwrap_or(Value::Null);
+                serde_json::json!({
+                    "low": low,
+                    "high": high,
+                    "text": text,
+                })
+            })
+        });
+        if let Some(rr) = &reference_range {
+            let unit = resource
+                .pointer("/referenceRange/0/low/code")
+                .or_else(|| resource.pointer("/referenceRange/0/low/unit"))
+                .or_else(|| resource.pointer("/referenceRange/0/high/code"))
+                .or_else(|| resource.pointer("/referenceRange/0/high/unit"))
+                .and_then(|v| v.as_str())
+                .map(str::to_owned);
+            fields.push(present_field(
+                "observation.referenceRange",
+                rr.clone(),
+                ctx,
+                "Observation.referenceRange",
+                unit,
+            ));
+        }
+
         Extraction {
             resource_type: "Observation".to_owned(),
             extractor_id: OBSERVATION_V1.to_owned(),
@@ -510,6 +540,7 @@ impl TypedResourceExtractor for ObservationExtractor {
                 "code": code,
                 "valueQuantity": vq,
                 "effective": effective,
+                "referenceRange": reference_range,
             }),
             fields,
             unsupported: false,
@@ -606,9 +637,105 @@ pub fn extract_resource(resource: &Value, ctx: &ExtractContext) -> Extraction {
     }
 }
 
+fn contains_word_token(haystack: &str, needle: &str) -> bool {
+    let bytes = haystack.as_bytes();
+    let nb = needle.as_bytes();
+    if nb.is_empty() || bytes.len() < nb.len() {
+        return false;
+    }
+    let is_word = |b: u8| b.is_ascii_alphanumeric();
+    let mut start = 0;
+    while let Some(pos) = haystack[start..].find(needle) {
+        let abs = start + pos;
+        let end = abs + nb.len();
+        let left_ok = abs == 0 || !is_word(bytes[abs - 1]);
+        let right_ok = end == bytes.len() || !is_word(bytes[end]);
+        if left_ok && right_ok {
+            return true;
+        }
+        start = abs + 1;
+    }
+    false
+}
+
+/// Maps an explicit `Observation.code` (LOINC code or explicit analyte text) to a
+/// canonical UCUM v4 analyte name when uniquely identifiable; returns `None` otherwise
+/// so cross-dimension concentration conversions fail closed when analyte context is missing.
+#[must_use]
+pub fn observation_analyte_name(resource: &Value) -> Option<&'static str> {
+    let mut candidates = Vec::new();
+    if let Some(codings) = resource.pointer("/code/coding").and_then(Value::as_array) {
+        for coding in codings {
+            if let Some(c) = coding.get("code").and_then(Value::as_str) {
+                candidates.push(c);
+            }
+            if let Some(d) = coding.get("display").and_then(Value::as_str) {
+                candidates.push(d);
+            }
+        }
+    }
+    if let Some(t) = resource.pointer("/code/text").and_then(Value::as_str) {
+        candidates.push(t);
+    }
+    for raw in candidates {
+        let low = raw.trim().to_ascii_lowercase();
+        match low.as_str() {
+            "2345-7" | "2339-0" | "14749-6" => return Some("glucose"),
+            "2160-0" | "14682-9" => return Some("creatinine"),
+            "2093-3" | "14647-2" => return Some("cholesterol"),
+            "2085-9" | "14646-4" => return Some("hdl"),
+            "2089-1" | "13457-7" | "18262-6" => return Some("ldl"),
+            "2571-8" | "14927-8" => return Some("triglycerides"),
+            "1975-2" | "14631-6" => return Some("bilirubin"),
+            "17861-6" | "2000-8" => return Some("calcium"),
+            "2601-3" => return Some("magnesium"),
+            "3094-0" => return Some("bun"),
+            "3091-6" | "22664-7" => return Some("urea"),
+            "3084-1" => return Some("uric_acid"),
+            _ => {}
+        }
+        if low.contains("glucose-6-phosphate") || contains_word_token(&low, "g6pd") {
+            continue;
+        }
+        for (needle, analyte) in [
+            ("ldl", "ldl"),
+            ("hdl", "hdl"),
+            ("blood urea nitrogen", "bun"),
+            ("urea nitrogen", "bun"),
+            ("urea_bun", "bun"),
+            ("bun", "bun"),
+            ("urea", "urea"),
+            ("glucose", "glucose"),
+            ("creatinine", "creatinine"),
+            ("cholesterol", "cholesterol"),
+            ("triglyceride", "triglycerides"),
+            ("bilirubin", "bilirubin"),
+            ("calcium", "calcium"),
+            ("magnesium", "magnesium"),
+            ("uric acid", "uric_acid"),
+            ("uric_acid", "uric_acid"),
+        ] {
+            if contains_word_token(&low, needle) {
+                return Some(analyte);
+            }
+        }
+    }
+    None
+}
+
 /// Detect quantity conflicts / incomparable units across fields with the same key.
 #[must_use]
 pub fn unit_conflict_status(fields: &[&ExtractedField]) -> Option<CoverageStatus> {
+    unit_conflict_status_with_analyte(fields, None)
+}
+
+/// Detect quantity conflicts across fields with the same key, permitting analyte-specific
+/// molar<->mass UCUM conversions only when `analyte` is explicitly known.
+#[must_use]
+pub fn unit_conflict_status_with_analyte(
+    fields: &[&ExtractedField],
+    analyte: Option<&str>,
+) -> Option<CoverageStatus> {
     if fields.len() < 2 {
         return None;
     }
@@ -619,13 +746,39 @@ pub fn unit_conflict_status(fields: &[&ExtractedField]) -> Option<CoverageStatus
     for i in 0..units.len() {
         for j in (i + 1)..units.len() {
             match compare_units(units[i], units[j]) {
-                medscale_contracts::presentation::UnitComparability::Incomparable => {
-                    return Some(CoverageStatus::IncomparableUnits);
-                }
-                medscale_contracts::presentation::UnitComparability::Unrecognized => {
-                    return Some(CoverageStatus::Unknown);
-                }
                 medscale_contracts::presentation::UnitComparability::Comparable => {}
+                other => {
+                    if matches!(
+                        other,
+                        medscale_contracts::presentation::UnitComparability::Unrecognized
+                    ) && units[i].trim().eq_ignore_ascii_case(units[j].trim())
+                    {
+                        continue;
+                    }
+                    if let Some(analyte_name) = analyte {
+                        let conv = convert_analyte_concentration(
+                            1.0,
+                            units[i],
+                            units[j],
+                            analyte_name,
+                            None,
+                        );
+                        if conv.status == UcumV4Status::Ok {
+                            continue;
+                        }
+                    }
+                    return match other {
+                        medscale_contracts::presentation::UnitComparability::Incomparable => {
+                            Some(CoverageStatus::IncomparableUnits)
+                        }
+                        medscale_contracts::presentation::UnitComparability::Unrecognized => {
+                            Some(CoverageStatus::Unknown)
+                        }
+                        medscale_contracts::presentation::UnitComparability::Comparable => {
+                            unreachable!()
+                        }
+                    };
+                }
             }
         }
     }
@@ -774,5 +927,60 @@ mod tests {
         let ex = extract_resource(&r, &ExtractContext::default());
         assert!(ex.unsupported);
         assert_eq!(ex.fields[0].status, CoverageStatus::UnsupportedResourceType);
+    }
+
+    #[test]
+    fn observation_analyte_disambiguation_and_identical_unit_handling() {
+        let hdl = json!({
+            "resourceType": "Observation",
+            "code": { "coding": [{ "display": "HDL Cholesterol" }] }
+        });
+        assert_eq!(observation_analyte_name(&hdl), Some("hdl"));
+
+        let g6pd = json!({
+            "resourceType": "Observation",
+            "code": { "coding": [{ "display": "Glucose-6-Phosphate Dehydrogenase" }] }
+        });
+        assert_eq!(observation_analyte_name(&g6pd), None);
+
+        let multi_coding = json!({
+            "resourceType": "Observation",
+            "code": {
+                "coding": [
+                    { "system": "http://example.org/local", "code": "LOC-1" },
+                    { "system": "http://loinc.org", "code": "3094-0" }
+                ]
+            }
+        });
+        assert_eq!(observation_analyte_name(&multi_coding), Some("bun"));
+
+        let ctx = ExtractContext::default();
+        let o1 = extract_resource(
+            &json!({
+                "resourceType": "Observation",
+                "code": { "text": "Unmapped" },
+                "valueQuantity": { "value": 12.0, "unit": "mg/dL" }
+            }),
+            &ctx,
+        );
+        let o2 = extract_resource(
+            &json!({
+                "resourceType": "Observation",
+                "code": { "text": "Unmapped" },
+                "valueQuantity": { "value": 15.0, "unit": "mg/dL" }
+            }),
+            &ctx,
+        );
+        let f1 = o1
+            .fields
+            .iter()
+            .find(|f| f.field_key == "observation.valueQuantity")
+            .unwrap();
+        let f2 = o2
+            .fields
+            .iter()
+            .find(|f| f.field_key == "observation.valueQuantity")
+            .unwrap();
+        assert_eq!(unit_conflict_status_with_analyte(&[f1, f2], None), None);
     }
 }

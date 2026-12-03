@@ -117,6 +117,7 @@ pub enum Capability {
     PacksInstallLocal,
     PacksList,
     PacksPromote,
+    PacksRemoveLocal,
     PacksEvaluateLocal,
     DocumentIntake,
     OcrStub,
@@ -420,6 +421,7 @@ impl Capability {
             Self::PacksInstallLocal,
             Self::PacksList,
             Self::PacksPromote,
+            Self::PacksRemoveLocal,
             Self::PacksEvaluateLocal,
             Self::DocumentIntake,
             Self::OcrStub,
@@ -766,6 +768,11 @@ pub enum RequestBody {
     PacksPromote {
         pack_id: OpaqueId,
         to: PackPromotionState,
+    },
+    PacksRemoveLocal {
+        pack_id: OpaqueId,
+        #[serde(default)]
+        allow_current: bool,
     },
     PacksEvaluateLocal {
         request: PackEvaluationRequest,
@@ -2053,6 +2060,10 @@ pub enum ResponseBody {
     PackPromoted {
         pack_id: OpaqueId,
         state: PackPromotionState,
+    },
+    PacksRemoved {
+        pack_id: OpaqueId,
+        removed: bool,
     },
     PackEvaluation {
         result: PackEvaluationResult,

@@ -171,6 +171,19 @@ impl<T> ResidencyPool<T> {
         }
     }
 
+    /// Evicts the least-recently-used unpinned entry and returns its key, or
+    /// `None` if every resident entry is pinned or the pool is empty.
+    pub fn unload_lru_unpinned(&mut self) -> Option<String> {
+        let key = self
+            .entries
+            .iter()
+            .filter(|(_, e)| !e.pinned)
+            .min_by_key(|(k, e)| (e.last_access, (*k).clone()))
+            .map(|(k, _)| k.clone())?;
+        self.entries.remove(&key);
+        Some(key)
+    }
+
     /// Unloads every unpinned entry; returns their keys.
     pub fn unload_all_unpinned(&mut self) -> Vec<String> {
         let keys: Vec<String> = self
@@ -258,5 +271,18 @@ mod tests {
         pool.set_pinned("z", true).unwrap();
         assert_eq!(pool.unload_all_unpinned(), ["x"]);
         assert_eq!(pool.resident(), [("z", 30, true)]);
+    }
+
+    #[test]
+    fn unload_lru_unpinned_evicts_oldest_accessed_unpinned() {
+        let mut pool = ResidencyPool::new(100);
+        pool.load("a", 30, ()).unwrap();
+        pool.load("b", 30, ()).unwrap();
+        pool.load("c", 30, ()).unwrap();
+        pool.set_pinned("b", true).unwrap();
+        let _ = pool.get("a"); // now c is oldest unpinned, a is newer unpinned
+        assert_eq!(pool.unload_lru_unpinned().as_deref(), Some("c"));
+        assert_eq!(pool.unload_lru_unpinned().as_deref(), Some("a"));
+        assert_eq!(pool.unload_lru_unpinned(), None);
     }
 }

@@ -7,11 +7,14 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use medscale_contracts::model_catalog::{CatalogQualificationCounts, ModelQualificationFlags};
 use medscale_pack::{
     CatalogFilter, CatalogRow, CatalogSource, CatalogStatus, DeviceFit, DeviceTier,
-    EcosystemV4Error, HfRepoMetadata, RuntimeExpectation, TokenClassifierSnapshot,
+    EcosystemV4Error, GgufGenerationSnapshot, HfRepoMetadata, RuntimeExpectation,
+    TextGenerationSnapshot, TokenClassifierSnapshot, build_gguf_pack, build_text_generation_pack,
     build_token_classifier_pack, diff_catalog_manifests, preflight_model_resources,
-    recommend_catalog_models, render_medscale_model_card, runtime_expectation,
+    qualify_catalog_row, recommend_catalog_models, render_medscale_model_card, runtime_expectation,
+    summarize_catalog_qualifications,
 };
 use serde::Serialize;
 
@@ -45,18 +48,22 @@ pub struct CatalogQueryView {
     pub total_rows: usize,
     /// Every count is a listing count; none implies download or execution.
     pub status_counts: BTreeMap<CatalogStatus, usize>,
+    pub qualification_counts: CatalogQualificationCounts,
     pub total_matching: usize,
     pub next_offset: Option<usize>,
     pub rows: Vec<CatalogRowView>,
 }
 
 /// A catalog row plus the pre-download runtime expectation (an expectation
-/// from recorded evidence, never a status promotion).
+/// from recorded evidence, never a status promotion) and 5-tier qualification flags.
 #[derive(Debug, Serialize)]
 pub struct CatalogRowView {
     #[serde(flatten)]
     pub row: CatalogRow,
     pub runtime_expectation: RuntimeExpectation,
+    pub runtime_explanation: String,
+    pub qualification: ModelQualificationFlags,
+    pub is_admitted_locally: bool,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -143,11 +150,75 @@ pub fn catalog_variants(
     Ok(medscale_pack::rank_variants(&catalog, &row.repo_id, host))
 }
 
+/// Extracts a lookup map (`repo_id` / `pack_id` lowercased -> promotion state)
+/// from locally admitted Packs so catalog views can reflect admitted state
+/// accurately without elevating unverified rows.
+#[must_use]
+pub fn local_pack_states_map(
+    packs: &[medscale_contracts::packs::PackManifestV0],
+) -> BTreeMap<String, String> {
+    let mut map = BTreeMap::new();
+    for pack in packs {
+        let state = match pack.promotion_state {
+            medscale_contracts::packs::PackPromotionState::Current => "current",
+            medscale_contracts::packs::PackPromotionState::Candidate => "candidate",
+            medscale_contracts::packs::PackPromotionState::LastGreen => "last_green",
+            medscale_contracts::packs::PackPromotionState::Canary => "canary",
+        }
+        .to_owned();
+        map.insert(pack.pack_id.as_str().to_ascii_lowercase(), state.clone());
+        if let Some(after_hf) = pack.sbom_ref.strip_prefix("hf:")
+            && let Some(repo) = after_hf.split('@').next()
+            && !repo.is_empty()
+        {
+            map.insert(repo.to_ascii_lowercase(), state.clone());
+        }
+        if let Some(after_url) = pack.rights_uri.strip_prefix("https://huggingface.co/") {
+            let mut parts = after_url.split('/');
+            if let (Some(owner), Some(name)) = (parts.next(), parts.next())
+                && !owner.is_empty()
+                && !name.is_empty()
+            {
+                map.insert(format!("{owner}/{name}").to_ascii_lowercase(), state);
+            }
+        }
+    }
+    map
+}
+
+fn build_row_view(row: &CatalogRow, local_states: &BTreeMap<String, String>) -> CatalogRowView {
+    let expectation = runtime_expectation(row);
+    let runtime_explanation = expectation.explanation();
+    let local_promo = local_states
+        .get(&row.repo_id.to_ascii_lowercase())
+        .or_else(|| local_states.get(&row.medscale_catalog_id.to_ascii_lowercase()))
+        .or_else(|| local_states.get(&row.medscale_id.to_ascii_lowercase()))
+        .map(String::as_str);
+    let qualification = qualify_catalog_row(row, local_promo);
+    CatalogRowView {
+        row: row.clone(),
+        runtime_expectation: expectation,
+        runtime_explanation,
+        is_admitted_locally: qualification.local_pack_admitted,
+        qualification,
+    }
+}
+
 pub fn query_catalog_snapshot(
     manifest: &Path,
     repository: &str,
     commit: &str,
     query: &CatalogQuery,
+) -> Result<CatalogQueryView, ModelCatalogError> {
+    query_catalog_snapshot_with_local_packs(manifest, repository, commit, query, &BTreeMap::new())
+}
+
+pub fn query_catalog_snapshot_with_local_packs(
+    manifest: &Path,
+    repository: &str,
+    commit: &str,
+    query: &CatalogQuery,
+    local_states: &BTreeMap<String, String>,
 ) -> Result<CatalogQueryView, ModelCatalogError> {
     let catalog = load(manifest, repository, commit)?;
     let filter = CatalogFilter {
@@ -171,12 +242,10 @@ pub fn query_catalog_snapshot(
         rows: page
             .rows
             .into_iter()
-            .map(|row| CatalogRowView {
-                runtime_expectation: runtime_expectation(row),
-                row: row.clone(),
-            })
+            .map(|row| build_row_view(row, local_states))
             .collect(),
         status_counts: catalog.status_counts(),
+        qualification_counts: summarize_catalog_qualifications(catalog.rows()),
         total_rows: catalog.len(),
         source: catalog.source.clone(),
     })
@@ -186,6 +255,14 @@ pub fn query_catalog_snapshot(
 /// type. Read-only; the snapshot is a local file.
 pub fn catalog_page(
     request: &medscale_contracts::model_catalog::ModelCatalogQueryRequest,
+) -> Result<medscale_contracts::model_catalog::ModelCatalogPage, ModelCatalogError> {
+    catalog_page_with_local_packs(request, &BTreeMap::new())
+}
+
+/// Same as [`catalog_page`] joined against admitted local Pack state.
+pub fn catalog_page_with_local_packs(
+    request: &medscale_contracts::model_catalog::ModelCatalogQueryRequest,
+    local_states: &BTreeMap<String, String>,
 ) -> Result<medscale_contracts::model_catalog::ModelCatalogPage, ModelCatalogError> {
     let query = CatalogQuery {
         text: request.text.clone(),
@@ -203,11 +280,12 @@ pub fn catalog_page(
         offset: request.offset as usize,
         limit: request.limit as usize,
     };
-    let view = query_catalog_snapshot(
+    let view = query_catalog_snapshot_with_local_packs(
         Path::new(&request.snapshot_path),
         &request.repository,
         &request.commit,
         &query,
+        local_states,
     )?;
     let to_json = |value: &CatalogRowView| {
         serde_json::to_value(value).map_err(|e| ModelCatalogError::Io(e.to_string()))
@@ -228,6 +306,7 @@ pub fn catalog_page(
                 (key, *count as u64)
             })
             .collect(),
+        qualification_counts: view.qualification_counts,
         total_matching: view.total_matching as u64,
         next_offset: view.next_offset.map(|o| o as u64),
         rows: view.rows.iter().map(to_json).collect::<Result<_, _>>()?,
@@ -268,6 +347,29 @@ pub fn build_pack_from_snapshot(
         .as_ref()
         .zip(source_row)
         .map(|(meta, row)| medscale_pack::TokenizerSource { meta, row });
+    let lower_weight = onnx_file.to_ascii_lowercase();
+    if lower_weight.ends_with(".gguf") {
+        return Ok(build_gguf_pack(
+            &GgufGenerationSnapshot {
+                meta: &meta,
+                row,
+                snapshot_dir,
+                weight_file: onnx_file,
+            },
+            out_dir,
+        )?);
+    }
+    if lower_weight.ends_with(".safetensors") && row.task == "text-generation" {
+        return Ok(build_text_generation_pack(
+            &TextGenerationSnapshot {
+                meta: &meta,
+                row,
+                snapshot_dir,
+                weight_file: onnx_file,
+            },
+            out_dir,
+        )?);
+    }
     Ok(build_token_classifier_pack(
         &TokenClassifierSnapshot {
             meta: &meta,
@@ -520,10 +622,7 @@ pub fn catalog_recommend(
     };
     let mut items = Vec::with_capacity(limit.min(total_matches));
     for row in matches.into_iter().take(limit) {
-        let view = CatalogRowView {
-            runtime_expectation: runtime_expectation(row),
-            row: row.clone(),
-        };
+        let view = build_row_view(row, &BTreeMap::new());
         items.push(serde_json::to_value(view).map_err(|e| ModelCatalogError::Io(e.to_string()))?);
     }
     Ok(
@@ -548,10 +647,7 @@ pub fn catalog_model_card(
         .resolve(&request.repo_id)
         .ok_or_else(|| ModelCatalogError::NotInCatalog(request.repo_id.clone()))?;
     let markdown = render_medscale_model_card(row);
-    let view = CatalogRowView {
-        runtime_expectation: runtime_expectation(row),
-        row: row.clone(),
-    };
+    let view = build_row_view(row, &BTreeMap::new());
     let row_json = serde_json::to_value(view).map_err(|e| ModelCatalogError::Io(e.to_string()))?;
     Ok(
         medscale_contracts::model_catalog::ModelCatalogCardResponse {
@@ -631,6 +727,8 @@ pub fn catalog_preflight(
             free_disk_mb: assessment.free_disk_mb,
             bucketed_ram_bytes: assessment.bucketed_ram_bytes,
             recommended_tier: assessment.recommended_tier,
+            estimated_ram: assessment.estimated_ram,
+            failure_reason: assessment.failure_reason,
         },
     )
 }

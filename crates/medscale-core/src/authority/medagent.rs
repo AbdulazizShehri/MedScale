@@ -51,6 +51,8 @@
 //! the existing in-memory `ActionAuditRecord` trail rather than a
 //! dedicated hash chain.
 
+use medscale_clinical::agent_eval_v4::scan_prompt_injection;
+use medscale_clinical::clinical_nlp_v4::verify_generated_clinical_text_with_citations;
 use medscale_clinical::summary_empty_evidence::{
     Approval, SUMMARY_EMPTY_EVIDENCE_REFUSAL_CODE, require_approved_evidence,
 };
@@ -527,6 +529,15 @@ impl MedAgent<'_> {
                 message: "context manifest does not belong to this project".to_owned(),
             });
         }
+        let scan = scan_prompt_injection(&prompt, true);
+        if scan.blocked {
+            return Err(AuthorityError::InvalidArgument {
+                message: format!(
+                    "prompt rejected by prompt-injection guard: {}",
+                    scan.quarantined_text
+                ),
+            });
+        }
         let id = self
             .meta
             .alloc_medagent_id("medagent-run-seq", "run")
@@ -878,10 +889,17 @@ impl MedAgent<'_> {
         let bytes = self.fetch_artifact_bytes(&args.object_id)?;
         let truncated = bytes.len() > READ_CONTENT_MAX_BYTES;
         let content = String::from_utf8_lossy(&bytes[..bytes.len().min(READ_CONTENT_MAX_BYTES)]);
+        let injection = scan_prompt_injection(&content, true);
+        let safe_content = if injection.blocked {
+            injection.quarantined_text
+        } else {
+            content.into_owned()
+        };
         Ok(serde_json::json!({
             "object_id": args.object_id.as_str(),
-            "content": content,
+            "content": safe_content,
             "truncated": truncated,
+            "instruction_like_content_flagged": !injection.findings.is_empty(),
         }))
     }
 
@@ -929,9 +947,17 @@ impl MedAgent<'_> {
                     &text_lower,
                     (pos + query_lower.len() + SEARCH_SNIPPET_RADIUS_BYTES).min(text_lower.len()),
                 );
+                let raw_snippet = &text_lower[start..end];
+                let injection = scan_prompt_injection(raw_snippet, true);
+                let safe_snippet = if injection.blocked {
+                    injection.quarantined_text
+                } else {
+                    raw_snippet.to_owned()
+                };
                 matches.push(serde_json::json!({
                     "object_id": artifact.object_id.as_str(),
-                    "snippet": text_lower[start..end].to_owned(),
+                    "snippet": safe_snippet,
+                    "instruction_like_content_flagged": !injection.findings.is_empty(),
                 }));
             }
         }
@@ -1044,11 +1070,60 @@ impl MedAgent<'_> {
             medscale_pack::evaluate_admitted_pack(path, &manifest, &run.prompt, max_tokens)
                 .map_err(|message| AuthorityError::InvalidArgument { message })?;
 
-        let turn = self.append_turn(
-            run_id,
-            AgentTurnKind::ModelOutput,
-            evaluation.output.proposal_payload.clone(),
-        )?;
+        let mut proposal_payload = evaluation.output.proposal_payload;
+        if let Some(generated_text) = proposal_payload
+            .get("generated_text")
+            .or_else(|| proposal_payload.get("summary"))
+            .or_else(|| proposal_payload.get("text"))
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned)
+        {
+            let mut source_note = String::new();
+            for ev_id in &evidence_refs {
+                if let Ok(bytes) = self.fetch_artifact_bytes(ev_id) {
+                    if !source_note.is_empty() {
+                        source_note.push('\n');
+                    }
+                    let slice = &bytes[..bytes.len().min(READ_CONTENT_MAX_BYTES)];
+                    source_note.push_str(&String::from_utf8_lossy(slice));
+                }
+            }
+            let valid_ids: Vec<String> = evidence_refs
+                .iter()
+                .map(|id| id.as_str().to_owned())
+                .collect();
+            let is_generative = matches!(
+                evaluation.runtime,
+                medscale_pack::PackRuntimeKind::CandleTextGeneration
+                    | medscale_pack::PackRuntimeKind::CandleGgufGeneration
+            );
+            let require_citation = is_generative && !valid_ids.is_empty();
+            let guard = verify_generated_clinical_text_with_citations(
+                &source_note,
+                &generated_text,
+                require_citation,
+                &valid_ids,
+            );
+            if !guard.passed {
+                let reasons: Vec<String> = guard
+                    .violations
+                    .iter()
+                    .map(|v| format!("{}: {}", v.code, v.detail))
+                    .collect();
+                return Err(AuthorityError::InvalidArgument {
+                    message: format!(
+                        "medagent output failed clinical grounding verification: {}",
+                        reasons.join("; ")
+                    ),
+                });
+            }
+            if let Some(obj) = proposal_payload.as_object_mut() {
+                obj.insert("clinical_grounding".to_owned(), serde_json::json!(guard));
+            }
+        }
+
+        let turn =
+            self.append_turn(run_id, AgentTurnKind::ModelOutput, proposal_payload.clone())?;
 
         // The actual claim content lives in the reused Proposal object
         // (contracts.md section 6); AgentProposal is a thin 077-owned
@@ -1069,7 +1144,7 @@ impl MedAgent<'_> {
             },
             subject_ref: None,
             claim_kind: "medagent_run_output".to_owned(),
-            payload: evaluation.output.proposal_payload,
+            payload: proposal_payload,
             confidence: None,
             evidence_refs,
             producer: ProducerKind::Agent(run.agent_identity_id.clone()),

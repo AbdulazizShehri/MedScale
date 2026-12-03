@@ -660,7 +660,8 @@ pub fn analyte_molar_mass_g_per_mol(analyte: &str) -> Option<f64> {
         "bilirubin" => Some(584.66),
         "calcium" => Some(40.078),
         "magnesium" => Some(24.305),
-        "urea_bun" | "bun" | "urea" => Some(28.014),
+        "urea_bun" | "bun" => Some(28.014),
+        "urea" => Some(60.06),
         "uric_acid" => Some(168.11),
         _ => None,
     }
@@ -725,5 +726,24 @@ pub fn convert_analyte_concentration(
         analyte: Some(analyte.trim().to_lowercase()),
         reason: format!("converted using analyte molar mass {molar_mass} g/mol"),
         advisory: MEASUREMENT_NORMALIZATION_ADVISORY.to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod analyte_molar_mass_tests {
+    use super::*;
+
+    #[test]
+    fn bun_and_urea_use_distinct_molar_masses() {
+        assert_eq!(analyte_molar_mass_g_per_mol("bun"), Some(28.014));
+        assert_eq!(analyte_molar_mass_g_per_mol("urea_bun"), Some(28.014));
+        assert_eq!(analyte_molar_mass_g_per_mol("urea"), Some(60.06));
+        let urea_conv = convert_analyte_concentration(60.06, "mg/dL", "mmol/L", "urea", None);
+        assert_eq!(urea_conv.status, UcumV4Status::Ok);
+        let mag = urea_conv.magnitude.unwrap();
+        assert!(
+            (mag - 10.0).abs() < 0.05,
+            "expected ~10.0 mmol/L, got {mag}"
+        );
     }
 }

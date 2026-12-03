@@ -94,9 +94,9 @@ Levels: **FULL** = UI → Tauri command → Core → visible result → audit re
 | Evidence-span overlap | In Core (Canvas); desktop via R3 |
 | Empty-evidence gate | In Core (MedAgent); desktop refusal display via R4 |
 | Evidence coverage | In Core (Canvas); desktop via R3 |
-| Numeric and unit consistency | Applicable (`presentation::build_coverage` compares values as strings); needs a unit-conversion port. Scheduled after R1–R5 |
-| Claim conflicts, citation checks, recency, uncertainty, refusal taxonomy, output-use policy, review state machine, decision support | Not applicable or already covered: MedScale produces no input of that shape, or an equivalent control exists (see the call-site map in PR #482's investigation) |
-| Lab reference ranges | Blocked: MedScale doesn't extract FHIR `referenceRange` |
+| Numeric and unit consistency | **Done in Core.** `medscale_fhir::unit_conflict_status_with_analyte` + `presentation::build_coverage` normalize exact quantities (`5 kg` = `5000 g`) and convert analyte-context concentrations via `convert_analyte_concentration` only when `Observation.code` identifies a known analyte; unknown analytes remain fail-closed (`IncomparableUnits`) |
+| Claim conflicts, citation checks, recency, uncertainty, refusal taxonomy, output-use policy, review state machine, decision support | Prompt injection (`MedAgent` + `Browse`, incl. Arabic & XML/JSON breakouts), bracketed citation-ID & clinical unit grounding (`verify_generated_clinical_text_with_citations`), and fail-closed multimodal/interop scrubbing are wired in Core; remaining upstream workflow policy modules remain offline reference/CLI/evaluation surfaces |
+| Lab reference ranges | **Done in FHIR extractors & Core.** `ObservationExtractor` extracts `Observation.referenceRange` (`low`, `high`, `text`) into `observation.referenceRange` |
 
 ## 5. Status after the release-readiness work (2026-11-11)
 
@@ -116,7 +116,7 @@ Sections 1–4 are the audit as it was on `main@0be749f`. This section records w
 | R10 | Native E2E | **Partly done.** The desktop journeys run on Windows, Linux and macOS test builds in CI (#494). Installed-build journeys for the newer features (Canvas, backup, encrypted import) and a full DMG journey are not written | #494 |
 | R11 | Document corrections | **Done** | #486 |
 
-Clinical checks: numeric and unit consistency is **not done**. `presentation::build_coverage` still compares values as text, so the same value written two ways (`5` and `5.0`, or mg/dL and mmol/L) can be reported as conflicting. The fix is a port of the reference package's UCUM conversion, about 1,600 lines, and it is open work.
+Clinical checks: numeric and unit consistency and `Observation.referenceRange` extraction were subsequently completed in `medscale-fhir` + `medscale-core/src/authority/presentation.rs` (`fields_equal_value_with_analyte`, `unit_conflict_status_with_analyte`), with `REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED` preserved.
 
 ## 6. Not decided here
 

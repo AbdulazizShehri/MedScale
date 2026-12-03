@@ -42,8 +42,8 @@ use std::time::Duration;
 
 use medscale_network::{BrowseTransport, BrowseTransportError, resolve_redirect, validate_url};
 use medscale_pack::{
-    CatalogRow, HfRepoMetadata, ModelCatalog, SnapshotError, tokenizer_source_repo,
-    verify_against_catalog, verify_file,
+    CatalogRow, CatalogStatus, HfRepoMetadata, ModelCatalog, SnapshotError, detect_host_resources,
+    ensure_permissive_spdx, tokenizer_source_repo, verify_against_catalog,
 };
 use serde::Serialize;
 
@@ -227,9 +227,7 @@ fn staged_file(meta: &HfRepoMetadata, staging: &Path, name: &str, size: u64) -> 
     let path = staging.join(name);
     let len = std::fs::metadata(&path).ok()?.len();
     let verified = if len == size {
-        std::fs::read(&path)
-            .ok()
-            .and_then(|body| verify_file(meta, name, &body).ok())
+        medscale_pack::verify_file_path(meta, name, &path).ok()
     } else {
         None
     };
@@ -271,6 +269,15 @@ pub enum AcquisitionError {
     Snapshot(#[from] SnapshotError),
     #[error("metadata: {0}")]
     Metadata(String),
+    #[error("license {0:?} is not permissive or rights are still pending")]
+    LicenseNotPermissive(String),
+    #[error(
+        "insufficient free disk space: need {required_bytes} bytes, have {available_bytes} bytes"
+    )]
+    InsufficientDiskSpace {
+        required_bytes: u64,
+        available_bytes: u64,
+    },
     #[error("io: {0}")]
     Io(String),
 }
@@ -475,9 +482,18 @@ pub fn acquire_snapshot(
         .resolve(&consent.repo_id)
         .ok_or_else(|| AcquisitionError::NotInCatalog(consent.repo_id.clone()))?;
     let weight_file = consent.onnx_file.to_ascii_lowercase();
-    if !(weight_file.ends_with(".onnx") || weight_file.ends_with(".safetensors")) {
+    if !(weight_file.ends_with(".onnx")
+        || weight_file.ends_with(".safetensors")
+        || weight_file.ends_with(".gguf"))
+    {
         return Err(AcquisitionError::ConsentMismatch(consent.onnx_file.clone()));
     }
+    if row.status == CatalogStatus::RightsPending {
+        return Err(AcquisitionError::LicenseNotPermissive(row.license.clone()));
+    }
+    let claim = row.license_claim.as_deref().or(Some(row.license.as_str()));
+    ensure_permissive_spdx(claim)
+        .map_err(|_| AcquisitionError::LicenseNotPermissive(row.license.clone()))?;
 
     // 1. Metadata, bound to the catalog row (immutable commit and file list),
     //    at the catalog-pinned revision even if the repository moved on.
@@ -502,6 +518,18 @@ pub fn acquire_snapshot(
                 "{name} is not in the catalog"
             )))
         })?;
+        if source_row.status == medscale_pack::CatalogStatus::RightsPending {
+            return Err(AcquisitionError::LicenseNotPermissive(format!(
+                "{} is rights_pending and blocked from tokenizer acquisition",
+                source_row.repo_id
+            )));
+        }
+        let source_claim = source_row
+            .license_claim
+            .as_deref()
+            .or(Some(source_row.license.as_str()));
+        ensure_permissive_spdx(source_claim)
+            .map_err(|_| AcquisitionError::LicenseNotPermissive(source_row.license.clone()))?;
         Some(pinned_metadata(transport, source_row)?)
     };
     let tokenizer_meta = source.as_ref().map_or(&meta, |(m, _)| m);
@@ -535,6 +563,7 @@ pub fn acquire_snapshot(
             approved: consent.approved_bytes,
         });
     }
+    check_acquisition_disk_headroom(dest_dir, total)?;
 
     // 3. Verify destination safety before downloading; download into staging
     //    (reusing verified files of an interrupted acquisition of the same
@@ -570,21 +599,20 @@ pub fn acquire_snapshot(
             // exact size and digest verify.
             let part = staging.join(format!("{name}.part"));
             let resumed_from = governed_download(transport, &url, &part, size)?;
-            let body = std::fs::read(&part).map_err(|e| io(&e))?;
-            if body.len() as u64 != size {
+            let actual_len = std::fs::metadata(&part).map_err(|e| io(&e))?.len();
+            if actual_len != size {
                 let _ = std::fs::remove_file(&part);
                 return Err(AcquisitionError::Snapshot(SnapshotError::SizeMismatch {
                     path: name.to_string(),
                 }));
             }
-            let sha256 = match verify_file(file_meta, name, &body) {
+            let sha256 = match medscale_pack::verify_file_path(file_meta, name, &part) {
                 Ok(sha256) => sha256,
                 Err(e) => {
                     let _ = std::fs::remove_file(&part);
                     return Err(e.into());
                 }
             };
-            drop(body);
             std::fs::rename(&part, staging.join(name)).map_err(|e| io(&e))?;
             acquired.push(AcquiredFile {
                 name: name.to_string(),
@@ -620,10 +648,30 @@ pub fn acquire_snapshot(
     };
     let _ = std::fs::remove_file(staging.join(STAGING_MARKER));
     validate_destination(dest_dir)?;
-    if dest_dir.exists() {
-        std::fs::remove_dir_all(dest_dir).map_err(|e| io(&e))?;
+    let swap_backup = dest_dir.with_file_name(format!(
+        "{}.medscale-bak.{}",
+        dest_dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("model"),
+        std::process::id()
+    ));
+    if swap_backup.exists() {
+        std::fs::remove_dir_all(&swap_backup).map_err(|e| io(&e))?;
     }
-    std::fs::rename(&staging, dest_dir).map_err(|e| io(&e))?;
+    let had_existing = dest_dir.exists();
+    if had_existing {
+        std::fs::rename(dest_dir, &swap_backup).map_err(|e| io(&e))?;
+    }
+    if let Err(err) = std::fs::rename(&staging, dest_dir) {
+        if had_existing && swap_backup.exists() {
+            let _ = std::fs::rename(&swap_backup, dest_dir);
+        }
+        return Err(io(&err));
+    }
+    if had_existing && swap_backup.exists() {
+        let _ = std::fs::remove_dir_all(&swap_backup);
+    }
     let resumed_bytes = acquired
         .iter()
         .map(|f| if f.resumed { f.bytes } else { f.resumed_from })
@@ -637,6 +685,237 @@ pub fn acquire_snapshot(
         resumed_bytes,
         tokenizer_source: source.map(|(m, _)| format!("{}@{}", m.id, m.sha)),
     })
+}
+
+/// Checks that `dest_dir`'s filesystem has at least `2 * required_bytes + 64 MiB` free.
+pub fn check_acquisition_disk_headroom(
+    dest_dir: &Path,
+    required_bytes: u64,
+) -> Result<(), AcquisitionError> {
+    const HEADROOM_MARGIN_BYTES: u64 = 64 * 1024 * 1024;
+    let needed = required_bytes
+        .saturating_mul(2)
+        .saturating_add(HEADROOM_MARGIN_BYTES);
+    let abs_dest = if dest_dir.is_absolute() {
+        dest_dir.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .map(|cwd| cwd.join(dest_dir))
+            .unwrap_or_else(|_| dest_dir.to_path_buf())
+    };
+    let mut probe = abs_dest.as_path();
+    while !probe.exists() {
+        match probe.parent() {
+            Some(parent) if !parent.as_os_str().is_empty() => probe = parent,
+            _ => break,
+        }
+    }
+    if !probe.exists() {
+        return Err(AcquisitionError::Io(format!(
+            "cannot resolve existing parent path for disk headroom check: {}",
+            dest_dir.display()
+        )));
+    }
+    if let Ok(snap) = detect_host_resources(probe)
+        && snap.free_disk_bytes < needed
+    {
+        return Err(AcquisitionError::InsufficientDiskSpace {
+            required_bytes: needed,
+            available_bytes: snap.free_disk_bytes,
+        });
+    }
+    Ok(())
+}
+
+/// Summary of one locally stored model Pack directory.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LocalPackEntry {
+    pub pack_id: String,
+    pub path: PathBuf,
+    pub size_bytes: u64,
+    pub version: Option<String>,
+    pub promotion_state: Option<String>,
+}
+
+/// Summary of one incomplete `.medscale-staging` directory under a model root.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PartialStagingEntry {
+    pub path: PathBuf,
+    pub size_bytes: u64,
+}
+
+/// Inventory of local Packs and orphan partial downloads beneath a root directory.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LocalModelStorageReport {
+    pub root: PathBuf,
+    pub free_disk_bytes: u64,
+    pub total_pack_bytes: u64,
+    pub total_partial_bytes: u64,
+    pub packs: Vec<LocalPackEntry>,
+    pub partials: Vec<PartialStagingEntry>,
+}
+
+fn dir_size_no_symlinks(root: &Path) -> Result<u64, AcquisitionError> {
+    let mut total = 0u64;
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).map_err(|e| io(&e))? {
+            let entry = entry.map_err(|e| io(&e))?;
+            let path = entry.path();
+            let sym_meta = std::fs::symlink_metadata(&path).map_err(|e| io(&e))?;
+            if sym_meta.file_type().is_symlink() {
+                return Err(AcquisitionError::Io(format!(
+                    "refusing symlink inside model storage: {}",
+                    path.display()
+                )));
+            }
+            if sym_meta.is_dir() {
+                stack.push(path);
+            } else if sym_meta.is_file() {
+                total = total.saturating_add(sym_meta.len());
+            }
+        }
+    }
+    Ok(total)
+}
+
+/// Scans `root` (non-recursively over top-level subdirectories) for verified Packs
+/// (`pack.manifest.json`) and orphan `.medscale-staging` partial download folders.
+pub fn inspect_local_model_storage(
+    root: &Path,
+) -> Result<LocalModelStorageReport, AcquisitionError> {
+    match std::fs::symlink_metadata(root) {
+        Ok(sym) if sym.file_type().is_symlink() => {
+            return Err(AcquisitionError::Io(format!(
+                "refusing symlink model storage root: {}",
+                root.display()
+            )));
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(LocalModelStorageReport {
+                root: root.to_path_buf(),
+                free_disk_bytes: 0,
+                total_pack_bytes: 0,
+                total_partial_bytes: 0,
+                packs: Vec::new(),
+                partials: Vec::new(),
+            });
+        }
+        Err(err) => return Err(io(&err)),
+        Ok(_) => {}
+    }
+    let free_disk_bytes = detect_host_resources(root)
+        .map(|s| s.free_disk_bytes)
+        .unwrap_or(0);
+    let mut packs = Vec::new();
+    let mut partials = Vec::new();
+    let mut total_pack_bytes = 0u64;
+    let mut total_partial_bytes = 0u64;
+    let mut children: Vec<PathBuf> = std::fs::read_dir(root)
+        .map_err(|e| io(&e))?
+        .filter_map(|e| e.ok().map(|v| v.path()))
+        .collect();
+    children.sort();
+    for path in children {
+        let Ok(sym) = std::fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if sym.file_type().is_symlink() || !sym.is_dir() {
+            continue;
+        }
+        if path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.contains(".medscale-bak."))
+        {
+            continue;
+        }
+        let manifest_path = path.join("pack.manifest.json");
+        let staging_path = path.join(STAGING_MARKER);
+        if manifest_path.is_file() {
+            let raw = std::fs::read_to_string(&manifest_path).map_err(|e| io(&e))?;
+            let parsed: serde_json::Value = serde_json::from_str(&raw)
+                .map_err(|e| AcquisitionError::Metadata(e.to_string()))?;
+            let pack_id = parsed["pack_id"]
+                .as_str()
+                .map(str::to_owned)
+                .unwrap_or_else(|| {
+                    path.file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("pack")
+                        .to_owned()
+                });
+            let size_bytes = dir_size_no_symlinks(&path)?;
+            total_pack_bytes = total_pack_bytes.saturating_add(size_bytes);
+            packs.push(LocalPackEntry {
+                pack_id,
+                path,
+                size_bytes,
+                version: parsed["version"].as_str().map(str::to_owned),
+                promotion_state: parsed["promotion_state"].as_str().map(str::to_owned),
+            });
+        } else if staging_path.is_file() {
+            let size_bytes = dir_size_no_symlinks(&path)?;
+            total_partial_bytes = total_partial_bytes.saturating_add(size_bytes);
+            partials.push(PartialStagingEntry { path, size_bytes });
+        }
+    }
+    Ok(LocalModelStorageReport {
+        root: root.to_path_buf(),
+        free_disk_bytes,
+        total_pack_bytes,
+        total_partial_bytes,
+        packs,
+        partials,
+    })
+}
+
+/// Removes only top-level subdirectories under `root` that contain
+/// `.medscale-staging` AND do NOT contain `pack.manifest.json`.
+pub fn sweep_orphan_partial_downloads(root: &Path) -> Result<Vec<PathBuf>, AcquisitionError> {
+    let report = inspect_local_model_storage(root)?;
+    let mut removed = Vec::new();
+    for entry in report.partials {
+        let Ok(sym) = std::fs::symlink_metadata(&entry.path) else {
+            continue;
+        };
+        if sym.file_type().is_symlink() || !sym.is_dir() {
+            return Err(AcquisitionError::Io(format!(
+                "refusing symlink or non-dir during partial sweep: {}",
+                entry.path.display()
+            )));
+        }
+        let _ = dir_size_no_symlinks(&entry.path)?;
+        let marker_sym = std::fs::symlink_metadata(entry.path.join(STAGING_MARKER));
+        if marker_sym.is_ok_and(|m| !m.file_type().is_symlink() && m.is_file())
+            && !entry.path.join("pack.manifest.json").exists()
+        {
+            std::fs::remove_dir_all(&entry.path).map_err(|e| io(&e))?;
+            removed.push(entry.path);
+        }
+    }
+    Ok(removed)
+}
+
+/// Removes a verified local Pack directory after confirming `pack.manifest.json`
+/// exists inside it and no symlinks are present anywhere under `pack_dir`.
+pub fn remove_local_pack_directory(pack_dir: &Path) -> Result<u64, AcquisitionError> {
+    let sym = std::fs::symlink_metadata(pack_dir).map_err(|e| io(&e))?;
+    if sym.file_type().is_symlink() || !sym.is_dir() {
+        return Err(AcquisitionError::Io(format!(
+            "pack directory is missing or a symlink: {}",
+            pack_dir.display()
+        )));
+    }
+    if !pack_dir.join("pack.manifest.json").is_file() {
+        return Err(AcquisitionError::Io(format!(
+            "refusing to delete non-pack directory without pack.manifest.json: {}",
+            pack_dir.display()
+        )));
+    }
+    let freed_bytes = dir_size_no_symlinks(pack_dir)?;
+    std::fs::remove_dir_all(pack_dir).map_err(|e| io(&e))?;
+    Ok(freed_bytes)
 }
 
 #[cfg(test)]
@@ -1405,5 +1684,69 @@ mod tests {
         assert!(matches!(err, AcquisitionError::Io(_)), "{err}");
         assert_eq!(std::fs::read(&bystander).unwrap(), b"do not delete");
         let _ = std::fs::remove_dir_all(&staging);
+    }
+
+    #[test]
+    fn rights_pending_and_storage_sweep_and_pack_removal_enforce_safety() {
+        let pending_row = format!(
+            r#"{{"repo_id":"{REPO}","family":"NER","task":"token-classification","formats":["gguf"],"license":"other","reproducibility_hash":"{SHA}"}}"#
+        );
+        let cat = ModelCatalog::import("s/f", COMMIT, pending_row.as_bytes()).unwrap();
+        let t = RefusingTransport {
+            status: 500,
+            refusals: 0,
+            calls: Default::default(),
+        };
+        let mut gguf_consent = consent(1_000_000);
+        gguf_consent.onnx_file = "model-q4.gguf".into();
+        let err = acquire_snapshot(&t, &cat, &gguf_consent, &dest("rights-pending")).unwrap_err();
+        assert!(matches!(err, AcquisitionError::LicenseNotPermissive(_)));
+        assert_eq!(t.calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+
+        let root = dest("storage-root");
+        let _ = std::fs::remove_dir_all(&root);
+        let pack_dir = root.join("my-pack");
+        let partial_dir = root.join("my-download.partial");
+        let bystander_dir = root.join("user-notes");
+        std::fs::create_dir_all(&pack_dir).unwrap();
+        std::fs::create_dir_all(&partial_dir).unwrap();
+        std::fs::create_dir_all(&bystander_dir).unwrap();
+        std::fs::write(
+            pack_dir.join("pack.manifest.json"),
+            r#"{"pack_id":"my-pack","version":"1.0.0","promotion_state":"candidate"}"#,
+        )
+        .unwrap();
+        std::fs::write(partial_dir.join(STAGING_MARKER), "meta").unwrap();
+        std::fs::write(partial_dir.join("part.bin"), vec![1u8; 32]).unwrap();
+        std::fs::write(bystander_dir.join("keep.txt"), b"keep").unwrap();
+
+        let report = inspect_local_model_storage(&root).unwrap();
+        assert_eq!(report.packs.len(), 1);
+        assert_eq!(report.partials.len(), 1);
+        assert_eq!(report.total_partial_bytes, 36);
+
+        let swept = sweep_orphan_partial_downloads(&root).unwrap();
+        assert_eq!(swept, vec![partial_dir.clone()]);
+        assert!(!partial_dir.exists());
+        assert!(bystander_dir.join("keep.txt").is_file());
+
+        assert!(remove_local_pack_directory(&bystander_dir).is_err());
+        let freed = remove_local_pack_directory(&pack_dir).unwrap();
+        assert!(freed > 0);
+        assert!(!pack_dir.exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn disk_headroom_resolves_single_segment_relative_path() {
+        let err = check_acquisition_disk_headroom(
+            Path::new("single_segment_nonexistent_dest"),
+            u64::MAX / 4,
+        )
+        .unwrap_err();
+        assert!(
+            matches!(err, AcquisitionError::InsufficientDiskSpace { .. }),
+            "expected InsufficientDiskSpace for relative single-segment path, got {err:?}"
+        );
     }
 }

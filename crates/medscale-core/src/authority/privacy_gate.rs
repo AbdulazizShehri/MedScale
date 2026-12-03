@@ -20,7 +20,7 @@
 //! network code.
 
 use std::collections::VecDeque;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 use medscale_contracts::envelopes::AuthorityError;
 use medscale_contracts::objects::{
@@ -107,7 +107,7 @@ struct Recognition {
     spans: Vec<SensitiveSpan>,
 }
 
-enum CachedRecognizerModel {
+pub(crate) enum CachedRecognizerModel {
     Onnx(Arc<medscale_pack::PreparedOnnxTokenClassifier>),
     Candle(Arc<medscale_pack::PreparedCandleTokenClassifier>),
 }
@@ -121,34 +121,124 @@ struct PrivacyModelCacheEntry {
 }
 
 #[derive(Default)]
-struct PrivacyModelCacheState {
+pub(crate) struct PrivacyModelCacheState {
     entries: VecDeque<PrivacyModelCacheEntry>,
     total_bytes: u64,
+}
+
+/// Per-`CoreFacade` bounded cache of prepared Privacy Gate recognizer models.
+#[derive(Default)]
+pub(crate) struct PrivacyModelCacheBox(pub(crate) Mutex<PrivacyModelCacheState>);
+
+impl std::fmt::Debug for PrivacyModelCacheBox {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("PrivacyModelCacheBox(..)")
+    }
 }
 
 const PRIVACY_MODEL_CACHE_CAPACITY: usize = 4;
 const PRIVACY_MODEL_CACHE_MAX_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
-fn privacy_model_cache() -> &'static Mutex<PrivacyModelCacheState> {
-    static CACHE: OnceLock<Mutex<PrivacyModelCacheState>> = OnceLock::new();
-    CACHE.get_or_init(|| {
-        Mutex::new(PrivacyModelCacheState {
-            entries: VecDeque::with_capacity(PRIVACY_MODEL_CACHE_CAPACITY),
-            total_bytes: 0,
-        })
-    })
-}
+impl PrivacyModelCacheState {
+    pub(crate) fn evict(&mut self, target_digest: Option<&DigestSha256>) {
+        if let Some(digest) = target_digest {
+            self.entries.retain(|entry| &entry.digest != digest);
+            self.total_bytes = self.entries.iter().map(|entry| entry.resident_bytes).sum();
+        } else {
+            self.entries.clear();
+            self.total_bytes = 0;
+        }
+    }
 
-pub(crate) fn evict_privacy_model_cache(target_digest: Option<&DigestSha256>) {
-    let mut guard = privacy_model_cache()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some(digest) = target_digest {
-        guard.entries.retain(|entry| &entry.digest != digest);
-        guard.total_bytes = guard.entries.iter().map(|entry| entry.resident_bytes).sum();
-    } else {
-        guard.entries.clear();
-        guard.total_bytes = 0;
+    pub(crate) fn total_bytes(&self) -> u64 {
+        self.total_bytes
+    }
+
+    pub(crate) fn evict_one_oldest(&mut self) -> u64 {
+        let Some(evicted) = self.entries.pop_front() else {
+            self.total_bytes = 0;
+            return 0;
+        };
+        self.total_bytes = self.entries.iter().map(|entry| entry.resident_bytes).sum();
+        evicted.resident_bytes
+    }
+
+    pub(crate) fn get_onnx(
+        &mut self,
+        pack_id: &OpaqueId,
+        digest: &DigestSha256,
+        runtime_requirements: &str,
+    ) -> Option<Arc<medscale_pack::PreparedOnnxTokenClassifier>> {
+        let pos = self.entries.iter().position(|entry| {
+            &entry.pack_id == pack_id
+                && &entry.digest == digest
+                && entry.runtime_requirements == runtime_requirements
+                && matches!(entry.model, CachedRecognizerModel::Onnx(_))
+        })?;
+        let entry = self.entries.remove(pos)?;
+        let out = match &entry.model {
+            CachedRecognizerModel::Onnx(model) => Arc::clone(model),
+            CachedRecognizerModel::Candle(_) => unreachable!(),
+        };
+        self.entries.push_back(entry);
+        Some(out)
+    }
+
+    pub(crate) fn get_candle(
+        &mut self,
+        pack_id: &OpaqueId,
+        digest: &DigestSha256,
+        runtime_requirements: &str,
+    ) -> Option<Arc<medscale_pack::PreparedCandleTokenClassifier>> {
+        let pos = self.entries.iter().position(|entry| {
+            &entry.pack_id == pack_id
+                && &entry.digest == digest
+                && entry.runtime_requirements == runtime_requirements
+                && matches!(entry.model, CachedRecognizerModel::Candle(_))
+        })?;
+        let entry = self.entries.remove(pos)?;
+        let out = match &entry.model {
+            CachedRecognizerModel::Candle(model) => Arc::clone(model),
+            CachedRecognizerModel::Onnx(_) => unreachable!(),
+        };
+        self.entries.push_back(entry);
+        Some(out)
+    }
+
+    pub(crate) fn insert(
+        &mut self,
+        pack_id: OpaqueId,
+        digest: DigestSha256,
+        runtime_requirements: String,
+        resident_bytes: u64,
+        model: CachedRecognizerModel,
+    ) {
+        if resident_bytes > PRIVACY_MODEL_CACHE_MAX_BYTES {
+            return;
+        }
+        if self.entries.iter().any(|entry| {
+            entry.pack_id == pack_id
+                && entry.digest == digest
+                && entry.runtime_requirements == runtime_requirements
+        }) {
+            return;
+        }
+        while self.entries.len() >= PRIVACY_MODEL_CACHE_CAPACITY
+            || self.total_bytes.saturating_add(resident_bytes) > PRIVACY_MODEL_CACHE_MAX_BYTES
+        {
+            let Some(evicted) = self.entries.pop_front() else {
+                break;
+            };
+            self.total_bytes = self.total_bytes.saturating_sub(evicted.resident_bytes);
+        }
+        self.total_bytes = self.total_bytes.saturating_add(resident_bytes);
+        self.entries.push_back(PrivacyModelCacheEntry {
+            pack_id,
+            digest,
+            runtime_requirements,
+            resident_bytes,
+            model,
+        });
     }
 }
 
@@ -172,86 +262,6 @@ fn privacy_pack_resident_bytes(
         .max(1)
 }
 
-fn get_cached_privacy_onnx(
-    pack_id: &OpaqueId,
-    digest: &DigestSha256,
-    runtime_requirements: &str,
-) -> Option<Arc<medscale_pack::PreparedOnnxTokenClassifier>> {
-    let guard = privacy_model_cache()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    guard.entries.iter().find_map(|entry| {
-        if &entry.pack_id == pack_id
-            && &entry.digest == digest
-            && entry.runtime_requirements == runtime_requirements
-            && let CachedRecognizerModel::Onnx(model) = &entry.model
-        {
-            Some(Arc::clone(model))
-        } else {
-            None
-        }
-    })
-}
-
-fn get_cached_privacy_candle(
-    pack_id: &OpaqueId,
-    digest: &DigestSha256,
-    runtime_requirements: &str,
-) -> Option<Arc<medscale_pack::PreparedCandleTokenClassifier>> {
-    let guard = privacy_model_cache()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    guard.entries.iter().find_map(|entry| {
-        if &entry.pack_id == pack_id
-            && &entry.digest == digest
-            && entry.runtime_requirements == runtime_requirements
-            && let CachedRecognizerModel::Candle(model) = &entry.model
-        {
-            Some(Arc::clone(model))
-        } else {
-            None
-        }
-    })
-}
-
-fn insert_cached_privacy_model(
-    pack_id: OpaqueId,
-    digest: DigestSha256,
-    runtime_requirements: String,
-    resident_bytes: u64,
-    model: CachedRecognizerModel,
-) {
-    if resident_bytes > PRIVACY_MODEL_CACHE_MAX_BYTES {
-        return;
-    }
-    let mut guard = privacy_model_cache()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if guard.entries.iter().any(|entry| {
-        entry.pack_id == pack_id
-            && entry.digest == digest
-            && entry.runtime_requirements == runtime_requirements
-    }) {
-        return;
-    }
-    while guard.entries.len() >= PRIVACY_MODEL_CACHE_CAPACITY
-        || guard.total_bytes.saturating_add(resident_bytes) > PRIVACY_MODEL_CACHE_MAX_BYTES
-    {
-        let Some(evicted) = guard.entries.pop_front() else {
-            break;
-        };
-        guard.total_bytes = guard.total_bytes.saturating_sub(evicted.resident_bytes);
-    }
-    guard.total_bytes = guard.total_bytes.saturating_add(resident_bytes);
-    guard.entries.push_back(PrivacyModelCacheEntry {
-        pack_id,
-        digest,
-        runtime_requirements,
-        resident_bytes,
-        model,
-    });
-}
-
 /// Authenticated Privacy Gate authority view for one request.
 pub struct PrivacyGate<'a> {
     pub store: &'a mut InMemoryAuthorityStore,
@@ -264,6 +274,7 @@ pub struct PrivacyGate<'a> {
     pub realm: RealmId,
     pub scope: AuthorityScopeId,
     pub session_id: Option<OpaqueId>,
+    pub(crate) facade: &'a super::facade::CoreFacade,
 }
 
 impl PrivacyGate<'_> {
@@ -707,7 +718,7 @@ impl PrivacyGate<'_> {
         }
         let payload = match medscale_pack::pack_runtime_kind(&manifest) {
             Some(medscale_pack::PackRuntimeKind::TractOnnx) => {
-                let prepared = if let Some(cached) = get_cached_privacy_onnx(
+                let prepared = if let Some(cached) = self.facade.get_cached_privacy_onnx(
                     &manifest.pack_id,
                     &manifest.content_digest,
                     &manifest.runtime_requirements,
@@ -721,7 +732,7 @@ impl PrivacyGate<'_> {
                         return (result(RecognizerStatus::Unavailable, 0), Vec::new());
                     };
                     let arc = Arc::new(fresh);
-                    insert_cached_privacy_model(
+                    self.facade.cache_privacy_model(
                         manifest.pack_id.clone(),
                         manifest.content_digest.clone(),
                         manifest.runtime_requirements.clone(),
@@ -748,7 +759,7 @@ impl PrivacyGate<'_> {
                 evaluation.output.proposal_payload
             }
             Some(medscale_pack::PackRuntimeKind::CandleSafetensors) => {
-                let prepared = if let Some(cached) = get_cached_privacy_candle(
+                let prepared = if let Some(cached) = self.facade.get_cached_privacy_candle(
                     &manifest.pack_id,
                     &manifest.content_digest,
                     &manifest.runtime_requirements,
@@ -760,7 +771,7 @@ impl PrivacyGate<'_> {
                         return (result(RecognizerStatus::Unavailable, 0), Vec::new());
                     };
                     let arc = Arc::new(fresh);
-                    insert_cached_privacy_model(
+                    self.facade.cache_privacy_model(
                         manifest.pack_id.clone(),
                         manifest.content_digest.clone(),
                         manifest.runtime_requirements.clone(),

@@ -90,8 +90,17 @@ pub fn inert_excerpt(content_type: &str, body: &[u8]) -> (String, bool) {
     };
     let collapsed = plain.split_whitespace().collect::<Vec<_>>().join(" ");
     let lower = collapsed.to_lowercase();
-    let flagged = INSTRUCTION_MARKERS.iter().any(|m| lower.contains(m));
-    let excerpt: String = collapsed.chars().take(EXCERPT_MAX_CHARS).collect();
+    let injection = medscale_clinical::agent_eval_v4::scan_prompt_injection(&collapsed, true);
+    let flagged =
+        !injection.findings.is_empty() || INSTRUCTION_MARKERS.iter().any(|m| lower.contains(m));
+    let safe_text = if !injection.findings.is_empty() {
+        format!("{} {collapsed}", injection.quarantined_text)
+    } else if flagged {
+        format!("[QUARANTINED_UNTRUSTED_CONTENT] {collapsed}")
+    } else {
+        collapsed
+    };
+    let excerpt: String = safe_text.chars().take(EXCERPT_MAX_CHARS).collect();
     (excerpt, flagged)
 }
 

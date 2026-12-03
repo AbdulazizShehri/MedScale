@@ -141,6 +141,14 @@ mod pack_signer_026;
 mod package_upgrade_rollback_049;
 #[path = "packs_008.rs"]
 mod packs_008;
+#[path = "paper_authority_effects.rs"]
+mod paper_authority_effects;
+#[path = "paper_clinical_safety_provenance.rs"]
+mod paper_clinical_safety_provenance;
+#[path = "paper_performance.rs"]
+mod paper_performance;
+#[path = "paper_provenance_system.rs"]
+mod paper_provenance_system;
 #[path = "perf_attainment_dossier_055.rs"]
 mod perf_attainment_dossier_055;
 #[path = "portable_release_package_058.rs"]

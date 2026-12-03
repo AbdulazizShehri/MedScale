@@ -10545,6 +10545,60 @@ pub enum RuntimeExpectation {
     MeasuredOverBound { file: String, megabytes: u64 },
 }
 
+impl RuntimeExpectation {
+    /// Human-readable explanation of this catalog row's runtime status and any
+    /// admission constraints, preserving honest task and size boundaries.
+    #[must_use]
+    pub fn explanation(&self) -> String {
+        match self {
+            Self::ExecutedTested {
+                runtime,
+                revision,
+                weight_file,
+                evidence_run,
+            } => format!(
+                "Inference-tested end-to-end on {runtime} ({weight_file} @ {revision}, run {evidence_run})."
+            ),
+            Self::ExpectedRunnable => {
+                "Expected runnable on the local ONNX runtime; not yet executed in CI.".to_owned()
+            }
+            Self::ExpectedRunnableSafetensors => {
+                "Expected runnable via native Candle safetensors runtime; not yet executed in CI."
+                    .to_owned()
+            }
+            Self::ExpectedRunnableZeroShot => {
+                "Expected runnable via GLiNER zero-shot span runtime with caller-supplied labels; not yet executed in CI."
+                    .to_owned()
+            }
+            Self::KnownUnsupported { reason } => {
+                format!("Known unsupported on local runtimes: {reason}.")
+            }
+            Self::NoOnnxArtifact => {
+                "No runnable ONNX or native safetensors weight artifact listed for this row."
+                    .to_owned()
+            }
+            Self::UnsupportedTask { task } if task == "text-generation" => {
+                "Text-generation rows require an explicit local .safetensors or .gguf snapshot under the 1 GiB Pack artifact ceiling (candle_text_generation_v1 / candle_gguf_generation_v1); catalog rows alone are not directly auto-executed."
+                    .to_owned()
+            }
+            Self::UnsupportedTask { task } => format!(
+                "Catalog task '{task}' is outside the default token-classification local Pack matrix."
+            ),
+            Self::Untested => {
+                "Architecture has not yet been tested against the local runtime.".to_owned()
+            }
+            Self::EstimatedOverBound {
+                estimated_megabytes,
+            } => format!(
+                "Estimated FP16/ONNX artifact size (~{estimated_megabytes} MiB) exceeds the 1 GiB signed Pack artifact ceiling."
+            ),
+            Self::MeasuredOverBound { file, megabytes } => format!(
+                "Upstream artifact '{file}' ({megabytes} MiB) exceeds the 1 GiB signed Pack artifact ceiling."
+            ),
+        }
+    }
+}
+
 /// Rows whose runnable weight file (the one MedScale would acquire:
 /// `model.safetensors`, or `weights.safetensors` for MLX exports) exceeds the
 /// unchanged 1 GiB Pack artifact bound. Measured from Hub file sizes on
@@ -12364,5 +12418,19 @@ mod tests {
         let _ = runtime_expectation(&r);
         assert_eq!(r.status, before);
         assert!(before <= crate::catalog::CatalogStatus::RightsPending);
+    }
+
+    #[test]
+    fn runtime_expectation_explanations_are_explicit() {
+        let gen_exp = runtime_expectation(&row("text-generation", "qwen", r#"["onnx"]"#));
+        assert!(gen_exp.explanation().contains("candle_gguf_generation_v1"));
+        assert!(gen_exp.explanation().contains("1 GiB"));
+        let exec_exp = runtime_expectation(&named(
+            "OpenMed/OpenMed-NER-AnatomyDetect-ElectraMed-33M-mlx",
+            "token-classification",
+            "bert",
+            r#"["mlx-fp","pytorch"]"#,
+        ));
+        assert!(exec_exp.explanation().contains("38039625442"));
     }
 }

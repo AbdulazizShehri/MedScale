@@ -230,7 +230,10 @@ pub fn sha256_file_hex(path: &std::path::Path) -> std::io::Result<String> {
 /// Only formats that carry no executable code are admitted.
 fn admitted_artifact(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
-    lower.ends_with(".onnx") || lower.ends_with(".json") || lower.ends_with(".safetensors")
+    lower.ends_with(".onnx")
+        || lower.ends_with(".json")
+        || lower.ends_with(".safetensors")
+        || lower.ends_with(".gguf")
 }
 
 /// Port of OpenMed `_verified_remote_artifact`: SHA-256 for LFS files, Git
@@ -283,6 +286,86 @@ pub fn verify_file(
     Ok(sha256)
 }
 
+/// Streaming variant of [`verify_file`] that reads `path` in 1 MiB chunks without
+/// loading multi-hundred-MB weights into RAM. Returns the SHA-256 hex digest.
+pub fn verify_file_path(
+    meta: &HfRepoMetadata,
+    rfilename: &str,
+    path: &std::path::Path,
+) -> Result<String, SnapshotError> {
+    use std::io::Read;
+
+    safe_relative(rfilename)?;
+    if !admitted_artifact(rfilename) {
+        return Err(SnapshotError::RefusedArtifact(rfilename.to_string()));
+    }
+    let sibling = meta
+        .siblings
+        .iter()
+        .find(|s| s.rfilename == rfilename)
+        .ok_or_else(|| SnapshotError::NotInSnapshot(rfilename.to_string()))?;
+    let meta_fs = fs::metadata(path).map_err(|e| io(&e))?;
+    let size = meta_fs.len();
+    if let Some(lfs) = &sibling.lfs
+        && lfs.size.is_some_and(|s| s != size)
+    {
+        return Err(SnapshotError::SizeMismatch {
+            path: rfilename.to_string(),
+        });
+    }
+    if sibling.size.is_some_and(|s| s != size) {
+        return Err(SnapshotError::SizeMismatch {
+            path: rfilename.to_string(),
+        });
+    }
+    let mut file = fs::File::open(path).map_err(|e| io(&e))?;
+    let mut sha256_h = Sha256::new();
+    let mut sha1_h = if sibling.lfs.is_none() {
+        let mut h = Sha1::new();
+        h.update(format!("blob {size}\0").as_bytes());
+        Some(h)
+    } else {
+        None
+    };
+    let mut buf = vec![0u8; 1024 * 1024];
+    let mut total_read = 0u64;
+    loop {
+        let n = file.read(&mut buf).map_err(|e| io(&e))?;
+        if n == 0 {
+            break;
+        }
+        total_read = total_read.saturating_add(n as u64);
+        sha256_h.update(&buf[..n]);
+        if let Some(h) = sha1_h.as_mut() {
+            h.update(&buf[..n]);
+        }
+    }
+    if total_read != size {
+        return Err(SnapshotError::SizeMismatch {
+            path: rfilename.to_string(),
+        });
+    }
+    let sha256 = hex(&sha256_h.finalize());
+    let mismatch = || SnapshotError::DigestMismatch {
+        path: rfilename.to_string(),
+    };
+    if let Some(lfs) = &sibling.lfs {
+        if !lfs.sha256.eq_ignore_ascii_case(&sha256) {
+            return Err(mismatch());
+        }
+    } else {
+        let blob = sibling
+            .blob_id
+            .as_deref()
+            .ok_or_else(|| SnapshotError::NoDigest(rfilename.to_string()))?;
+        let sha1 = hex(&sha1_h.expect("initialized").finalize());
+        if !blob.eq_ignore_ascii_case(&sha1) {
+            return Err(mismatch());
+        }
+    }
+    Ok(sha256)
+}
+
 /// Labels ordered by index from a Transformers `config.json`.
 pub fn labels_from_config(config: &[u8]) -> Result<Vec<String>, SnapshotError> {
     let value: Value = serde_json::from_slice(config).map_err(|_| SnapshotError::Labels)?;
@@ -318,6 +401,12 @@ fn spdx_for(claim: Option<&str>) -> Result<&'static str, SnapshotError> {
     }
 }
 
+/// Public wrapper around [`spdx_for`] validating that a license claim belongs
+/// to the permissive SPDX allowlist before Pack download or build.
+pub fn ensure_permissive_spdx(claim: Option<&str>) -> Result<&'static str, SnapshotError> {
+    spdx_for(claim)
+}
+
 fn normalized_text(bytes: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
@@ -344,6 +433,16 @@ pub struct TextGenerationSnapshot<'a> {
     pub weight_file: &'a str,
 }
 
+/// Verified Hugging Face snapshot containing quantized `.gguf` generation weights
+/// alongside `config.json` and `tokenizer.json`.
+pub struct GgufGenerationSnapshot<'a> {
+    pub meta: &'a HfRepoMetadata,
+    pub row: &'a CatalogRow,
+    pub snapshot_dir: &'a Path,
+    /// Quantized GGUF weights file (`.gguf`).
+    pub weight_file: &'a str,
+}
+
 /// Verifies a text-generation snapshot against the catalog and Hub digests,
 /// then writes a signed Pack (weights, config, tokenizer, provenance) for the
 /// candle text-generation runtime. The catalog row must be a
@@ -354,12 +453,6 @@ pub fn build_text_generation_pack(
     input: &TextGenerationSnapshot<'_>,
     out_dir: &Path,
 ) -> Result<String, SnapshotError> {
-    if input.row.task != "text-generation" {
-        return Err(SnapshotError::Metadata(format!(
-            "catalog task {:?} is not text-generation",
-            input.row.task
-        )));
-    }
     if !input
         .weight_file
         .to_ascii_lowercase()
@@ -367,18 +460,84 @@ pub fn build_text_generation_pack(
     {
         return Err(SnapshotError::RefusedArtifact(input.weight_file.to_owned()));
     }
-    verify_against_catalog(input.meta, input.row)?;
-    let license = spdx_for(input.row.license_claim.as_deref())?;
+    build_generation_pack_inner(
+        input.meta,
+        input.row,
+        input.snapshot_dir,
+        input.weight_file,
+        out_dir,
+        false,
+    )
+}
+
+/// Verifies a quantized GGUF text-generation snapshot against the catalog and Hub
+/// digests, validates the GGUF magic header (`b"GGUF"`), and writes a signed Pack
+/// targeting [`crate::CANDLE_GGUF_GENERATION_RUNTIME_ID`].
+pub fn build_gguf_pack(
+    input: &GgufGenerationSnapshot<'_>,
+    out_dir: &Path,
+) -> Result<String, SnapshotError> {
+    if !input.weight_file.to_ascii_lowercase().ends_with(".gguf") {
+        return Err(SnapshotError::RefusedArtifact(input.weight_file.to_owned()));
+    }
+    build_generation_pack_inner(
+        input.meta,
+        input.row,
+        input.snapshot_dir,
+        input.weight_file,
+        out_dir,
+        true,
+    )
+}
+
+fn build_generation_pack_inner(
+    meta: &HfRepoMetadata,
+    row: &CatalogRow,
+    snapshot_dir: &Path,
+    weight_file: &str,
+    out_dir: &Path,
+    is_gguf: bool,
+) -> Result<String, SnapshotError> {
+    if row.task != "text-generation" {
+        return Err(SnapshotError::Metadata(format!(
+            "catalog task {:?} is not text-generation",
+            row.task
+        )));
+    }
+    verify_against_catalog(meta, row)?;
+    let license = spdx_for(row.license_claim.as_deref())?;
     let read = |name: &str| -> Result<Vec<u8>, SnapshotError> {
-        fs::read(input.snapshot_dir.join(safe_relative(name)?)).map_err(|e| io(&e))
+        fs::read(snapshot_dir.join(safe_relative(name)?)).map_err(|e| io(&e))
     };
-    let runtime_id = crate::generation_runtime::CANDLE_TEXT_GENERATION_RUNTIME_ID;
-    let model = read(input.weight_file)?;
-    let model_sha = verify_file(input.meta, input.weight_file, &model)?;
+    let (runtime_id, export_format, dest_weight_name, weight_kind) = if is_gguf {
+        (
+            crate::generation_runtime::CANDLE_GGUF_GENERATION_RUNTIME_ID,
+            "gguf",
+            "model.gguf",
+            "gguf_model",
+        )
+    } else {
+        (
+            crate::generation_runtime::CANDLE_TEXT_GENERATION_RUNTIME_ID,
+            "safetensors",
+            "model.safetensors",
+            "safetensors_model",
+        )
+    };
+    let weight_src = snapshot_dir.join(safe_relative(weight_file)?);
+    if is_gguf {
+        use std::io::Read;
+        let mut f = fs::File::open(&weight_src).map_err(|e| io(&e))?;
+        let mut magic = [0u8; 4];
+        if f.read_exact(&mut magic).is_err() || &magic != b"GGUF" {
+            return Err(SnapshotError::RefusedArtifact(weight_file.to_owned()));
+        }
+    }
+    let model_sha = verify_file_path(meta, weight_file, &weight_src)?;
     let tokenizer = read("tokenizer.json")?;
-    verify_file(input.meta, "tokenizer.json", &tokenizer)?;
+    verify_file(meta, "tokenizer.json", &tokenizer)?;
     let config = read("config.json")?;
-    verify_file(input.meta, "config.json", &config)?;
+    verify_file(meta, "config.json", &config)?;
     let context = serde_json::from_slice::<Value>(&config)
         .ok()
         .and_then(|c| c["max_position_embeddings"].as_u64())
@@ -387,28 +546,28 @@ pub fn build_text_generation_pack(
             SnapshotError::Metadata("config.json has no max_position_embeddings".into())
         })?;
 
-    let revision = input.meta.sha.clone();
+    let revision = meta.sha.clone();
     let rights_uri = format!(
         "https://huggingface.co/{}/blob/{revision}/README.md",
-        input.meta.id
+        meta.id
     );
     let provenance = ModelSourceProvenance {
         source_kind: "hugging_face".into(),
-        repository: input.meta.id.clone(),
+        repository: meta.id.clone(),
         revision: revision.clone(),
-        original_file: input.weight_file.to_string(),
+        original_file: weight_file.to_string(),
         source_sha256: model_sha,
         transform: "none".into(),
         fixed_sequence_length: context,
         task: "text-generation".into(),
-        export_format: "safetensors".into(),
+        export_format: export_format.into(),
         runtime_family: runtime_id.into(),
         license_id: license.into(),
         upstream_rights_uri: rights_uri.clone(),
     };
     fs::create_dir_all(out_dir).map_err(|e| io(&e))?;
     let write = |name: &str, bytes: &[u8]| fs::write(out_dir.join(name), bytes).map_err(|e| io(&e));
-    write("model.safetensors", &model)?;
+    fs::copy(&weight_src, out_dir.join(dest_weight_name)).map_err(|e| io(&e))?;
     write("config.json", &config)?;
     write("tokenizer.json", &tokenizer)?;
     write(
@@ -422,27 +581,34 @@ pub fn build_text_generation_pack(
     for (name, kind, text) in [
         ("config.json", "model_metadata", true),
         ("model.meta.json", "model_metadata", true),
-        ("model.safetensors", "safetensors_model", false),
+        (dest_weight_name, weight_kind, false),
         ("tokenizer.json", "tokenizer_meta", true),
     ] {
-        let bytes = fs::read(out_dir.join(name)).map_err(|e| io(&e))?;
-        let bytes = if text { normalized_text(&bytes) } else { bytes };
-        rows.push(json!({"relative_path": name, "kind": kind, "digest": DigestSha256::of(&bytes).to_hex()}));
+        let digest = if text {
+            let bytes = fs::read(out_dir.join(name)).map_err(|e| io(&e))?;
+            DigestSha256::of(&normalized_text(&bytes)).to_hex()
+        } else {
+            sha256_file_hex(&out_dir.join(name)).map_err(|e| io(&e))?
+        };
+        rows.push(json!({"relative_path": name, "kind": kind, "digest": digest}));
     }
     let digest_lines: String = rows
         .iter()
         .map(|r| format!("{}\n", r["digest"].as_str().unwrap_or_default()))
         .collect();
     let content_digest = DigestSha256::of(digest_lines.as_bytes()).to_hex();
-    let short = input
-        .meta
+    let short = meta
         .id
         .rsplit('/')
         .next()
         .unwrap_or("model")
         .to_ascii_lowercase();
-    let pack_id = format!("hf-{short}-generation");
-    let sbom_ref = format!("hf:{}@{revision}#{}", input.meta.id, input.weight_file);
+    let pack_id = if is_gguf {
+        format!("hf-{short}-gguf")
+    } else {
+        format!("hf-{short}-generation")
+    };
+    let sbom_ref = format!("hf:{}@{revision}#{}", meta.id, weight_file);
     let payload = pack_signing_payload(
         &pack_id,
         "1.0.0",
@@ -690,8 +856,8 @@ pub fn build_token_classifier_pack(
             "onnx_model",
         )
     };
-    let model = read(input.onnx_file)?;
-    let model_sha = verify_file(input.meta, input.onnx_file, &model)?;
+    let model_src = input.snapshot_dir.join(safe_relative(input.onnx_file)?);
+    let model_sha = verify_file_path(input.meta, input.onnx_file, &model_src)?;
     let config = read("config.json")?;
     verify_file(input.meta, "config.json", &config)?;
     let tokenizer = read("tokenizer.json")?;
@@ -756,7 +922,7 @@ pub fn build_token_classifier_pack(
     };
     fs::create_dir_all(out_dir).map_err(|e| io(&e))?;
     let write = |name: &str, bytes: &[u8]| fs::write(out_dir.join(name), bytes).map_err(|e| io(&e));
-    write(model_name, &model)?;
+    fs::copy(&model_src, out_dir.join(model_name)).map_err(|e| io(&e))?;
     if safetensors {
         // The candle runtime builds the encoder from the verified config.
         write("config.json", &config)?;
@@ -797,9 +963,13 @@ pub fn build_token_classifier_pack(
         artifacts.push(("tokenizer_source.json", "model_metadata", true));
     }
     for (name, kind, text) in artifacts {
-        let bytes = fs::read(out_dir.join(name)).map_err(|e| io(&e))?;
-        let bytes = if text { normalized_text(&bytes) } else { bytes };
-        rows.push(json!({"relative_path": name, "kind": kind, "digest": DigestSha256::of(&bytes).to_hex()}));
+        let digest = if text {
+            let bytes = fs::read(out_dir.join(name)).map_err(|e| io(&e))?;
+            DigestSha256::of(&normalized_text(&bytes)).to_hex()
+        } else {
+            sha256_file_hex(&out_dir.join(name)).map_err(|e| io(&e))?
+        };
+        rows.push(json!({"relative_path": name, "kind": kind, "digest": digest}));
     }
     let digest_lines: String = rows
         .iter()
