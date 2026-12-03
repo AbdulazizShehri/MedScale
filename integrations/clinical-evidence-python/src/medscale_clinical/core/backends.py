@@ -425,6 +425,22 @@ def select_privacy_filter_backend(
     return "torch"
 
 
+def _resolve_privacy_filter_alias(model_name: str) -> str:
+    if not model_name or Path(model_name).expanduser().exists():
+        return model_name
+    from .model_registry import resolve_model_identifier
+
+    resolved = resolve_model_identifier(model_name)
+    if resolved != model_name:
+        return resolved
+    low = model_name.strip().lower()
+    if low == "medscale/privacy-filter":
+        return PRIVACY_FILTER_TORCH_FALLBACK
+    if low.startswith("medscale/privacy-filter-"):
+        return "OpenMed/privacy-filter-" + model_name.strip()[len("medscale/privacy-filter-") :]
+    return model_name
+
+
 def resolve_privacy_filter_model(
     model_name: str,
     backend: Literal["mlx", "torch"],
@@ -436,6 +452,7 @@ def resolve_privacy_filter_model(
     helper performs that substitution and emits a one-time UserWarning
     so the user understands the swap.
     """
+    model_name = _resolve_privacy_filter_alias(model_name)
     if backend == "mlx":
         return model_name
 
@@ -463,8 +480,9 @@ def create_privacy_filter_pipeline(model_name: str, config: Any = None) -> Calla
     downstream MedScale code is backend-agnostic.
     """
     configure_offline_mode(config)
-    backend = select_privacy_filter_backend(model_name)
-    actual_model = resolve_privacy_filter_model(model_name, backend)
+    resolved_name = _resolve_privacy_filter_alias(model_name)
+    backend = select_privacy_filter_backend(resolved_name)
+    actual_model = resolve_privacy_filter_model(resolved_name, backend)
 
     if backend == "mlx":
         from medscale_clinical.mlx.inference import create_mlx_pipeline

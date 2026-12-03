@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Callable, List, Mapping, Optional, Sequence
 
-from .model_registry import get_model_info
+from .model_registry import get_model_info, resolve_model_identifier
 from .offline import OfflineModeError, is_local_only
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -151,6 +151,10 @@ def resolve_repo_id(name_or_alias: str, *, org: str = DEFAULT_ORG) -> str:
     registry_info = get_model_info(name_or_alias)
     if registry_info is not None:
         return registry_info.model_id
+
+    resolved = resolve_model_identifier(name_or_alias)
+    if resolved != name_or_alias:
+        return resolved
 
     if "/" in name_or_alias:
         return name_or_alias

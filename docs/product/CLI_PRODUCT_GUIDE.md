@@ -53,6 +53,12 @@ medscale vault open --vault-id demo --vault-root <vault folder> --recovery-code-
 
 Use `medscale vault --help`, `medscale packs --help`, `medscale journey --help`, and `medscale host-ipc --help` for mutation and persistent-host workflows. Passphrases are read from a named environment variable, never argv.
 
+On `main` and upcoming releases, `packs card`, `packs variants`, and `packs acquire` accept either the unified MedScale catalog alias (`--model`) or the upstream source repository ID (`--repo-id`) while preserving immutable HF download provenance and digest checks (published `v0.1.0-beta.1` release binaries accept `--repo-id`):
+
+```text
+medscale packs card --model medscale/anatomy-medium-209m --json
+```
+
 The current CLI may own a transient in-process Core Host when no persistent host is used. A transient command does not imply a long-running shared-vault session. Use Host IPC when operating an explicitly running Core Host.
 
 ## Exit codes and output

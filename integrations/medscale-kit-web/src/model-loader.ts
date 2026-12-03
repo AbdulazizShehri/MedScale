@@ -3,6 +3,7 @@ import {
   MedScaleOfflineError,
   resolveOfflineOnly,
 } from "./offline";
+import { resolveCatalogModelId } from "./catalog-identity";
 import { alignTokenOffsets } from "./offsets";
 import {
   assertOfflineAssetPath,
@@ -180,9 +181,10 @@ export async function loadTokenClassificationPipeline(
     assertLocalModelReference(model);
     options = { ...options, localFilesOnly: true, allowRemoteModels: false };
   }
+  const resolvedModel = isLocalModelReference(model) ? model : resolveCatalogModelId(model);
   const runtime = await resolveRuntime(options.runtime);
   configureLocalRuntimeAssets(runtime, options.wasmPaths, offlineOnly);
-  const localReference = isLocalModelReference(model);
+  const localReference = isLocalModelReference(resolvedModel);
   const localFilesOnly = options.localFilesOnly ?? localReference;
   const allowRemoteModels = options.allowRemoteModels ?? !localFilesOnly;
   const releaseEnvironment = runtime.env
@@ -203,7 +205,7 @@ export async function loadTokenClassificationPipeline(
       localFilesOnly,
     };
     const pipeline = await failClosedWhenOffline(offlineOnly, () =>
-      runtime.pipeline("token-classification", model, pipelineOptions),
+      runtime.pipeline("token-classification", resolvedModel, pipelineOptions),
     );
     // Preserve runtime properties and resource disposal while normalizing calls.
     return new Proxy(pipeline, {

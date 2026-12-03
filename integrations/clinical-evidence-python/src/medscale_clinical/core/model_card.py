@@ -8,6 +8,10 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from medscale_clinical.__about__ import __version__
+from medscale_clinical.core.catalog_identity import (
+    derive_medscale_catalog_identity,
+    format_catalog_provenance,
+)
 from medscale_clinical.core.manifest_schema import (
     DOWNLOAD_SIZE_FORMATS,
     SCRIPT_COVERAGE_TARGETS,
@@ -169,7 +173,8 @@ def render_model_card(row: dict[str, Any]) -> str:
     if _is_android_onnx_card(repo_id, formats):
         return _render_android_onnx_model_card(row, repo_id, formats)
 
-    title = repo_id.rsplit("/", 1)[-1]
+    identity = derive_medscale_catalog_identity(repo_id)
+    title = identity.display_name
     languages = _list(row.get("languages"))
     labels = _list(row.get("canonical_labels"))
     arxiv = _string(row.get("arxiv"), DEFAULT_ARXIV)
@@ -202,7 +207,9 @@ def render_model_card(row: dict[str, Any]) -> str:
             "",
             "| Field | Value |",
             "|---|---|",
+            f"| MedScale Catalog ID | `{identity.medscale_catalog_id}` |",
             f"| Repository | `{repo_id}` |",
+            f"| Source Publisher | `{identity.source_publisher}` |",
             f"| Family | {_string(row.get('family'), 'Not specified')} |",
             f"| Task | {task} |",
             f"| Languages | {_comma_or_unspecified(languages)} |",
@@ -236,6 +243,10 @@ def render_model_card(row: dict[str, Any]) -> str:
         )
     lines.extend(
         [
+            "",
+            "## Source, License & Provenance",
+            "",
+            format_catalog_provenance(repo_id, identity.source_publisher, license_name),
             "",
             "## License",
             "",
@@ -287,10 +298,13 @@ def _render_android_onnx_model_card(
         if family == "PII"
         else f"{capability['short']} named-entity recognition"
     )
-    title_parts = ["MedScale", capability["title"]]
-    if compact_params != "Not specified":
-        title_parts.append(compact_params)
-    title = " ".join(title_parts)
+    identity = derive_medscale_catalog_identity(repo_id)
+    provenance_text = format_catalog_provenance(
+        identity.source_repo_id,
+        identity.source_publisher,
+        license_name,
+    )
+    title = identity.display_name
     language_text = ", ".join(language_names)
     sample_text = capability["sample"]
     description = (
@@ -328,18 +342,18 @@ def _render_android_onnx_model_card(
             _GENERATED_NOTICE,
             "",
             '<div align="center">',
-            '<img src="https://raw.githubusercontent.com/maziyarpanahi/openmed/master/docs/brand/openmed-mascot-lockup.png" alt="MedScale: on-device clinical AI" width="360">',
             "",
             f"# {title}",
             "",
-            f"`{repo_id}`",
+            f"**MedScale Catalog ID:** `{identity.medscale_catalog_id}`  ",
+            f"**Source Repository:** `{identity.source_repo_id}`",
             "",
             f"**{description}**  ",
             "Runs locally after download on Python CPU, in the browser, and on Android.",
             "",
-            "[MedScale](https://github.com/maziyarpanahi/openmed) | "
+            "[MedScale](https://github.com/AbdulazizShehri/MedScale) | "
             "[Documentation](https://medscale.si/docs) | "
-            "[Model collection](https://huggingface.co/OpenMed) | "
+            "[Upstream Model Collection](https://huggingface.co/OpenMed) | "
             f"[Paper](https://arxiv.org/abs/{arxiv})",
             "</div>",
             "",
@@ -347,6 +361,10 @@ def _render_android_onnx_model_card(
             "",
             "| Field | Value |",
             "|---|---|",
+            f"| Display name | {title} |",
+            f"| MedScale catalog ID | `{identity.medscale_catalog_id}` |",
+            f"| Source repository | `{identity.source_repo_id}` |",
+            f"| Source publisher | `{identity.source_publisher}` |",
             f"| Task | {task_name} |",
             f"| Language | {language_text} |",
             f"| Architecture | {architecture_name} |",
@@ -355,6 +373,8 @@ def _render_android_onnx_model_card(
             f"| Entity labels | {_labels_block(labels)} |",
             f"| Source model | {_model_link(source_model)} |",
             f"| License | {license_name} |",
+            "",
+            f"> {provenance_text}",
             "",
             "## MedScale in Python on CPU",
             "",
@@ -365,7 +385,8 @@ def _render_android_onnx_model_card(
             "```python",
             "from medscale import OnnxModel",
             "",
-            f'model = OnnxModel.from_pretrained("{repo_id}")',
+            f'# Resolves catalog alias "{identity.medscale_catalog_id}" -> "{identity.source_repo_id}"',
+            f'model = OnnxModel.from_pretrained("{identity.medscale_catalog_id}")',
             f'entities = model("{sample_text}")',
             "",
             "for entity in entities:",
@@ -384,7 +405,7 @@ def _render_android_onnx_model_card(
             "```typescript",
             'import { loadOnnxModel } from "medscale";',
             "",
-            f'const repo = "{repo_id}";',
+            f'const repo = "{identity.medscale_catalog_id}"; // -> {identity.source_repo_id}',
             "const model = await loadOnnxModel(repo);",
             f'const entities = await model("{sample_text}");',
             "```",
@@ -401,22 +422,18 @@ def _render_android_onnx_model_card(
             "",
             "## MedScaleKit for Android",
             "",
-            "Add JitPack to the consumer application's `settings.gradle.kts`:",
+            "Configure Google and Maven Central repositories in `settings.gradle.kts`:",
             "",
             "```kotlin",
             "dependencyResolutionManagement {",
             "    repositories {",
             "        google()",
             "        mavenCentral()",
-            "        maven {",
-            '            url = uri("https://jitpack.io")',
-            '            content { includeGroup("com.github.maziyarpanahi") }',
-            "        }",
             "    }",
             "}",
             "```",
             "",
-            f"Use the stable MedScale `{__version__}` release:",
+            f"Use the MedScale `{__version__}` release:",
             "",
             "```kotlin",
             "dependencies {",
@@ -475,7 +492,7 @@ def _render_android_onnx_model_card(
             "",
             "```bibtex",
             "@misc{panahi2025openmedneropensourcedomainadapted,",
-            "  title={MedScale NER: Open-Source, Domain-Adapted State-of-the-Art",
+            "  title={OpenMed NER: Open-Source, Domain-Adapted State-of-the-Art",
             "         Transformers for Biomedical NER Across 12 Public Datasets},",
             "  author={Maziyar Panahi},",
             "  year={2025},",

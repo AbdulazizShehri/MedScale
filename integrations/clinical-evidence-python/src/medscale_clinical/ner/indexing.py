@@ -153,14 +153,19 @@ def resolve_model_record(
 
     if family is not None and family not in SPAN_MODEL_FAMILIES:
         raise ValueError("family must be gliner, gliner2, or gliformer")
+    lookup_id = model_id
+    if not Path(model_id).expanduser().exists():
+        from medscale_clinical.core.model_registry import resolve_model_identifier
+
+        lookup_id = resolve_model_identifier(model_id)
     records = index.models if index is not None else BUILTIN_MODEL_RECORDS
     for record in records:
-        if record.id == model_id:
+        if record.id == model_id or record.id == lookup_id:
             if family is not None and family != record.family:
                 raise ValueError("Explicit family conflicts with the indexed model")
             return record
 
-    path = Path(model_id).expanduser()
+    path = Path(lookup_id).expanduser()
     detected = _local_model_family(path) if path.is_dir() else None
     if detected and family is not None and family != detected:
         raise ValueError("Explicit family conflicts with the checkpoint configuration")

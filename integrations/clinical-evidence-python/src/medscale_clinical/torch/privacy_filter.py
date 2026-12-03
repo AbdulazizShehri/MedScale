@@ -38,6 +38,8 @@ TRUSTED_REMOTE_CODE_MODELS = frozenset(
         "openai/privacy-filter",
         "openmed/privacy-filter-multilingual",
         "openmed/privacy-filter-nemotron",
+        "medscale/privacy-filter-multilingual",
+        "medscale/privacy-filter-nemotron",
     }
 )
 

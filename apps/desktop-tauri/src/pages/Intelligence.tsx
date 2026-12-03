@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { deriveMedScaleCatalogIdentity, formatCatalogProvenance } from "../model-identity";
 import { formatDecimalMegabytes } from "../model-storage";
 import { call, useAction, useCommand, type CmdError } from "../lib/ipc";
 import { ProjectScope } from "../components/project";
@@ -50,7 +51,14 @@ type ModelsVm = {
 
 type CatalogRow = {
   medscale_id: string;
+  medscale_catalog_id?: string;
+  display_name?: string;
   repo_id: string;
+  source_repo_id?: string;
+  source_publisher?: string;
+  source_revision?: string | null;
+  license?: string | null;
+  provenance?: string | null;
   task: string | null;
   family: string | null;
   formats: string[];
@@ -85,6 +93,8 @@ type RecommendResponse = {
 };
 type ModelCardResponse = {
   medscale_id: string;
+  medscale_catalog_id?: string;
+  display_name?: string;
   repo_id: string;
   markdown: string;
   row: CatalogRow;
@@ -92,6 +102,8 @@ type ModelCardResponse = {
 type PreflightResponse = {
   repo_id: string;
   medscale_id: string;
+  medscale_catalog_id?: string;
+  display_name?: string;
   device_tier: string;
   fits_ram: boolean;
   fits_disk: boolean;
@@ -303,12 +315,11 @@ export function Models() {
 
 /** UI-only MedScale catalog label; the source's immutable repo_id remains unchanged. */
 function catalogDisplayName(repoId: string): string {
-  const [namespace, ...pathParts] = repoId.split("/");
-  const slug = pathParts.at(-1) ?? namespace ?? "";
-  const segments = slug.split(/[-_]+/).filter(Boolean);
-  // Remove duplicated source-namespace prefixes from user-facing labels only.
-  if (segments.length > 1 && segments[0]?.toLowerCase() === namespace?.toLowerCase()) segments.shift();
-  return segments.join(" ") || "Model";
+  return deriveMedScaleCatalogIdentity(repoId).display_name;
+}
+
+function catalogAliasId(row: CatalogRow): string {
+  return row.medscale_catalog_id ?? deriveMedScaleCatalogIdentity(row.repo_id).medscale_catalog_id;
 }
 
 function CatalogInspector({ selected, tier }: { selected: CatalogRow; tier: string }) {
@@ -317,6 +328,13 @@ function CatalogInspector({ selected, tier }: { selected: CatalogRow; tier: stri
   const cardData = card.state.status === "ready" ? card.state.data : null;
   const row = cardData?.row ?? selected;
   const pf = preflight.state.status === "ready" ? preflight.state.data : null;
+  const aliasId = catalogAliasId(row);
+  const displayName = row.display_name ?? catalogDisplayName(row.repo_id);
+  const identity = deriveMedScaleCatalogIdentity(row.repo_id);
+  const sourceRepoId = row.source_repo_id ?? row.repo_id;
+  const sourcePublisher = row.source_publisher ?? identity.source_publisher;
+  const licenseLabel = row.license ?? row.license_claim ?? "See model card";
+  const provenanceText = row.provenance ?? formatCatalogProvenance(sourceRepoId, sourcePublisher, licenseLabel);
   const benchmarkEntries = row.benchmark && typeof row.benchmark === "object"
     ? Object.entries(row.benchmark).filter(([, val]) => val !== null && val !== undefined)
     : [];
@@ -324,8 +342,8 @@ function CatalogInspector({ selected, tier }: { selected: CatalogRow; tier: stri
   return (
     <div className="ins-pad">
       <div>
-        <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em" }}>{catalogDisplayName(row.repo_id)}</div>
-        <div className="mono t-mono-sm i3 wrap-any" style={{ marginTop: 4 }}>{row.repo_id}</div>
+        <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em" }}>{displayName}</div>
+        <div className="mono t-mono-sm i3 wrap-any" style={{ marginTop: 4 }}>{aliasId}</div>
         <div className="row-gap" style={{ gap: 10, marginTop: 10, flexWrap: "wrap" }}>
           <Status kind={row.status === "DISCOVERABLE" ? "available" : "limited"} weight="strong">{row.status}</Status>
           {pf && (
@@ -333,16 +351,17 @@ function CatalogInspector({ selected, tier }: { selected: CatalogRow; tier: stri
               {pf.fits_ram && pf.fits_disk ? `Fits ${pf.device_tier}` : `Exceeds ${pf.device_tier} budget`}
             </Status>
           )}
-          <CopyButton text={row.repo_id} label="Copy repo ID" />
+          <CopyButton text={aliasId} label="Copy alias" />
+          <CopyButton text={sourceRepoId} label="Copy source ID" />
         </div>
       </div>
       <Section title="Catalog record">
         <KV keyWidth={102} rows={[
-          ["Catalog ID", <span className="mono t-mono-sm wrap-any">{row.medscale_id}</span>],
+          ["Catalog alias", <span className="mono t-mono-sm wrap-any">{aliasId}</span>],
+          ["Record digest ID", <span className="mono t-mono-sm wrap-any">{row.medscale_id}</span>],
           ["task", row.task ?? "—"],
           ["family", row.family ?? "—"],
           ["tier", [row.tier, row.recommended_tier ? `rec: ${row.recommended_tier}` : null].filter(Boolean).join(" · ") || "—"],
-          ["license", row.license_claim ?? "See model card"],
           ["formats", <span className="mono t-mono-sm">{row.formats.join(", ") || "—"}</span>],
           ["disk", <span className="mono t-mono-sm">{formatDecimalMegabytes(row.download_mb ?? row.disk?.megabytes)}</span>],
           ["device fit", row.device_fit],
@@ -350,6 +369,15 @@ function CatalogInspector({ selected, tier }: { selected: CatalogRow; tier: stri
           ...(row.arxiv ? [["arXiv", <span className="mono t-mono-sm">{row.arxiv}</span>] as [string, ReactNode]] : []),
           ...(row.reproducibility_hash ? [["repro hash", <span className="mono-break">{row.reproducibility_hash}</span>] as [string, ReactNode]] : []),
         ]} />
+      </Section>
+      <Section title="Source, license & provenance">
+        <KV keyWidth={102} rows={[
+          ["Source publisher", sourcePublisher],
+          ["Source repository", <span className="mono t-mono-sm wrap-any">{sourceRepoId}</span>],
+          ["Pinned revision", <span className="mono t-mono-sm wrap-any">{row.source_revision ?? "Unpinned (catalog metadata only)"}</span>],
+          ["License", licenseLabel],
+        ]} />
+        <p className="t-sm i3" style={{ marginTop: 8 }}>{provenanceText}</p>
       </Section>
       {pf && (
         <Section title={`Hardware preflight (${pf.device_tier})`}>
@@ -406,7 +434,9 @@ function CatalogTab({
       return rData.items.filter((row) => {
         if (query.text) {
           const needle = query.text.toLowerCase();
-          if (!`${row.repo_id} ${row.family ?? ""} ${row.task ?? ""}`.toLowerCase().includes(needle)) return false;
+          const disp = row.display_name ?? catalogDisplayName(row.repo_id);
+          const alias = catalogAliasId(row);
+          if (!`${disp} ${alias} ${row.repo_id} ${row.family ?? ""} ${row.task ?? ""}`.toLowerCase().includes(needle)) return false;
         }
         if (query.format && !row.formats.includes(query.format)) return false;
         if (query.status && row.status !== query.status) return false;
@@ -501,12 +531,12 @@ function CatalogTab({
             </tr>
           </thead>
           <tbody>{visibleRows.map((r) => (
-            <tr key={r.repo_id} className={`r2 clickable ${selected?.repo_id === r.repo_id ? "sel" : ""}`} tabIndex={0} aria-label={`Inspect catalog model ${catalogDisplayName(r.repo_id)}`} aria-selected={selected?.repo_id === r.repo_id} onClick={() => onSelect(r)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(r); } }}>
+            <tr key={r.repo_id} className={`r2 clickable ${selected?.repo_id === r.repo_id ? "sel" : ""}`} tabIndex={0} aria-label={`Inspect catalog model ${r.display_name ?? catalogDisplayName(r.repo_id)}`} aria-selected={selected?.repo_id === r.repo_id} onClick={() => onSelect(r)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(r); } }}>
               <td>
                 <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                  <span className="mono trunc" style={{ fontSize: 12.5, fontWeight: 500 }} title={r.repo_id}>{catalogDisplayName(r.repo_id)}</span>
-                  <span className="t-sm i3 trunc">{[r.family, r.recommended_tier ?? r.tier, r.license_claim].filter(Boolean).join(" · ")}</span>
-                  <span className="t-sm i3 mono trunc" title="MedScale catalog entry ID (not an assertion of model authorship)">{r.medscale_id}</span>
+                  <span className="trunc" style={{ fontSize: 12.5, fontWeight: 600 }} title={catalogAliasId(r)}>{r.display_name ?? catalogDisplayName(r.repo_id)}</span>
+                  <span className="t-sm i3 trunc">{[r.family, r.recommended_tier ?? r.tier, r.license ?? r.license_claim].filter(Boolean).join(" · ")}</span>
+                  <span className="t-sm i3 mono trunc" title="MedScale catalog alias and digest ID (upstream source provenance in inspector)">{catalogAliasId(r)} · {r.medscale_id}</span>
                 </div>
               </td>
               <td className="t-sm i2"><span className="trunc" title={r.task ?? undefined}>{r.task ?? "—"}</span></td>

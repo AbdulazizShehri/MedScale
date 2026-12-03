@@ -1521,6 +1521,23 @@ fn medagent_workbench_agent_context_evidence_and_resume() {
         json!({ "repoId": rec_repo, "deviceTier": "phone" }),
     );
     assert_eq!(pre["repo_id"], rec_repo);
+    let alias_card = h.ok(
+        "models_card",
+        json!({ "repoId": "medscale/anatomy-medium-209m" }),
+    );
+    assert_eq!(
+        alias_card["medscale_catalog_id"],
+        "medscale/anatomy-medium-209m"
+    );
+    assert_eq!(alias_card["display_name"], "MedScale Anatomy Medium — 209M");
+    let alias_pre = h.ok(
+        "models_preflight",
+        json!({ "repoId": "medscale/anatomy-medium-209m", "deviceTier": "laptop" }),
+    );
+    assert_eq!(
+        alias_pre["medscale_catalog_id"],
+        "medscale/anatomy-medium-209m"
+    );
     let batch = h.ok(
         "models_evaluate_batch",
         json!({

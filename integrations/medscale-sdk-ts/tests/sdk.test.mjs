@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { createHash, webcrypto } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import {
   JOURNEY_WORKFLOW_RESOURCE_TYPES,
   MedScaleApiError,
   MedScaleClient,
   WorkflowClientError,
+  deriveMedScaleCatalogIdentity,
+  formatCatalogProvenance,
 } from "../dist/index.js";
 
 globalThis.crypto ??= webcrypto;
@@ -137,4 +141,49 @@ test("GovernedWorkflowClient validates snapshot digests and detects binding mism
     }),
     (err) => err instanceof WorkflowClientError && err.code === "workflow_binding_mismatch",
   );
+});
+
+test("deriveMedScaleCatalogIdentity matches canonical 2266-model parity digest", () => {
+  const repoRoot = join(
+    new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"),
+    "../..",
+  );
+  const rows = readFileSync(
+    join(repoRoot, "third_party/medscale-model-catalog-v3/models.jsonl"),
+    "utf8",
+  )
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0);
+  assert.equal(rows.length, 2266);
+
+  const aliases = new Set();
+  const names = new Set();
+  let canonical = "";
+  for (const line of rows) {
+    const row = JSON.parse(line);
+    const id = deriveMedScaleCatalogIdentity(row.repo_id);
+    assert.ok(id.medscale_catalog_id.startsWith("medscale/"));
+    assert.ok(id.display_name.startsWith("MedScale "));
+    assert.ok(!aliases.has(id.medscale_catalog_id));
+    assert.ok(!names.has(id.display_name));
+    aliases.add(id.medscale_catalog_id);
+    names.add(id.display_name);
+    canonical += `${id.source_repo_id}\t${id.medscale_catalog_id}\t${id.display_name}\n`;
+  }
+  assert.equal(
+    createHash("sha256").update(canonical).digest("hex"),
+    "4ff5eb3ad3d74f3132fa11f707e8f8b09110d80b675ff8185cca0b23b02bd648",
+  );
+
+  const sample = deriveMedScaleCatalogIdentity(
+    "OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M",
+  );
+  assert.equal(sample.medscale_catalog_id, "medscale/anatomy-medium-209m");
+  assert.equal(sample.display_name, "MedScale Anatomy Medium — 209M");
+  const prov = formatCatalogProvenance(
+    sample.source_repo_id,
+    sample.source_publisher,
+    "apache-2.0",
+  );
+  assert.match(prov, /does not claim original authorship/);
 });

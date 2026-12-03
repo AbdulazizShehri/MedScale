@@ -80,6 +80,14 @@ class ModelCatalogTest {
 
         assertNotNull(catalog)
         assertTrue(catalog.entries.all { it.repoId.isNotBlank() })
+        assertTrue(catalog.entries.all { it.medscaleCatalogId.startsWith("medscale/") })
+        assertTrue(catalog.entries.all { it.displayName.startsWith("MedScale ") })
+        val resolved = catalog.byIdentifier("medscale/ner-anatomy-electramed-33m-onnx-mobile")
+        assertNotNull(resolved)
+        assertEquals(
+            "OpenMed/OpenMed-NER-AnatomyDetect-ElectraMed-33M-v1-onnx-android",
+            resolved!!.sourceRepoId,
+        )
     }
 
     private companion object {

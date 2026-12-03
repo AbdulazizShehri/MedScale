@@ -106,7 +106,7 @@ impl DeviceTier {
     }
 }
 
-/// Power-of-two MiB bucketing matching `openmed.core.device_capabilities.budget_bucket`.
+/// Power-of-two MiB bucketing matching `medscale_clinical.core.device_capabilities.budget_bucket`.
 #[must_use]
 pub fn budget_bucket_bytes(value: u64) -> Option<u64> {
     if value < MIN_BUDGET_BYTES {
@@ -123,6 +123,8 @@ pub fn budget_bucket_bytes(value: u64) -> Option<u64> {
 pub struct PreflightAssessment {
     pub repo_id: String,
     pub medscale_id: String,
+    pub medscale_catalog_id: String,
+    pub display_name: String,
     pub fits_ram: bool,
     pub fits_disk: bool,
     pub required_ram_mb: Option<f64>,
@@ -168,6 +170,8 @@ pub fn preflight_model_resources(
     PreflightAssessment {
         repo_id: row.repo_id.clone(),
         medscale_id: row.medscale_id.clone(),
+        medscale_catalog_id: row.medscale_catalog_id.clone(),
+        display_name: row.display_name.clone(),
         fits_ram,
         fits_disk,
         required_ram_mb,
@@ -214,7 +218,7 @@ fn benchmark_score(row: &CatalogRow) -> f64 {
 }
 
 /// Filters and ranks catalog models for `device_tier` identically to
-/// `openmed.core.model_search.recommend_models`.
+/// `medscale_clinical.core.model_search.recommend_models`.
 #[must_use]
 pub fn recommend_catalog_models<'a>(
     catalog: &'a ModelCatalog,
@@ -427,10 +431,16 @@ pub fn render_medscale_model_card(row: &CatalogRow) -> String {
         .map(|mb| format!("{mb:.1} MB"))
         .unwrap_or_else(|| "unspecified".to_owned());
 
+    let revision = row
+        .source_revision
+        .as_deref()
+        .unwrap_or("unpinned (catalog metadata only)");
+
     let mut lines = vec![
-        format!("# MedScale Model Card — {}", row.medscale_id),
+        format!("# MedScale Model Card — {}", row.display_name),
         String::new(),
-        format!("- **Source Repository ID:** `{}`", row.repo_id),
+        format!("- **MedScale Catalog ID:** `{}`", row.medscale_catalog_id),
+        format!("- **Catalog Record Digest ID:** `{}`", row.medscale_id),
         format!("- **Family / Task:** `{}` / `{}`", row.family, row.task),
         format!("- **Architecture:** `{}`", row.architecture),
         format!("- **Parameters / Tier:** {} (`{}`)", params, tier),
@@ -438,7 +448,6 @@ pub fn render_medscale_model_card(row: &CatalogRow) -> String {
         format!("- **Languages:** {}", languages),
         format!("- **Recommended Hardware Tier:** `{}`", rec_tier),
         format!("- **Estimated Download:** {}", download),
-        format!("- **License:** `{}`", license),
         format!("- **Catalog Qualification Status:** `{:?}`", row.status),
     ];
     if let Some(ref arxiv) = row.arxiv {
@@ -447,6 +456,16 @@ pub fn render_medscale_model_card(row: &CatalogRow) -> String {
     if let Some(ref hash) = row.reproducibility_hash {
         lines.push(format!("- **Reproducibility Hash:** `{hash}`"));
     }
+    lines.extend([
+        String::new(),
+        "## Source, License & Provenance".to_owned(),
+        String::new(),
+        format!("- **Source Repository ID:** `{}`", row.repo_id),
+        format!("- **Source Publisher:** `{}`", row.source_publisher),
+        format!("- **Pinned Source Revision:** `{revision}`"),
+        format!("- **License:** `{}`", license),
+        format!("- **Provenance:** {}", row.provenance),
+    ]);
     if !row.canonical_labels.is_empty() {
         lines.push(format!(
             "- **Canonical Labels ({}):** {}",
@@ -484,7 +503,7 @@ pub fn render_medscale_model_card(row: &CatalogRow) -> String {
 }
 
 /// RFC 8785 integer-only I-JSON canonical serialization matching
-/// `openmed.core.portable_bundle.canonical_json_bytes`.
+/// `medscale_clinical.core.portable_bundle.canonical_json_bytes`.
 pub fn jcs_canonical_bytes(value: &Value) -> Result<Vec<u8>, EcosystemV4Error> {
     let mut out = String::new();
     write_jcs(value, &mut out)?;

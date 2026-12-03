@@ -12,6 +12,9 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict, dataclass
+import hashlib
+from html.parser import HTMLParser
+import importlib.util
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -19,6 +22,10 @@ import subprocess
 import sys
 import tarfile
 import zipfile
+
+EXPECTED_CATALOG_CANONICAL_SHA256 = (
+    "4ff5eb3ad3d74f3132fa11f707e8f8b09110d80b675ff8185cca0b23b02bd648"
+)
 
 BRAND_PATTERN = re.compile(
     r"(?:openmed|(?<![a-z])open[_-]med(?![a-z])|medorigin|everhealth|scalefold|\bmesc(?:_[a-z0-9_]+)?\b)",
@@ -126,6 +133,7 @@ EXTERNAL_ID_LINE_PATTERNS = (
     re.compile(r"OpenMed_linked"),
     re.compile(r"openmed-ner-tiny"),
     re.compile(r"@misc\{panahi\d+openmed"),
+    re.compile(r"title=\{OpenMed NER: Open-Source, Domain-Adapted State-of-the-Art"),
     re.compile(r"(?:\\?\"|')openmed_compatible(?:\\?\"|')"),
     re.compile(r"(?:\\?\"|')open_med_onnx(?:\\?\"|')"),
     re.compile(r"(?:\\?\"|')openmed_onnx(?:\\?\"|')"),
@@ -508,7 +516,135 @@ def scan_repository(repo_root: Path) -> dict[str, list[AuditFinding]]:
             finding = classify_line(rel_posix, idx, line)
             if finding is not None:
                 results[finding.category].append(finding)
+    results["unnecessary_inherited_branding"].extend(
+        audit_catalog_semantic_identity(repo_root)
+    )
     return results
+
+
+def _load_catalog_identity_module(repo_root: Path | None = None):
+    candidates = []
+    if repo_root is not None:
+        candidates.append(repo_root)
+    candidates.append(Path(__file__).resolve().parents[1])
+    mod_path = None
+    for base in candidates:
+        p = (
+            base
+            / "integrations"
+            / "clinical-evidence-python"
+            / "src"
+            / "medscale_clinical"
+            / "core"
+            / "catalog_identity.py"
+        )
+        if p.is_file():
+            mod_path = p
+            break
+    if mod_path is None:
+        return None
+    spec = importlib.util.spec_from_file_location("_medscale_audit_catalog_identity", mod_path)
+    if spec is None or spec.loader is None:
+        return None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def audit_catalog_semantic_identity(repo_root: Path) -> list[AuditFinding]:
+    findings: list[AuditFinding] = []
+    manifest_rel = "third_party/medscale-model-catalog-v3/models.jsonl"
+    manifest_path = repo_root / manifest_rel
+    identity_mod = _load_catalog_identity_module(repo_root)
+    if manifest_path.is_file() and identity_mod is not None:
+        seen_aliases: set[str] = set()
+        seen_names: set[str] = set()
+        canonical_lines: list[str] = []
+        row_count = 0
+        for idx, raw in enumerate(
+            manifest_path.read_text(encoding="utf-8").splitlines(), 1
+        ):
+            if not raw.strip():
+                continue
+            row_count += 1
+            try:
+                row = json.loads(raw)
+            except json.JSONDecodeError as exc:
+                findings.append(
+                    AuditFinding("unnecessary_inherited_branding", manifest_rel, idx, "JSON", str(exc))
+                )
+                continue
+            repo_id = row.get("repo_id")
+            if not isinstance(repo_id, str) or not repo_id.strip():
+                findings.append(
+                    AuditFinding("unnecessary_inherited_branding", manifest_rel, idx, "MISSING_REPO_ID", "empty source_repo_id")
+                )
+                continue
+            ident = identity_mod.derive_medscale_catalog_identity(repo_id)
+            pub_lower = ident.source_publisher.lower()
+            if not ident.medscale_catalog_id.startswith("medscale/"):
+                findings.append(
+                    AuditFinding("unnecessary_inherited_branding", manifest_rel, idx, "ALIAS", ident.medscale_catalog_id)
+                )
+            if not ident.display_name.startswith("MedScale "):
+                findings.append(
+                    AuditFinding("unnecessary_inherited_branding", manifest_rel, idx, "DISPLAY_NAME", ident.display_name)
+                )
+            if pub_lower in re.split(r"[^a-z0-9]+", ident.medscale_catalog_id.lower()) or pub_lower in re.split(r"[^a-z0-9]+", ident.display_name.lower()):
+                findings.append(
+                    AuditFinding("unnecessary_inherited_branding", manifest_rel, idx, "PUBLISHER_LEAK", f"{ident.medscale_catalog_id} | {ident.display_name}")
+                )
+            if BRAND_PATTERN.search(ident.medscale_catalog_id) or BRAND_PATTERN.search(ident.display_name):
+                findings.append(
+                    AuditFinding("unnecessary_inherited_branding", manifest_rel, idx, "BRAND_IN_ALIAS", f"{ident.medscale_catalog_id} | {ident.display_name}")
+                )
+            if ident.medscale_catalog_id in seen_aliases or ident.display_name in seen_names:
+                findings.append(
+                    AuditFinding("unnecessary_inherited_branding", manifest_rel, idx, "COLLISION", f"{ident.medscale_catalog_id} | {ident.display_name}")
+                )
+            seen_aliases.add(ident.medscale_catalog_id)
+            seen_names.add(ident.display_name)
+            canonical_lines.append(
+                f"{ident.source_repo_id}\t{ident.medscale_catalog_id}\t{ident.display_name}\n"
+            )
+        if row_count != 2266:
+            findings.append(
+                AuditFinding("unnecessary_inherited_branding", manifest_rel, 0, "ROW_COUNT", f"expected 2266 got {row_count}")
+            )
+        digest = hashlib.sha256("".join(canonical_lines).encode("utf-8")).hexdigest()
+        if digest != EXPECTED_CATALOG_CANONICAL_SHA256:
+            findings.append(
+                AuditFinding("unnecessary_inherited_branding", manifest_rel, 0, "CANONICAL_SHA256", f"{digest} != {EXPECTED_CATALOG_CANONICAL_SHA256}")
+            )
+
+    summary_rel = "web/src/generated/models-summary.json"
+    summary_path = repo_root / summary_rel
+    if (repo_root / "web/src/lib/model-identity.ts").is_file() and summary_path.is_file():
+        try:
+            summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            findings.append(
+                AuditFinding("unnecessary_inherited_branding", summary_rel, 0, "JSON", str(exc))
+            )
+        else:
+            for idx, item in enumerate(summary.get("featured", []), 1):
+                cid = str(item.get("medscale_catalog_id") or "")
+                dn = str(item.get("display_name") or "")
+                src = str(item.get("source_repo_id") or "")
+                if not cid.startswith("medscale/") or BRAND_PATTERN.search(cid):
+                    findings.append(
+                        AuditFinding("unnecessary_inherited_branding", summary_rel, idx, "FEATURED_ALIAS", cid)
+                    )
+                if not dn.startswith("MedScale ") or BRAND_PATTERN.search(dn):
+                    findings.append(
+                        AuditFinding("unnecessary_inherited_branding", summary_rel, idx, "FEATURED_NAME", dn)
+                    )
+                if not src:
+                    findings.append(
+                        AuditFinding("unnecessary_inherited_branding", summary_rel, idx, "FEATURED_SOURCE", "missing source_repo_id")
+                    )
+    return findings
 
 
 def audit_cli_binary(cli_bin: Path) -> list[AuditFinding]:
@@ -749,6 +885,151 @@ def audit_web_export_directory(web_out_dir: Path) -> list[AuditFinding]:
                         window.strip()[:160],
                     )
                 )
+    findings.extend(_audit_web_semantic_catalog(web_out_dir))
+    return findings
+
+
+class _CatalogHtmlInspector(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self._in_th = False
+        self._th_buf: list[str] = []
+        self._title_depth = 0
+        self._title_buf: list[str] = []
+        self.headers: list[str] = []
+        self.model_titles: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        if t == "th":
+            self._in_th = True
+            self._th_buf = []
+        attr_map = dict(attrs)
+        if self._title_depth > 0:
+            self._title_depth += 1
+        elif attr_map.get("data-model-title") == "true":
+            self._title_depth = 1
+            self._title_buf = []
+
+    def handle_data(self, data: str) -> None:
+        if self._in_th:
+            self._th_buf.append(data)
+        if self._title_depth > 0:
+            self._title_buf.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "th" and self._in_th:
+            self._in_th = False
+            self.headers.append("".join(self._th_buf).strip())
+        if self._title_depth > 0:
+            self._title_depth -= 1
+            if self._title_depth == 0:
+                self.model_titles.append(" ".join("".join(self._title_buf).split()))
+
+
+def _audit_web_semantic_catalog(web_out_dir: Path) -> list[AuditFinding]:
+    findings: list[AuditFinding] = []
+    stale_headers = {"source repository", "معرّف النموذج المصدري"}
+    for rel_html in ("models/index.html", "ar/models/index.html"):
+        html_path = web_out_dir / rel_html
+        if not html_path.is_file():
+            continue
+        html = html_path.read_text(encoding="utf-8", errors="replace")
+        parser = _CatalogHtmlInspector()
+        parser.feed(html)
+        parser.close()
+        for hdr in parser.headers:
+            if hdr.casefold() in stale_headers:
+                findings.append(
+                    AuditFinding(
+                        "unnecessary_inherited_branding",
+                        f"web_out:{rel_html}",
+                        0,
+                        "STALE_COLUMN_HEADER",
+                        f"Forbidden table header: {hdr}",
+                    )
+                )
+        if not parser.model_titles:
+            findings.append(
+                AuditFinding(
+                    "unnecessary_inherited_branding",
+                    f"web_out:{rel_html}",
+                    0,
+                    "MISSING_MODEL_TITLES",
+                    "Rendered models page must expose data-model-title elements",
+                )
+            )
+        for clean in parser.model_titles:
+            if BRAND_PATTERN.search(clean) or not clean.startswith("MedScale "):
+                findings.append(
+                    AuditFinding(
+                        "unnecessary_inherited_branding",
+                        f"web_out:{rel_html}",
+                        0,
+                        "MODEL_TITLE_BRAND",
+                        clean[:160],
+                    )
+                )
+
+    index_path = web_out_dir / "data" / "models-index.json"
+    if index_path.is_file():
+        try:
+            payload = json.loads(index_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            findings.append(
+                AuditFinding("unnecessary_inherited_branding", "web_out:data/models-index.json", 0, "JSON", str(exc))
+            )
+        else:
+            rows = payload.get("rows", []) if isinstance(payload, dict) else []
+            if len(rows) != 2266:
+                findings.append(
+                    AuditFinding(
+                        "unnecessary_inherited_branding",
+                        "web_out:data/models-index.json",
+                        0,
+                        "ROW_COUNT",
+                        f"expected 2266 got {len(rows)}",
+                    )
+                )
+            identity_mod = _load_catalog_identity_module()
+            seen_repos: set[str] = set()
+            seen_ids: set[str] = set()
+            seen_dns: set[str] = set()
+            for idx, entry in enumerate(rows, 1):
+                if isinstance(entry, list) and entry and isinstance(entry[0], str):
+                    src = entry[0]
+                    cid = entry[1] if len(entry) > 1 and isinstance(entry[1], str) else ""
+                    dn = entry[2] if len(entry) > 2 and isinstance(entry[2], str) else ""
+                elif isinstance(entry, dict):
+                    src = str(entry.get("source_repo_id") or entry.get("repo_id") or "")
+                    cid = str(entry.get("id") or entry.get("medscale_catalog_id") or "")
+                    dn = str(entry.get("dn") or entry.get("display_name") or "")
+                else:
+                    findings.append(
+                        AuditFinding("unnecessary_inherited_branding", "web_out:data/models-index.json", idx, "ROW_SHAPE", repr(entry)[:120])
+                    )
+                    continue
+                if not src or src in seen_repos:
+                    findings.append(
+                        AuditFinding("unnecessary_inherited_branding", "web_out:data/models-index.json", idx, "INDEX_SOURCE", src[:120])
+                    )
+                seen_repos.add(src)
+                if identity_mod is not None:
+                    derived = identity_mod.derive_medscale_catalog_identity(src)
+                    cid = cid or derived.medscale_catalog_id
+                    dn = dn or derived.display_name
+                if cid and (not cid.startswith("medscale/") or BRAND_PATTERN.search(cid) or cid in seen_ids):
+                    findings.append(
+                        AuditFinding("unnecessary_inherited_branding", "web_out:data/models-index.json", idx, "INDEX_ID", cid[:120])
+                    )
+                if dn and (not dn.startswith("MedScale ") or BRAND_PATTERN.search(dn) or dn in seen_dns):
+                    findings.append(
+                        AuditFinding("unnecessary_inherited_branding", "web_out:data/models-index.json", idx, "INDEX_NAME", dn[:120])
+                    )
+                if cid:
+                    seen_ids.add(cid)
+                if dn:
+                    seen_dns.add(dn)
     return findings
 
 
