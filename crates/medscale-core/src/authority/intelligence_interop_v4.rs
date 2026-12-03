@@ -85,6 +85,52 @@ fn invalid(msg: impl Into<String>) -> AuthorityError {
     }
 }
 
+fn ends_with_phi_cue_before_space(prefix: &str) -> bool {
+    let trimmed = prefix.trim_end_matches(char::is_whitespace);
+    trimmed.split_whitespace().rev().take(3).any(|token| {
+        if token.ends_with(':') || token.ends_with('#') {
+            return true;
+        }
+        let clean = token.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '.');
+        let lower = clean.to_ascii_lowercase();
+        matches!(
+            lower.as_str(),
+            "patient"
+                | "name"
+                | "mrn"
+                | "ssn"
+                | "dob"
+                | "npi"
+                | "zip"
+                | "phone"
+                | "tel"
+                | "fax"
+                | "email"
+                | "dr"
+                | "mr"
+                | "mrs"
+                | "ms"
+                | "prof"
+                | "dr."
+                | "mr."
+                | "mrs."
+                | "ms."
+                | "prof."
+        )
+    })
+}
+
+fn ends_with_honorific(prefix: &str) -> bool {
+    let trimmed = prefix.trim_end();
+    let Some(token) = trimmed.split_whitespace().last() else {
+        return false;
+    };
+    matches!(
+        token.to_ascii_lowercase().as_str(),
+        "dr." | "mr." | "mrs." | "ms." | "prof." | "st."
+    )
+}
+
 fn split_scrub_chunks(input: &str) -> Vec<&str> {
     if input.len() <= SCRUB_CHUNK_MAX_BYTES {
         return vec![input];
@@ -102,17 +148,40 @@ fn split_scrub_chunks(input: &str) -> Vec<&str> {
             safe_end -= 1;
         }
         let slice = &input[start..safe_end];
+        let mut sentence_cut = None;
+        for (pos, _) in slice.rmatch_indices(". ") {
+            if pos > 0 && !ends_with_honorific(&slice[..pos + 1]) {
+                sentence_cut = Some(start + pos + 2);
+                break;
+            }
+        }
         let cut = slice
-            .rfind('\n')
-            .or_else(|| slice.rfind(char::is_whitespace))
+            .rfind("\n\n")
             .filter(|&pos| pos > 0)
-            .map(|pos| start + pos + 1)
-            .unwrap_or_else(|| {
-                if safe_end == start {
-                    input.len()
-                } else {
-                    safe_end
-                }
+            .map(|pos| start + pos + 2)
+            .or_else(|| {
+                slice
+                    .rfind('\n')
+                    .filter(|&pos| pos > 0)
+                    .map(|pos| start + pos + 1)
+            })
+            .or(sentence_cut)
+            .or_else(|| {
+                slice
+                    .rmatch_indices(char::is_whitespace)
+                    .find(|(pos, _)| *pos > 0 && !ends_with_phi_cue_before_space(&slice[..*pos]))
+                    .map(|(pos, ch)| start + pos + ch.len())
+            })
+            .or_else(|| {
+                slice
+                    .rmatch_indices(char::is_whitespace)
+                    .find(|(pos, _)| *pos > 0)
+                    .map(|(pos, ch)| start + pos + ch.len())
+            })
+            .unwrap_or(if safe_end == start {
+                input.len()
+            } else {
+                safe_end
             });
         chunks.push(&input[start..cut]);
         start = cut;
@@ -120,9 +189,36 @@ fn split_scrub_chunks(input: &str) -> Vec<&str> {
     chunks
 }
 
-fn core_text_scrubber<'a>(policy_name: Option<&'a str>) -> impl Fn(&str) -> String + 'a {
-    move |input: &str| {
-        if input.trim().is_empty() {
+struct LatchedTextScrubber<'a> {
+    policy_name: Option<&'a str>,
+    failure: std::cell::RefCell<Option<AuthorityError>>,
+}
+
+impl<'a> LatchedTextScrubber<'a> {
+    fn new_checked(policy_name: Option<&'a str>, enabled: bool) -> Result<Self, AuthorityError> {
+        if enabled {
+            let probe = PrivacyV4DeidentifyRequest {
+                text: String::new(),
+                policy_name: policy_name.map(str::to_owned),
+                calendar: None,
+                date_shift_days: None,
+                patient_key: None,
+                shift_secret: None,
+                max_shift_days: None,
+                rtl_isolate: false,
+                clinical_protect: true,
+                safety_sweep: true,
+            };
+            super::clinical_privacy_v4::handle_deidentify(&probe)?;
+        }
+        Ok(Self {
+            policy_name,
+            failure: std::cell::RefCell::new(None),
+        })
+    }
+
+    fn scrub(&self, input: &str) -> String {
+        if input.trim().is_empty() || self.failure.borrow().is_some() {
             return input.to_owned();
         }
         let mut out = String::with_capacity(input.len());
@@ -133,7 +229,7 @@ fn core_text_scrubber<'a>(policy_name: Option<&'a str>) -> impl Fn(&str) -> Stri
             }
             let req = PrivacyV4DeidentifyRequest {
                 text: chunk.to_owned(),
-                policy_name: policy_name.map(str::to_owned),
+                policy_name: self.policy_name.map(str::to_owned),
                 calendar: None,
                 date_shift_days: None,
                 patient_key: None,
@@ -145,10 +241,20 @@ fn core_text_scrubber<'a>(policy_name: Option<&'a str>) -> impl Fn(&str) -> Stri
             };
             match super::clinical_privacy_v4::handle_deidentify(&req) {
                 Ok(r) => out.push_str(&r.redacted_text),
-                Err(_) => return "[REDACTED_UNSCRUBBED]".to_owned(),
+                Err(err) => {
+                    *self.failure.borrow_mut() = Some(err);
+                    return String::new();
+                }
             }
         }
         out
+    }
+
+    fn ensure_ok(&self) -> Result<(), AuthorityError> {
+        if let Some(err) = self.failure.borrow_mut().take() {
+            return Err(err);
+        }
+        Ok(())
     }
 }
 
@@ -227,7 +333,8 @@ pub fn handle_multimodal_process(
 ) -> Result<MultimodalV4ProcessResponse, AuthorityError> {
     let fmt = req.format.trim().to_ascii_lowercase();
     let policy = req.policy_name.as_deref().or(Some("hipaa_safe_harbor"));
-    let scrubber = core_text_scrubber(policy);
+    let latched = LatchedTextScrubber::new_checked(policy, req.scrub)?;
+    let scrubber = |s: &str| latched.scrub(s);
     let noop = |s: &str| s.to_owned();
     let scrub_fn: &dyn Fn(&str) -> String = if req.scrub { &scrubber } else { &noop };
 
@@ -546,6 +653,7 @@ pub fn handle_multimodal_process(
         }
         other => Err(invalid(format!("unsupported multimodal format `{other}`"))),
     }?;
+    latched.ensure_ok()?;
     if req.scrub {
         resp.extracted_text = resp.scrubbed_text.clone();
     }
@@ -557,7 +665,8 @@ pub fn handle_dicom_deidentify(
 ) -> Result<DicomV4DeidentifyResponse, AuthorityError> {
     let raw = decode_base64(&req.base64_payload)?;
     let policy = req.policy_name.as_deref().or(Some("hipaa_safe_harbor"));
-    let scrubber = core_text_scrubber(policy);
+    let latched = LatchedTextScrubber::new_checked(policy, true)?;
+    let scrubber = |s: &str| latched.scrub(s);
     let opts = DicomDeidentifyOptions {
         uid_hmac_secret: req
             .uid_hmac_secret
@@ -578,6 +687,7 @@ pub fn handle_dicom_deidentify(
         retain_safe_private_creators: req.retain_safe_private_creators.clone(),
     };
     let rep = deidentify_dicom_part10(&raw, &opts, &scrubber).map_err(|e| invalid(e.message))?;
+    latched.ensure_ok()?;
     Ok(DicomV4DeidentifyResponse {
         transfer_syntax_uid: rep.transfer_syntax_uid,
         explicit_vr_dataset: rep.explicit_vr_dataset,
@@ -599,8 +709,9 @@ pub fn handle_interop_process(
 ) -> Result<InteropV4ProcessResponse, AuthorityError> {
     let op = req.operation.trim().to_ascii_lowercase();
     let policy = req.policy_name.as_deref().or(Some("hipaa_safe_harbor"));
-    let scrubber = core_text_scrubber(policy);
-    match op.as_str() {
+    let latched = LatchedTextScrubber::new_checked(policy, true)?;
+    let scrubber = |s: &str| latched.scrub(s);
+    let resp = match op.as_str() {
         "bridge_check" => {
             let bridge = req.bridge_name.as_deref().unwrap_or("");
             check_external_bridge_license(bridge).map_err(|e| invalid(e.message))?;
@@ -750,7 +861,9 @@ pub fn handle_interop_process(
             })
         }
         other => Err(invalid(format!("unsupported interop operation `{other}`"))),
-    }
+    }?;
+    latched.ensure_ok()?;
+    Ok(resp)
 }
 
 pub fn handle_agent_govern(
@@ -1390,5 +1503,28 @@ pub fn handle_skills_execute(req: &SkillsV4Request) -> Result<SkillsV4Response, 
             })
         }
         other => Err(invalid(format!("unsupported skills op `{other}`"))),
+    }
+}
+
+#[cfg(test)]
+mod chunk_scrub_tests {
+    use super::*;
+
+    #[test]
+    fn split_scrub_chunks_handles_multibyte_whitespace_and_preserves_phi_cue() {
+        let mut s = "x".repeat(SCRUB_CHUNK_MAX_BYTES - 16);
+        s.push_str("\u{00A0}Patient: Jane Doe\u{2003}end ");
+        s.push_str(&"y".repeat(256));
+        let chunks = split_scrub_chunks(&s);
+        assert!(chunks.len() >= 2);
+        assert!(
+            chunks.iter().any(|c| c.contains("Patient: Jane Doe")),
+            "label and PHI name must stay in the same chunk: {chunks:?}"
+        );
+
+        let scrubber = LatchedTextScrubber::new_checked(None, true).unwrap();
+        let scrubbed = scrubber.scrub(&s);
+        scrubber.ensure_ok().unwrap();
+        assert!(!scrubbed.contains("Jane Doe"), "scrubbed leaked name");
     }
 }

@@ -2,7 +2,7 @@
 
 **Product:** MedScale Clinical Intelligence OS  
 **Repository:** `https://github.com/AbdulazizShehri/MedScale`  
-**Website:** `https://medscale.si` (download manifest inactive until founder release approval)  
+**Website:** `https://medscale.si` (serves the immutable `v0.1.0-beta.1` preview installers while full `v0.1.0` qualification proceeds)  
 **First-Party License:** Apache License, Version 2.0 ([`LICENSE`](../../LICENSE))
 
 ---
@@ -33,4 +33,4 @@ MedScale is a self-contained, local-first Clinical Intelligence OS written in sa
    - `REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`
    - `CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`
    - `TAURI_WEBVIEW_PRIVACY_QUALIFICATION=OPEN`
-   - `RELEASE_READY=false` (`web/src/lib/release-manifest.json` keeps `"release": null`)
+   - `RELEASE_READY=false` (`v0.1.0-beta.1` immutable preview assets are live on `medscale.si`, while full `v0.1.0` qualification remains open)

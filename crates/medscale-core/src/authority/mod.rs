@@ -42,6 +42,7 @@ pub use audio::{
     AsrEngine, FixtureAsrEngine, PackAsrEngine, SegmentEdit, SignalAnalysis, analyze_pcm,
     build_wav, diarize, parse_wav, synthetic_pcm,
 };
+pub use browse::inert_excerpt;
 pub use clinical_privacy_v4::shift_calendar_date_v4;
 pub use corpus::{
     DEFAULT_CORPUS_ID, DEFAULT_CORPUS_VERSION, SCALE_CORPUS_DOC_COUNT_10K, SCALE_CORPUS_ID,

@@ -759,6 +759,31 @@ enum PacksCmd {
         #[arg(long)]
         synthetic_only: bool,
     },
+    /// Inspect local model Packs and orphan `.medscale-staging` partial downloads
+    /// under `--root` (optionally sweeping orphan partial directories only).
+    Storage {
+        /// Local model root directory holding Packs and `.partial` staging dirs.
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// Remove only incomplete directories containing `.medscale-staging` and no `pack.manifest.json`.
+        #[arg(long)]
+        sweep_partial: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Remove an admitted Pack from Core Host storage and/or remove its verified Pack directory on disk.
+    Remove {
+        #[arg(long)]
+        vault_id: Option<String>,
+        #[arg(long)]
+        pack_id: String,
+        #[arg(long)]
+        pack_dir: Option<PathBuf>,
+        #[arg(long)]
+        allow_current: bool,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -1965,6 +1990,82 @@ fn run() -> Result<()> {
                     })
                     .map_err(auth)?;
                 println!("{}", serde_json::to_string_pretty(&result)?);
+                Ok(())
+            }
+            PacksCmd::Storage {
+                root,
+                sweep_partial,
+                json,
+            } => {
+                let target_root = root.unwrap_or_else(|| PathBuf::from("."));
+                let swept = if sweep_partial {
+                    medscale_core::model_acquisition::sweep_orphan_partial_downloads(&target_root)?
+                } else {
+                    Vec::new()
+                };
+                let report =
+                    medscale_core::model_acquisition::inspect_local_model_storage(&target_root)?;
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "swept_partial_dirs": swept,
+                            "report": report,
+                        }))?
+                    );
+                } else {
+                    println!(
+                        "Model root: {} (free disk: {} bytes, {} packs, {} partial dirs, {} swept)",
+                        report.root.display(),
+                        report.free_disk_bytes,
+                        report.packs.len(),
+                        report.partials.len(),
+                        swept.len()
+                    );
+                }
+                Ok(())
+            }
+            PacksCmd::Remove {
+                vault_id,
+                pack_id,
+                pack_dir,
+                allow_current,
+                json,
+            } => {
+                let removed_session = if let Some(vid) = vault_id.as_deref() {
+                    let mut session = CliSession::connect(vid)
+                        .map_err(|e| fail_json("authority_error", format!("{e:?}"), json))?;
+                    session
+                        .packs_remove_local(
+                            &medscale_contracts::objects::OpaqueId::new(&pack_id),
+                            allow_current,
+                        )
+                        .map_err(|e| fail_json("authority_error", format!("{e:?}"), json))?
+                } else {
+                    false
+                };
+                let freed_bytes = if let Some(dir) = pack_dir.as_deref() {
+                    Some(
+                        medscale_core::model_acquisition::remove_local_pack_directory(dir)
+                            .map_err(|e| fail_json("storage_error", e.to_string(), json))?,
+                    )
+                } else {
+                    None
+                };
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "pack_id": pack_id,
+                            "removed_from_session": removed_session,
+                            "freed_disk_bytes": freed_bytes,
+                        }))?
+                    );
+                } else {
+                    println!(
+                        "Removed pack `{pack_id}` (session={removed_session}, freed_disk_bytes={freed_bytes:?})"
+                    );
+                }
                 Ok(())
             }
         },

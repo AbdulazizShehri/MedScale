@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: "MedScale: A Unified Local-First Clinical Intelligence Operating System"
+message: "If you cite or use MedScale, please cite it using these metadata."
+type: software
+version: 0.1.0
+date-released: "2026-12-03"
+license: Apache-2.0
+repository-code: "https://github.com/AbdulazizShehri/MedScale"
+url: "https://medscale.si"
+authors:
+  - given-names: Abdulaziz
+    family-names: Alshehri
+abstract: >
+  MedScale is an offline-capable, Rust Core-governed Clinical Intelligence OS
+  unifying local model lifecycle verification, FHIR/DICOM/clinical interop
+  extraction, fail-closed de-identification receipts, and bounded research
+  workflows. Derived from maziyarpanahi/openmed (OpenMed upstream artifacts &
+  pinned catalog metadata retain original authorship and Apache-2.0 / SPDX licenses);
+  clinical deployment and real-patient data remain subject to explicit gates.
+keywords:
+  - clinical-intelligence
+  - provenance
+  - local-inference
+  - fhir
+  - de-identification
+  - rust
+references:
+  - type: software
+    title: "OpenMed (derived from maziyarpanahi/openmed)"
+    repository-code: "https://github.com/maziyarpanahi/openmed"
+    license: Apache-2.0

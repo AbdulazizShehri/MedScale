@@ -58,6 +58,12 @@ pub struct CoreFacade {
     /// Spec 105: prepared text generators, with the same budget.
     prepared_generators:
         Mutex<medscale_pack::ResidencyPool<Arc<medscale_pack::PreparedTextGenerator>>>,
+    /// Per-facade Privacy Gate recognizer cache sharing the aggregate 2 GiB budget.
+    privacy_model_cache: super::privacy_gate::PrivacyModelCacheBox,
+    /// Serializes aggregate budget check + sibling eviction + pool insertion across pools.
+    /// Lock order: always acquire BEFORE locking any model pool / `privacy_model_cache`,
+    /// and never lock `store` or `packs` while holding `residency_coord`.
+    residency_coord: Mutex<()>,
     mesc_epochs: Mutex<medscale_pack::MescEpochStore>,
     /// Spec 079: custody of pseudonym map keys. Never vault metadata.
     privacy_keys: PrivacyKeys,
@@ -149,6 +155,8 @@ impl CoreFacade {
             prepared_generators: Mutex::new(medscale_pack::ResidencyPool::new(
                 PREPARED_MODEL_BUDGET_BYTES,
             )),
+            privacy_model_cache: super::privacy_gate::PrivacyModelCacheBox::default(),
+            residency_coord: Mutex::new(()),
             mesc_epochs: Mutex::new(medscale_pack::MescEpochStore::new()),
             // Process-lifetime by default; hosts install a durable store
             // with `set_privacy_key_store`.
@@ -559,6 +567,7 @@ impl CoreFacade {
             realm,
             scope,
             session_id,
+            facade: self,
         })
     }
 
@@ -686,11 +695,20 @@ impl CoreFacade {
             .into_iter()
             .filter_map(|(runtime, key, resident_bytes, pinned)| {
                 let content_digest = digest_from_hex(&key)?;
-                let pack_ids = manifests
+                let matching: Vec<_> = manifests
                     .iter()
                     .filter(|m| m.content_digest == content_digest)
-                    .map(|m| m.pack_id.clone())
                     .collect();
+                let pack_ids = matching.iter().map(|m| m.pack_id.clone()).collect();
+                let runtime = if runtime == "candle_text_generation"
+                    && matching.iter().any(|m| {
+                        medscale_pack::pack_runtime_kind(m)
+                            == Some(medscale_pack::PackRuntimeKind::CandleGgufGeneration)
+                    }) {
+                    "candle_gguf_generation".to_owned()
+                } else {
+                    runtime
+                };
                 Some(medscale_contracts::packs::ResidentModelView {
                     runtime,
                     content_digest,
@@ -773,6 +791,189 @@ impl CoreFacade {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    pub(crate) fn get_cached_privacy_onnx(
+        &self,
+        pack_id: &OpaqueId,
+        digest: &DigestSha256,
+        runtime_requirements: &str,
+    ) -> Option<Arc<medscale_pack::PreparedOnnxTokenClassifier>> {
+        self.privacy_model_cache
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_onnx(pack_id, digest, runtime_requirements)
+    }
+
+    pub(crate) fn get_cached_privacy_candle(
+        &self,
+        pack_id: &OpaqueId,
+        digest: &DigestSha256,
+        runtime_requirements: &str,
+    ) -> Option<Arc<medscale_pack::PreparedCandleTokenClassifier>> {
+        self.privacy_model_cache
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_candle(pack_id, digest, runtime_requirements)
+    }
+
+    pub(crate) fn cache_privacy_model(
+        &self,
+        pack_id: OpaqueId,
+        digest: DigestSha256,
+        runtime_requirements: String,
+        resident_bytes: u64,
+        model: super::privacy_gate::CachedRecognizerModel,
+    ) -> bool {
+        let (_res_guard, fits) = self.reserve_aggregate_residency(resident_bytes, "privacy_gate");
+        if !fits {
+            return false;
+        }
+        self.privacy_model_cache
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(pack_id, digest, runtime_requirements, resident_bytes, model);
+        true
+    }
+
+    fn evict_privacy_model_cache(&self, target_digest: Option<&DigestSha256>) {
+        self.privacy_model_cache
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .evict(target_digest);
+    }
+
+    fn privacy_model_cache_bytes(&self) -> u64 {
+        self.privacy_model_cache
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .total_bytes()
+    }
+
+    fn is_digest_pinned(&self, target_hex: &str) -> bool {
+        fn pool_pinned<T>(pool: &medscale_pack::ResidencyPool<T>, key: &str) -> bool {
+            pool.resident()
+                .into_iter()
+                .any(|(k, _, pinned)| k == key && pinned)
+        }
+        pool_pinned(&self.prepared_models(), target_hex)
+            || pool_pinned(&self.prepared_candle_models(), target_hex)
+            || pool_pinned(&self.prepared_candle_seq_models(), target_hex)
+            || pool_pinned(&self.prepared_onnx_seq_models(), target_hex)
+            || pool_pinned(&self.prepared_gliner_models(), target_hex)
+            || pool_pinned(&self.prepared_generators(), target_hex)
+    }
+
+    fn aggregate_resident_bytes(&self) -> u64 {
+        let mut total = self.privacy_model_cache_bytes();
+        total = total.saturating_add(self.prepared_models().used_bytes());
+        total = total.saturating_add(self.prepared_candle_models().used_bytes());
+        total = total.saturating_add(self.prepared_candle_seq_models().used_bytes());
+        total = total.saturating_add(self.prepared_onnx_seq_models().used_bytes());
+        total = total.saturating_add(self.prepared_gliner_models().used_bytes());
+        total = total.saturating_add(self.prepared_generators().used_bytes());
+        total
+    }
+
+    fn evict_one_unpinned_from_sibling_pools(&self, target_pool: &str) -> bool {
+        if target_pool != "privacy_gate"
+            && self
+                .privacy_model_cache
+                .0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .evict_one_oldest()
+                > 0
+        {
+            return true;
+        }
+        if target_pool != "tract_onnx" && self.prepared_models().unload_lru_unpinned().is_some() {
+            return true;
+        }
+        if target_pool != "candle_token_classifier"
+            && self
+                .prepared_candle_models()
+                .unload_lru_unpinned()
+                .is_some()
+        {
+            return true;
+        }
+        if target_pool != "candle_sequence_classifier"
+            && self
+                .prepared_candle_seq_models()
+                .unload_lru_unpinned()
+                .is_some()
+        {
+            return true;
+        }
+        if target_pool != "tract_onnx_sequence_classifier"
+            && self
+                .prepared_onnx_seq_models()
+                .unload_lru_unpinned()
+                .is_some()
+        {
+            return true;
+        }
+        if target_pool != "candle_gliner"
+            && self
+                .prepared_gliner_models()
+                .unload_lru_unpinned()
+                .is_some()
+        {
+            return true;
+        }
+        if target_pool != "candle_text_generation"
+            && self.prepared_generators().unload_lru_unpinned().is_some()
+        {
+            return true;
+        }
+        false
+    }
+
+    fn reserve_aggregate_residency(
+        &self,
+        incoming_bytes: u64,
+        target_pool: &str,
+    ) -> (std::sync::MutexGuard<'_, ()>, bool) {
+        self.reserve_aggregate_residency_with_limit(
+            incoming_bytes,
+            target_pool,
+            PREPARED_MODEL_BUDGET_BYTES,
+        )
+    }
+
+    fn reserve_aggregate_residency_with_limit(
+        &self,
+        incoming_bytes: u64,
+        target_pool: &str,
+        limit_bytes: u64,
+    ) -> (std::sync::MutexGuard<'_, ()>, bool) {
+        let guard = self
+            .residency_coord
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if incoming_bytes > limit_bytes {
+            return (guard, false);
+        }
+        for _ in 0..64 {
+            let total = self.aggregate_resident_bytes();
+            if total.saturating_add(incoming_bytes) <= limit_bytes {
+                return (guard, true);
+            }
+            if !self.evict_one_unpinned_from_sibling_pools(target_pool) {
+                break;
+            }
+        }
+        let fits = self
+            .aggregate_resident_bytes()
+            .saturating_add(incoming_bytes)
+            <= limit_bytes;
+        (guard, fits)
+    }
+
     fn resident_artifact_bytes(
         path: &std::path::Path,
         manifest: &medscale_contracts::packs::PackManifestV0,
@@ -837,11 +1038,15 @@ impl CoreFacade {
             manifest,
             medscale_contracts::packs::PackArtifactKind::SafetensorsModel,
         );
+        let (_res_guard, fits) =
+            self.reserve_aggregate_residency(resident_bytes, "candle_sequence_classifier");
         let mut cache = self.prepared_candle_seq_models();
         if let Some(existing) = cache.get(&key).cloned() {
             Ok((existing, true))
         } else {
-            let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+            if fits {
+                let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+            }
             Ok((candidate, false))
         }
     }
@@ -880,11 +1085,15 @@ impl CoreFacade {
             manifest,
             medscale_contracts::packs::PackArtifactKind::OnnxModel,
         );
+        let (_res_guard, fits) =
+            self.reserve_aggregate_residency(resident_bytes, "tract_onnx_sequence_classifier");
         let mut cache = self.prepared_onnx_seq_models();
         if let Some(existing) = cache.get(&key).cloned() {
             Ok((existing, true))
         } else {
-            let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+            if fits {
+                let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+            }
             Ok((candidate, false))
         }
     }
@@ -1102,11 +1311,15 @@ impl CoreFacade {
                         &manifest,
                         medscale_contracts::packs::PackArtifactKind::SafetensorsModel,
                     );
+                    let (_res_guard, fits) =
+                        self.reserve_aggregate_residency(resident_bytes, "candle_gliner");
                     let mut cache = self.prepared_gliner_models();
                     if let Some(existing) = cache.get(&key).cloned() {
                         (existing, true)
                     } else {
-                        let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                        if fits {
+                            let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                        }
                         (candidate, false)
                     }
                 };
@@ -1166,11 +1379,15 @@ impl CoreFacade {
                         &manifest,
                         medscale_contracts::packs::PackArtifactKind::SafetensorsModel,
                     );
+                    let (_res_guard, fits) =
+                        self.reserve_aggregate_residency(resident_bytes, "candle_token_classifier");
                     let mut cache = self.prepared_candle_models();
                     if let Some(existing) = cache.get(&key).cloned() {
                         (existing, true)
                     } else {
-                        let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                        if fits {
+                            let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                        }
                         (candidate, false)
                     }
                 };
@@ -1235,6 +1452,8 @@ impl CoreFacade {
                     &manifest,
                     medscale_contracts::packs::PackArtifactKind::OnnxModel,
                 );
+                let (_res_guard, fits) =
+                    self.reserve_aggregate_residency(resident_bytes, "tract_onnx");
                 let mut cache = self.prepared_models();
                 if let Some(existing) = cache
                     .get(&key)
@@ -1243,7 +1462,9 @@ impl CoreFacade {
                 {
                     (existing, true)
                 } else {
-                    let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                    if fits {
+                        let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                    }
                     (candidate, false)
                 }
             };
@@ -1359,11 +1580,15 @@ impl CoreFacade {
                 .map(|m| m.len())
                 .sum::<u64>()
                 .max(1);
+            let (_res_guard, fits) =
+                self.reserve_aggregate_residency(resident_bytes, "candle_token_classifier");
             let mut cache = self.prepared_candle_models();
             if let Some(existing) = cache.get(&key).cloned() {
                 (existing, true)
             } else {
-                let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                if fits {
+                    let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                }
                 (candidate, false)
             }
         };
@@ -1454,11 +1679,15 @@ impl CoreFacade {
                 .map(|m| m.len())
                 .sum::<u64>()
                 .max(1);
+            let (_res_guard, fits) =
+                self.reserve_aggregate_residency(resident_bytes, "candle_gliner");
             let mut cache = self.prepared_gliner_models();
             if let Some(existing) = cache.get(&key).cloned() {
                 (existing, true)
             } else {
-                let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                if fits {
+                    let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                }
                 (candidate, false)
             }
         };
@@ -1551,11 +1780,15 @@ impl CoreFacade {
                 .map(|m| m.len())
                 .sum::<u64>()
                 .max(1);
+            let (_res_guard, fits) =
+                self.reserve_aggregate_residency(resident_bytes, "candle_text_generation");
             let mut cache = self.prepared_generators();
             if let Some(existing) = cache.get(&key).cloned() {
                 (existing, true)
             } else {
-                let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                if fits {
+                    let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                }
                 (candidate, false)
             }
         };
@@ -1564,6 +1797,26 @@ impl CoreFacade {
             .map_err(|err| AuthorityError::InvalidArgument {
                 message: format!("pack generation failed: {err}"),
             })?;
+        let runtime_id = match medscale_pack::pack_runtime_kind(manifest) {
+            Some(medscale_pack::PackRuntimeKind::CandleGgufGeneration) => {
+                medscale_pack::CANDLE_GGUF_GENERATION_RUNTIME_ID
+            }
+            _ => medscale_pack::CANDLE_TEXT_GENERATION_RUNTIME_ID,
+        };
+        let grounding_passed = output
+            .proposal_payload
+            .get("generated_text")
+            .or_else(|| output.proposal_payload.get("text"))
+            .and_then(serde_json::Value::as_str)
+            .map(|generated| {
+                medscale_clinical::clinical_nlp_v4::verify_generated_clinical_text_with_citations(
+                    input,
+                    generated,
+                    false,
+                    &[],
+                )
+                .passed
+            });
         let mut store = self.store();
         let audit_id = store.alloc_id("audit");
         store.insert(StoredObject::Audit(ActionAuditRecord {
@@ -1580,19 +1833,20 @@ impl CoreFacade {
             effect_state: None,
             payload_digest: None,
             detail: Some(serde_json::json!({
-                "runtime": medscale_pack::CANDLE_TEXT_GENERATION_RUNTIME_ID,
+                "runtime": runtime_id,
                 "input_bytes": input.len(),
                 "max_new_tokens": max_new_tokens,
                 "evidence_only": true,
                 "synthetic_only": true,
                 "prepared_cache_hit": prepared_cache_hit,
+                "clinical_grounding_passed": grounding_passed,
             })),
         }));
         Ok(ResponseBody::PackEvaluation {
             result: medscale_contracts::packs::PackEvaluationResult {
                 pack_id: output.pack_id,
                 content_digest: manifest.content_digest.clone(),
-                runtime_id: medscale_pack::CANDLE_TEXT_GENERATION_RUNTIME_ID.to_owned(),
+                runtime_id: runtime_id.to_owned(),
                 prepared_cache_hit,
                 evidence_only: output.evidence_only,
                 proposal_payload: output.proposal_payload,
@@ -2865,6 +3119,81 @@ impl CoreFacade {
                     }),
                 }
             }
+            RequestBody::PacksRemoveLocal {
+                pack_id,
+                allow_current,
+            } => {
+                self.require_lease(&req.vault_id)?;
+                let (target_digest_obj, target_hex, other_shares_digest) = {
+                    let packs_guard = self.packs();
+                    let meta = packs_guard.get(&pack_id).ok_or_else(|| {
+                        AuthorityError::InvalidArgument {
+                            message: format!("unknown pack: {}", pack_id.as_str()),
+                        }
+                    })?;
+                    let hex = meta.content_digest.to_hex();
+                    let shared = packs_guard
+                        .list()
+                        .iter()
+                        .any(|m| m.pack_id != pack_id && m.content_digest == meta.content_digest);
+                    (meta.content_digest.clone(), hex, shared)
+                };
+                if !other_shares_digest && self.is_digest_pinned(&target_hex) {
+                    return Err(AuthorityError::InvalidArgument {
+                        message:
+                            "pack model is pinned in active residency pool; unpin before removing"
+                                .to_owned(),
+                    });
+                }
+                let _removed = self
+                    .packs()
+                    .remove(&pack_id, allow_current)
+                    .map_err(|msg| AuthorityError::InvalidArgument {
+                        message: msg.to_owned(),
+                    })?;
+                if !other_shares_digest {
+                    self.evict_privacy_model_cache(Some(&target_digest_obj));
+                    let _ = unload_from(&mut self.prepared_models(), Some(target_hex.as_str()));
+                    let _ = unload_from(
+                        &mut self.prepared_candle_models(),
+                        Some(target_hex.as_str()),
+                    );
+                    let _ = unload_from(
+                        &mut self.prepared_candle_seq_models(),
+                        Some(target_hex.as_str()),
+                    );
+                    let _ = unload_from(
+                        &mut self.prepared_onnx_seq_models(),
+                        Some(target_hex.as_str()),
+                    );
+                    let _ = unload_from(
+                        &mut self.prepared_gliner_models(),
+                        Some(target_hex.as_str()),
+                    );
+                    let _ = unload_from(&mut self.prepared_generators(), Some(target_hex.as_str()));
+                }
+                let mut store = self.store();
+                let audit_id = store.alloc_id("audit");
+                store.insert(StoredObject::Audit(ActionAuditRecord {
+                    header: ObjectHeader {
+                        id: audit_id,
+                        schema_version: AUTHORITY_SCHEMA_VERSION,
+                        realm_id: req.realm_id.clone(),
+                        authority_scope_id: req.authority_scope_id.clone(),
+                    },
+                    kind: ActionAuditKind::Audit,
+                    actor: OpaqueId::new("pack-store"),
+                    action: "packs.remove_local".to_owned(),
+                    target_refs: vec![pack_id.clone()],
+                    effect_state: None,
+                    payload_digest: None,
+                    detail: Some(serde_json::json!({ "allow_current": allow_current })),
+                }));
+                Ok(ResponseBody::PacksRemoved {
+                    pack_id,
+                    removed: true,
+                })
+            }
             RequestBody::PacksGenerateLocal { request } => {
                 self.require_lease(&req.vault_id)?;
                 if !request.synthetic_only {
@@ -2923,7 +3252,7 @@ impl CoreFacade {
                 let target = target_digest_obj
                     .as_ref()
                     .map(medscale_contracts::objects::DigestSha256::to_hex);
-                super::privacy_gate::evict_privacy_model_cache(target_digest_obj.as_ref());
+                self.evict_privacy_model_cache(target_digest_obj.as_ref());
                 let mut unloaded = std::collections::BTreeSet::new();
                 {
                     let mut onnx = self.prepared_models();
@@ -3148,10 +3477,24 @@ impl CoreFacade {
                     {
                         (existing, true)
                     } else {
-                        // A model larger than the whole budget still runs; it is
-                        // simply not kept resident.
-                        let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
-                        (candidate, false)
+                        drop(cache);
+                        let (_res_guard, fits) =
+                            self.reserve_aggregate_residency(resident_bytes, "tract_onnx");
+                        let mut cache = self.prepared_models();
+                        // A model larger than the whole budget or blocked by pinned sibling entries
+                        // still runs; it is simply not kept resident.
+                        if let Some(existing) = cache
+                            .get(&key)
+                            .filter(|prepared| prepared.matches_runtime_contract(&manifest))
+                            .cloned()
+                        {
+                            (existing, true)
+                        } else {
+                            if fits {
+                                let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                            }
+                            (candidate, false)
+                        }
                     }
                 };
                 // Without `decoding`, the established single-window run; with
@@ -5233,12 +5576,14 @@ impl CoreFacade {
                 })
             }
             RequestBody::ModelCatalogQuery { query } => {
-                // Read-only metadata over a local snapshot: no vault, no network.
-                let page = crate::model_catalog::catalog_page(&query).map_err(|e| {
-                    AuthorityError::InvalidArgument {
-                        message: e.to_string(),
-                    }
-                })?;
+                // Read-only metadata over a local snapshot joined with locally admitted Packs.
+                let local_states =
+                    crate::model_catalog::local_pack_states_map(&self.packs().list());
+                let page =
+                    crate::model_catalog::catalog_page_with_local_packs(&query, &local_states)
+                        .map_err(|e| AuthorityError::InvalidArgument {
+                            message: e.to_string(),
+                        })?;
                 Ok(ResponseBody::ModelCatalogPage {
                     page: Box::new(page),
                 })
@@ -6979,6 +7324,10 @@ fn capability_matches(cap: &Capability, body: &RequestBody) -> bool {
             | (Capability::PacksList, RequestBody::PacksList)
             | (Capability::PacksPromote, RequestBody::PacksPromote { .. })
             | (
+                Capability::PacksRemoveLocal,
+                RequestBody::PacksRemoveLocal { .. }
+            )
+            | (
                 Capability::PacksEvaluateLocal,
                 RequestBody::PacksEvaluateLocal { .. }
                     | RequestBody::PacksEvaluateBatch { .. }
@@ -7823,5 +8172,200 @@ mod decoding_tests {
             decoding_options(EntityDecoding::TokenBaseline, &pii),
             (EntityAggregation::TokenBaseline, false)
         ));
+    }
+}
+
+#[cfg(test)]
+mod residency_budget_tests {
+    use super::*;
+    use medscale_pack::generation_fixtures::{tiny_config, tiny_tokenizer, tiny_weights};
+
+    fn tiny_prepared_generator(tag: &str) -> Arc<medscale_pack::PreparedTextGenerator> {
+        let root = std::env::temp_dir().join(format!("ms-res-budget-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let snap = root.join("snap");
+        let pack_dir = root.join("pack");
+        std::fs::create_dir_all(&snap).unwrap();
+        let cfg = serde_json::to_vec(&tiny_config("qwen2")).unwrap();
+        let tok = tiny_tokenizer().into_bytes();
+        let w = tiny_weights("qwen2");
+        std::fs::write(snap.join("config.json"), &cfg).unwrap();
+        std::fs::write(snap.join("tokenizer.json"), &tok).unwrap();
+        std::fs::write(snap.join("model.safetensors"), &w).unwrap();
+        let sha256 = |b: &[u8]| medscale_contracts::objects::DigestSha256::of(b).to_hex();
+        let git_blob = |b: &[u8]| -> String {
+            use sha1::{Digest, Sha1};
+            let mut h = Sha1::new();
+            h.update(format!("blob {}\0", b.len()).as_bytes());
+            h.update(b);
+            h.finalize().iter().map(|x| format!("{x:02x}")).collect()
+        };
+        let meta: medscale_pack::HfRepoMetadata = serde_json::from_value(serde_json::json!({
+            "id": "OpenMed/tiny-qwen2-test",
+            "sha": "0000000000000000000000000000000000000001",
+            "lastModified": "2026-07-13T07:43:16.000Z",
+            "gated": false,
+            "private": false,
+            "siblings": [
+                {"rfilename": "config.json", "size": cfg.len(), "blobId": git_blob(&cfg)},
+                {"rfilename": "model.safetensors", "size": w.len(), "lfs": {"sha256": sha256(&w), "size": w.len()}},
+                {"rfilename": "tokenizer.json", "size": tok.len(), "blobId": git_blob(&tok)}
+            ]
+        }))
+        .unwrap();
+        let repro = medscale_pack::reproducibility_hash(&meta);
+        let line = format!(
+            r#"{{"repo_id":"OpenMed/tiny-qwen2-test","family":"General","task":"text-generation","architecture":"qwen","formats":["pytorch"],"license":"apache-2.0","reproducibility_hash":"{repro}"}}"#
+        );
+        let cat = medscale_pack::ModelCatalog::import(
+            "OpenMed/openmed-catalog",
+            "ea920f36fadd7b45935247d639f0ffa1ef493b23",
+            line.as_bytes(),
+        )
+        .unwrap();
+        let row = cat.get("OpenMed/tiny-qwen2-test").unwrap();
+        medscale_pack::build_text_generation_pack(
+            &medscale_pack::TextGenerationSnapshot {
+                meta: &meta,
+                row,
+                snapshot_dir: &snap,
+                weight_file: "model.safetensors",
+            },
+            &pack_dir,
+        )
+        .unwrap();
+        let manifest = medscale_pack::admit_pack_dir(&pack_dir).unwrap();
+        let prepared = medscale_pack::prepare_text_generator(&pack_dir, &manifest).unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+        Arc::new(prepared)
+    }
+
+    #[test]
+    fn aggregate_budget_limit_evicts_unpinned_sibling_pools_and_guards_pinned() {
+        let facade = CoreFacade::new_legacy_lease_only_engineering();
+        let gen_model = tiny_prepared_generator("evict");
+        {
+            let mut p = facade.prepared_generators();
+            let _ = p.load("k-gen-1", 400, Arc::clone(&gen_model));
+            let _ = p.get("k-gen-1");
+            let _ = p.load("k-gen-2", 400, Arc::clone(&gen_model));
+        }
+        assert_eq!(facade.aggregate_resident_bytes(), 800);
+        {
+            let (_guard, fits) =
+                facade.reserve_aggregate_residency_with_limit(500, "tract_onnx", 1_000);
+            assert!(fits);
+        }
+        assert!(facade.aggregate_resident_bytes() <= 500);
+        // k-gen-1 was touched before k-gen-2 (wait: get happened BEFORE k-gen-2 load, so k-gen-1 is LRU and k-gen-2 stays).
+        assert!(facade.prepared_generators().get("k-gen-2").is_some());
+
+        facade.prepared_generators().unload_all_unpinned();
+        {
+            let mut p = facade.prepared_generators();
+            let _ = p.load("k-pinned", 600, Arc::clone(&gen_model));
+            p.set_pinned("k-pinned", true).unwrap();
+        }
+        {
+            let (_guard, fits) =
+                facade.reserve_aggregate_residency_with_limit(500, "tract_onnx", 1_000);
+            assert!(!fits, "pinned sibling budget must prevent caching > limit");
+        }
+        assert_eq!(facade.aggregate_resident_bytes(), 600);
+        assert!(facade.is_digest_pinned("k-pinned"));
+    }
+
+    #[test]
+    fn privacy_model_cache_is_isolated_per_core_facade_and_remove_checks_pin() {
+        use medscale_contracts::objects::{AuthorityScopeId, RealmId, VaultId};
+
+        let f1 = CoreFacade::new_legacy_lease_only_engineering();
+        let f2 = CoreFacade::new_legacy_lease_only_engineering();
+        let vault_id = VaultId::new("vault-1");
+        let realm_id = RealmId::new("realm-a");
+        let scope_id = AuthorityScopeId::new("scope-a");
+        f1.dispatch(AuthorityRequest::new(
+            OpaqueId::new("req-lease"),
+            vault_id.clone(),
+            realm_id.clone(),
+            scope_id.clone(),
+            Capability::AcquireLease,
+            RequestBody::AcquireLease {
+                client_id: OpaqueId::new("c1"),
+                holder_id_hint: Some(OpaqueId::new("h1")),
+            },
+        ))
+        .result
+        .unwrap();
+
+        let gen_model = tiny_prepared_generator("pinrm");
+        let hex = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f".to_owned();
+        let digest = digest_from_hex(&hex).unwrap();
+        let pack_id = OpaqueId::new("pinned-remove-pack");
+        let manifest = medscale_contracts::packs::PackManifestV0 {
+            pack_id: pack_id.clone(),
+            version: "1.0.0".to_owned(),
+            pack_epoch: 1,
+            content_digest: digest,
+            artifacts: Vec::new(),
+            rights_uri: "https://example.invalid/rights".to_owned(),
+            sbom_ref: "sbom://test".to_owned(),
+            runtime_requirements: "candle_text_generation_v1;synthetic_only=true".to_owned(),
+            benchmark_links: Vec::new(),
+            promotion_state: medscale_contracts::packs::PackPromotionState::Candidate,
+            trust_root_id: "test-root".to_owned(),
+            signature_hex: "00".to_owned(),
+        };
+        f1.packs().insert(manifest);
+        {
+            let mut p = f1.prepared_generators();
+            let _ = p.load(&hex, 128, gen_model);
+            p.set_pinned(&hex, true).unwrap();
+        }
+        assert!(f1.is_digest_pinned(&hex));
+        assert!(!f2.is_digest_pinned(&hex));
+        assert_eq!(f2.privacy_model_cache_bytes(), 0);
+
+        let denied = f1
+            .dispatch(AuthorityRequest::new(
+                OpaqueId::new("req-rm-pinned"),
+                vault_id.clone(),
+                realm_id.clone(),
+                scope_id.clone(),
+                Capability::PacksRemoveLocal,
+                RequestBody::PacksRemoveLocal {
+                    pack_id: pack_id.clone(),
+                    allow_current: false,
+                },
+            ))
+            .result
+            .unwrap_err();
+        assert!(
+            matches!(denied, AuthorityError::InvalidArgument { .. }),
+            "expected pinned pack removal refusal, got {denied:?}"
+        );
+        assert!(f1.packs().get(&pack_id).is_some());
+
+        f1.prepared_generators().set_pinned(&hex, false).unwrap();
+        let removed = f1
+            .dispatch(AuthorityRequest::new(
+                OpaqueId::new("req-rm-ok"),
+                vault_id,
+                realm_id,
+                scope_id,
+                Capability::PacksRemoveLocal,
+                RequestBody::PacksRemoveLocal {
+                    pack_id: pack_id.clone(),
+                    allow_current: false,
+                },
+            ))
+            .result
+            .unwrap();
+        assert!(matches!(
+            removed,
+            ResponseBody::PacksRemoved { removed: true, .. }
+        ));
+        assert!(f1.packs().get(&pack_id).is_none());
+        assert_eq!(f1.aggregate_resident_bytes(), 0);
     }
 }

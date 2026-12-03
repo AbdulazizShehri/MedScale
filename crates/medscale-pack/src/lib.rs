@@ -79,10 +79,11 @@ pub use gliner_runtime::{
 };
 pub use hf_snapshot::sha256_file_hex;
 pub use hf_snapshot::{
-    HfRepoMetadata, HfSibling, SnapshotError, TextGenerationSnapshot, TokenClassifierSnapshot,
-    TokenizerSource, build_asr_pack, build_text_generation_pack, build_token_classifier_pack,
+    GgufGenerationSnapshot, HfRepoMetadata, HfSibling, SnapshotError, TextGenerationSnapshot,
+    TokenClassifierSnapshot, TokenizerSource, build_asr_pack, build_gguf_pack,
+    build_text_generation_pack, build_token_classifier_pack, ensure_permissive_spdx,
     labels_from_config, reproducibility_hash, snapshot_tokenizer_source, tokenizer_source_repo,
-    verify_against_catalog, verify_file,
+    verify_against_catalog, verify_file, verify_file_path,
 };
 pub use mlx_layout::{is_mlx_export, mlx_key};
 pub use model_identity::{
@@ -112,16 +113,17 @@ pub use candle_runtime::{
     prepare_candle_sequence_classifier, prepare_candle_sequence_classifier_with,
 };
 pub use ecosystem_v4::{
-    BatchEvaluationItem, BundleCalibrationProfile, CalibrationMethod, CatalogManifestDiff,
-    DECISION_CALIBRATION_EXTENSION, DIFF_FIELDS, DSSE_CANONICAL_MANIFEST_TYPE,
+    BENCHMARKED_ENTITY_F1_REPOS, BatchEvaluationItem, BundleCalibrationProfile, CalibrationMethod,
+    CatalogManifestDiff, DECISION_CALIBRATION_EXTENSION, DIFF_FIELDS, DSSE_CANONICAL_MANIFEST_TYPE,
     DecisionCalibrationReason, DeviceTier, DsseEnvelope, DsseSignature, EcosystemV4Error,
     MAX_BATCH_ITEMS, MAX_BUDGET_BYTES, MIB, MIN_BUDGET_BYTES, ManifestFieldChange,
     ManifestRepoChange, OMAE_ALG_AES256_GCM, OMAE_MAGIC, OMAE_VERSION, PPM_SCALE,
     PreflightAssessment, SequenceLabelScore, budget_bucket_bytes, build_jcs_object,
     diff_catalog_manifests, dsse_pae, evaluate_texts_ordered_cancellable, jcs_canonical_bytes,
     jcs_content_id, open_omae_aes256gcm, preflight_model_resources, preflight_model_resources_auto,
-    recommend_catalog_models, render_medscale_model_card, seal_omae_aes256gcm, sign_dsse_ed25519,
-    softmax_label_scores, verify_calibration_profile_bounds, verify_dsse_ed25519,
+    qualify_catalog_row, recommend_catalog_models, render_medscale_model_card, seal_omae_aes256gcm,
+    sign_dsse_ed25519, softmax_label_scores, summarize_catalog_qualifications,
+    verify_calibration_profile_bounds, verify_dsse_ed25519,
 };
 pub use host_metrics::{
     HostResourceSnapshot, detect_host_preflight_context, detect_host_resources, infer_device_tier,

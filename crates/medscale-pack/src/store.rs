@@ -109,6 +109,24 @@ impl PackStore {
         }
         Ok(self.packs[idx].clone())
     }
+
+    /// Removes an admitted Pack from the in-memory store. Removing a
+    /// [`PackPromotionState::Current`] pack requires `allow_current = true`.
+    pub fn remove(
+        &mut self,
+        pack_id: &OpaqueId,
+        allow_current: bool,
+    ) -> Result<PackManifestV0, &'static str> {
+        let idx = self
+            .packs
+            .iter()
+            .position(|p| &p.pack_id == pack_id)
+            .ok_or("pack not found")?;
+        if self.packs[idx].promotion_state == PackPromotionState::Current && !allow_current {
+            return Err("cannot remove current pack without allow_current");
+        }
+        Ok(self.packs.remove(idx))
+    }
 }
 
 fn is_rollback(existing: &PackManifestV0, incoming: &PackManifestV0) -> bool {

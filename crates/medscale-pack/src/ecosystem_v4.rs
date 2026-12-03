@@ -11,12 +11,16 @@ use aes_gcm::{
     aead::{Aead, Payload},
 };
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use medscale_contracts::model_catalog::{
+    CatalogQualificationCounts, ModelQualificationFlags, ModelQualificationTier,
+};
 use medscale_contracts::objects::DigestSha256;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use thiserror::Error;
 
-use crate::catalog::{CatalogError, CatalogRow, ModelCatalog};
+use crate::catalog::{CatalogError, CatalogRow, CatalogStatus, ModelCatalog};
+use crate::compatibility::{RuntimeExpectation, runtime_expectation};
 
 pub const OMAE_MAGIC: &[u8; 4] = b"OMAE";
 pub const OMAE_VERSION: u8 = 1;
@@ -119,6 +123,115 @@ pub fn budget_bucket_bytes(value: u64) -> Option<u64> {
     Some(highest_pow2.max(MIN_BUDGET_BYTES))
 }
 
+/// Exact 21 models benchmarked on synthetic entity-F1 sets against the pinned
+/// upstream v3.0.0 baseline (documented in the `evidence/103-local-model-catalog` ledger).
+pub const BENCHMARKED_ENTITY_F1_REPOS: &[&str] = &[
+    "OpenMed/OpenMed-NER-AnatomyDetect-BioClinical-108M",
+    "OpenMed/OpenMed-NER-AnatomyDetect-BioMed-109M",
+    "OpenMed/OpenMed-NER-AnatomyDetect-BioMed-335M",
+    "OpenMed/OpenMed-NER-AnatomyDetect-TinyMed-135M",
+    "OpenMed/OpenMed-NER-DiseaseDetect-BioClinical-108M",
+    "OpenMed/OpenMed-NER-DiseaseDetect-BioMed-335M",
+    "OpenMed/OpenMed-NER-DiseaseDetect-BioPatient-108M",
+    "OpenMed/OpenMed-NER-PharmaDetect-BioClinical-108M",
+    "OpenMed/OpenMed-NER-PharmaDetect-BioMed-109M",
+    "OpenMed/OpenMed-NER-PharmaDetect-BioMed-335M",
+    "OpenMed/OpenMed-NER-PharmaDetect-TinyMed-135M",
+    "OpenMed/OpenMed-PII-BioClinicalBERT-Base-110M-v1",
+    "OpenMed/OpenMed-PII-BioClinicalModern-Base-149M-v1",
+    "OpenMed/OpenMed-PII-ClinicalE5-Small-33M-v1",
+    "OpenMed/OpenMed-PII-ClinicalLongformer-Base-149M-v1",
+    "OpenMed/OpenMed-PII-FastClinical-Small-82M-v1",
+    "OpenMed/OpenMed-PII-LiteClinical-Small-66M-v1",
+    "OpenMed/OpenMed-PII-SuperClinical-Base-184M-v1",
+    "OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1",
+    "OpenMed/OpenMed-PII-SuperMedical-Base-125M-v1",
+    "OpenMed/OpenMed-PII-mLiteClinical-Base-135M-v1",
+];
+
+/// Returns the deterministic 5-tier qualification posture for one catalog row,
+/// joined optionally with the local admitted Pack promotion state.
+#[must_use]
+pub fn qualify_catalog_row(
+    row: &CatalogRow,
+    local_promotion_state: Option<&str>,
+) -> ModelQualificationFlags {
+    let expectation = runtime_expectation(row);
+    let rights_permissive = row.status != CatalogStatus::RightsPending;
+    let runtime_compatible = matches!(
+        expectation,
+        RuntimeExpectation::ExecutedTested { .. }
+            | RuntimeExpectation::ExpectedRunnable
+            | RuntimeExpectation::ExpectedRunnableSafetensors
+            | RuntimeExpectation::ExpectedRunnableZeroShot
+    );
+    let has_downloadable_format = row.formats.iter().any(|f| {
+        let fl = f.to_ascii_lowercase();
+        fl.contains("onnx") || fl.contains("safetensors") || fl == "pytorch" || fl == "gguf"
+    });
+    let downloadable_opt_in = rights_permissive && (runtime_compatible || has_downloadable_format);
+    let inference_tested = matches!(expectation, RuntimeExpectation::ExecutedTested { .. })
+        || row.status >= CatalogStatus::ExecutedTested;
+    let entity_f1_benchmarked = BENCHMARKED_ENTITY_F1_REPOS.contains(&row.repo_id.as_str());
+    let clinically_evaluated = row.status >= CatalogStatus::ClinicallyValidated;
+    let highest_tier = if clinically_evaluated {
+        ModelQualificationTier::ClinicallyEvaluated
+    } else if entity_f1_benchmarked {
+        ModelQualificationTier::EntityF1Benchmarked
+    } else if inference_tested {
+        ModelQualificationTier::InferenceTested
+    } else if runtime_compatible {
+        ModelQualificationTier::RuntimeCompatible
+    } else if downloadable_opt_in {
+        ModelQualificationTier::DownloadableOptIn
+    } else {
+        ModelQualificationTier::Cataloged
+    };
+    ModelQualificationFlags {
+        highest_tier,
+        cataloged: true,
+        rights_permissive,
+        downloadable_opt_in,
+        runtime_compatible,
+        inference_tested,
+        entity_f1_benchmarked,
+        clinically_evaluated,
+        local_pack_admitted: local_promotion_state.is_some(),
+        local_promotion_state: local_promotion_state.map(ToOwned::to_owned),
+    }
+}
+
+/// Aggregates 5-tier qualification counts over a slice of catalog rows.
+#[must_use]
+pub fn summarize_catalog_qualifications(rows: &[CatalogRow]) -> CatalogQualificationCounts {
+    let mut counts = CatalogQualificationCounts::default();
+    for row in rows {
+        let q = qualify_catalog_row(row, None);
+        counts.cataloged += 1;
+        if q.rights_permissive {
+            counts.rights_permissive += 1;
+        } else {
+            counts.rights_pending += 1;
+        }
+        if q.downloadable_opt_in {
+            counts.downloadable_opt_in += 1;
+        }
+        if q.runtime_compatible {
+            counts.runtime_compatible += 1;
+        }
+        if q.inference_tested {
+            counts.inference_tested += 1;
+        }
+        if q.entity_f1_benchmarked {
+            counts.entity_f1_benchmarked += 1;
+        }
+        if q.clinically_evaluated {
+            counts.clinically_evaluated += 1;
+        }
+    }
+    counts
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PreflightAssessment {
     pub repo_id: String,
@@ -133,6 +246,37 @@ pub struct PreflightAssessment {
     pub free_disk_mb: f64,
     pub bucketed_ram_bytes: Option<u64>,
     pub recommended_tier: Option<String>,
+    #[serde(default)]
+    pub estimated_ram: bool,
+    #[serde(default)]
+    pub failure_reason: Option<String>,
+}
+
+fn estimated_ram_mb_from_params(row: &CatalogRow) -> Option<f64> {
+    let params = row.param_count?;
+    if params == 0 {
+        return None;
+    }
+    let bytes_per_param = if row.formats.iter().any(|f| {
+        let fl = f.to_ascii_lowercase();
+        fl.contains("4bit") || fl.contains("q4") || fl.contains("int4")
+    }) {
+        0.6
+    } else if row.formats.iter().any(|f| {
+        let fl = f.to_ascii_lowercase();
+        fl.contains("gguf") || fl.contains("8bit") || fl.contains("q8") || fl.contains("int8")
+    }) {
+        1.0
+    } else if row.formats.iter().any(|f| {
+        let fl = f.to_ascii_lowercase();
+        fl.contains("onnx") || fl.contains("fp16") || fl.contains("bf16") || fl.contains("mlx-fp")
+    }) {
+        2.0
+    } else {
+        4.0
+    };
+    let params_millions = (params as f64) / 1_000_000.0;
+    Some(params_millions * bytes_per_param * 1.35 + 256.0)
 }
 
 /// Evaluates whether host RAM and free disk fit a catalog model row cleanly.
@@ -143,28 +287,59 @@ pub fn preflight_model_resources(
     available_ram_mb: f64,
     free_disk_mb: f64,
 ) -> PreflightAssessment {
-    let required_ram_mb = peak_ram_mb_for_tier(row, tier_hint);
+    let measured_ram = peak_ram_mb_for_tier(row, tier_hint);
+    let (required_ram_mb, estimated_ram) = match measured_ram {
+        Some(ram) => (Some(ram), false),
+        None => match estimated_ram_mb_from_params(row) {
+            Some(est) => (Some(est), true),
+            None => (None, false),
+        },
+    };
     let required_disk_mb = row.download_mb.or(match row.disk {
         crate::catalog::SizeMb::Stated(v) | crate::catalog::SizeMb::Estimated(v) => Some(v),
         crate::catalog::SizeMb::Unknown => None,
     });
+    let mut ram_failure: Option<String> = None;
     let fits_ram = match required_ram_mb {
-        Some(req) => req <= available_ram_mb && req <= tier_hint.ram_budget_mb(),
+        Some(req) => {
+            if req > available_ram_mb {
+                ram_failure = Some("insufficient_ram".to_owned());
+                false
+            } else if req > tier_hint.ram_budget_mb() {
+                ram_failure = Some("exceeds_device_tier_budget".to_owned());
+                false
+            } else {
+                true
+            }
+        }
         None => {
             if let Some(rec) = row
                 .recommended_tier
                 .as_deref()
                 .and_then(|s| DeviceTier::parse(s).ok())
             {
-                rec.rank() <= tier_hint.rank()
+                if rec.rank() <= tier_hint.rank() {
+                    true
+                } else {
+                    ram_failure = Some("exceeds_device_tier_budget".to_owned());
+                    false
+                }
             } else {
-                true
+                ram_failure = Some("unknown_model_footprint".to_owned());
+                false
             }
         }
     };
     let fits_disk = match required_disk_mb {
         Some(req) => req <= free_disk_mb,
         None => true,
+    };
+    let failure_reason = if !fits_ram {
+        ram_failure
+    } else if !fits_disk {
+        Some("insufficient_disk".to_owned())
+    } else {
+        None
     };
     let available_bytes = (available_ram_mb.max(0.0) * MIB as f64) as u64;
     PreflightAssessment {
@@ -180,6 +355,8 @@ pub fn preflight_model_resources(
         free_disk_mb,
         bucketed_ram_bytes: budget_bucket_bytes(available_bytes),
         recommended_tier: row.recommended_tier.clone(),
+        estimated_ram,
+        failure_reason,
     }
 }
 
@@ -1015,5 +1192,42 @@ mod tests {
         tampered[last] ^= 0x01;
         assert!(open_omae_aes256gcm(&key, &tampered, aad).is_err());
         assert!(open_omae_aes256gcm(&key, &sealed, b"wrong-aad").is_err());
+    }
+
+    #[test]
+    fn preflight_derives_param_estimate_and_fails_closed_when_unknown() {
+        let cat = ModelCatalog::import(
+            "OpenMed/test",
+            "ea920f36fadd7b45935247d639f0ffa1ef493b23",
+            concat!(
+                r#"{"repo_id":"OpenMed/OpenMed-NER-AnatomyDetect-BioClinical-108M","family":"NER","task":"token-classification","formats":["onnx"],"license":"apache-2.0","param_count":108000000,"reproducibility_hash":"sha256:aaa"}"#,
+                "\n",
+                r#"{"repo_id":"OpenMed/UnknownFootprint","family":"NER","task":"token-classification","formats":["onnx"],"license":"apache-2.0","reproducibility_hash":"sha256:bbb"}"#,
+            )
+            .as_bytes(),
+        )
+        .unwrap();
+        let param_row = cat
+            .get("OpenMed/OpenMed-NER-AnatomyDetect-BioClinical-108M")
+            .unwrap();
+        let est = preflight_model_resources(param_row, DeviceTier::Laptop, 16_384.0, 20_480.0);
+        assert!(est.fits_ram);
+        assert!(est.estimated_ram);
+        assert!(est.required_ram_mb.unwrap() > 500.0);
+        assert_eq!(est.failure_reason, None);
+
+        let unknown_row = cat.get("OpenMed/UnknownFootprint").unwrap();
+        let fail = preflight_model_resources(unknown_row, DeviceTier::Laptop, 16_384.0, 20_480.0);
+        assert!(!fail.fits_ram);
+        assert_eq!(
+            fail.failure_reason.as_deref(),
+            Some("unknown_model_footprint")
+        );
+
+        let counts = summarize_catalog_qualifications(cat.rows());
+        assert_eq!(counts.cataloged, 2);
+        assert_eq!(counts.rights_permissive, 2);
+        assert_eq!(counts.entity_f1_benchmarked, 1);
+        assert_eq!(counts.clinically_evaluated, 0);
     }
 }

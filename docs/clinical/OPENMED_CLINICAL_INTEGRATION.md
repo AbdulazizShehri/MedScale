@@ -6,7 +6,7 @@ separate completion level; one never implies the next.
 - **Copied**: source vendored from `maziyarpanahi/openmed@3e232328` with change notices (`integrations/clinical-evidence-python/UPSTREAM.md`).
 - **Unit tested**: the module's original upstream tests pass in the Python package (see the exclusions below).
 - **Rust port**: reimplemented in `crates/medscale-clinical`, with reports identical to the Python reference on the conformance vectors.
-- **In Core**: called by MedScale Core on a real workflow path.
+- **In Core:** called by MedScale Core on a real workflow path (`agent_eval_v4::scan_prompt_injection` across `MedAgent` + `Browse`; `clinical_nlp_v4::verify_generated_clinical_text_with_citations` across `MedAgent` + `PacksGenerateLocal`; `evidence_span_audit`, `evidence_coverage`, and `summary_empty_evidence` in Canvas / MedAgent).
 - **Desktop verified**: exercised by the installed desktop app's qualification.
 - **Release ready**: qualified and approved for release.
 

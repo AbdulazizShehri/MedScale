@@ -1958,9 +1958,87 @@ pub fn verify_generated_clinical_text(
     generated_text: &str,
     require_citation: bool,
 ) -> GeneratedTextGuardReport {
+    verify_generated_clinical_text_with_citations(
+        source_note,
+        generated_text,
+        require_citation,
+        &[],
+    )
+}
+
+fn canonical_quantity(value: f64, unit: &str) -> Option<(&'static str, f64)> {
+    match unit.trim().to_ascii_lowercase().as_str() {
+        "kg" | "kilogram" | "kilograms" => Some(("g", value * 1_000.0)),
+        "g" | "gm" | "gram" | "grams" => Some(("g", value)),
+        "mg" | "milligram" | "milligrams" => Some(("g", value * 1e-3)),
+        "mcg" | "ug" | "microgram" | "micrograms" => Some(("g", value * 1e-6)),
+        "l" | "liter" | "liters" | "litre" | "litres" => Some(("l", value)),
+        "ml" | "milliliter" | "milliliters" => Some(("l", value * 1e-3)),
+        _ => None,
+    }
+}
+
+fn extract_unit_quantities(text: &str) -> Vec<(String, &'static str, f64)> {
+    let tokens: Vec<&str> = text
+        .split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | '(' | ')' | '[' | ']'))
+        .map(|t| t.trim_matches('.'))
+        .filter(|t| !t.is_empty())
+        .collect();
+    let mut out = Vec::new();
+    let mut i = 0usize;
+    while i < tokens.len() {
+        let tok = tokens[i];
+        let split_at = tok
+            .find(|c: char| !c.is_ascii_digit() && c != '.')
+            .unwrap_or(tok.len());
+        if split_at > 0 && split_at < tok.len() {
+            let num_part = &tok[..split_at];
+            let unit_part = &tok[split_at..];
+            if let Ok(val) = num_part.parse::<f64>()
+                && let Some((dim, base_val)) = canonical_quantity(val, unit_part)
+            {
+                out.push((num_part.to_owned(), dim, base_val));
+            }
+        } else if let Ok(val) = tok.parse::<f64>()
+            && i + 1 < tokens.len()
+            && let Some((dim, base_val)) = canonical_quantity(val, tokens[i + 1])
+        {
+            out.push((tok.to_owned(), dim, base_val));
+        }
+        i += 1;
+    }
+    out
+}
+
+fn quantity_matches_source(
+    num_token: &str,
+    gen_quantities: &[(String, &'static str, f64)],
+    src_quantities: &[(String, &'static str, f64)],
+) -> bool {
+    for (_, g_dim, g_val) in gen_quantities.iter().filter(|(n, _, _)| n == num_token) {
+        if src_quantities.iter().any(|(_, s_dim, s_val)| {
+            s_dim == g_dim && (s_val - g_val).abs() <= 1e-4 * s_val.abs().max(g_val.abs()).max(1e-9)
+        }) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Extended clinical prose verification that also validates bracketed `[cite_id]`
+/// citations against `valid_citation_ids` (when non-empty), normalizes basic clinical
+/// mass/volume unit scales (`g`/`mg`, `L`/`mL`, `kg`/`g`), and detects English & Arabic
+/// negation reversals.
+#[must_use]
+pub fn verify_generated_clinical_text_with_citations(
+    source_note: &str,
+    generated_text: &str,
+    require_citation: bool,
+    valid_citation_ids: &[String],
+) -> GeneratedTextGuardReport {
     let mut violations = Vec::new();
-    let src_low = source_note.to_ascii_lowercase();
-    let gen_low = generated_text.to_ascii_lowercase();
+    let src_low = source_note.to_lowercase();
+    let gen_low = generated_text.to_lowercase();
 
     let extract_nums = |s: &str| -> BTreeSet<String> {
         s.split(|c: char| !c.is_ascii_digit() && c != '.')
@@ -1970,8 +2048,12 @@ pub fn verify_generated_clinical_text(
             .collect()
     };
     let src_nums = extract_nums(source_note);
+    let src_quantities = extract_unit_quantities(source_note);
+    let gen_quantities = extract_unit_quantities(generated_text);
     for num in extract_nums(generated_text) {
-        if !src_nums.contains(&num) {
+        if !src_nums.contains(&num)
+            && !quantity_matches_source(&num, &gen_quantities, &src_quantities)
+        {
             violations.push(GeneratedTextViolation {
                 code: "ungrounded_numeric_claim".to_owned(),
                 detail: format!("number `{num}` not present in source note"),
@@ -1979,7 +2061,19 @@ pub fn verify_generated_clinical_text(
         }
     }
 
-    for neg_cue in ["denies ", "no ", "negative for ", "without ", "absent "] {
+    const NEG_CUES: &[&str] = &[
+        "denies ",
+        "no ",
+        "negative for ",
+        "without ",
+        "absent ",
+        "لا يوجد ",
+        "ينفي ",
+        "دون ",
+        "سلبي ",
+        "غير مصاب ",
+    ];
+    for neg_cue in NEG_CUES {
         let mut pos = 0usize;
         while let Some(rel) = src_low[pos..].find(neg_cue) {
             let start = pos + rel + neg_cue.len();
@@ -1989,9 +2083,9 @@ pub fn verify_generated_clinical_text(
                 .unwrap_or("")
                 .trim()
                 .to_owned();
-            if phrase.len() >= 4
+            if phrase.chars().count() >= 4
                 && gen_low.contains(&phrase)
-                && !["denies ", "no ", "negative for ", "without ", "absent "]
+                && !NEG_CUES
                     .iter()
                     .any(|gneg| gen_low.contains(&format!("{gneg}{phrase}")))
             {
@@ -2006,11 +2100,48 @@ pub fn verify_generated_clinical_text(
         }
     }
 
-    if require_citation && !generated_text.contains('[') {
+    let mut cited_ids = Vec::new();
+    let mut scan = generated_text;
+    let mut has_malformed_brackets = false;
+    while let Some(open) = scan.find('[') {
+        let after_open = &scan[open + 1..];
+        let Some(close) = after_open.find(']') else {
+            has_malformed_brackets = true;
+            break;
+        };
+        let inner = after_open[..close].trim();
+        if inner.is_empty() {
+            has_malformed_brackets = true;
+        } else {
+            for part in inner.split([',', ';']) {
+                let id = part.trim();
+                if !id.is_empty() {
+                    cited_ids.push(id.to_owned());
+                }
+            }
+        }
+        scan = &after_open[close + 1..];
+    }
+
+    if has_malformed_brackets && require_citation {
+        violations.push(GeneratedTextViolation {
+            code: "malformed_evidence_citation".to_owned(),
+            detail: "generated summary contains empty or unclosed citation brackets".to_owned(),
+        });
+    } else if require_citation && cited_ids.is_empty() {
         violations.push(GeneratedTextViolation {
             code: "missing_evidence_citation".to_owned(),
             detail: "generated summary lacks bracketed evidence span citation".to_owned(),
         });
+    } else if !valid_citation_ids.is_empty() {
+        for cid in &cited_ids {
+            if !valid_citation_ids.iter().any(|v| v == cid) {
+                violations.push(GeneratedTextViolation {
+                    code: "invalid_evidence_citation".to_owned(),
+                    detail: format!("citation `[{cid}]` does not match an approved evidence ref"),
+                });
+            }
+        }
     }
 
     GeneratedTextGuardReport {

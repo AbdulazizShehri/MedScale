@@ -167,10 +167,82 @@ fn resolve_blob(
 
 /// Two present values agree when they state the same thing: equal as JSON, or
 /// equal numbers (`5` and `5.0`), or the same quantity in two units of one
+fn quantities_equal(
+    x: f64,
+    ua: Option<&str>,
+    y: f64,
+    ub: Option<&str>,
+    analyte: Option<&str>,
+) -> bool {
+    match (ua.map(str::trim), ub.map(str::trim)) {
+        (None, None) => (x - y).abs() <= f64::EPSILON,
+        (Some(ua), Some(ub)) if ua.eq_ignore_ascii_case(ub) => {
+            let tol = 1e-6 * x.abs().max(y.abs()).max(1.0);
+            (x - y).abs() <= tol
+        }
+        (Some(ua), Some(ub)) => {
+            if medscale_fhir::same_quantity(x, ua, y, ub).unwrap_or(false) {
+                return true;
+            }
+            if let Some(analyte_name) = analyte {
+                let conv =
+                    medscale_fhir::convert_analyte_concentration(x, ua, ub, analyte_name, None);
+                if conv.status == medscale_fhir::UcumV4Status::Ok
+                    && let Some(converted) = conv.magnitude
+                {
+                    let tol = 0.005 * y.abs().max(converted.abs()).max(1.0);
+                    return (converted - y).abs() <= tol;
+                }
+            }
+            false
+        }
+        _ => false,
+    }
+}
+
+fn extract_range_bound<'a>(
+    v: &'a serde_json::Value,
+    fallback_unit: Option<&'a str>,
+) -> Option<(f64, Option<&'a str>)> {
+    let num = v.get("value").and_then(|val| {
+        val.as_f64()
+            .or_else(|| val.as_str()?.trim().parse::<f64>().ok())
+    })?;
+    let unit = v
+        .get("code")
+        .or_else(|| v.get("unit"))
+        .and_then(|u| u.as_str())
+        .or(fallback_unit);
+    Some((num, unit))
+}
+
+fn range_bound_equal(
+    va: &serde_json::Value,
+    default_ua: Option<&str>,
+    vb: &serde_json::Value,
+    default_ub: Option<&str>,
+    analyte: Option<&str>,
+) -> bool {
+    if va.is_null() && vb.is_null() {
+        return true;
+    }
+    let (Some((xa, ua)), Some((xb, ub))) = (
+        extract_range_bound(va, default_ua),
+        extract_range_bound(vb, default_ub),
+    ) else {
+        return va == vb;
+    };
+    quantities_equal(xa, ua, xb, ub, analyte)
+}
+
 /// group of the admitted UCUM subset (`5 kg` and `5000 g`). Anything else,
 /// including units that need an analyte-specific conversion, still counts as
 /// a disagreement and is kept for review.
-fn fields_equal_value(a: &ExtractedField, b: &ExtractedField) -> bool {
+fn fields_equal_value_with_analyte(
+    a: &ExtractedField,
+    b: &ExtractedField,
+    analyte: Option<&str>,
+) -> bool {
     if a.value == b.value && a.unit == b.unit {
         return true;
     }
@@ -180,15 +252,27 @@ fn fields_equal_value(a: &ExtractedField, b: &ExtractedField) -> bool {
             .as_ref()
             .and_then(|v| v.as_f64().or_else(|| v.as_str()?.trim().parse().ok()))
     };
-    let (Some(x), Some(y)) = (number(a), number(b)) else {
-        return false;
-    };
-    match (a.unit.as_deref(), b.unit.as_deref()) {
-        (None, None) => x == y,
-        (Some(ua), Some(ub)) if ua.trim() == ub.trim() => x == y,
-        (Some(ua), Some(ub)) => medscale_fhir::same_quantity(x, ua, y, ub).unwrap_or(false),
-        _ => false,
+    if let (Some(x), Some(y)) = (number(a), number(b)) {
+        return quantities_equal(x, a.unit.as_deref(), y, b.unit.as_deref(), analyte);
     }
+    if let (Some(va), Some(vb)) = (a.value.as_ref(), b.value.as_ref())
+        && (va.get("low").is_some() || va.get("high").is_some())
+        && (vb.get("low").is_some() || vb.get("high").is_some())
+    {
+        let low_a = va.get("low").unwrap_or(&serde_json::Value::Null);
+        let low_b = vb.get("low").unwrap_or(&serde_json::Value::Null);
+        let high_a = va.get("high").unwrap_or(&serde_json::Value::Null);
+        let high_b = vb.get("high").unwrap_or(&serde_json::Value::Null);
+        return range_bound_equal(low_a, a.unit.as_deref(), low_b, b.unit.as_deref(), analyte)
+            && range_bound_equal(
+                high_a,
+                a.unit.as_deref(),
+                high_b,
+                b.unit.as_deref(),
+                analyte,
+            );
+    }
+    false
 }
 
 /// Aggregate coverage slots from extractions.
@@ -199,6 +283,7 @@ pub fn build_coverage(
 ) -> SubjectCoverageV1 {
     let mut by_key: std::collections::BTreeMap<String, Vec<ExtractedField>> =
         std::collections::BTreeMap::new();
+    let mut obs_analytes: Vec<Option<&'static str>> = Vec::new();
     let mut unsupported_slots = Vec::new();
 
     for assertion in store.assertions_for_subject(subject_ref) {
@@ -216,6 +301,14 @@ pub fn build_coverage(
             });
             continue;
         }
+        let obs_analyte = if extraction.resource_type == "Observation" {
+            let parsed = medscale_fhir::observation_analyte_name(resource);
+            obs_analytes.push(parsed);
+            Some(parsed)
+        } else {
+            None
+        };
+        let _ = obs_analyte;
         for field in extraction.fields {
             by_key
                 .entry(field.field_key.clone())
@@ -223,6 +316,18 @@ pub fn build_coverage(
                 .push(field);
         }
     }
+
+    let resolved_obs_analyte: Option<&'static str> = {
+        let known: Vec<&'static str> = obs_analytes.iter().flatten().copied().collect();
+        if !known.is_empty()
+            && known.len() == obs_analytes.len()
+            && known.windows(2).all(|w| w[0] == w[1])
+        {
+            Some(known[0])
+        } else {
+            None
+        }
+    };
 
     let mut slots = Vec::new();
     for (concept_key, values) in by_key {
@@ -236,16 +341,28 @@ pub fn build_coverage(
         let any_unhealthy = values
             .iter()
             .any(|f| f.status == CoverageStatus::UnhealthyEvidence);
+        let slot_analyte = if matches!(
+            concept_key.as_str(),
+            "observation.valueQuantity" | "observation.referenceRange"
+        ) {
+            resolved_obs_analyte
+        } else {
+            None
+        };
 
         let (status, conflict) = if any_unhealthy && present_vals.is_empty() {
             (CoverageStatus::UnhealthyEvidence, None)
         } else if all_absent {
             (CoverageStatus::Absent, None)
-        } else if let Some(unit_st) = medscale_fhir::unit_conflict_status(&present_vals) {
+        } else if let Some(unit_st) =
+            medscale_fhir::unit_conflict_status_with_analyte(&present_vals, slot_analyte)
+        {
             (unit_st, None)
         } else if present_vals.len() >= 2 {
             let first = present_vals[0];
-            let disagree = present_vals.iter().any(|f| !fields_equal_value(first, f));
+            let disagree = present_vals
+                .iter()
+                .any(|f| !fields_equal_value_with_analyte(first, f, slot_analyte));
             if disagree {
                 (
                     CoverageStatus::Conflict,

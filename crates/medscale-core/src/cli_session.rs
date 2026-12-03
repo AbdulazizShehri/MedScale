@@ -695,6 +695,26 @@ impl CliSession {
         Ok(packs)
     }
 
+    /// Remove an admitted local pack from the Core Host session store and evict
+    /// any resident models bound to it.
+    pub fn packs_remove_local(
+        &mut self,
+        pack_id: &OpaqueId,
+        allow_current: bool,
+    ) -> Result<bool, AuthorityError> {
+        let resp = self.dispatch(
+            Capability::PacksRemoveLocal,
+            RequestBody::PacksRemoveLocal {
+                pack_id: pack_id.clone(),
+                allow_current,
+            },
+        )?;
+        let ResponseBody::PacksRemoved { removed, .. } = resp else {
+            return Err(Self::unexpected("packs removed"));
+        };
+        Ok(removed)
+    }
+
     /// Evaluates an admitted local Pack through Core (Specs 069, 103, 104).
     /// Core re-verifies the folder against the admitted manifest and refuses
     /// non-synthetic input; the result is evaluation evidence, not a record.

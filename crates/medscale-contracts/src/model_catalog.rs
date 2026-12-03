@@ -52,6 +52,52 @@ pub struct ModelCatalogQueryRequest {
     pub limit: u32,
 }
 
+/// Five-tier + baseline catalog qualification posture for a model entry.
+///
+/// Each tier distinguishes strictly what has been verified for an entry so
+/// cataloged or weights-downloadable models are never conflated with executed,
+/// benchmarked, or clinically evaluated models.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ModelQualificationTier {
+    #[default]
+    Cataloged,
+    DownloadableOptIn,
+    RuntimeCompatible,
+    InferenceTested,
+    EntityF1Benchmarked,
+    ClinicallyEvaluated,
+}
+
+/// Per-row qualification boolean flags + optional local Pack state.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct ModelQualificationFlags {
+    pub highest_tier: ModelQualificationTier,
+    pub cataloged: bool,
+    pub rights_permissive: bool,
+    pub downloadable_opt_in: bool,
+    pub runtime_compatible: bool,
+    pub inference_tested: bool,
+    pub entity_f1_benchmarked: bool,
+    pub clinically_evaluated: bool,
+    pub local_pack_admitted: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_promotion_state: Option<String>,
+}
+
+/// Whole-catalog qualification summary across all cataloged models.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct CatalogQualificationCounts {
+    pub cataloged: u64,
+    pub rights_permissive: u64,
+    pub rights_pending: u64,
+    pub downloadable_opt_in: u64,
+    pub runtime_compatible: u64,
+    pub inference_tested: u64,
+    pub entity_f1_benchmarked: u64,
+    pub clinically_evaluated: u64,
+}
+
 /// One page of catalog rows plus whole-catalog listing counts.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ModelCatalogPage {
@@ -61,6 +107,8 @@ pub struct ModelCatalogPage {
     pub total_rows: u64,
     /// Listing counts per catalog status; none implies download or execution.
     pub status_counts: BTreeMap<String, u64>,
+    #[serde(default)]
+    pub qualification_counts: CatalogQualificationCounts,
     pub total_matching: u64,
     pub next_offset: Option<u64>,
     /// Catalog rows, each with its pre-download `runtime_expectation`.
@@ -136,6 +184,10 @@ pub struct ModelCatalogPreflightResponse {
     pub free_disk_mb: f64,
     pub bucketed_ram_bytes: Option<u64>,
     pub recommended_tier: Option<String>,
+    #[serde(default)]
+    pub estimated_ram: bool,
+    #[serde(default)]
+    pub failure_reason: Option<String>,
 }
 
 /// MedScale v4: structural manifest diff between two JSONL snapshots.
