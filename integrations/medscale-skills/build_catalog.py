@@ -287,7 +287,7 @@ def render_marketplace(skills: list[dict]) -> str:
         "owner": {"name": "MedScale"},
         "metadata": {
             "description": "Skills for building clinical & biomedical NLP pipelines with MedScale",
-            "version": "1.0.0",
+            "version": "0.1.0",
         },
         "plugins": [
             {

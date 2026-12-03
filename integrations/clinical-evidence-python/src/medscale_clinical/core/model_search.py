@@ -8,7 +8,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
 
-from .catalog_identity import derive_medscale_catalog_identity
+from .catalog_identity import (
+    CatalogQualificationPosture,
+    derive_medscale_catalog_identity,
+    qualify_catalog_entry,
+)
 from .model_registry import MANIFEST_PATH, load_manifest_rows
 
 
@@ -49,11 +53,20 @@ class ModelSearchResult:
     medscale_catalog_id: str = ""
     display_name: str = ""
     source_publisher: str = ""
+    execution_status: str = "DISCOVERABLE"
+    runtime_compatibility: str = "metadata_only"
+    qualification_tier: str = "cataloged"
+    qualification: CatalogQualificationPosture | None = None
     manifest_row: Mapping[str, Any] = field(
         default_factory=dict,
         compare=False,
         repr=False,
     )
+
+    @property
+    def source_repo_id(self) -> str:
+        """Immutable upstream Hugging Face repository ID."""
+        return self.repo_id
 
 
 def search_models(
@@ -305,10 +318,19 @@ def _matches_free_text(row: Mapping[str, Any], query: str) -> bool:
 def _result_from_row(row: Mapping[str, Any]) -> ModelSearchResult:
     repo_id = str(row["repo_id"])
     identity = derive_medscale_catalog_identity(repo_id)
+    formats = tuple(str(value) for value in _sequence(row, "formats"))
+    license_name = _optional_str(row.get("license"))
+    task_name = _optional_str(row.get("task"))
+    qualification = qualify_catalog_entry(
+        repo_id,
+        formats=formats,
+        license_name=license_name,
+        task=task_name,
+    )
     return ModelSearchResult(
         repo_id=repo_id,
         family=_optional_str(row.get("family")),
-        task=_optional_str(row.get("task")),
+        task=task_name,
         languages=tuple(str(value) for value in _sequence(row, "languages")),
         tier=_optional_str(row.get("tier")),
         param_count=row.get("param_count")
@@ -316,18 +338,22 @@ def _result_from_row(row: Mapping[str, Any]) -> ModelSearchResult:
         else None,
         architecture=_optional_str(row.get("architecture")),
         base_model=_optional_str(row.get("base_model")),
-        formats=tuple(str(value) for value in _sequence(row, "formats")),
+        formats=formats,
         canonical_labels=tuple(
             str(value) for value in _sequence(row, "canonical_labels")
         ),
         benchmark=_benchmark_from_row(row),
         arxiv=_optional_str(row.get("arxiv")),
-        license=_optional_str(row.get("license")),
+        license=license_name,
         reproducibility_hash=_optional_str(row.get("reproducibility_hash")),
         released=_optional_str(row.get("released")),
         medscale_catalog_id=identity.medscale_catalog_id,
         display_name=identity.display_name,
         source_publisher=identity.source_publisher,
+        execution_status=qualification.execution_status,
+        runtime_compatibility=qualification.runtime_compatibility,
+        qualification_tier=qualification.highest_tier,
+        qualification=qualification,
         manifest_row=dict(row),
     )
 

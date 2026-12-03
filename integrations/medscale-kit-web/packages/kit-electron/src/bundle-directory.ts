@@ -2,7 +2,7 @@
  * Verify a signed MedScale portable bundle directory from Node or an Electron
  * utility process.
  *
- * This is a thin directory reader around the `medscale` TypeScript verifier
+ * This is a thin directory reader around the `@medscale/kit-web` TypeScript verifier
  * (`verifyPortableBundle`). It never follows symbolic links, reads only
  * regular files, opens each declared file once with `O_NOFOLLOW` where the
  * platform supports it, and keeps the verified bytes so a loader can use
@@ -30,7 +30,7 @@ import {
   type PortableBundleReason,
   type PortableBundleTrustPolicy,
   type PortableBundleVerification,
-} from "medscale";
+} from "@medscale/kit-web";
 
 /** Result of {@link verifyPortableBundleDirectory}. */
 export interface PortableBundleDirectoryResult {

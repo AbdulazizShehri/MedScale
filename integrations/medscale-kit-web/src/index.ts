@@ -133,11 +133,23 @@ export {
   loadTokenClassificationPipeline,
 } from "./model-loader";
 export {
+  describeCatalogModel,
   deriveMedScaleCatalogIdentity,
   formatCatalogProvenance,
+  qualifyCatalogEntry,
   resolveCatalogModelId,
 } from "./catalog-identity";
-export type { MedScaleCatalogIdentity } from "./catalog-identity";
+export type {
+  CatalogModelSummary,
+  CatalogQualificationPosture,
+  CatalogQualificationTier,
+  MedScaleCatalogIdentity,
+} from "./catalog-identity";
+
+export const KIT_VERSION = "0.1.0" as const;
+
+export const CLINICAL_SAFETY_DISCLAIMER =
+  "Assistive decision support and local inference utilities only. MedScale is not a medical device and must not autonomously diagnose or treat; confirm with a qualified reviewer using synthetic or authorized inputs." as const;
 export { MedScaleOfflineError, isOfflineOnly, setOfflineOnly } from "./offline";
 export type { MedScaleOfflineErrorCode } from "./offline";
 export {

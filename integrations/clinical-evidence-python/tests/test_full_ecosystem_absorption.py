@@ -19,9 +19,38 @@ PKG_ROOT = INTEGRATIONS_DIR / "clinical-evidence-python" / "src" / "medscale_cli
 def test_medscale_alias_and_version() -> None:
     import medscale
     import medscale_clinical
+    from medscale_clinical.core.catalog_identity import qualify_catalog_entry
+    from medscale_clinical.core.model_search import search_models
 
-    assert medscale.__version__ == "1.0.0"
-    assert medscale_clinical.__version__ == "1.0.0"
+    assert medscale.__version__ == "0.1.0"
+    assert medscale_clinical.__version__ == "0.1.0"
+    assert medscale_clinical.CLINICAL_SAFETY_DISCLAIMER
+    assert "not a diagnosis" in medscale_clinical.CLINICAL_SAFETY_DISCLAIMER.lower()
+    qual = qualify_catalog_entry(
+        "OpenMed/OpenMed-NER-AnatomyDetect-BioClinical-108M",
+        formats=["onnx"],
+        license_name="apache-2.0",
+        task="token-classification",
+    )
+    assert qual.highest_tier == "entity_f1_benchmarked"
+    assert qual.execution_status == "DISCOVERABLE"
+
+    summary = medscale_clinical.describe_catalog_model(
+        "OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M",
+        formats=["onnx"],
+        license_name="apache-2.0",
+        task="zero-shot-ner",
+    )
+    assert summary.identity.medscale_catalog_id == "medscale/anatomy-medium-209m"
+    assert "does not claim original authorship" in summary.provenance
+
+    import importlib.util
+    spec = importlib.util.find_spec("medscale.deploy.journey")
+    assert spec is not None and spec.loader is not None
+    assert spec.loader.get_code("medscale.deploy.journey") is not None
+    hits = search_models(query="AnatomyDetect", limit=3) if False else search_models(query="AnatomyDetect")
+    assert hits and hits[0].source_repo_id == hits[0].repo_id
+    assert hasattr(hits[0], "qualification_tier") and hits[0].qualification_tier
     assert medscale.core.policy.list_policies() == medscale_clinical.core.policy.list_policies()
     assert medscale.clinical.sig_parser.parse_sig("Take 1 tablet by mouth daily") == medscale_clinical.clinical.sig_parser.parse_sig("Take 1 tablet by mouth daily")
 

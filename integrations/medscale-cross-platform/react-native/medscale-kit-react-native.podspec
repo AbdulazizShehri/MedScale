@@ -6,7 +6,7 @@ package = JSON.parse(File.read(File.join(__dir__, "package.json")))
 # React Native 0.75 and later expose `spm_dependency`, which adds the Swift
 # package product to this pod's target during `pod install`.
 medscalekit_swift_package_url = "https://github.com/AbdulazizShehri/MedScale.git"
-medscalekit_swift_package_minimum_version = "3.2.0"
+medscalekit_swift_package_minimum_version = "0.1.0"
 
 Pod::Spec.new do |s|
   s.name         = "medscale-kit-react-native"
@@ -14,7 +14,7 @@ Pod::Spec.new do |s|
   s.summary      = package["description"]
   s.homepage     = "https://github.com/AbdulazizShehri/MedScale"
   s.license      = package["license"]
-  s.author       = { "Maziyar Panahi" => "maziyar.panahi@iscpif.fr" }
+  s.author       = { "MedScale Maintainers" => "maintainers@medscale.si" }
   s.source       = { :path => "." }
   s.platforms    = { :ios => "17.0" }
   s.swift_version = "5.0"

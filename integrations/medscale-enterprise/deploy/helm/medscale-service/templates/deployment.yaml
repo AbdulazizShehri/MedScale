@@ -81,7 +81,7 @@ spec:
               command:
                 - /usr/bin/python3
                 - -m
-                - medscale.deploy.journey
+                - medscale_clinical.deploy.journey
                 - probe
                 - --worker-url
                 - http://{{ include "medscale-service.journeyWorkerName" . }}:{{ .Values.journey.worker.port }}/readyz

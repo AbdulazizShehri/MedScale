@@ -627,7 +627,7 @@ def profile_from_android_probe(probe: Mapping[str, Any]) -> DeviceCapabilityProf
 
 
 def profile_from_apple_probe(probe: Mapping[str, Any]) -> DeviceCapabilityProfile:
-    """Normalize an MedScaleKit Apple capability probe (reference mapping).
+    """Normalize a MedScaleKit Apple capability probe (reference mapping).
 
     Mirrors ``DeviceCapabilityProfile.apple(...)`` in MedScaleKit for Swift. The
     memory budget, sequence limit, tier ceiling, and INT8 requirement come from
@@ -635,7 +635,7 @@ def profile_from_apple_probe(probe: Mapping[str, Any]) -> DeviceCapabilityProfil
     package links it. Device names and vendor identifiers are ignored.
 
     Args:
-        probe: ``platform`` (``OpenMedApplePlatform`` raw value),
+        probe: ``platform`` (``MedScaleApplePlatform`` raw value),
             ``os_version``, ``architecture``, ``mlx_available``,
             ``configuration`` (``maximum_tier``,
             ``maximum_resident_memory_mb``, ``maximum_sequence_length``,

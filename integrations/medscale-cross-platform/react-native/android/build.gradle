@@ -48,10 +48,11 @@ android {
 repositories {
     google()
     mavenCentral()
-    // MedScaleKit Android is published from immutable release tags via JitPack.
+    // MedScaleKit Android is published via Maven / JitPack from immutable release tags.
     maven {
         url "https://jitpack.io"
         content {
+            includeGroup "si.medscale"
             includeGroup "com.github.AbdulazizShehri"
         }
     }

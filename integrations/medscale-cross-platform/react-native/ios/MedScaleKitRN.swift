@@ -279,12 +279,13 @@ final class MedScaleKitRN: NSObject, RCTBridgeModule {
     }
 
     private static func substring(_ text: String, start: Int, end: Int) -> String {
-        guard start >= 0, end > start, end <= text.count else {
+        let scalars = text.unicodeScalars
+        guard start >= 0, end > start, end <= scalars.count else {
             return ""
         }
-        let lowerBound = text.index(text.startIndex, offsetBy: start)
-        let upperBound = text.index(text.startIndex, offsetBy: end)
-        return String(text[lowerBound..<upperBound])
+        let lowerBound = scalars.index(scalars.startIndex, offsetBy: start)
+        let upperBound = scalars.index(scalars.startIndex, offsetBy: end)
+        return String(scalars[lowerBound..<upperBound])
     }
 
     private static func hmacTextHash(_ surface: String, secret: SymmetricKey) -> String {

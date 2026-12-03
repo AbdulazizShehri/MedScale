@@ -86,6 +86,11 @@ reason `platform_unsupported`, loading throws
 refused result with `signature_verifier_unavailable`. Browser apps can use the
 `medscale` npm package instead.
 
+## Clinical and Data Boundary Disclaimer
+
+- **Non-diagnostic & not cleared:** `medscalekit_flutter` (`0.1.0`) provides assistive local token-classification utilities. It is **not** a cleared medical device and must not autonomously diagnose, treat, or guide emergency care.
+- **Synthetic / authorized scope:** Validate on synthetic or authorized non-identifiable data and preserve upstream model licenses and provenance via `formatCatalogProvenance`.
+
 ## Native contract
 
 `native/medscale_ffi.h` defines ABI version 2. `medscale_runtime_create` takes

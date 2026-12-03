@@ -33,7 +33,7 @@ spec:
           command:
             - /usr/bin/python3
             - -m
-            - medscale.deploy.journey
+            - medscale_clinical.deploy.journey
             - worker
             - --host
             - 0.0.0.0

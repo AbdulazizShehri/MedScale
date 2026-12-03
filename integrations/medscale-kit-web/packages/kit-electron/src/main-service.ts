@@ -1,6 +1,6 @@
 import { normalize } from "node:path";
 
-import type { PortableBundleTarget } from "medscale";
+import type { PortableBundleTarget } from "@medscale/kit-web";
 
 import {
   ElectronDeidentifyError,

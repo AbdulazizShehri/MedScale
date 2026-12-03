@@ -15,7 +15,11 @@ from types import MappingProxyType
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from . import labels as label_taxonomy
-from .catalog_identity import derive_medscale_catalog_identity
+from .catalog_identity import (
+    CatalogQualificationPosture,
+    derive_medscale_catalog_identity,
+    qualify_catalog_entry,
+)
 from .manifest_schema import LANGUAGE_SCRIPT_TARGETS
 from .registry_slots import (
     load_registry_state,
@@ -63,6 +67,10 @@ class ModelInfo:
     semantic_version: str = "0.0.0"
     medscale_catalog_id: str = ""
     source_publisher: str = ""
+    execution_status: str = "DISCOVERABLE"
+    runtime_compatibility: str = "metadata_only"
+    qualification_tier: str = "cataloged"
+    qualification: Optional[CatalogQualificationPosture] = None
 
     @property
     def source_repo_id(self) -> str:
@@ -856,6 +864,12 @@ def _model_info_from_row(row: Dict[str, Any]) -> ModelInfo:
     category = _category_from_row(row)
     languages = _languages_from_row(row)
     identity = derive_medscale_catalog_identity(row["repo_id"])
+    qualification = qualify_catalog_entry(
+        str(row["repo_id"]),
+        formats=list(row.get("formats") or []),
+        license_name=row.get("license"),
+        task=row.get("task"),
+    )
     return ModelInfo(
         model_id=row["repo_id"],
         display_name=identity.display_name,
@@ -898,6 +912,10 @@ def _model_info_from_row(row: Dict[str, Any]) -> ModelInfo:
         semantic_version=semantic_version(str(row["repo_id"])),
         medscale_catalog_id=identity.medscale_catalog_id,
         source_publisher=identity.source_publisher,
+        execution_status=qualification.execution_status,
+        runtime_compatibility=qualification.runtime_compatibility,
+        qualification_tier=qualification.highest_tier,
+        qualification=qualification,
     )
 
 

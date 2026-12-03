@@ -15,6 +15,7 @@ DEFAULT_OUTPUT = Path("android/medscalekit/src/main/assets/medscale_model_catalo
 ANDROID_CATALOG_FILENAME = "medscale_model_catalog.jsonl"
 ANDROID_CATALOG_FIELDS = (
     "repo_id",
+    "task",
     "formats",
     "tier",
     "param_count",
@@ -32,6 +33,7 @@ PERMISSIVE_LICENSES = {
     "cc0-1.0",
     "isc",
     "mit",
+    "mpl-2.0",
     "unlicense",
 }
 
@@ -96,6 +98,7 @@ def build_catalog_rows(rows: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]
         catalog_rows.append(
             {
                 "repo_id": str(repo_id),
+                "task": row.get("task"),
                 "formats": android_formats,
                 "tier": row.get("tier"),
                 "param_count": row.get("param_count"),

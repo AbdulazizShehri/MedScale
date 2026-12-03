@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.io.BufferedReader
 import java.io.InputStream
 import java.io.InputStreamReader
+import java.util.concurrent.ConcurrentHashMap
 
 private data class CatalogIdentityParts(
     val medscaleCatalogId: String,
@@ -205,6 +206,101 @@ private fun deriveCatalogIdentity(sourceRepoId: String): CatalogIdentityParts {
     )
 }
 
+private data class CatalogQualificationParts(
+    val qualificationTier: String,
+    val executionStatus: String,
+    val runtimeCompatibility: String,
+)
+
+private val PERMISSIVE_LICENSES = setOf(
+    "apache-2.0",
+    "mit",
+    "bsd-2-clause",
+    "bsd-3-clause",
+    "isc",
+    "cc0-1.0",
+    "cc-by-3.0",
+    "cc-by-4.0",
+    "unlicense",
+    "mpl-2.0",
+)
+
+private val BENCHMARKED_ENTITY_F1_REPOS = setOf(
+    "OpenMed/OpenMed-NER-AnatomyDetect-BioClinical-108M",
+    "OpenMed/OpenMed-NER-AnatomyDetect-BioMed-109M",
+    "OpenMed/OpenMed-NER-AnatomyDetect-BioMed-335M",
+    "OpenMed/OpenMed-NER-AnatomyDetect-TinyMed-135M",
+    "OpenMed/OpenMed-NER-DiseaseDetect-BioClinical-108M",
+    "OpenMed/OpenMed-NER-DiseaseDetect-BioMed-335M",
+    "OpenMed/OpenMed-NER-DiseaseDetect-BioPatient-108M",
+    "OpenMed/OpenMed-NER-PharmaDetect-BioClinical-108M",
+    "OpenMed/OpenMed-NER-PharmaDetect-BioMed-109M",
+    "OpenMed/OpenMed-NER-PharmaDetect-BioMed-335M",
+    "OpenMed/OpenMed-NER-PharmaDetect-TinyMed-135M",
+    "OpenMed/OpenMed-PII-BioClinicalBERT-Base-110M-v1",
+    "OpenMed/OpenMed-PII-BioClinicalModern-Base-149M-v1",
+    "OpenMed/OpenMed-PII-ClinicalE5-Small-33M-v1",
+    "OpenMed/OpenMed-PII-ClinicalLongformer-Base-149M-v1",
+    "OpenMed/OpenMed-PII-FastClinical-Small-82M-v1",
+    "OpenMed/OpenMed-PII-LiteClinical-Small-66M-v1",
+    "OpenMed/OpenMed-PII-SuperClinical-Base-184M-v1",
+    "OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1",
+    "OpenMed/OpenMed-PII-SuperMedical-Base-125M-v1",
+    "OpenMed/OpenMed-PII-mLiteClinical-Base-135M-v1",
+)
+
+private val parsedTasksByRepo = ConcurrentHashMap<String, String>()
+
+private fun inferDefaultTaskForRepo(repoId: String): String {
+    val lower = repoId.lowercase()
+    return when {
+        "zeroshot" in lower -> "zero-shot-ner"
+        "privacy-filter" in lower -> "text-classification"
+        else -> "token-classification"
+    }
+}
+
+private fun qualifyAndroidCatalogEntry(
+    repoId: String,
+    formats: List<String>,
+    license: String?,
+    task: String,
+): CatalogQualificationParts {
+    val rightsPermissive = license?.trim()?.lowercase()?.let { it in PERMISSIVE_LICENSES } == true
+    val normFormats = formats.map { it.trim().lowercase() }
+    val normTask = task.trim().lowercase()
+    val hasOnnx = normFormats.any { "onnx" in it }
+    val hasSafetensors = normFormats.any { "safetensors" in it }
+    val hasDownloadable = normFormats.any {
+        "onnx" in it || "safetensors" in it || it == "pytorch" || it == "gguf"
+    }
+    val supportedTask = normTask == "token-classification" ||
+        normTask == "text-classification" ||
+        normTask == "sequence-classification" ||
+        normTask == "zero-shot-ner"
+
+    val (runtimeCompatibility, runtimeCompatible) = when {
+        !rightsPermissive -> "rights_pending" to false
+        hasOnnx && supportedTask -> "expected_runnable" to true
+        hasSafetensors && supportedTask -> "expected_runnable_safetensors" to true
+        else -> "metadata_only" to false
+    }
+    val downloadableOptIn = rightsPermissive && (runtimeCompatible || hasDownloadable)
+    val entityBench = repoId in BENCHMARKED_ENTITY_F1_REPOS
+    val highestTier = when {
+        entityBench -> "entity_f1_benchmarked"
+        runtimeCompatible -> "runtime_compatible"
+        downloadableOptIn -> "downloadable_opt_in"
+        else -> "cataloged"
+    }
+    val executionStatus = if (rightsPermissive) "DISCOVERABLE" else "RIGHTS_PENDING"
+    return CatalogQualificationParts(
+        qualificationTier = highestTier,
+        executionStatus = executionStatus,
+        runtimeCompatibility = runtimeCompatibility,
+    )
+}
+
 /**
  * Manifest-backed catalog entry for Android-runnable MedScale models.
  */
@@ -220,6 +316,12 @@ data class ModelCatalogEntry(
     private val identity: CatalogIdentityParts
         get() = deriveCatalogIdentity(repoId)
 
+    val task: String
+        get() = parsedTasksByRepo[repoId] ?: inferDefaultTaskForRepo(repoId)
+
+    private val qualification: CatalogQualificationParts
+        get() = qualifyAndroidCatalogEntry(repoId, formats, license, task)
+
     val medscaleCatalogId: String
         get() = identity.medscaleCatalogId
 
@@ -231,6 +333,18 @@ data class ModelCatalogEntry(
 
     val sourceRepoId: String
         get() = repoId
+
+    val executionStatus: String
+        get() = qualification.executionStatus
+
+    val runtimeCompatibility: String
+        get() = qualification.runtimeCompatibility
+
+    val qualificationTier: String
+        get() = qualification.qualificationTier
+
+    val provenance: String
+        get() = "MedScale ecosystem catalog alias for discovery and resolution; upstream model weights and repository are published by $sourcePublisher ($repoId) under license ${license ?: "unknown"}. MedScale does not claim original authorship of upstream third-party weights."
 }
 
 /**
@@ -301,6 +415,9 @@ class ModelCatalog private constructor(
             val jsonObject = json.parseToJsonElement(line).jsonObject
             val repoId = jsonObject.stringValue("repo_id")
                 ?: throw IllegalArgumentException("Catalog entry missing repo_id on line $lineNumber")
+            jsonObject.stringValue("task")?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                parsedTasksByRepo[repoId] = it
+            }
             return ModelCatalogEntry(
                 repoId = repoId,
                 formats = jsonObject.stringList("formats"),

@@ -68,7 +68,7 @@ DEFAULT_APPLE_PLATFORMS = (("ios", "17.0"), ("macos", "14.0"))
 DEFAULT_ANDROID_MIN_SDK = "26"
 """Minimum Android API level declared by the MedScaleKit Android library."""
 
-DEFAULT_SDK_RANGE = ("4.0.0", "5.0.0")
+DEFAULT_SDK_RANGE = ("0.1.0", "5.0.0")
 """Default compatible SDK range for adapter-built manifests."""
 
 _SPDX_ALIASES = {

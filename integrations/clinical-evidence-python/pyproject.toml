@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "medscale-clinical-evidence"
-version = "1.0.0"
+version = "0.1.0"
 description = "Local-first clinical NLP, de-identification, interop, evaluation, and clinical evidence library for MedScale (Apache-2.0)"
 readme = "README.md"
 requires-python = ">=3.11"

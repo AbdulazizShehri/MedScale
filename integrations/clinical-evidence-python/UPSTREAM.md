@@ -1,4 +1,4 @@
-# OpenMed-derived clinical & ecosystem modules (`v1.0.0`)
+# OpenMed-derived clinical & ecosystem modules (`v0.1.0`)
 
 - Upstream: https://github.com/maziyarpanahi/openmed
 - Pinned full ecosystem commit: `v4.0.0` (`5b79cae5df6bc22b0fcdc799be480ee4ffc23c57`)

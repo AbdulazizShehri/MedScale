@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: operator
-          image: ghcr.io/abdulazizshehri/medscale-operator:v0.1.0-beta.1
+          image: ghcr.io/abdulazizshehri/medscale-operator:v0.1.0
           imagePullPolicy: IfNotPresent
           command:
             - kopf

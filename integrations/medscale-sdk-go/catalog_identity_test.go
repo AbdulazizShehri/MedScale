@@ -81,4 +81,28 @@ func TestDeriveCatalogIdentityCanonicalParity(t *testing.T) {
 	if !strings.Contains(prov, "does not claim original authorship") {
 		t.Fatalf("unexpected provenance: %q", prov)
 	}
+	if medscale.SDKVersion != "0.1.0" {
+		t.Fatalf("expected SDKVersion 0.1.0, got %q", medscale.SDKVersion)
+	}
+	if !strings.Contains(strings.ToLower(medscale.ClinicalSafetyDisclaimer), "not cleared or approved") {
+		t.Fatalf("unexpected disclaimer: %q", medscale.ClinicalSafetyDisclaimer)
+	}
+	q := medscale.QualifyCatalogEntry(
+		"OpenMed/OpenMed-NER-AnatomyDetect-ElectraMed-33M-v1-onnx-android",
+		[]string{"onnx"},
+		"apache-2.0",
+		"token-classification",
+	)
+	if q.HighestTier != "runtime_compatible" || q.ExecutionStatus != "DISCOVERABLE" {
+		t.Fatalf("unexpected qualification posture: %+v", q)
+	}
+	summary := medscale.DescribeCatalogModel(
+		"OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M",
+		[]string{"onnx"},
+		"apache-2.0",
+		"zero-shot-ner",
+	)
+	if summary.Identity.MedScaleCatalogID != "medscale/anatomy-medium-209m" || summary.Provenance == "" {
+		t.Fatalf("unexpected described model summary: %+v", summary)
+	}
 }

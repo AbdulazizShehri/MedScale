@@ -11,7 +11,7 @@ medscalekit_swift_package_url = ENV.fetch(
   "MEDSCALEKIT_SPM_URL", "https://github.com/AbdulazizShehri/MedScale.git"
 )
 medscalekit_swift_package_minimum_version = ENV.fetch(
-  "MEDSCALEKIT_SPM_MINIMUM_VERSION", "3.2.0"
+  "MEDSCALEKIT_SPM_MINIMUM_VERSION", "0.1.0"
 )
 
 Pod::Spec.new do |s|

@@ -319,3 +319,147 @@ func FormatCatalogProvenance(sourceRepoID, sourcePublisher, license string) stri
 		sourcePublisher, sourceRepoID, license,
 	)
 }
+
+// SDKVersion is the aligned release version of the MedScale Go SDK.
+const SDKVersion = "0.1.0"
+
+// ClinicalSafetyDisclaimer communicates non-diagnostic, synthetic/authorized boundaries.
+const ClinicalSafetyDisclaimer = "Assistive decision support and NLP utilities for clinician or research review only. Not cleared or approved for autonomous diagnosis, treatment decisions, or production clinical deployment; use synthetic or authorized non-identifiable inputs."
+
+// CatalogQualificationPosture mirrors MedScale Core 5-tier model qualification.
+type CatalogQualificationPosture struct {
+	HighestTier          string `json:"highest_tier"`
+	Cataloged            bool   `json:"cataloged"`
+	RightsPermissive     bool   `json:"rights_permissive"`
+	DownloadableOptIn    bool   `json:"downloadable_opt_in"`
+	RuntimeCompatible    bool   `json:"runtime_compatible"`
+	InferenceTested      bool   `json:"inference_tested"`
+	EntityF1Benchmarked  bool   `json:"entity_f1_benchmarked"`
+	ClinicallyEvaluated  bool   `json:"clinically_evaluated"`
+	ExecutionStatus      string `json:"execution_status"`
+	RuntimeCompatibility string `json:"runtime_compatibility"`
+}
+
+var permissiveCatalogLicenses = map[string]bool{
+	"apache-2.0":   true,
+	"mit":          true,
+	"bsd-2-clause": true,
+	"bsd-3-clause": true,
+	"isc":          true,
+	"cc0-1.0":      true,
+	"cc-by-3.0":    true,
+	"cc-by-4.0":    true,
+	"unlicense":    true,
+	"mpl-2.0":      true,
+}
+
+var benchmarkedEntityF1Repos = map[string]bool{
+	"OpenMed/OpenMed-NER-AnatomyDetect-BioClinical-108M":   true,
+	"OpenMed/OpenMed-NER-AnatomyDetect-BioMed-109M":        true,
+	"OpenMed/OpenMed-NER-AnatomyDetect-BioMed-335M":        true,
+	"OpenMed/OpenMed-NER-AnatomyDetect-TinyMed-135M":       true,
+	"OpenMed/OpenMed-NER-DiseaseDetect-BioClinical-108M":   true,
+	"OpenMed/OpenMed-NER-DiseaseDetect-BioMed-335M":        true,
+	"OpenMed/OpenMed-NER-DiseaseDetect-BioPatient-108M":    true,
+	"OpenMed/OpenMed-NER-PharmaDetect-BioClinical-108M":    true,
+	"OpenMed/OpenMed-NER-PharmaDetect-BioMed-109M":         true,
+	"OpenMed/OpenMed-NER-PharmaDetect-BioMed-335M":         true,
+	"OpenMed/OpenMed-NER-PharmaDetect-TinyMed-135M":        true,
+	"OpenMed/OpenMed-PII-BioClinicalBERT-Base-110M-v1":     true,
+	"OpenMed/OpenMed-PII-BioClinicalModern-Base-149M-v1":   true,
+	"OpenMed/OpenMed-PII-ClinicalE5-Small-33M-v1":          true,
+	"OpenMed/OpenMed-PII-ClinicalLongformer-Base-149M-v1":  true,
+	"OpenMed/OpenMed-PII-FastClinical-Small-82M-v1":        true,
+	"OpenMed/OpenMed-PII-LiteClinical-Small-66M-v1":        true,
+	"OpenMed/OpenMed-PII-SuperClinical-Base-184M-v1":       true,
+	"OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1":       true,
+	"OpenMed/OpenMed-PII-SuperMedical-Base-125M-v1":        true,
+	"OpenMed/OpenMed-PII-mLiteClinical-Base-135M-v1":       true,
+}
+
+// QualifyCatalogEntry computes deterministic catalog qualification posture without claiming unverified execution.
+func QualifyCatalogEntry(sourceRepoID string, formats []string, license, task string) CatalogQualificationPosture {
+	normLic := strings.ToLower(strings.TrimSpace(license))
+	rightsPermissive := permissiveCatalogLicenses[normLic]
+	normTask := strings.ToLower(strings.TrimSpace(task))
+	supportedTask := normTask == "token-classification" || normTask == "text-classification" || normTask == "sequence-classification"
+
+	hasONNX := false
+	hasSafetensors := false
+	hasDownloadable := false
+	for _, f := range formats {
+		fl := strings.ToLower(strings.TrimSpace(f))
+		if strings.Contains(fl, "onnx") {
+			hasONNX = true
+			hasDownloadable = true
+		}
+		if strings.Contains(fl, "safetensors") {
+			hasSafetensors = true
+			hasDownloadable = true
+		}
+		if fl == "pytorch" || fl == "gguf" {
+			hasDownloadable = true
+		}
+	}
+
+	runtimeCompat := "metadata_only"
+	runtimeCompatible := false
+	if !rightsPermissive {
+		runtimeCompat = "rights_pending"
+	} else if hasONNX && supportedTask {
+		runtimeCompat = "expected_runnable"
+		runtimeCompatible = true
+	} else if hasSafetensors && supportedTask {
+		runtimeCompat = "expected_runnable_safetensors"
+		runtimeCompatible = true
+	}
+
+	downloadableOptIn := rightsPermissive && (runtimeCompatible || hasDownloadable)
+	entityBench := benchmarkedEntityF1Repos[sourceRepoID]
+	highest := "cataloged"
+	if entityBench {
+		highest = "entity_f1_benchmarked"
+	} else if runtimeCompatible {
+		highest = "runtime_compatible"
+	} else if downloadableOptIn {
+		highest = "downloadable_opt_in"
+	}
+	execStatus := "RIGHTS_PENDING"
+	if rightsPermissive {
+		execStatus = "DISCOVERABLE"
+	}
+	return CatalogQualificationPosture{
+		HighestTier:          highest,
+		Cataloged:            true,
+		RightsPermissive:     rightsPermissive,
+		DownloadableOptIn:    downloadableOptIn,
+		RuntimeCompatible:    runtimeCompatible,
+		InferenceTested:      false,
+		EntityF1Benchmarked:  entityBench,
+		ClinicallyEvaluated:  false,
+		ExecutionStatus:      execStatus,
+		RuntimeCompatibility: runtimeCompat,
+	}
+}
+
+// CatalogModelSummary bundles derived catalog identity, qualification posture, and provenance.
+type CatalogModelSummary struct {
+	Identity      CatalogIdentity             `json:"identity"`
+	Qualification CatalogQualificationPosture `json:"qualification"`
+	Provenance    string                      `json:"provenance"`
+}
+
+// DescribeCatalogModel returns unified identity, 5-tier qualification posture, and provenance.
+func DescribeCatalogModel(sourceRepoID string, formats []string, license string, task string) CatalogModelSummary {
+	identity := DeriveCatalogIdentity(sourceRepoID)
+	qualification := QualifyCatalogEntry(sourceRepoID, formats, license, task)
+	lic := strings.TrimSpace(license)
+	if lic == "" {
+		lic = "unknown"
+	}
+	return CatalogModelSummary{
+		Identity:      identity,
+		Qualification: qualification,
+		Provenance:    FormatCatalogProvenance(identity.SourceRepoID, identity.SourcePublisher, lic),
+	}
+}

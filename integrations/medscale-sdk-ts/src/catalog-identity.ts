@@ -260,3 +260,153 @@ export function formatCatalogProvenance(
 ): string {
   return `MedScale ecosystem catalog alias for discovery and resolution; upstream model weights and repository are published by ${sourcePublisher} (${sourceRepoId}) under license ${license}. MedScale does not claim original authorship of upstream third-party weights.`;
 }
+
+export type CatalogQualificationTier =
+  | "cataloged"
+  | "downloadable_opt_in"
+  | "runtime_compatible"
+  | "inference_tested"
+  | "entity_f1_benchmarked"
+  | "clinically_evaluated";
+
+export interface CatalogQualificationPosture {
+  highest_tier: CatalogQualificationTier;
+  cataloged: boolean;
+  rights_permissive: boolean;
+  downloadable_opt_in: boolean;
+  runtime_compatible: boolean;
+  inference_tested: boolean;
+  entity_f1_benchmarked: boolean;
+  clinically_evaluated: boolean;
+  execution_status: "DISCOVERABLE" | "RIGHTS_PENDING";
+  runtime_compatibility:
+    | "expected_runnable"
+    | "expected_runnable_safetensors"
+    | "metadata_only"
+    | "rights_pending";
+}
+
+const PERMISSIVE_LICENSES = new Set([
+  "apache-2.0",
+  "mit",
+  "bsd-2-clause",
+  "bsd-3-clause",
+  "isc",
+  "cc0-1.0",
+  "cc-by-3.0",
+  "cc-by-4.0",
+  "unlicense",
+  "mpl-2.0",
+]);
+
+const BENCHMARKED_ENTITY_F1_REPOS = new Set([
+  "OpenMed/OpenMed-NER-AnatomyDetect-BioClinical-108M",
+  "OpenMed/OpenMed-NER-AnatomyDetect-BioMed-109M",
+  "OpenMed/OpenMed-NER-AnatomyDetect-BioMed-335M",
+  "OpenMed/OpenMed-NER-AnatomyDetect-TinyMed-135M",
+  "OpenMed/OpenMed-NER-DiseaseDetect-BioClinical-108M",
+  "OpenMed/OpenMed-NER-DiseaseDetect-BioMed-335M",
+  "OpenMed/OpenMed-NER-DiseaseDetect-BioPatient-108M",
+  "OpenMed/OpenMed-NER-PharmaDetect-BioClinical-108M",
+  "OpenMed/OpenMed-NER-PharmaDetect-BioMed-109M",
+  "OpenMed/OpenMed-NER-PharmaDetect-BioMed-335M",
+  "OpenMed/OpenMed-NER-PharmaDetect-TinyMed-135M",
+  "OpenMed/OpenMed-PII-BioClinicalBERT-Base-110M-v1",
+  "OpenMed/OpenMed-PII-BioClinicalModern-Base-149M-v1",
+  "OpenMed/OpenMed-PII-ClinicalE5-Small-33M-v1",
+  "OpenMed/OpenMed-PII-ClinicalLongformer-Base-149M-v1",
+  "OpenMed/OpenMed-PII-FastClinical-Small-82M-v1",
+  "OpenMed/OpenMed-PII-LiteClinical-Small-66M-v1",
+  "OpenMed/OpenMed-PII-SuperClinical-Base-184M-v1",
+  "OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1",
+  "OpenMed/OpenMed-PII-SuperMedical-Base-125M-v1",
+  "OpenMed/OpenMed-PII-mLiteClinical-Base-135M-v1",
+]);
+
+export function qualifyCatalogEntry(input: {
+  sourceRepoId: string;
+  formats?: readonly string[];
+  license?: string | null;
+  task?: string | null;
+}): CatalogQualificationPosture {
+  const normLic = (input.license ?? "").trim().toLowerCase();
+  const rightsPermissive = PERMISSIVE_LICENSES.has(normLic);
+  const normFormats = (input.formats ?? []).map((f) => f.trim().toLowerCase());
+  const normTask = (input.task ?? "").trim().toLowerCase();
+  const hasOnnx = normFormats.some((f) => f.includes("onnx"));
+  const hasSafetensors = normFormats.some((f) => f.includes("safetensors"));
+  const hasDownloadable = normFormats.some(
+    (f) => f.includes("onnx") || f.includes("safetensors") || f === "pytorch" || f === "gguf",
+  );
+  const supportedTask =
+    normTask === "token-classification" ||
+    normTask === "text-classification" ||
+    normTask === "sequence-classification";
+
+  let runtimeCompatibility: CatalogQualificationPosture["runtime_compatibility"];
+  let runtimeCompatible = false;
+  if (!rightsPermissive) {
+    runtimeCompatibility = "rights_pending";
+  } else if (hasOnnx && supportedTask) {
+    runtimeCompatibility = "expected_runnable";
+    runtimeCompatible = true;
+  } else if (hasSafetensors && supportedTask) {
+    runtimeCompatibility = "expected_runnable_safetensors";
+    runtimeCompatible = true;
+  } else {
+    runtimeCompatibility = "metadata_only";
+  }
+
+  const downloadableOptIn = rightsPermissive && (runtimeCompatible || hasDownloadable);
+  const entityF1Benchmarked = BENCHMARKED_ENTITY_F1_REPOS.has(input.sourceRepoId);
+  const highestTier: CatalogQualificationTier = entityF1Benchmarked
+    ? "entity_f1_benchmarked"
+    : runtimeCompatible
+      ? "runtime_compatible"
+      : downloadableOptIn
+        ? "downloadable_opt_in"
+        : "cataloged";
+
+  return {
+    highest_tier: highestTier,
+    cataloged: true,
+    rights_permissive: rightsPermissive,
+    downloadable_opt_in: downloadableOptIn,
+    runtime_compatible: runtimeCompatible,
+    inference_tested: false,
+    entity_f1_benchmarked: entityF1Benchmarked,
+    clinically_evaluated: false,
+    execution_status: rightsPermissive ? "DISCOVERABLE" : "RIGHTS_PENDING",
+    runtime_compatibility: runtimeCompatibility,
+  };
+}
+
+export interface CatalogModelSummary extends MedScaleCatalogIdentity {
+  license: string;
+  task: string;
+  runtime_compatibility: CatalogQualificationPosture["runtime_compatibility"];
+  execution_status: CatalogQualificationPosture["execution_status"];
+  qualification_tier: CatalogQualificationTier;
+  provenance: string;
+}
+
+export function describeCatalogModel(input: {
+  sourceRepoId: string;
+  formats?: readonly string[];
+  license?: string | null;
+  task?: string | null;
+}): CatalogModelSummary {
+  const identity = deriveMedScaleCatalogIdentity(input.sourceRepoId);
+  const license = input.license?.trim() || "unknown";
+  const task = input.task?.trim() || "unknown";
+  const qual = qualifyCatalogEntry(input);
+  return {
+    ...identity,
+    license,
+    task,
+    runtime_compatibility: qual.runtime_compatibility,
+    execution_status: qual.execution_status,
+    qualification_tier: qual.highest_tier,
+    provenance: formatCatalogProvenance(identity.source_repo_id, identity.source_publisher, license),
+  };
+}

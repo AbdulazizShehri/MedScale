@@ -46,7 +46,7 @@ The package ships what the React Native CLI needs to autolink both platforms:
 MedScaleKit is a Swift package, not a CocoaPods pod. The podspec calls React
 Native's `spm_dependency` helper, which adds the `MedScaleKit` product from
 `https://github.com/AbdulazizShehri/MedScale.git` (up to the next major version
-from 3.2.0) to this pod's target during `pod install`. In the app's `Podfile`:
+from `0.1.0`) to this pod's target during `pod install`. In the app's `Podfile`:
 
 ```ruby
 platform :ios, '17.0'
@@ -87,13 +87,18 @@ These `rootProject.ext` properties override the module defaults:
 | `kotlinxCoroutinesVersion` | `1.8.1` |
 
 Newer MedScaleKit Android AARs package the NDK's `libc++_shared.so`, which the
-DJL tokenizer library needs; the `v3.2.0` default predates that. React Native
+DJL tokenizer library needs; pre-0.1.0 snapshots predated that. React Native
 ships its own copy, so the app must keep one with
 `packaging.jniLibs.pickFirsts += "**/libc++_shared.so"`. The React Native
 Gradle plugin (`com.facebook.react`, 0.77) already adds that rule to the app
 module, so apps that apply it need no change; other hosts add it to the app's
 `android` block. The kept copy should come from the newest NDK in the app. See
 [Shared C++ runtime](../../docs/android-integration.md#shared-c-runtime-libc_sharedso).
+
+## Privacy and Clinical Safety Disclaimer
+
+- **Non-diagnostic & not cleared:** `@medscale/kit-react-native` (`0.1.0`) provides assistive on-device de-identification and NLP bridge bindings only. It is **not** a cleared medical device and must not autonomously diagnose or treat.
+- **Synthetic / authorized scope:** Default qualification tracks use synthetic or authorized non-identifiable inputs; human review is required for clinical workflows.
 
 ## New Architecture
 

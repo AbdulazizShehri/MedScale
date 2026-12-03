@@ -4,12 +4,18 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
+  CLINICAL_SAFETY_DISCLAIMER,
+  GovernedWorkflowClient,
   JOURNEY_WORKFLOW_RESOURCE_TYPES,
   MedScaleApiError,
   MedScaleClient,
+  MedScaleWorkflowClient,
+  SDK_VERSION,
   WorkflowClientError,
+  describeCatalogModel,
   deriveMedScaleCatalogIdentity,
   formatCatalogProvenance,
+  qualifyCatalogEntry,
 } from "../dist/index.js";
 
 globalThis.crypto ??= webcrypto;
@@ -186,4 +192,26 @@ test("deriveMedScaleCatalogIdentity matches canonical 2266-model parity digest",
     "apache-2.0",
   );
   assert.match(prov, /does not claim original authorship/);
+  assert.equal(SDK_VERSION, "0.1.0");
+  assert.equal(MedScaleWorkflowClient, GovernedWorkflowClient);
+  assert.match(CLINICAL_SAFETY_DISCLAIMER, /not cleared or approved/i);
+
+  const described = describeCatalogModel({
+    sourceRepoId: "OpenMed/OpenMed-NER-AnatomyDetect-ElectraMed-33M-v1-onnx-android",
+    formats: ["onnx"],
+    license: "apache-2.0",
+    task: "token-classification",
+  });
+  assert.equal(described.qualification_tier, "runtime_compatible");
+  assert.equal(described.runtime_compatibility, "expected_runnable");
+  assert.equal(described.execution_status, "DISCOVERABLE");
+
+  const rightsPending = qualifyCatalogEntry({
+    sourceRepoId: "OpenMed/laneformer-2b-it-q4-mlx",
+    formats: ["mlx-4bit"],
+    license: "other",
+    task: "text-generation",
+  });
+  assert.equal(rightsPending.highest_tier, "cataloged");
+  assert.equal(rightsPending.execution_status, "RIGHTS_PENDING");
 });

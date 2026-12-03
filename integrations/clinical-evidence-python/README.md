@@ -1,4 +1,4 @@
-# MedScale Clinical & Privacy Ecosystem (Python `v1.0.0`)
+# MedScale Clinical & Privacy Ecosystem (Python `v0.1.0`)
 
 An optional, **offline-capable** MedScale Python package containing the full
 eligible Apache-2.0 source port of the OpenMed v4.0.0 Python package tree under
@@ -10,7 +10,7 @@ both `medscale_clinical` and its compatibility alias namespace `medscale`.
   i18n calendars, RTL rendering, disclosure risk (`k`-anonymity/`l`-diversity/DP),
   compliance (Safe Harbor, Part 11, ISO-27701, DSAR), multimodal/DICOM helpers,
   FHIR/HL7v2/C-CDA/X12/OMOP interop, agent governance, MCP policy, evaluation, and
-  clinical evidence validators (`v1.0.0`, zero mandatory runtime dependencies).
+  clinical evidence validators (`v0.1.0`, zero mandatory runtime dependencies).
 - Supervised stdio entrypoint (`python -m medscale_clinical.worker_stdio`)
   used optionally by `medscale-core::python_bridge` under `compute_supervisor`
   with cleared environment and bounded I/O (zero `pyo3` FFI).

@@ -16,6 +16,7 @@ import si.medscale.medscalekit.MedScaleKit
 import si.medscale.medscalekit.MedScaleRuntimeException
 import si.medscale.medscalekit.MedScaleSessionFactory
 import si.medscale.medscalekit.MedScaleTrimMemorySource
+import si.medscale.medscalekit.UnicodeOffsetContract
 import java.io.File
 import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicBoolean
@@ -307,9 +308,14 @@ class MedScaleKitRnModule(
         text: String,
         options: BridgeOptions,
     ): WritableMap {
-        val lowerBound = start.coerceIn(0, text.length)
-        val upperBound = end.coerceIn(lowerBound, text.length)
-        val surface = text.substring(lowerBound, upperBound)
+        val scalarLen = UnicodeOffsetContract.scalarLength(text)
+        val lowerBound = start.coerceIn(0, scalarLen)
+        val upperBound = end.coerceIn(lowerBound, scalarLen)
+        val surface = if (upperBound > lowerBound) {
+            UnicodeOffsetContract.substring(text, lowerBound, upperBound)
+        } else {
+            ""
+        }
         return Arguments.createMap().apply {
             putInt("schema_version", 1)
             putString("doc_id", options.docId)

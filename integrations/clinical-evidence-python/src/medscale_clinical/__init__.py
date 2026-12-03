@@ -6,7 +6,7 @@ from __future__ import annotations
 import importlib as _importlib
 from typing import Any as _Any
 
-__version__ = "1.0.0"
+__version__ = "0.1.0"
 
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     'AdvancedNERProcessor': ('medscale_clinical.processing.advanced_ner', 'AdvancedNERProcessor'),
@@ -28,6 +28,8 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     'BatchResult': ('medscale_clinical.processing', 'BatchResult'),
     'BudgetExceededError': ('medscale_clinical.core.budget', 'BudgetExceededError'),
     'CANONICAL_LABELS': ('medscale_clinical.core.labels', 'CANONICAL_LABELS'),
+    'CLINICAL_DECISION_SUPPORT_DISCLAIMER': ('medscale_clinical.clinical.decision_support', 'CLINICAL_DECISION_SUPPORT_DISCLAIMER'),
+    'CLINICAL_SAFETY_DISCLAIMER': ('medscale_clinical.clinical.decision_support', 'CLINICAL_DECISION_SUPPORT_DISCLAIMER'),
     'CachedModel': ('medscale_clinical.core.hf_hub', 'CachedModel'),
     'CapabilityError': ('medscale_clinical.core.errors', 'CapabilityError'),
     'ConfigurationError': ('medscale_clinical.core.errors', 'ConfigurationError'),
@@ -137,6 +139,8 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     'deidentify': ('medscale_clinical.core.pii', 'deidentify'),
     'deidentify_document_stream': ('medscale_clinical.core.document_stream', 'deidentify_document_stream'),
     'deidentify_stream': ('medscale_clinical.core.streaming', 'deidentify_stream'),
+    'derive_medscale_catalog_identity': ('medscale_clinical.core.catalog_identity', 'derive_medscale_catalog_identity'),
+    'describe_catalog_model': ('medscale_clinical.core.catalog_identity', 'describe_catalog_model'),
     'detect_name_script': ('medscale_clinical.core.indic_name_match', 'detect_name_script'),
     'disable_profiling': ('medscale_clinical.utils', 'disable_profiling'),
     'discover_anonymizer_provider_plugins': ('medscale_clinical.core.anonymizer', 'discover_anonymizer_provider_plugins'),
@@ -187,6 +191,7 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     'preprocess_text': ('medscale_clinical.processing', 'preprocess_text'),
     'process_batch': ('medscale_clinical.processing', 'process_batch'),
     'profile': ('medscale_clinical.utils', 'profile'),
+    'qualify_catalog_entry': ('medscale_clinical.core.catalog_identity', 'qualify_catalog_entry'),
     'record_review_decision': ('medscale_clinical.core.review_workflow', 'record_review_decision'),
     'redact_dataset': ('medscale_clinical.processing', 'redact_dataset'),
     'redact_detail': ('medscale_clinical.core.errors', 'redact_detail'),

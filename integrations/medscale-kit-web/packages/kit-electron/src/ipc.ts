@@ -8,7 +8,7 @@ import {
   type KitParityResult,
   type KitParitySpan,
   type MedScaleSpan,
-} from "medscale";
+} from "@medscale/kit-web";
 
 import { findWebPreferenceRelaxations } from "./window-hardening";
 
