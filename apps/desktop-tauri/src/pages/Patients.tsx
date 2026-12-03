@@ -273,7 +273,7 @@ const TABS = ["Overview", "Timeline", "Labs", "Coverage", "Sources"] as const;
 type Tab = (typeof TABS)[number];
 
 export function PatientDetail({ subject }: { subject: string }) {
-  const { ws, navigate } = useApp();
+  const { ws, navigate, locale } = useApp();
   const { state, reload } = useCommand<Detail>("patient_detail", { subjectRef: subject });
   const [tab, setTab] = useState<Tab>("Overview");
   const isSynthetic = ws?.workspace?.kind === "synthetic";
@@ -298,8 +298,10 @@ export function PatientDetail({ subject }: { subject: string }) {
   function onTabKey(e: ReactKeyboardEvent<HTMLDivElement>) {
     const idx = TABS.indexOf(tab);
     let nextIdx = -1;
-    if (e.key === "ArrowRight") nextIdx = (idx + 1) % TABS.length;
-    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + TABS.length) % TABS.length;
+    const fwdKey = locale === "ar" ? "ArrowLeft" : "ArrowRight";
+    const backKey = locale === "ar" ? "ArrowRight" : "ArrowLeft";
+    if (e.key === fwdKey) nextIdx = (idx + 1) % TABS.length;
+    else if (e.key === backKey) nextIdx = (idx - 1 + TABS.length) % TABS.length;
     else if (e.key === "Home") nextIdx = 0;
     else if (e.key === "End") nextIdx = TABS.length - 1;
     if (nextIdx >= 0) {
@@ -345,7 +347,7 @@ export function PatientDetail({ subject }: { subject: string }) {
               <tbody>
                 {d.labs.map((l, i) => (
                   <tr key={i}>
-                    <td className="t-sm">{l.label}</td>
+                    <td className="t-sm"><span dir="auto">{l.label}</span></td>
                     <td><span className="mono tnum">{l.value}</span> <span className="mono t-mono-sm i3">{l.unit}</span></td>
                     <td><Status kind={glyphState(l.status) === "unknown" ? cov(l.status.toLowerCase()).glyph : glyphState(l.status)}>{l.status}</Status></td>
                     <td><Stamp k="src" v={l.source} /></td>
@@ -434,23 +436,23 @@ export function PatientDetail({ subject }: { subject: string }) {
       <div style={{ padding: "16px var(--pad-page-x) 0", flex: "none" }}>
         <div className="row-gap" style={{ gap: 14, rowGap: 10 }}>
           <button type="button" className="btn btn-g" onClick={() => navigate("Patients")} aria-label="Back to Patients">
-            <Icon name="arrowLeft" size={14} /> Patients
+            <Icon name="arrowLeft" size={14} className={locale === "ar" ? "rtl-flip" : undefined} /> Patients
           </button>
           <span className={`mg ${isSynthetic ? "syn" : ""} lg`}><span>{initials(d.display_name)}</span></span>
           <div className="stack" style={{ gap: 2, minWidth: 0 }}>
-            <h1 className="t-h1" style={{ fontSize: 20, lineHeight: "26px" }}>{d.display_name}</h1>
+            <h1 className="t-h1" style={{ fontSize: 20, lineHeight: "26px" }} dir="auto">{d.display_name}</h1>
             <div className="row-gap" style={{ gap: 14 }}>
               <Status kind={isSynthetic ? "synthetic" : "available"}>{isSynthetic ? "Synthetic" : "Vault record"}</Status>
               {notShown.length ? <Status kind="needs-review">Needs review</Status> : <Status kind="present">Covered</Status>}
             </div>
           </div>
-          <div className="ledger" style={{ marginLeft: 8 }}>
+          <div className="ledger" style={{ marginInlineStart: 8 }}>
             <div>
               <span className="lk">Subject ID</span>
               <span className="lv mono copy-wrap">{d.subject_ref} <CopyButton text={d.subject_ref} label="Copy" ariaLabel="Copy subject identifier" /></span>
             </div>
             <div><span className="lk">Birth date</span><span className="lv mono">{d.birth_date}</span></div>
-            <div><span className="lk">Known condition</span><span className="lv">{d.condition_summary}</span></div>
+            <div><span className="lk">Known condition</span><span className="lv" dir="auto">{d.condition_summary}</span></div>
           </div>
         </div>
         <div className="auth" style={{ marginTop: 12, borderBottom: 0 }}>
@@ -522,7 +524,7 @@ function BriefTable({ groups }: { groups: Array<[string, Field[]]> }) {
           ...(fields.length ? fields.map((f, i) => (
             <tr key={`${group}-${i}`}>
               <td><span className="lk" title={f.field_key}>{labelForField(f.field_key)}</span></td>
-              <td><span className={typeof f.value === "number" || (typeof f.value === "string" && /^\d{4}-/.test(f.value)) ? "mono" : ""}>{value(f)}</span> {f.unit && <span className="mono t-mono-sm i3">{f.unit}</span>}</td>
+              <td><span className={typeof f.value === "number" || (typeof f.value === "string" && /^\d{4}-/.test(f.value)) ? "mono" : ""} dir="auto">{value(f)}</span> {f.unit && <span className="mono t-mono-sm i3">{f.unit}</span>}</td>
               <td><Status kind={cov(f.status).glyph}>{cov(f.status).label}</Status></td>
               <td><Stamp k="ref" v={f.evidence_refs[0] ?? "—"} /></td>
             </tr>
@@ -545,7 +547,7 @@ function Timeline({ rows }: { rows: Detail["timeline"] }) {
             <span className="g g-present" style={{ position: "relative", boxShadow: "0 0 0 3px var(--bg-surface)" }} />
           </span>
           <span className="t-sm i3">{e.title}</span>
-          <span className="trunc" style={{ fontSize: 13 }} title={e.detail}>{summarizeDetail(e.detail)}</span>
+          <span className="trunc" style={{ fontSize: 13 }} title={e.detail} dir="auto">{summarizeDetail(e.detail)}</span>
           <span className="hide-md" style={{ minWidth: 0, overflow: "hidden", justifySelf: "end" }}><Stamp k={/^sourceb/i.test(e.source) ? undefined : "src"} v={e.source} /></span>
         </div>
       ))}

@@ -832,10 +832,17 @@ pub fn inspect_local_model_storage(
         }
         let manifest_path = path.join("pack.manifest.json");
         let staging_path = path.join(STAGING_MARKER);
-        if manifest_path.is_file() {
-            let raw = std::fs::read_to_string(&manifest_path).map_err(|e| io(&e))?;
-            let parsed: serde_json::Value = serde_json::from_str(&raw)
-                .map_err(|e| AcquisitionError::Metadata(e.to_string()))?;
+        let manifest_is_regular = std::fs::symlink_metadata(&manifest_path)
+            .is_ok_and(|m| !m.file_type().is_symlink() && m.is_file());
+        let staging_is_regular = std::fs::symlink_metadata(&staging_path)
+            .is_ok_and(|m| !m.file_type().is_symlink() && m.is_file());
+        if manifest_is_regular {
+            let Ok(raw) = std::fs::read_to_string(&manifest_path) else {
+                continue;
+            };
+            let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&raw) else {
+                continue;
+            };
             let pack_id = parsed["pack_id"]
                 .as_str()
                 .map(str::to_owned)
@@ -845,7 +852,9 @@ pub fn inspect_local_model_storage(
                         .unwrap_or("pack")
                         .to_owned()
                 });
-            let size_bytes = dir_size_no_symlinks(&path)?;
+            let Ok(size_bytes) = dir_size_no_symlinks(&path) else {
+                continue;
+            };
             total_pack_bytes = total_pack_bytes.saturating_add(size_bytes);
             packs.push(LocalPackEntry {
                 pack_id,
@@ -854,8 +863,10 @@ pub fn inspect_local_model_storage(
                 version: parsed["version"].as_str().map(str::to_owned),
                 promotion_state: parsed["promotion_state"].as_str().map(str::to_owned),
             });
-        } else if staging_path.is_file() {
-            let size_bytes = dir_size_no_symlinks(&path)?;
+        } else if staging_is_regular {
+            let Ok(size_bytes) = dir_size_no_symlinks(&path) else {
+                continue;
+            };
             total_partial_bytes = total_partial_bytes.saturating_add(size_bytes);
             partials.push(PartialStagingEntry { path, size_bytes });
         }
@@ -887,9 +898,8 @@ pub fn sweep_orphan_partial_downloads(root: &Path) -> Result<Vec<PathBuf>, Acqui
         }
         let _ = dir_size_no_symlinks(&entry.path)?;
         let marker_sym = std::fs::symlink_metadata(entry.path.join(STAGING_MARKER));
-        if marker_sym.is_ok_and(|m| !m.file_type().is_symlink() && m.is_file())
-            && !entry.path.join("pack.manifest.json").exists()
-        {
+        let has_manifest = std::fs::symlink_metadata(entry.path.join("pack.manifest.json")).is_ok();
+        if marker_sym.is_ok_and(|m| !m.file_type().is_symlink() && m.is_file()) && !has_manifest {
             std::fs::remove_dir_all(&entry.path).map_err(|e| io(&e))?;
             removed.push(entry.path);
         }
@@ -898,7 +908,7 @@ pub fn sweep_orphan_partial_downloads(root: &Path) -> Result<Vec<PathBuf>, Acqui
 }
 
 /// Removes a verified local Pack directory after confirming `pack.manifest.json`
-/// exists inside it and no symlinks are present anywhere under `pack_dir`.
+/// exists inside it as a regular file and no symlinks are present anywhere under `pack_dir`.
 pub fn remove_local_pack_directory(pack_dir: &Path) -> Result<u64, AcquisitionError> {
     let sym = std::fs::symlink_metadata(pack_dir).map_err(|e| io(&e))?;
     if sym.file_type().is_symlink() || !sym.is_dir() {
@@ -907,7 +917,8 @@ pub fn remove_local_pack_directory(pack_dir: &Path) -> Result<u64, AcquisitionEr
             pack_dir.display()
         )));
     }
-    if !pack_dir.join("pack.manifest.json").is_file() {
+    let manifest_sym = std::fs::symlink_metadata(pack_dir.join("pack.manifest.json"));
+    if !manifest_sym.is_ok_and(|m| !m.file_type().is_symlink() && m.is_file()) {
         return Err(AcquisitionError::Io(format!(
             "refusing to delete non-pack directory without pack.manifest.json: {}",
             pack_dir.display()

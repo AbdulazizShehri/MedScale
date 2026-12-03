@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-models-local-storage"
+description = "Enables the models_local_storage command without any pre-configured scope."
+commands.allow = ["models_local_storage"]
+
+[[permission]]
+identifier = "deny-models-local-storage"
+description = "Denies the models_local_storage command without any pre-configured scope."
+commands.deny = ["models_local_storage"]

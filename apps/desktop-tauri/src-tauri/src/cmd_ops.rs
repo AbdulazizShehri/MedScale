@@ -54,9 +54,11 @@ pub fn models_overview(host: tauri::State<'_, Host>) -> CmdResult<Value> {
 pub fn models_admit_fixture_pack(host: tauri::State<'_, Host>) -> CmdResult<Value> {
     let mut state = lock(&host)?;
     let dir = state.materialize_pack(ONNX_FIXTURE_PACK)?;
-    let result = state
-        .packs()?
-        .packs_install_local(&dir.display().to_string())?;
+    let path_str = dir.display().to_string();
+    let result = state.packs()?.packs_install_local(&path_str)?;
+    if result.admitted && state.workspace().is_ok() {
+        let _ = state.session()?.packs_install_local(&path_str);
+    }
     Ok(json!(result))
 }
 
@@ -159,18 +161,13 @@ pub fn models_catalog(
     Ok(json!(page))
 }
 
-/// Evaluates an admitted Pack on synthetic text through Core, with an
-/// optional entity decoding (token classification) or labels (GLiNER).
-#[tauri::command(async)]
-pub fn models_evaluate(
-    host: tauri::State<'_, Host>,
-    pack_id: String,
-    input: String,
+fn parse_eval_decoding_and_labels(
     decoding: Option<String>,
     labels: Option<Vec<String>>,
-) -> CmdResult<Value> {
-    let pack_id = host::bounded_id(&pack_id)?.to_owned();
-    let input = host::bounded_text(&input, 4000)?;
+) -> CmdResult<(
+    Option<medscale_contracts::packs::EntityDecoding>,
+    Option<Vec<String>>,
+)> {
     let decoding = decoding
         .filter(|d| !d.is_empty())
         .map(|d| {
@@ -186,6 +183,38 @@ pub fn models_evaluate(
                 .collect::<CmdResult<Vec<_>>>()
         })
         .transpose()?;
+    Ok((decoding, labels))
+}
+
+fn describe_admit_reason(reason: medscale_contracts::packs::PackAdmitReason) -> &'static str {
+    use medscale_contracts::packs::PackAdmitReason;
+    match reason {
+        PackAdmitReason::Ok => "ok",
+        PackAdmitReason::MissingRights => "missing rights declaration",
+        PackAdmitReason::DigestMismatch => "digest mismatch",
+        PackAdmitReason::ForbiddenArtifactKind => "forbidden artifact kind",
+        PackAdmitReason::InvalidManifest => "invalid manifest",
+        PackAdmitReason::OnlinePathRefused => "online path refused",
+        PackAdmitReason::MissingSignature => "missing signature",
+        PackAdmitReason::InvalidSignature => "invalid signature",
+        PackAdmitReason::UnknownTrustRoot => "unknown trust root",
+        PackAdmitReason::AntiRollback => "anti-rollback check failed",
+    }
+}
+
+/// Evaluates an admitted Pack on synthetic text through Core, with an
+/// optional entity decoding (token classification) or labels (GLiNER).
+#[tauri::command(async)]
+pub fn models_evaluate(
+    host: tauri::State<'_, Host>,
+    pack_id: String,
+    input: String,
+    decoding: Option<String>,
+    labels: Option<Vec<String>>,
+) -> CmdResult<Value> {
+    let pack_id = host::bounded_id(&pack_id)?.to_owned();
+    let input = host::bounded_text(&input, 4000)?;
+    let (decoding, labels) = parse_eval_decoding_and_labels(decoding, labels)?;
     let mut state = lock(&host)?;
     let local_path = pack_dir(&mut state, &pack_id)?;
     let result = state.session()?.packs_evaluate_local(
@@ -286,6 +315,355 @@ pub fn models_preflight(
     Ok(json!(preflight))
 }
 
+pub(crate) fn resolve_pack_storage_root(
+    data_dir: &std::path::Path,
+    root: Option<String>,
+    allow_external: bool,
+) -> CmdResult<std::path::PathBuf> {
+    match root {
+        Some(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                return Ok(data_dir.join("catalog-models"));
+            }
+            let bounded = host::bounded_text(trimmed, 1024)?;
+            let path = std::path::PathBuf::from(&bounded);
+            if !host::is_local_absolute(&path) {
+                return Err(CmdError::invalid(
+                    "Invalid: choose a local Pack folder on this computer",
+                ));
+            }
+            if !host::pack_storage_root_allowed(&path, data_dir, allow_external) {
+                return Err(CmdError::new(
+                    "denied",
+                    "Denied: this version cannot inspect Pack folders outside app-managed model storage",
+                ));
+            }
+            Ok(path)
+        }
+        None => Ok(data_dir.join("catalog-models")),
+    }
+}
+
+fn map_acquisition_error(err: medscale_core::model_acquisition::AcquisitionError) -> CmdError {
+    use medscale_core::model_acquisition::AcquisitionError;
+    let detail = match &err {
+        AcquisitionError::InsufficientDiskSpace { .. } => {
+            "insufficient free disk space for this operation".to_owned()
+        }
+        AcquisitionError::LicenseNotPermissive(_) => {
+            "refused by local Pack license policy".to_owned()
+        }
+        AcquisitionError::Metadata(_) => "invalid Pack metadata".to_owned(),
+        AcquisitionError::Snapshot(_) => "Pack verification failed".to_owned(),
+        _ => host::sanitize_error_message(&err.to_string()),
+    };
+    CmdError::invalid(format!("Model storage: {detail}"))
+}
+
+fn basename_or_fallback<'a>(path: &'a std::path::Path, fallback: &'a str) -> &'a str {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(fallback)
+}
+
+fn inspect_pack_storage_json(
+    data_dir: &std::path::Path,
+    target_root: &std::path::Path,
+) -> CmdResult<Value> {
+    let report = medscale_core::model_acquisition::inspect_local_model_storage(target_root)
+        .map_err(map_acquisition_error)?;
+    let free_disk_bytes = medscale_pack::detect_host_resources(target_root)
+        .or_else(|_| medscale_pack::detect_host_resources(data_dir))
+        .ok()
+        .map(|s| s.free_disk_bytes);
+    let packs: Vec<Value> = report
+        .packs
+        .iter()
+        .map(|entry| {
+            json!({
+                "pack_id": entry.pack_id,
+                "dir_name": basename_or_fallback(&entry.path, &entry.pack_id),
+                "size_bytes": entry.size_bytes,
+                "version": entry.version,
+                "promotion_state": entry.promotion_state,
+            })
+        })
+        .collect();
+    let partials: Vec<Value> = report
+        .partials
+        .iter()
+        .map(|entry| {
+            json!({
+                "dir_name": basename_or_fallback(&entry.path, "partial"),
+                "size_bytes": entry.size_bytes,
+            })
+        })
+        .collect();
+    Ok(json!({
+        "storage_scope": "catalog-models",
+        "free_disk_bytes": free_disk_bytes,
+        "total_pack_bytes": report.total_pack_bytes,
+        "total_partial_bytes": report.total_partial_bytes,
+        "packs": packs,
+        "partials": partials,
+    }))
+}
+
+pub(crate) fn validate_pack_removal_target(
+    data_dir: &std::path::Path,
+    pack_id: &str,
+    dir_name: Option<&str>,
+    pack_dir: Option<&str>,
+    allow_external: bool,
+) -> CmdResult<Option<std::path::PathBuf>> {
+    let dir_name = dir_name.map(str::trim).filter(|s| !s.is_empty());
+    let pack_dir = pack_dir.map(str::trim).filter(|s| !s.is_empty());
+    if dir_name.is_some() && pack_dir.is_some() {
+        return Err(CmdError::invalid(
+            "Invalid: provide either dir_name or pack_dir, not both",
+        ));
+    }
+    let raw_target = if let Some(name) = dir_name {
+        let bounded = host::bounded_text(name, 128)?;
+        if bounded.contains(['/', '\\']) {
+            return Err(CmdError::invalid(
+                "Invalid: local Pack folder name must be a single folder segment",
+            ));
+        }
+        let mut comps = std::path::Path::new(&bounded).components();
+        if !matches!(comps.next(), Some(std::path::Component::Normal(_))) || comps.next().is_some()
+        {
+            return Err(CmdError::invalid(
+                "Invalid: local Pack folder name must be a single folder segment",
+            ));
+        }
+        let catalog_root = data_dir.join("catalog-models");
+        if std::fs::symlink_metadata(&catalog_root)
+            .is_ok_and(|sym| sym.file_type().is_symlink() || !sym.is_dir())
+        {
+            return Err(CmdError::new(
+                "denied",
+                "Denied: refusing symbolic link in app catalog storage",
+            ));
+        }
+        Some(catalog_root.join(&bounded))
+    } else if let Some(raw) = pack_dir {
+        let bounded = host::bounded_text(raw, 1024)?;
+        let path = std::path::PathBuf::from(&bounded);
+        if !host::is_local_absolute(&path) {
+            return Err(CmdError::invalid(
+                "Invalid: choose a local Pack folder on this computer",
+            ));
+        }
+        if !host::pack_dir_allowed(&path, data_dir, allow_external) {
+            return Err(CmdError::new(
+                "denied",
+                "Denied: this version cannot remove Pack folders outside app-managed catalog storage",
+            ));
+        }
+        Some(path)
+    } else {
+        None
+    };
+
+    let Some(target) = raw_target else {
+        return Ok(None);
+    };
+
+    let sym = std::fs::symlink_metadata(&target)
+        .map_err(|_| CmdError::unavailable("Unavailable: local Pack folder no longer exists"))?;
+    if sym.file_type().is_symlink() || !sym.is_dir() {
+        return Err(CmdError::new(
+            "denied",
+            "Denied: folder is not a verified local Pack directory",
+        ));
+    }
+    let canonical_target = target
+        .canonicalize()
+        .map_err(|_| CmdError::unavailable("Unavailable: local Pack folder no longer exists"))?;
+    if data_dir
+        .join("fixture-packs")
+        .canonicalize()
+        .is_ok_and(|fp| canonical_target == fp || canonical_target.starts_with(&fp))
+    {
+        return Err(CmdError::new(
+            "denied",
+            "Denied: the built-in synthetic fixture Pack cannot be removed",
+        ));
+    }
+    if data_dir
+        .join("audio-models")
+        .canonicalize()
+        .is_ok_and(|ap| canonical_target == ap || canonical_target.starts_with(&ap))
+    {
+        return Err(CmdError::new(
+            "denied",
+            "Denied: remove cached Whisper models from Audio settings",
+        ));
+    }
+    if !allow_external {
+        let Ok(catalog_root) = data_dir.join("catalog-models").canonicalize() else {
+            return Err(CmdError::new(
+                "denied",
+                "Denied: this version cannot remove Pack folders outside app-managed catalog storage",
+            ));
+        };
+        if canonical_target == catalog_root || !canonical_target.starts_with(&catalog_root) {
+            return Err(CmdError::new(
+                "denied",
+                "Denied: this version cannot remove Pack folders outside app-managed catalog storage",
+            ));
+        }
+    }
+    let manifest_path = canonical_target.join("pack.manifest.json");
+    let manifest_sym = std::fs::symlink_metadata(&manifest_path).map_err(|_| {
+        CmdError::new(
+            "denied",
+            "Denied: folder is not a verified local Pack directory",
+        )
+    })?;
+    if manifest_sym.file_type().is_symlink() || !manifest_sym.is_file() {
+        return Err(CmdError::new(
+            "denied",
+            "Denied: folder is not a verified local Pack directory",
+        ));
+    }
+    let bytes = host::read_bounded(&manifest_path, 256 * 1024)?;
+    let parsed: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| {
+        CmdError::new(
+            "denied",
+            "Denied: folder is not a verified local Pack directory",
+        )
+    })?;
+    if parsed["pack_id"].as_str() != Some(pack_id) {
+        return Err(CmdError::new(
+            "denied",
+            "Denied: Pack manifest identity does not match the requested Pack ID",
+        ));
+    }
+    Ok(Some(canonical_target))
+}
+
+/// Inspects local verified Packs and orphan `.medscale-staging` partial download
+/// directories under `<data_dir>/catalog-models` (or an allowed local root).
+#[tauri::command(async)]
+pub fn models_local_storage(
+    host: tauri::State<'_, Host>,
+    root: Option<String>,
+) -> CmdResult<Value> {
+    let state = lock(&host)?;
+    let data_dir = state.data_dir()?.to_path_buf();
+    let target_root = resolve_pack_storage_root(&data_dir, root, host::EXTERNAL_PACKS_ALLOWED)?;
+    inspect_pack_storage_json(&data_dir, &target_root)
+}
+
+/// Sweeps only incomplete `.medscale-staging` partial download subdirectories that
+/// have no verified `pack.manifest.json`, then returns the refreshed storage report.
+#[tauri::command(async)]
+pub fn models_sweep_partials(
+    host: tauri::State<'_, Host>,
+    root: Option<String>,
+) -> CmdResult<Value> {
+    let state = lock(&host)?;
+    let data_dir = state.data_dir()?.to_path_buf();
+    let target_root = resolve_pack_storage_root(&data_dir, root, host::EXTERNAL_PACKS_ALLOWED)?;
+    let swept = medscale_core::model_acquisition::sweep_orphan_partial_downloads(&target_root)
+        .map_err(map_acquisition_error)?;
+    let swept_dir_names: Vec<String> = swept
+        .iter()
+        .map(|p| basename_or_fallback(p, "partial").to_owned())
+        .collect();
+    let report = inspect_pack_storage_json(&data_dir, &target_root)?;
+    Ok(json!({
+        "swept_dir_names": swept_dir_names,
+        "swept_count": swept_dir_names.len(),
+        "report": report,
+    }))
+}
+
+/// Removes an admitted Pack from Core's session and Model Center store, and
+/// optionally deletes its verified local Pack directory under app-managed storage.
+/// Unconditionally refuses the built-in synthetic fixture Pack.
+#[tauri::command(async)]
+pub fn models_remove_pack(
+    host: tauri::State<'_, Host>,
+    pack_id: String,
+    dir_name: Option<String>,
+    pack_dir: Option<String>,
+    allow_current: Option<bool>,
+) -> CmdResult<Value> {
+    let pack_id = host::bounded_id(&pack_id)?.to_owned();
+    if pack_id == ONNX_FIXTURE_PACK.0 {
+        return Err(CmdError::new(
+            "denied",
+            "Denied: the built-in synthetic fixture Pack cannot be removed",
+        ));
+    }
+    let mut state = lock(&host)?;
+    let data_dir = state.data_dir()?.to_path_buf();
+    let validated_dir = validate_pack_removal_target(
+        &data_dir,
+        &pack_id,
+        dir_name.as_deref(),
+        pack_dir.as_deref(),
+        host::EXTERNAL_PACKS_ALLOWED,
+    )?;
+
+    let allow = allow_current.unwrap_or(false);
+    let pack_oid = OpaqueId::new(&pack_id);
+    let mut removed_from_packs = false;
+    {
+        let packs = state.packs()?;
+        if packs
+            .packs_list()?
+            .iter()
+            .any(|p| p.pack_id.as_str() == pack_id)
+        {
+            removed_from_packs = packs.packs_remove_local(&pack_oid, allow)?;
+        }
+    }
+
+    let mut removed_from_session = false;
+    if state.workspace().is_ok() {
+        let is_admitted = state
+            .session()?
+            .packs_list()?
+            .iter()
+            .any(|p| p.pack_id.as_str() == pack_id);
+        if is_admitted {
+            removed_from_session = state.session()?.packs_remove_local(&pack_oid, allow)?;
+        }
+        if let Ok(ws) = state.workspace() {
+            let mut dirs = host::load_pack_dirs_for(ws);
+            if dirs.remove(&pack_id).is_some() {
+                host::save_pack_dirs_for(ws, &dirs)?;
+            }
+        }
+    }
+
+    let freed_disk_bytes = match validated_dir.as_deref() {
+        Some(dir) => Some(
+            medscale_core::model_acquisition::remove_local_pack_directory(dir)
+                .map_err(map_acquisition_error)?,
+        ),
+        None => None,
+    };
+
+    if !removed_from_packs && !removed_from_session && freed_disk_bytes.is_none() {
+        return Err(CmdError::unavailable(
+            "Unavailable: Pack is not admitted and no local Pack folder was specified",
+        ));
+    }
+
+    Ok(json!({
+        "pack_id": pack_id,
+        "removed_from_session": removed_from_session || removed_from_packs,
+        "freed_disk_bytes": freed_disk_bytes,
+    }))
+}
+
 /// Evaluates an ordered batch of synthetic texts on an admitted local Pack.
 #[tauri::command(async)]
 pub fn models_evaluate_batch(
@@ -305,21 +683,7 @@ pub fn models_evaluate_batch(
         .into_iter()
         .map(|item| host::bounded_text(&item, 4000))
         .collect::<CmdResult<Vec<_>>>()?;
-    let decoding = decoding
-        .filter(|d| !d.is_empty())
-        .map(|d| {
-            serde_json::from_value::<medscale_contracts::packs::EntityDecoding>(Value::String(d))
-                .map_err(|_| CmdError::invalid("Invalid: unknown entity decoding"))
-        })
-        .transpose()?;
-    let labels = labels
-        .filter(|l| !l.is_empty())
-        .map(|l| {
-            l.iter()
-                .map(|x| host::bounded_text(x, 64))
-                .collect::<CmdResult<Vec<_>>>()
-        })
-        .transpose()?;
+    let (decoding, labels) = parse_eval_decoding_and_labels(decoding, labels)?;
     let mut state = lock(&host)?;
     let local_path = pack_dir(&mut state, &pack_id)?;
     let result = state.session()?.packs_evaluate_batch(
@@ -501,7 +865,10 @@ pub fn medagent_admit_pack(host: tauri::State<'_, Host>, path: String) -> CmdRes
     let Some(pack_id) = result.pack_id.clone().filter(|_| result.admitted) else {
         return Err(CmdError::new(
             "denied",
-            format!("Denied: Pack not admitted ({:?})", result.reason),
+            format!(
+                "Denied: Pack not admitted ({})",
+                describe_admit_reason(result.reason)
+            ),
         ));
     };
     let ws = state.workspace()?;
@@ -1271,10 +1638,16 @@ pub fn audio_source_remove_confirmed(
 pub fn audio_asr_status(host: tauri::State<'_, Host>) -> CmdResult<Value> {
     let mut state = lock(&host)?;
     let routes = state.session()?.audio_routes()?;
-    let asr_pack_dir = host::load_asr_pack_for(state.workspace()?);
+    let asr_pack_name = host::load_asr_pack_for(state.workspace()?).and_then(|raw| {
+        std::path::Path::new(&raw)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    });
     Ok(json!({
         "routes": routes,
-        "asr_pack_dir": asr_pack_dir,
+        "asr_pack_name": asr_pack_name,
     }))
 }
 
@@ -1362,7 +1735,10 @@ pub fn audio_admit_asr_pack(host: tauri::State<'_, Host>, path: String) -> CmdRe
     let Some(pack_id) = admitted.pack_id.clone().filter(|_| admitted.admitted) else {
         return Err(CmdError::new(
             "denied",
-            format!("Denied: Pack not admitted ({:?})", admitted.reason),
+            format!(
+                "Denied: Pack not admitted ({})",
+                describe_admit_reason(admitted.reason)
+            ),
         ));
     };
     session.use_local_asr_pack(&path)?;

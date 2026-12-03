@@ -1080,7 +1080,7 @@ impl EncryptedVault {
         ] {
             if path.exists() {
                 scrub(&path);
-                let _ = fs::remove_file(&path);
+                let _ = remove_with_retry(&path);
             }
         }
         Ok(())

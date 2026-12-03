@@ -45,6 +45,43 @@ type AudioStorageVm = {
   free_bytes: number;
   download_active: boolean;
 };
+type LocalPackEntryVm = {
+  pack_id: string;
+  dir_name: string;
+  size_bytes: number;
+  version?: string | null;
+  promotion_state?: string | null;
+};
+type LocalPackStorageVm = {
+  storage_scope: string;
+  free_disk_bytes: number | null;
+  total_pack_bytes: number;
+  total_partial_bytes: number;
+  packs: LocalPackEntryVm[];
+  partials: Array<{ dir_name: string; size_bytes: number }>;
+};
+type QualificationFlags = {
+  highest_tier: string;
+  cataloged: boolean;
+  rights_permissive: boolean;
+  downloadable_opt_in: boolean;
+  runtime_compatible: boolean;
+  inference_tested: boolean;
+  entity_f1_benchmarked: boolean;
+  clinically_evaluated: boolean;
+  local_pack_admitted: boolean;
+  local_promotion_state?: string | null;
+};
+type QualificationCounts = {
+  cataloged: number;
+  rights_permissive: number;
+  rights_pending: number;
+  downloadable_opt_in: number;
+  runtime_compatible: number;
+  inference_tested: number;
+  entity_f1_benchmarked: number;
+  clinically_evaluated: number;
+};
 type ModelsVm = {
   model_runtime_summary: string;
   model_runtime_boundary: string;
@@ -92,6 +129,9 @@ type CatalogRow = {
   device_fit: string;
   disk: { kind: string; megabytes?: number } | null;
   runtime_expectation: { kind: string; [k: string]: unknown };
+  runtime_explanation?: string;
+  qualification?: QualificationFlags;
+  is_admitted_locally?: boolean;
 };
 type CatalogPage = {
   repository: string;
@@ -100,6 +140,7 @@ type CatalogPage = {
   total_matching: number;
   next_offset: number | null;
   status_counts: Record<string, number>;
+  qualification_counts?: QualificationCounts;
   rows: CatalogRow[];
 };
 type RecommendResponse = {
@@ -166,20 +207,40 @@ export function Models() {
   const { locale } = useApp();
   const { state, reload } = useCommand<ModelsVm>("models_overview");
   const audioStorage = useCommand<AudioStorageVm>("audio_model_storage");
+  const packStorage = useCommand<LocalPackStorageVm>("models_local_storage");
   const [sel, setSel] = useState(0);
   const [tab, setTab] = useState<"packs" | "catalog" | "evaluate">("packs");
   const [selectedCatalog, setSelectedCatalog] = useState<CatalogRow | null>(null);
   const [catalogTier, setCatalogTier] = useState<string>("");
   const [evalSummary, setEvalSummary] = useState<EvalReceiptSummary | null>(null);
+  const [confirmRemovePack, setConfirmRemovePack] = useState<LocalPackEntryVm | null>(null);
   const { pending, run } = useAction();
   const outcome = useOutcome();
   async function admit() {
     const r = await run("admit", "models_admit_fixture_pack");
-    if (outcome(r, "Fixture pack submitted to Core")) await reload();
+    if (outcome(r, "Fixture pack submitted to Core")) { await reload(); await packStorage.reload(); }
   }
   async function sweepOrphanPartials() {
     const r = await run<{ removed_folders: number; freed_bytes: number }>("sweep-partials", "audio_model_sweep_partials");
     if (outcome(r, "Cleaned orphaned partial downloads")) await audioStorage.reload();
+  }
+  async function sweepPackPartials() {
+    const r = await run<{ swept_count: number }>("sweep-pack-partials", "models_sweep_partials");
+    if (outcome(r, "Cleaned orphaned Pack partials")) await packStorage.reload();
+  }
+  async function confirmPackRemoval() {
+    if (!confirmRemovePack) return;
+    const target = confirmRemovePack;
+    setConfirmRemovePack(null);
+    const r = await run<{ pack_id: string }>("remove-pack", "models_remove_pack", {
+      packId: target.pack_id,
+      dirName: target.dir_name,
+      allowCurrent: false,
+    });
+    if (outcome(r, `Removed pack ${target.pack_id}`)) {
+      await packStorage.reload();
+      await reload();
+    }
   }
 
   if (state.status === "loading") return <div className="pane"><Skeleton /></div>;
@@ -325,6 +386,12 @@ export function Models() {
                   ))}</tbody>
                 </table>
               ) : <Empty icon="models" title="No admitted packs">Admit the bundled synthetic ONNX fixture pack. Core verifies its manifest, digests and signature before admission.</Empty>}
+              {audioStorage.state.status === "loading" && (
+                <Section title={t(locale, "localModelStorage")}><Skeleton rows={2} /></Section>
+              )}
+              {audioStorage.state.status === "error" && (
+                <Section title={t(locale, "localModelStorage")}><ErrorState error={audioStorage.state.error} onRetry={audioStorage.reload} /></Section>
+              )}
               {audioStorage.state.status === "ready" && (
                 <Section
                   title={t(locale, "localModelStorage")}
@@ -340,6 +407,59 @@ export function Models() {
                     { k: "Orphaned partials", v: audioStorage.state.data.partial_folders > 0 ? `${audioStorage.state.data.partial_folders} (${formatStorage(audioStorage.state.data.partial_bytes)})` : t(locale, "noOrphansText"), mono: audioStorage.state.data.partial_folders > 0 },
                     { k: "Free disk space", v: formatStorage(audioStorage.state.data.free_bytes), mono: true },
                   ]} />
+                </Section>
+              )}
+              {packStorage.state.status === "loading" && (
+                <Section title={t(locale, "localPacksTitle")}><Skeleton rows={2} /></Section>
+              )}
+              {packStorage.state.status === "error" && (
+                <Section title={t(locale, "localPacksTitle")}><ErrorState error={packStorage.state.error} onRetry={packStorage.reload} /></Section>
+              )}
+              {packStorage.state.status === "ready" && (
+                <Section
+                  title={t(locale, "localPacksTitle")}
+                  count={`${formatStorage(packStorage.state.data.total_pack_bytes)}`}
+                  actions={packStorage.state.data.partials.length > 0 ? (
+                    <button type="button" className="btn btn-s" disabled={!!pending} onClick={() => void sweepPackPartials()}>
+                      {t(locale, "sweepPackPartialsBtn")} ({packStorage.state.data.partials.length})
+                    </button>
+                  ) : undefined}
+                >
+                  <Ledger items={[
+                    { k: "Verified packs", v: `${packStorage.state.data.packs.length} (${formatStorage(packStorage.state.data.total_pack_bytes)})`, mono: true },
+                    { k: "Orphaned partials", v: packStorage.state.data.partials.length > 0 ? `${packStorage.state.data.partials.length} (${formatStorage(packStorage.state.data.total_partial_bytes)})` : t(locale, "noOrphansText"), mono: packStorage.state.data.partials.length > 0 },
+                    { k: "Free disk space", v: formatStorage(packStorage.state.data.free_disk_bytes), mono: true },
+                  ]} />
+                  {confirmRemovePack && (
+                    <ConfirmPanel
+                      title={t(locale, "confirmRemovePackTitle")}
+                      confirmLabel={t(locale, "removePackBtn")}
+                      destructive
+                      busy={pending === "remove-pack"}
+                      onConfirm={() => void confirmPackRemoval()}
+                      onCancel={() => setConfirmRemovePack(null)}
+                    >
+                      {t(locale, "confirmRemovePackBody")} (<span className="mono">{confirmRemovePack.pack_id}</span>)
+                    </ConfirmPanel>
+                  )}
+                  {packStorage.state.data.packs.length > 0 ? (
+                    <div className="stack" style={{ gap: 6, marginTop: 10 }}>
+                      {packStorage.state.data.packs.map((pk) => (
+                        <div key={pk.dir_name} className="lr" style={{ gridTemplateColumns: "minmax(0,1fr) auto auto", padding: "8px 12px" }}>
+                          <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                            <span className="mono t-mono-sm trunc" title={pk.dir_name}>{pk.pack_id}{pk.version ? ` · v${pk.version}` : ""}</span>
+                            <span className="t-sm i3 trunc">{pk.promotion_state ?? "local"}</span>
+                          </div>
+                          <span className="mono t-mono-sm i2">{formatStorage(pk.size_bytes)}</span>
+                          <button type="button" className="btn btn-g" disabled={!!pending} onClick={() => setConfirmRemovePack(pk)}>
+                            {t(locale, "removePackBtn")}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="t-sm i3" style={{ marginTop: 8 }}>{t(locale, "noLocalPacks")}</p>
+                  )}
                 </Section>
               )}
             </>
@@ -376,11 +496,49 @@ function catalogAliasId(row: CatalogRow): string {
   return row.medscale_catalog_id ?? deriveMedScaleCatalogIdentity(row.repo_id).medscale_catalog_id;
 }
 
+function formatQualificationTier(locale: "en" | "ar", tier?: string): string {
+  switch (tier) {
+    case "clinically_evaluated":
+      return t(locale, "qualClinicallyEvaluated");
+    case "entity_f1_benchmarked":
+      return t(locale, "qualEntityF1Benchmarked");
+    case "inference_tested":
+      return t(locale, "qualInferenceTested");
+    case "runtime_compatible":
+      return t(locale, "qualRuntimeCompatible");
+    case "downloadable_opt_in":
+      return t(locale, "qualDownloadable");
+    case "cataloged":
+    default:
+      return t(locale, "qualCataloged");
+  }
+}
+
 function CatalogInspector({ selected, tier }: { selected: CatalogRow; tier: string }) {
+  const { locale } = useApp();
   const card = useCommand<ModelCardResponse>("models_card", { repoId: selected.repo_id });
   const preflight = useCommand<PreflightResponse>("models_preflight", { repoId: selected.repo_id, deviceTier: tier });
   const cardData = card.state.status === "ready" ? card.state.data : null;
-  const row = cardData?.row ?? selected;
+  const mergedQualification = cardData?.row?.qualification ?? selected.qualification
+    ? {
+        ...(selected.qualification ?? cardData!.row.qualification!),
+        ...(cardData?.row?.qualification ?? {}),
+        local_pack_admitted: Boolean(
+          cardData?.row?.qualification?.local_pack_admitted
+          || selected.qualification?.local_pack_admitted
+          || selected.is_admitted_locally,
+        ),
+      }
+    : undefined;
+  const row: CatalogRow = cardData?.row
+    ? {
+        ...selected,
+        ...cardData.row,
+        is_admitted_locally: cardData.row.is_admitted_locally ?? selected.is_admitted_locally,
+        runtime_explanation: cardData.row.runtime_explanation ?? selected.runtime_explanation,
+        qualification: mergedQualification,
+      }
+    : selected;
   const pf = preflight.state.status === "ready" ? preflight.state.data : null;
   const aliasId = catalogAliasId(row);
   const displayName = row.display_name ?? catalogDisplayName(row.repo_id);
@@ -419,7 +577,9 @@ function CatalogInspector({ selected, tier }: { selected: CatalogRow; tier: stri
           ["formats", <span className="mono t-mono-sm">{row.formats.join(", ") || "—"}</span>],
           ["disk", <span className="mono t-mono-sm">{formatDecimalMegabytes(row.download_mb ?? row.disk?.megabytes)}</span>],
           ["device fit", row.device_fit],
-          ["expectation", row.runtime_expectation.kind.replace(/_/g, " ")],
+          ["qualification", formatQualificationTier(locale, row.qualification?.highest_tier)],
+          ...(row.is_admitted_locally ? [["local pack", <Status kind="available" weight="weak">{row.qualification?.local_promotion_state ?? "admitted"}</Status>] as [string, ReactNode]] : []),
+          ["expectation", row.runtime_explanation ?? row.runtime_expectation.kind.replace(/_/g, " ")],
           ...(row.arxiv ? [["arXiv", <span className="mono t-mono-sm">{row.arxiv}</span>] as [string, ReactNode]] : []),
           ...(row.reproducibility_hash ? [["repro hash", <span className="mono-break">{row.reproducibility_hash}</span>] as [string, ReactNode]] : []),
         ]} />
@@ -510,7 +670,9 @@ function CatalogTab({
   };
 
   useEffect(() => {
-    if (visibleRows.length > 0 && (!selected || !visibleRows.some((r) => r.repo_id === selected.repo_id))) {
+    if (visibleRows.length === 0) {
+      if (selected !== null) onSelect(null);
+    } else if (!selected || !visibleRows.some((r) => r.repo_id === selected.repo_id)) {
       onSelect(visibleRows[0]!);
     }
   }, [visibleRows, selected, onSelect]);
@@ -538,6 +700,19 @@ function CatalogTab({
       {statusSegments.length > 0 && (
         <div style={{ marginBottom: 14 }}>
           <SegmentedBar title="Catalog status distribution" meta={`${p?.total_rows ?? 0} total`} items={statusSegments} />
+        </div>
+      )}
+      {p?.qualification_counts && (
+        <div style={{ marginBottom: 14 }}>
+          <div className="t-sm i2" style={{ marginBottom: 6 }}>{t(locale, "qualDistributionTitle")}</div>
+          <div className="row-gap" style={{ gap: 6, flexWrap: "wrap" }}>
+            <span className="pill">{t(locale, "qualCataloged")}: <strong className="mono">{p.qualification_counts.cataloged}</strong></span>
+            <span className="pill">{t(locale, "qualDownloadable")}: <strong className="mono">{p.qualification_counts.downloadable_opt_in}</strong></span>
+            <span className="pill">{t(locale, "qualRuntimeCompatible")}: <strong className="mono">{p.qualification_counts.runtime_compatible}</strong></span>
+            <span className="pill">{t(locale, "qualInferenceTested")}: <strong className="mono">{p.qualification_counts.inference_tested}</strong></span>
+            <span className="pill">{t(locale, "qualEntityF1Benchmarked")}: <strong className="mono">{p.qualification_counts.entity_f1_benchmarked}</strong></span>
+            <span className="pill">{t(locale, "qualClinicallyEvaluated")}: <strong className="mono">{p.qualification_counts.clinically_evaluated}</strong></span>
+          </div>
         </div>
       )}
       <div className="tabs" role="tablist" aria-label="Hardware tier recommender" style={{ marginBottom: 10 }}>
@@ -603,7 +778,7 @@ function CatalogTab({
               <td className="t-sm i2"><span className="trunc" title={r.task ?? undefined}>{r.task ?? "—"}</span></td>
               <td className="col-p3 mono t-mono-sm i2"><span className="trunc">{r.formats.join(", ")}</span></td>
               <td className="mono t-mono-sm i2">{formatDecimalMegabytes(r.download_mb ?? r.disk?.megabytes)}</td>
-              <td className="t-sm i2"><span className="trunc" title={r.runtime_expectation.kind.replace(/_/g, " ")}>{r.runtime_expectation.kind.replace(/_/g, " ")}</span></td>
+              <td className="t-sm i2"><span className="trunc" title={r.runtime_explanation ?? r.runtime_expectation.kind.replace(/_/g, " ")}>{r.qualification ? `${formatQualificationTier(locale, r.qualification.highest_tier)} · ` : ""}{r.runtime_expectation.kind.replace(/_/g, " ")}</span></td>
               <td><Status kind={r.status === "DISCOVERABLE" ? "available" : "limited"} weight="weak">{r.status.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}</Status></td>
             </tr>
           ))}</tbody>

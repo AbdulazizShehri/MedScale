@@ -82,7 +82,11 @@ impl WebViewPrivacyTracker {
     pub fn snapshot(&self) -> serde_json::Value {
         let status = self.get();
         let active = status.is_active();
-        let verified_by_probe = cfg!(windows) && status != InPrivateVerification::Pending;
+        let verified_by_probe = cfg!(windows)
+            && matches!(
+                status,
+                InPrivateVerification::Active | InPrivateVerification::Inactive
+            );
         serde_json::json!({
             "configured": WEBVIEW_INPRIVATE_CONFIGURED,
             "active": active,
@@ -146,6 +150,9 @@ pub fn verify_window<R: tauri::Runtime>(
             .is_err()
         {
             tracker.record(InPrivateVerification::ProbeFailed);
+            let _ = window
+                .app_handle()
+                .emit("medscale://webview-privacy", tracker.snapshot());
         }
     }
     #[cfg(not(windows))]

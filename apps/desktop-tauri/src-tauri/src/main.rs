@@ -146,6 +146,9 @@ fn presentation_builder<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri:
             cmd_ops::models_recommend,
             cmd_ops::models_card,
             cmd_ops::models_preflight,
+            cmd_ops::models_local_storage,
+            cmd_ops::models_sweep_partials,
+            cmd_ops::models_remove_pack,
             cmd_ops::models_evaluate_batch,
             cmd_ops::fleet_overview,
             cmd_ops::fleet_setup_lanes,
@@ -259,7 +262,11 @@ fn main() {
                 .on_page_load(move |page_window, payload| {
                     if payload.event() == tauri::webview::PageLoadEvent::Finished {
                         startup_failure::mark_ready();
-                        if page_tracker.get() == webview_privacy::InPrivateVerification::Pending {
+                        if matches!(
+                            page_tracker.get(),
+                            webview_privacy::InPrivateVerification::Pending
+                                | webview_privacy::InPrivateVerification::ProbeFailed
+                        ) {
                             webview_privacy::verify_window(&page_window, &page_tracker);
                         }
                     }

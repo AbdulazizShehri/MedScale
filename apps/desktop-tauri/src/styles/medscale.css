@@ -3,7 +3,7 @@
    System canvas (ms.css), kept verbatim so the app and the canvas share one
    source. App-shell additions follow in section 15. Fonts are bundled locally. */
 @font-face{font-family:Inter;src:url("../../../../assets/brand/fonts/InterVariable.ttf") format("truetype");font-style:normal;font-weight:100 900;font-display:block}
-@font-face{font-family:"Noto Sans Arabic";src:url("../../../../assets/brand/fonts/NotoSansArabic-Variable.ttf") format("truetype");font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:"Noto Sans Arabic";src:url("../../../../assets/brand/fonts/NotoSansArabic-Variable.ttf") format("truetype");font-style:normal;font-weight:100 900;font-display:block}
 @font-face{font-family:"JetBrains Mono";src:url("../../../../assets/brand/fonts/JetBrainsMonoNL-Regular.ttf") format("truetype");font-style:normal;font-weight:400 500;font-display:block}
 
 
@@ -1061,7 +1061,6 @@ button.sb-group svg { flex: none; }
   direction: ltr;
   unicode-bidi: isolate;
 }
-[dir="rtl"] .ms .mono.trunc,
 [dir="rtl"] .ms .mono-break,
 [dir="rtl"] .ms .pre {
   text-align: left;
@@ -1101,7 +1100,7 @@ button.sb-group svg { flex: none; }
 [dir="rtl"] .nav.on::after { right: auto; left: 6px; }
 [dir="rtl"] .sb.sb-collapsed .nav.on::after { right: auto; left: 2px; }
 [dir="rtl"] .nav .nav-n { margin-left: 0; margin-right: auto; }
-[dir="rtl"] .nav.on .nav-n { margin-right: 0; margin-left: 8px; }
+[dir="rtl"] .nav.on .nav-n { margin-right: auto; margin-left: 8px; }
 [dir="rtl"] .nav svg { margin-left: 0; margin-right: 1px; }
 [dir="rtl"] .sb-search > svg { margin-left: 0; margin-right: 1px; }
 [dir="rtl"] .menu-i small,

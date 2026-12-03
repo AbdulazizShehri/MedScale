@@ -628,6 +628,7 @@ pub struct DownloadStatus {
     pub model_id: Option<String>,
     pub bytes_downloaded: u64,
     pub bytes_total: u64,
+    #[serde(skip_serializing)]
     pub pack_dir: Option<String>,
     pub message: Option<String>,
 }
@@ -791,21 +792,29 @@ fn dir_size_bytes(path: &Path) -> u64 {
     total
 }
 
-fn sweep_interrupted_downloads(root: &Path) {
-    let Ok(entries) = fs::read_dir(root) else {
-        return;
+fn list_partial_download_dirs(audio_root: &Path) -> Vec<std::path::PathBuf> {
+    let Ok(entries) = fs::read_dir(audio_root) else {
+        return Vec::new();
     };
-    for entry in entries.flatten() {
-        let is_stage = entry
-            .file_name()
-            .to_str()
-            .is_some_and(|name| name.starts_with(".download-"));
-        let is_folder = entry
-            .file_type()
-            .is_ok_and(|kind| kind.is_dir() && !kind.is_symlink());
-        if is_stage && is_folder {
-            let _ = fs::remove_dir_all(entry.path());
-        }
+    entries
+        .flatten()
+        .filter(|entry| {
+            let is_stage = entry
+                .file_name()
+                .to_str()
+                .is_some_and(|name| name.starts_with(".download-"));
+            let is_folder = entry
+                .file_type()
+                .is_ok_and(|kind| kind.is_dir() && !kind.is_symlink());
+            is_stage && is_folder
+        })
+        .map(|entry| entry.path())
+        .collect()
+}
+
+fn sweep_interrupted_downloads(root: &Path) {
+    for path in list_partial_download_dirs(root) {
+        let _ = fs::remove_dir_all(path);
     }
 }
 
@@ -842,24 +851,12 @@ pub fn storage_summary(host: &Host) -> CmdResult<Value> {
             "cache_entry_exists": dir.exists(),
         }));
     }
-    let mut partial_folders = 0_u64;
-    let mut partial_bytes = 0_u64;
-    if let Ok(entries) = fs::read_dir(&audio_root) {
-        for entry in entries.flatten() {
-            let is_stage = entry
-                .file_name()
-                .to_str()
-                .is_some_and(|name| name.starts_with(".download-"));
-            let is_folder = entry
-                .file_type()
-                .is_ok_and(|kind| kind.is_dir() && !kind.is_symlink());
-            if is_stage && is_folder {
-                partial_folders += 1;
-                partial_bytes = partial_bytes.saturating_add(dir_size_bytes(&entry.path()));
-            }
-        }
-    }
-    let free_bytes = fs2::available_space(&data_dir).unwrap_or(0);
+    let partial_dirs = list_partial_download_dirs(&audio_root);
+    let partial_folders = partial_dirs.len() as u64;
+    let partial_bytes = partial_dirs
+        .iter()
+        .fold(0_u64, |acc, p| acc.saturating_add(dir_size_bytes(p)));
+    let free_bytes = fs2::available_space(&data_dir).ok();
     Ok(json!({
         "models": models,
         "total_model_bytes": total_model_bytes,
@@ -891,28 +888,20 @@ pub fn sweep_partials(host: &Host) -> CmdResult<Value> {
     };
     let audio_root = data_dir.join("audio-models");
     let mut removed_folders = 0_u64;
+    let mut failed_folders = 0_u64;
     let mut freed_bytes = 0_u64;
-    if let Ok(entries) = fs::read_dir(&audio_root) {
-        for entry in entries.flatten() {
-            let is_stage = entry
-                .file_name()
-                .to_str()
-                .is_some_and(|name| name.starts_with(".download-"));
-            let is_folder = entry
-                .file_type()
-                .is_ok_and(|kind| kind.is_dir() && !kind.is_symlink());
-            if is_stage && is_folder {
-                let path = entry.path();
-                let bytes = dir_size_bytes(&path);
-                if fs::remove_dir_all(&path).is_ok() {
-                    removed_folders += 1;
-                    freed_bytes = freed_bytes.saturating_add(bytes);
-                }
-            }
+    for path in list_partial_download_dirs(&audio_root) {
+        let bytes = dir_size_bytes(&path);
+        if fs::remove_dir_all(&path).is_ok() {
+            removed_folders += 1;
+            freed_bytes = freed_bytes.saturating_add(bytes);
+        } else {
+            failed_folders += 1;
         }
     }
     Ok(json!({
         "removed_folders": removed_folders,
+        "failed_folders": failed_folders,
         "freed_bytes": freed_bytes,
     }))
 }
@@ -1178,12 +1167,33 @@ pub fn remove_saved_model(host: &Host, model_id: &str) -> CmdResult<Value> {
         state.data_dir()?.to_path_buf()
     };
     let target = remove_saved_model_dir(entry, &data_dir)?;
-    if let Ok(mut state) = host.state.lock()
-        && let Some(ws) = state.workspace.as_mut()
-        && crate::host::load_asr_pack_for(ws)
-            .is_some_and(|saved| Path::new(&saved) == target.as_path())
-    {
-        let _ = crate::host::save_asr_pack_for(ws, None);
+    let pack_id = expected_pack_id(entry);
+    let pack_oid = medscale_contracts::objects::OpaqueId::new(&pack_id);
+    if let Ok(mut state) = host.state.lock() {
+        if let Ok(packs) = state.packs()
+            && packs
+                .packs_list()
+                .is_ok_and(|list| list.iter().any(|p| p.pack_id == pack_oid))
+        {
+            let _ = packs.packs_remove_local(&pack_oid, true);
+        }
+        if let Some(ws) = state.workspace.as_mut() {
+            let matches_saved = crate::host::load_asr_pack_for(ws)
+                .is_some_and(|saved| Path::new(&saved) == target.as_path());
+            if matches_saved {
+                let _ = crate::host::save_asr_pack_for(ws, None);
+            }
+            let admitted_in_ws = ws
+                .session
+                .packs_list()
+                .is_ok_and(|list| list.iter().any(|p| p.pack_id == pack_oid));
+            if admitted_in_ws {
+                let _ = ws.session.packs_remove_local(&pack_oid, true);
+            }
+            if matches_saved || admitted_in_ws {
+                ws.session.clear_local_asr_engine();
+            }
+        }
     }
     if manager.status.model_id.as_deref() == Some(entry.id)
         || manager

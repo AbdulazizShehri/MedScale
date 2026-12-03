@@ -1458,10 +1458,24 @@ fn medagent_workbench_agent_context_evidence_and_resume() {
             .unwrap()
             .is_empty()
     );
-    // Model catalog: the pinned OpenMed v3.0.0 snapshot lists through Core.
+    // Model catalog: the pinned catalog snapshot lists through Core with 5-tier qualification.
     let page = h.ok("models_catalog", json!({}));
     assert_eq!(page["total_rows"], 2266, "{}", page["total_rows"]);
     assert_eq!(page["rows"].as_array().unwrap().len(), 50);
+    assert_eq!(page["qualification_counts"]["cataloged"], 2266);
+    assert!(
+        page["rows"][0]["qualification"]["highest_tier"]
+            .as_str()
+            .is_some(),
+        "catalog row must expose qualification tier: {}",
+        page["rows"][0]
+    );
+    assert!(
+        page["rows"][0]["runtime_explanation"]
+            .as_str()
+            .is_some_and(|s| !s.is_empty()),
+        "catalog row must expose runtime explanation"
+    );
     let pii = h.ok("models_catalog", json!({ "text": "PII", "offset": 0 }));
     assert!(pii["total_matching"].as_u64().unwrap() > 0);
     assert!(pii["total_matching"].as_u64().unwrap() < 2266);
@@ -2536,4 +2550,160 @@ fn wave3_multimodal_interop_agent_and_eval_ipc_roundtrip() {
         json!({ "request": { "op": "capabilities" } }),
     );
     assert!(py["ok"] == true || py["unavailable"] == true);
+}
+
+#[test]
+fn models_local_storage_sweep_and_remove_work_under_core_bounds() {
+    let h = Harness::new("models-storage");
+    h.ok("workspace_open_synthetic", json!({}));
+
+    let data_dir = h
+        ._app
+        .state::<crate::host::Host>()
+        .state
+        .lock()
+        .unwrap()
+        .data_dir()
+        .unwrap()
+        .to_path_buf();
+    let initial = h.ok("models_local_storage", json!({}));
+    assert_eq!(initial["storage_scope"], "catalog-models", "{initial}");
+    assert!(
+        initial.get("root").is_none(),
+        "IPC must not expose host storage root path: {initial}"
+    );
+    assert!(
+        initial["free_disk_bytes"].as_u64().is_some_and(|b| b > 0)
+            || initial["free_disk_bytes"].is_null(),
+        "{initial}"
+    );
+    let packs_root = data_dir.join("catalog-models");
+
+    let orphan_dir = packs_root.join("orphan-download");
+    std::fs::create_dir_all(&orphan_dir).unwrap();
+    std::fs::write(orphan_dir.join(".medscale-staging"), b"partial\n").unwrap();
+    std::fs::write(orphan_dir.join("weights.bin.part"), b"0123456789").unwrap();
+
+    let fake_pack_dir = packs_root.join("sample-ner-pack");
+    std::fs::create_dir_all(&fake_pack_dir).unwrap();
+    std::fs::write(
+        fake_pack_dir.join("pack.manifest.json"),
+        json!({
+            "pack_id": "sample-ner-pack",
+            "version": "0.1.0",
+            "promotion_state": "installed"
+        })
+        .to_string(),
+    )
+    .unwrap();
+
+    // Packaged-build policy (allow_external = false) allows catalog-models and
+    // verified child removal by dir_name while refusing ID mismatches, traversal,
+    // audio-models, fixture-packs, and external paths.
+    assert!(crate::host::pack_storage_root_allowed(
+        &packs_root,
+        &data_dir,
+        false
+    ));
+    assert!(
+        crate::cmd_ops::resolve_pack_storage_root(&data_dir, None, false).is_ok()
+    );
+    assert!(
+        crate::cmd_ops::validate_pack_removal_target(
+            &data_dir,
+            "sample-ner-pack",
+            Some("sample-ner-pack"),
+            None,
+            false,
+        )
+        .is_ok()
+    );
+    assert!(
+        crate::cmd_ops::validate_pack_removal_target(
+            &data_dir,
+            "wrong-pack-id",
+            Some("sample-ner-pack"),
+            None,
+            false,
+        )
+        .is_err()
+    );
+    assert!(
+        crate::cmd_ops::validate_pack_removal_target(
+            &data_dir,
+            "sample-ner-pack",
+            Some("../bystander"),
+            None,
+            false,
+        )
+        .is_err()
+    );
+    assert_eq!(
+        crate::host::sanitize_error_message("C:/Users/alice/vault failed (OS ERROR 5)"),
+        "the operation could not be completed on local storage"
+    );
+    assert_eq!(
+        crate::host::sanitize_error_message("/opt/medscale/secret/file"),
+        "the operation could not be completed on local storage"
+    );
+
+    let storage = h.ok("models_local_storage", json!({}));
+    assert_eq!(storage["packs"].as_array().unwrap().len(), 1, "{storage}");
+    assert_eq!(storage["packs"][0]["pack_id"], "sample-ner-pack");
+    assert_eq!(storage["packs"][0]["dir_name"], "sample-ner-pack");
+    assert!(storage["packs"][0].get("path").is_none());
+    assert_eq!(
+        storage["partials"].as_array().unwrap().len(),
+        1,
+        "{storage}"
+    );
+    assert_eq!(storage["partials"][0]["dir_name"], "orphan-download");
+    assert!(storage["partials"][0].get("path").is_none());
+
+    let swept = h.ok("models_sweep_partials", json!({}));
+    assert_eq!(swept["swept_count"], 1, "{swept}");
+    assert_eq!(swept["swept_dir_names"][0], "orphan-download");
+    assert!(swept.get("swept_partial_dirs").is_none());
+    assert!(!orphan_dir.exists(), "orphan partial dir must be deleted");
+    assert!(
+        fake_pack_dir.exists(),
+        "verified pack dir must remain intact"
+    );
+
+    // Fixture pack cannot be deleted whether workspace is open or locked.
+    h.ok("models_admit_fixture_pack", json!({}));
+    let models = h.ok("medagent_models", json!({}));
+    let fixture_id = models
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["fixture"] == true)
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let fixture_err = h
+        .call("models_remove_pack", json!({ "packId": fixture_id }))
+        .unwrap_err();
+    assert_eq!(fixture_err["kind"], "denied", "{fixture_err}");
+    h.ok("workspace_lock", json!({}));
+    let locked_fixture_err = h
+        .call("models_remove_pack", json!({ "packId": fixture_id }))
+        .unwrap_err();
+    assert_eq!(locked_fixture_err["kind"], "denied", "{locked_fixture_err}");
+    h.ok("workspace_open_synthetic", json!({}));
+
+    // Standalone local pack directory is safely removed via dirName (no host path in IPC).
+    let removed = h.ok(
+        "models_remove_pack",
+        json!({
+            "packId": "sample-ner-pack",
+            "dirName": "sample-ner-pack",
+        }),
+    );
+    assert!(
+        removed["freed_disk_bytes"].as_u64().unwrap() > 0,
+        "{removed}"
+    );
+    assert!(!fake_pack_dir.exists());
 }

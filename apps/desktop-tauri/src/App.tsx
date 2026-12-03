@@ -78,6 +78,7 @@ const PAGES: Record<RouteId, () => ReactNode> = {
 
 export function App() {
   const [ws, setWs] = useState<WorkspaceStatus | null>(null);
+  const [livePrivacy, setLivePrivacy] = useState<WebViewInPrivateInfo | null>(null);
   const [wsError, setWsError] = useState<string | null>(null);
   const [gate, setGate] = useState<GateRequest>(hash.get("gate") === "access" ? "access" : "auto");
   const [recoveryCodesShown, setRecoveryCodesShown] = useState(false);
@@ -98,6 +99,9 @@ export function App() {
     try {
       const status = await call<WorkspaceStatus>("workspace_status");
       setWs(status);
+      if (status.webview_inprivate && status.webview_inprivate.status !== "pending") {
+        setLivePrivacy(status.webview_inprivate);
+      }
       if (!status.open) setProjectState(null);
       setWsError(null);
     } catch (e) {
@@ -107,19 +111,32 @@ export function App() {
 
   useEffect(() => { void refreshWorkspace(); }, [refreshWorkspace]);
   useEffect(() => {
+    let active = true;
     let unlisten: (() => void) | null = null;
     try {
       void listen<WebViewInPrivateInfo>("medscale://webview-privacy", (event) => {
+        if (!active) return;
+        setLivePrivacy(event.payload);
         setWs((prev) => (prev ? { ...prev, webview_inprivate: event.payload } : prev));
-      }).then((fn) => { unlisten = fn; }).catch(() => { /* outside Tauri runtime */ });
+      }).then((fn) => {
+        if (!active) { fn(); return; }
+        unlisten = fn;
+        void refreshWorkspace();
+      }).catch(() => { /* outside Tauri runtime */ });
     } catch { /* outside Tauri runtime */ }
-    return () => { unlisten?.(); };
-  }, []);
+    return () => { active = false; unlisten?.(); };
+  }, [refreshWorkspace]);
+  const privacyStatus = (livePrivacy ?? ws?.webview_inprivate)?.status;
   useEffect(() => {
-    if (ws?.webview_inprivate?.status !== "pending") return;
-    const timer = window.setTimeout(() => { void refreshWorkspace(); }, 250);
-    return () => window.clearTimeout(timer);
-  }, [ws?.webview_inprivate?.status, refreshWorkspace]);
+    if (privacyStatus !== "pending") return;
+    let attempts = 0;
+    const timer = window.setInterval(() => {
+      attempts += 1;
+      void refreshWorkspace();
+      if (attempts >= 20) window.clearInterval(timer);
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [privacyStatus, refreshWorkspace]);
   // Remove the legacy identifier preference on startup. Storage engines may retain physical pages,
   // so this is logical minimization, not a secure erasure or full OS privacy claim.
   useEffect(() => { writePref("project", null); }, []);
@@ -235,13 +252,17 @@ export function App() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [lock, ws?.open, recoveryCodesShown, inShell, nav.route, nav.subject, palette, inspectorOpen]);
+  }, [lock, ws?.open, recoveryCodesShown, inShell, nav.route, nav.subject, palette, inspectorOpen, locale]);
+
+  const effectiveWs = useMemo(() => (
+    ws ? { ...ws, webview_inprivate: livePrivacy ?? ws.webview_inprivate } : ws
+  ), [ws, livePrivacy]);
 
   const ctx: AppCtx = useMemo(() => ({
-    ws, refreshWorkspace, vaultClosed, nav, navigate, project, setProject, theme, setTheme, density, setDensity, locale, setLocale, lock,
+    ws: effectiveWs, refreshWorkspace, vaultClosed, nav, navigate, project, setProject, theme, setTheme, density, setDensity, locale, setLocale, lock,
     openPalette: () => setPalette(true),
     sidebarCollapsed, toggleSidebar, inspectorOpen, setInspectorOpen, hasInspector, setHasInspector,
-  }), [ws, refreshWorkspace, vaultClosed, nav, navigate, project, setProject, theme, setTheme, density, setDensity, locale, setLocale, lock, sidebarCollapsed, toggleSidebar, inspectorOpen, hasInspector]);
+  }), [effectiveWs, refreshWorkspace, vaultClosed, nav, navigate, project, setProject, theme, setTheme, density, setDensity, locale, setLocale, lock, sidebarCollapsed, toggleSidebar, inspectorOpen, hasInspector]);
 
   const crumbs: string[] = route.area === "Home" || route.area === "Utility" ? [route.label] : [route.area, route.label];
   if (nav.subject) crumbs.push(nav.subject);

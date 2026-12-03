@@ -216,6 +216,12 @@ impl CoreFacade {
         self.local_asr_engine = AsrEngineBox(Some(engine));
     }
 
+    /// Unloads any in-memory Spec 106 local ASR engine (e.g. after deleting a
+    /// saved Whisper Audio Pack from disk).
+    pub fn clear_local_asr_engine(&mut self) {
+        self.local_asr_engine = AsrEngineBox(None);
+    }
+
     /// Replaces the Spec 085 Compute worker (qualification harnesses name
     /// a fault-injecting worker here). Admission, validation and commit
     /// stay in Core.

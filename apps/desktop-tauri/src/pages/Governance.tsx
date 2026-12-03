@@ -735,7 +735,7 @@ function InteropMcpWorkbench() {
           </div>
           <div className="row-gap" style={{ gap: 10, flexWrap: "wrap" }}>
             <button type="submit" className="btn btn-s" disabled={mcpBusy}>Check SSRF policy</button>
-            <button type="button" className="btn btn-g" disabled={mcpBusy} onClick={() => void listMcpTools()}>List 15 MCP tools</button>
+            <button type="button" className="btn btn-g" disabled={mcpBusy} onClick={() => void listMcpTools()}>List 16 MCP tools</button>
           </div>
           {mcpErr && <ErrorState error={mcpErr} />}
           {mcpRes && (
@@ -1036,13 +1036,13 @@ export function Settings() {
         <div className="settings-body">
           <div id="set-appearance" role="region" aria-label={t(locale, "appearance")} tabIndex={-1} onFocus={() => setActiveSec("set-appearance")}>
             <Section title={t(locale, "appearance")}>
-              <SettingRow label={t(locale, "themeLabel")} detail={t(locale, "themeDetail")}><Seg label={t(locale, "themeLabel")} value={theme} options={["dark", "light"]} onChange={setTheme} /></SettingRow>
-              <SettingRow label={t(locale, "densityLabel")} detail={t(locale, "densityDetail")}><Seg label={t(locale, "densityLabel")} value={density} options={["standard", "compact"]} onChange={setDensity} /></SettingRow>
+              <SettingRow label={t(locale, "themeLabel")} detail={t(locale, "themeDetail")}><Seg label={t(locale, "themeLabel")} value={theme} options={["dark", "light"]} labels={{ dark: t(locale, "dark"), light: t(locale, "light") }} onChange={setTheme} /></SettingRow>
+              <SettingRow label={t(locale, "densityLabel")} detail={t(locale, "densityDetail")}><Seg label={t(locale, "densityLabel")} value={density} options={["standard", "compact"]} labels={{ standard: t(locale, "standard"), compact: t(locale, "compact") }} onChange={setDensity} /></SettingRow>
               <SettingRow label={t(locale, "languageLabel")} detail={t(locale, "languageDetail")}>
                 <Seg<Locale> label={t(locale, "languageLabel")} value={locale} options={["en", "ar"]} labels={{ en: t(locale, "englishOption"), ar: t(locale, "arabicOption") }} onChange={setLocale} />
               </SettingRow>
               <SettingRow label={t(locale, "webviewPrivacyLabel")} detail={t(locale, "webviewPrivacyDetail")}>
-                <Status kind={ws?.webview_inprivate?.active ? "available" : ws?.webview_inprivate?.configured ? "pending" : "limited"} weight="strong">
+                <Status kind={ws?.webview_inprivate?.active ? "available" : !ws?.webview_inprivate || ws.webview_inprivate.status === "pending" ? "pending" : "limited"} weight="strong">
                   {inPrivateStatusText(locale, ws?.webview_inprivate)}
                 </Status>
               </SettingRow>
@@ -1083,7 +1083,7 @@ export function Settings() {
                 ["Sidebar", <span className="row-gap" style={{ gap: 8 }}><span className="kbd">{MOD} B</span><span className="i2">Collapse or expand navigation rail</span></span>],
                 ["Settings", <span className="row-gap" style={{ gap: 8 }}><span className="kbd">{MOD} ,</span><span className="i2">Open Settings</span></span>],
                 ["Lock workspace", <span className="row-gap" style={{ gap: 8 }}><span className="kbd">{MOD} Shift L</span><span className="i2">Lock the open workspace</span></span>],
-                ["Back", <span className="row-gap" style={{ gap: 8 }}><span className="kbd">Alt ←</span><span className="i2">Return to Patients from a patient detail view</span></span>],
+                ["Back", <span className="row-gap" style={{ gap: 8 }}><span className="kbd">{locale === "ar" ? "Alt →" : "Alt ←"}</span><span className="i2">Return to Patients from a patient detail view</span></span>],
                 ["Page filter", <span className="row-gap" style={{ gap: 8 }}><span className="kbd">/</span><span className="i2">Focus the active page search input</span></span>],
                 ["Rows", <span className="row-gap" style={{ gap: 8 }}><span className="kbd">Enter</span><span className="kbd">Space</span><span className="i2">Open or inspect the focused row</span></span>],
                 ["Dismiss", <span className="row-gap" style={{ gap: 8 }}><span className="kbd">Esc</span><span className="i2">Close the palette, drawer, or dialog</span></span>],
@@ -1118,7 +1118,7 @@ export function About() {
         </div>
         <div className="grid-2">
           <Section n="01" title="Build"><KV keyWidth={110} rows={[["version", <span className="mono t-mono-sm">{a.version}</span>], ["profile", <span className="mono t-mono-sm">{a.build_profile}</span>], ["target", <span className="mono t-mono-sm">{a.target}</span>], ["license", <span className="mono t-mono-sm">{a.license}</span>], ["build status", a.release_ready ? <Status kind="available">Release qualified</Status> : <Status kind="limited">Beta build · not clinically validated</Status>]]} /></Section>
-          <Section n="02" title="Local runtime"><KV keyWidth={110} rows={[["shell", a.shell], ["core", a.core], ["webview", <Status kind={inprivate?.active ? "available" : inprivate?.configured ? "pending" : "limited"}>{inPrivateStatusText(locale, inprivate)}</Status>], ["network", <Status kind={a.network_default_deny ? "blocked" : "unknown"}>{a.network_default_deny ? "Default deny" : "Not verified"}</Status>], ["locality", <Status kind={a.local_only ? "available" : "unknown"}>{a.local_only ? "Local only" : "Unknown"}</Status>]]} /></Section>
+          <Section n="02" title="Local runtime"><KV keyWidth={110} rows={[["shell", a.shell], ["core", a.core], ["webview", <Status kind={inprivate?.active ? "available" : !inprivate || inprivate.status === "pending" ? "pending" : "limited"}>{inPrivateStatusText(locale, inprivate)}</Status>], ["network", <Status kind={a.network_default_deny ? "blocked" : "unknown"}>{a.network_default_deny ? "Default deny" : "Not verified"}</Status>], ["locality", <Status kind={a.local_only ? "available" : "unknown"}>{a.local_only ? "Local only" : "Unknown"}</Status>]]} /></Section>
           <Section n="03" title="Licenses"><KV keyWidth={110} rows={[["MedScale", <span className="mono t-mono-sm">Apache-2.0</span>], ["Inter", <span className="mono t-mono-sm">OFL-1.1</span>], ["Noto Sans Arabic", <span className="mono t-mono-sm">OFL-1.1</span>], ["JetBrains Mono", <span className="mono t-mono-sm">OFL-1.1</span>], ["third party", "Bundled third-party license notices"]]} /></Section>
           <Section n="04" title="Provenance"><KV keyWidth={110} rows={[["dependencies", "Audited open-source dependency policy"], ["signing", <Status kind="pending">Not claimed</Status>], ["clinical use", <Status kind="blocked">Not authorized · synthetic only</Status>]]} /></Section>
         </div>

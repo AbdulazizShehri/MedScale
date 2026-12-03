@@ -204,6 +204,19 @@ const EN = {
   liveHardwarePreflight: "Auto-detected hardware",
   interopSectionTitle: "Healthcare interchange pipeline",
   mcpPolicySectionTitle: "MCP endpoint & tool policy",
+  qualDistributionTitle: "Catalog qualification tiers",
+  qualCataloged: "Cataloged",
+  qualDownloadable: "Downloadable opt-in",
+  qualRuntimeCompatible: "Runtime-compatible",
+  qualInferenceTested: "Inference-tested",
+  qualEntityF1Benchmarked: "Entity-F1 benchmarked",
+  qualClinicallyEvaluated: "Clinically evaluated",
+  localPacksTitle: "Local model packs storage",
+  sweepPackPartialsBtn: "Sweep pack partials",
+  removePackBtn: "Remove pack",
+  confirmRemovePackTitle: "Remove local pack?",
+  confirmRemovePackBody: "Removes the pack from the active Core session and deletes its local pack folder when stored under the app data folder. You can re-download or re-admit it later.",
+  noLocalPacks: "No standalone local pack folders stored outside the workspace fixture.",
 } as const;
 
 export type I18nKey = keyof typeof EN;
@@ -331,6 +344,19 @@ const AR: Record<I18nKey, string> = {
   liveHardwarePreflight: "العتاد المكتشف تلقائيًا",
   interopSectionTitle: "بوابة تبادل البيانات الصحية",
   mcpPolicySectionTitle: "سياسة نقاط MCP والأدوات",
+  qualDistributionTitle: "مستويات تأهيل الفهرس",
+  qualCataloged: "مفهرس",
+  qualDownloadable: "قابل للتنزيل بموافقة",
+  qualRuntimeCompatible: "متوافق مع التشغيل",
+  qualInferenceTested: "مختبر للاستدلال",
+  qualEntityF1Benchmarked: "مُقاس على F1 للكيانات",
+  qualClinicallyEvaluated: "مقيّم سريريًا",
+  localPacksTitle: "تخزين حزم النماذج المحلية",
+  sweepPackPartialsBtn: "تنظيف التنزيلات المتوقفة للحزم",
+  removePackBtn: "إزالة الحزمة",
+  confirmRemovePackTitle: "إزالة الحزمة المحلية؟",
+  confirmRemovePackBody: "تُزال الحزمة من الجلسة النشطة للنواة وتُحذف مجلدتها المحلية عند حفظها داخل بيانات التطبيق. يمكنك إعادة تنزيلها أو اعتمادها لاحقًا.",
+  noLocalPacks: "لا توجد مجلدات حزم محلية مستقلة محفوظة حاليًا.",
 };
 
 export const I18N_KEYS = Object.keys(EN) as readonly I18nKey[];

@@ -111,7 +111,7 @@ pub fn ui_prefs_set(
 #[tauri::command(async)]
 pub fn workspace_status(host: tauri::State<'_, Host>) -> CmdResult<Value> {
     let mut state = lock(&host)?;
-    state.enforce_idle_lock();
+    let _ = state.enforce_idle_lock();
     let report = doctor(&state);
     Ok(json!({
         "open": state.workspace.is_some(),
@@ -137,7 +137,7 @@ pub fn workspace_status(host: tauri::State<'_, Host>) -> CmdResult<Value> {
 #[tauri::command(async)]
 pub fn workspace_open_synthetic(host: tauri::State<'_, Host>) -> CmdResult<Value> {
     let mut state = lock(&host)?;
-    state.workspace = None;
+    state.close_open_workspace()?;
     let recovered = host::open_synthetic(&mut state)?;
     let mut label = vault_label(&state);
     if let Some(object) = label.as_object_mut() {
@@ -171,8 +171,9 @@ pub fn workspace_create_encrypted(
     mut passphrase: String,
 ) -> CmdResult<Value> {
     let mut state = lock(&host)?;
-    state.workspace = None;
-    let res = host::create_encrypted(&mut state, &passphrase);
+    let res = state
+        .close_open_workspace()
+        .and_then(|()| host::create_encrypted(&mut state, &passphrase));
     medscale_core::zeroize_string(&mut passphrase);
     let codes = res?;
     Ok(json!({ "workspace": vault_label(&state), "recovery_codes": codes }))
@@ -181,8 +182,9 @@ pub fn workspace_create_encrypted(
 #[tauri::command(async)]
 pub fn workspace_unlock(host: tauri::State<'_, Host>, mut passphrase: String) -> CmdResult<Value> {
     let mut state = lock(&host)?;
-    state.workspace = None;
-    let res = host::unlock_encrypted(&mut state, &passphrase);
+    let res = state
+        .close_open_workspace()
+        .and_then(|()| host::unlock_encrypted(&mut state, &passphrase));
     medscale_core::zeroize_string(&mut passphrase);
     let outcome = res?;
     Ok(label_with_outcome(&state, outcome))
@@ -194,8 +196,9 @@ pub fn workspace_unlock_with_recovery_code(
     mut code: String,
 ) -> CmdResult<Value> {
     let mut state = lock(&host)?;
-    state.workspace = None;
-    let res = host::unlock_encrypted_with_recovery_code(&mut state, &code);
+    let res = state
+        .close_open_workspace()
+        .and_then(|()| host::unlock_encrypted_with_recovery_code(&mut state, &code));
     medscale_core::zeroize_string(&mut code);
     let outcome = res?;
     Ok(label_with_outcome(&state, outcome))
@@ -210,12 +213,13 @@ pub fn workspace_unlock_moving_session_aside(
     mut code: Option<String>,
 ) -> CmdResult<Value> {
     let mut state = lock(&host)?;
-    state.workspace = None;
-    let res = host::unlock_encrypted_moving_session_aside(
-        &mut state,
-        passphrase.as_deref(),
-        code.as_deref(),
-    );
+    let res = state.close_open_workspace().and_then(|()| {
+        host::unlock_encrypted_moving_session_aside(
+            &mut state,
+            passphrase.as_deref(),
+            code.as_deref(),
+        )
+    });
     if let Some(ref mut p) = passphrase {
         medscale_core::zeroize_string(p);
     }
@@ -364,17 +368,7 @@ pub fn workspace_lock(host: tauri::State<'_, Host>) -> CmdResult<()> {
 fn seal_and_close(state: &mut State) -> CmdResult<()> {
     // Seal first: if Core cannot seal the encrypted vault the workspace stays
     // open so nothing written since unlock is lost, and the error is shown.
-    if let Some(ws) = state.workspace.as_mut() {
-        ws.close().map_err(|err| match err {
-            medscale_contracts::envelopes::AuthorityError::Unavailable { .. } => CmdError::unavailable(
-                "Unavailable: MedScale could not save the vault. Nothing was lost. Check free disk space and try again",
-            ),
-            other => CmdError::from(other),
-        })?;
-    }
-    // Dropping the session releases the lease and the in-memory keys.
-    state.workspace = None;
-    Ok(())
+    state.close_open_workspace()
 }
 
 /// Locks the encrypted vault if it is open, then copies its sealed files into

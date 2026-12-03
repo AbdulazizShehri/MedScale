@@ -45,7 +45,7 @@ test("InPrivate status formatter exposes InPrivate token on verified runtime", (
       active: false,
       status: "probe_failed",
       backend: "webview2_inprivate",
-      verified_by_runtime_probe: true,
+      verified_by_runtime_probe: false,
       qualified: false,
     }),
     /^InPrivate active$/,

@@ -109,8 +109,11 @@ export function Welcome({ onContinue }: { onContinue: () => void }) {
     if (!r.ok) { setError(r.error); return; }
     setError(null);
     toast({ kind: "completed", title: "Sample workspace set aside", detail: "A new sample is being created." });
-    await openSynthetic();
-    await refreshWorkspace();
+    try {
+      await openSynthetic();
+    } finally {
+      await refreshWorkspace();
+    }
   }
   async function deleteSetAside() {
     const r = await run<unknown>("delete-set-aside", "workspace_delete_set_aside_synthetic");
@@ -184,7 +187,7 @@ export function Welcome({ onContinue }: { onContinue: () => void }) {
         </div>
         <div className="gate-welcome-foot">
           <span className="st weak"><Glyph kind="available" />{t(locale, "betaSyntheticFoot")}<span className="sr-only">. </span></span>
-          <span className="st weak"><Glyph kind={ws?.webview_inprivate?.active ? "available" : ws?.webview_inprivate?.configured ? "pending" : "limited"} />{inPrivateStatusText(locale, ws?.webview_inprivate)}<span className="sr-only">. </span></span>
+          <span className="st weak"><Glyph kind={ws?.webview_inprivate?.active ? "available" : !ws?.webview_inprivate || ws.webview_inprivate.status === "pending" ? "pending" : "limited"} />{inPrivateStatusText(locale, ws?.webview_inprivate)}<span className="sr-only">. </span></span>
           <span>{ws?.network_default_deny ? t(locale, "noNetworkFoot") : t(locale, "networkUnknownFoot")}<span className="sr-only">. </span></span>
           <span className="mono">v{ws?.version}</span>
         </div>
@@ -352,8 +355,11 @@ export function Access({ onBack, onRecoveryCodes }: { onBack: () => void; onReco
     if (!r.ok) { setError(r.error); return; }
     setError(null);
     toast({ kind: "completed", title: "Sample workspace set aside", detail: "A new sample is being created." });
-    await synthetic();
-    await refreshWorkspace();
+    try {
+      await synthetic();
+    } finally {
+      await refreshWorkspace();
+    }
   }
   async function deleteSetAsideSample() {
     const r = await run<unknown>("delete-set-aside", "workspace_delete_set_aside_synthetic");

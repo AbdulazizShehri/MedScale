@@ -86,13 +86,30 @@ impl CmdError {
 /// so internal directories or OS usernames never appear on screen.
 pub fn sanitize_error_message(raw: &str) -> String {
     let trimmed = raw.trim();
-    let leaks_path_or_os = trimmed.contains(":\\")
-        || trimmed.contains("\\\\?\\")
-        || trimmed.contains("/Users/")
-        || trimmed.contains("/home/")
-        || trimmed.contains("/var/")
-        || trimmed.contains("/tmp/")
-        || trimmed.contains("(os error ");
+    let lower = trimmed.to_ascii_lowercase();
+    let has_drive_path = lower.as_bytes().windows(3).any(|w| {
+        w[0].is_ascii_alphabetic() && w[1] == b':' && (w[2] == b'\\' || w[2] == b'/')
+    });
+    let leaks_path_or_os = has_drive_path
+        || trimmed.contains("\\\\")
+        || [
+            "/users/",
+            "/home/",
+            "/var/",
+            "/tmp/",
+            "/private/",
+            "/opt/",
+            "/usr/",
+            "/etc/",
+            "/srv/",
+            "/mnt/",
+            "/library/",
+            "/volumes/",
+            "/root/",
+            "os error ",
+        ]
+        .iter()
+        .any(|needle| lower.contains(needle));
     if leaks_path_or_os {
         "the operation could not be completed on local storage".to_owned()
     } else {
@@ -343,25 +360,41 @@ impl State {
             .ok_or_else(|| CmdError::unavailable("Unavailable: app data directory not resolved"))
     }
 
+    /// Seals and closes any currently open workspace before switching vaults or
+    /// locking. Leaves the workspace open if sealing fails so no changes are lost.
+    pub fn close_open_workspace(&mut self) -> CmdResult<()> {
+        let Some(mut ws) = self.workspace.take() else {
+            return Ok(());
+        };
+        if let Err(err) = ws.close() {
+            self.workspace = Some(ws);
+            return Err(match err {
+                AuthorityError::Unavailable { .. } => CmdError::unavailable(
+                    "Unavailable: MedScale could not save the vault. Nothing was lost. Check free disk space and try again",
+                ),
+                other => CmdError::from(other),
+            });
+        }
+        Ok(())
+    }
+
     /// Seals and closes an open encrypted vault if it has been idle for at
     /// least [`ENCRYPTED_IDLE_LOCK_SECS`]. Returns `true` if a lock occurred.
-    pub fn enforce_idle_lock(&mut self) -> bool {
+    pub fn enforce_idle_lock(&mut self) -> CmdResult<bool> {
         let expired = self.workspace.as_ref().is_some_and(|ws| {
             ws.kind == VaultKind::Encrypted
                 && ws.last_activity.elapsed()
                     >= std::time::Duration::from_secs(ENCRYPTED_IDLE_LOCK_SECS)
         });
         if expired {
-            if let Some(mut ws) = self.workspace.take() {
-                let _ = ws.close();
-            }
-            return true;
+            self.close_open_workspace()?;
+            return Ok(true);
         }
-        false
+        Ok(false)
     }
 
     pub fn workspace(&mut self) -> CmdResult<&mut Workspace> {
-        if self.enforce_idle_lock() {
+        if self.enforce_idle_lock()? {
             return Err(CmdError::unavailable(
                 "Unavailable: encrypted vault locked after 15 minutes of inactivity. Unlock to continue.",
             ));
@@ -1371,10 +1404,10 @@ fn atomic_temp_path(path: &Path) -> PathBuf {
     path.with_file_name(tmp_name)
 }
 
-fn rename_with_sharing_retry(from: &Path, to: &Path) -> std::io::Result<()> {
+fn with_windows_sharing_retry(mut op: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
     loop {
-        match std::fs::rename(from, to) {
+        match op() {
             Ok(()) => return Ok(()),
             Err(error)
                 if cfg!(windows)
@@ -1390,20 +1423,30 @@ fn rename_with_sharing_retry(from: &Path, to: &Path) -> std::io::Result<()> {
 
 fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
-    let tmp = atomic_temp_path(path);
-    let write_result = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&tmp)
-        .and_then(|mut file| {
-            file.write_all(bytes)?;
-            file.sync_all()
-        });
+    let mut attempts = 0usize;
+    let (tmp, mut file) = loop {
+        let candidate = atomic_temp_path(path);
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&candidate)
+        {
+            Ok(file) => break (candidate, file),
+            Err(error)
+                if error.kind() == std::io::ErrorKind::AlreadyExists && attempts < 8 =>
+            {
+                attempts += 1;
+            }
+            Err(error) => return Err(error),
+        }
+    };
+    let write_result = file.write_all(bytes).and_then(|()| file.sync_all());
+    drop(file);
     if let Err(error) = write_result {
         let _ = std::fs::remove_file(&tmp);
         return Err(error);
     }
-    if let Err(error) = rename_with_sharing_retry(&tmp, path) {
+    if let Err(error) = with_windows_sharing_retry(|| std::fs::rename(&tmp, path)) {
         let _ = std::fs::remove_file(&tmp);
         return Err(error);
     }
@@ -1620,6 +1663,34 @@ pub fn pack_dir_allowed(dir: &Path, data_dir: &Path, allow_external: bool) -> bo
             .canonicalize()
             .is_ok_and(|models| canonical_dir != models && canonical_dir.starts_with(models))
     })
+}
+
+/// Whether a Pack storage root may be inspected or swept: `<data_dir>/catalog-models`
+/// (even before creation, as long as parent is canonical `data_dir` and leaf is not
+/// a symlink) or an allowed Pack folder, unless external Packs are allowed.
+pub fn pack_storage_root_allowed(root: &Path, data_dir: &Path, allow_external: bool) -> bool {
+    if allow_external {
+        return true;
+    }
+    if pack_dir_allowed(root, data_dir, false) {
+        return true;
+    }
+    let Ok(canonical_data) = data_dir.canonicalize() else {
+        return false;
+    };
+    if let Ok(sym) = std::fs::symlink_metadata(root) {
+        if sym.file_type().is_symlink() || !sym.is_dir() {
+            return false;
+        }
+        return root
+            .canonicalize()
+            .is_ok_and(|c| c == canonical_data.join("catalog-models"));
+    }
+    root.file_name().and_then(|n| n.to_str()) == Some("catalog-models")
+        && root
+            .parent()
+            .and_then(|p| p.canonicalize().ok())
+            .is_some_and(|p| p == canonical_data)
 }
 
 /// Reinstalls the remembered Audio Pack engine after the vault opens, so
@@ -2188,26 +2259,13 @@ fn scan_siblings(data_dir: &Path, nonce: Option<&str>) -> CmdResult<Siblings> {
 }
 
 /// Retry transient Windows sharing failures (5, 32, 33) for up to 3 s.
-fn with_fs_retry(mut op: impl FnMut() -> std::io::Result<()>) -> CmdResult<()> {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
-    loop {
-        match op() {
-            Ok(()) => return Ok(()),
-            Err(e)
-                if cfg!(windows)
-                    && matches!(e.raw_os_error(), Some(5 | 32 | 33))
-                    && std::time::Instant::now() < deadline =>
-            {
-                std::thread::sleep(std::time::Duration::from_millis(50));
-            }
-            Err(_) => {
-                return Err(CmdError::unavailable(
-                    "Unavailable: the sample workspace folder is in use; try again in a moment",
-                )
-                .with_reason(seed_reason::IO_FAILURE));
-            }
-        }
-    }
+fn with_fs_retry(op: impl FnMut() -> std::io::Result<()>) -> CmdResult<()> {
+    with_windows_sharing_retry(op).map_err(|_| {
+        CmdError::unavailable(
+            "Unavailable: the sample workspace folder is in use; try again in a moment",
+        )
+        .with_reason(seed_reason::IO_FAILURE)
+    })
 }
 
 /// Hold Core's writer lock on an existing real folder and prove it holds
@@ -2489,7 +2547,7 @@ const UI_LOCALES: [&str; 2] = ["en", "ar"];
 /// Best-effort cleanup for legacy pre-v0.1.0 `fixture-staging` directories.
 pub fn remove_legacy_fixture_staging(data_dir: &Path) {
     let legacy = data_dir.join("fixture-staging");
-    if legacy.exists() {
+    if std::fs::symlink_metadata(&legacy).is_ok_and(|m| !m.file_type().is_symlink() && m.is_dir()) {
         let _ = std::fs::remove_dir_all(&legacy);
     }
 }

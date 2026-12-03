@@ -184,7 +184,7 @@ export function Header({ crumbs }: { crumbs: string[] }) {
         </button>
       )}
       <span className="synth vault" title={inPrivateStatusText(locale, ws?.webview_inprivate)}>
-        <Glyph kind={ws?.webview_inprivate?.active ? "available" : ws?.webview_inprivate?.configured ? "pending" : "limited"} />
+        <Glyph kind={ws?.webview_inprivate?.active ? "available" : !ws?.webview_inprivate || ws.webview_inprivate.status === "pending" ? "pending" : "limited"} />
         {inPrivateStatusText(locale, ws?.webview_inprivate)}
       </span>
       {ws?.workspace?.kind === "synthetic" && <span className="synth"><span className="g g-synthetic" />{t(locale, "syntheticWorkspaceChip")}</span>}
@@ -288,8 +288,8 @@ export function Palette({ onClose }: { onClose: () => void }) {
             type="text"
             value={query}
             maxLength={128}
-            placeholder="Go to a route or run a command"
-            aria-label="Search or run"
+            placeholder={t(locale, "palettePlaceholder")}
+            aria-label={locale === "ar" ? t(locale, "palettePlaceholder") : "Search or run"}
             role="combobox"
             aria-expanded={true}
             aria-autocomplete="list"
