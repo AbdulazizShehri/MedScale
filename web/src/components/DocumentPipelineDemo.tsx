@@ -47,7 +47,7 @@ const MODALITIES: readonly ModalitySpec[] = [
     capabilities: "Local speech segmentation, timestamped AudioSegmentTimeline, ConsentReceipt per capture & disk preflight.",
     capabilitiesAr: "تقطيع الصوت محلياً، جدول زمني موثق، إيصال موافقة ConsentReceipt وفحص مساحة القرص المسبق.",
     boundary: "Evaluated on LibriSpeech clean speech & FLEURS ar_eg; real clinical audio not authorized for Beta.",
-    boundaryAr: "تم التقييم على تسجيلات قراءة غير مرضية (LibriSpeech وFLEURS ar_eg) ولا يشمل الصوتيات السريرية الفعلية.",
+    boundaryAr: "تم التقييم على تسجيلات قراءة غير مرتبطة بمرضى (LibriSpeech وFLEURS ar_eg) ولا يشمل الصوتيات السريرية الفعلية.",
     command: "medscale audio import --vault-id study-01 --vault-root ./vault --project-id demo --label sample --file ./nonpatient.wav --json",
   },
   {

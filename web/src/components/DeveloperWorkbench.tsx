@@ -50,6 +50,8 @@ export function DeveloperWorkbench({ locale = "en" }: { locale?: "en" | "ar" }) 
                 setCopied(false);
               }, "dev")}
               className={`${styles.pillTab} ${isSel ? styles.pillTabActive : ""}`}
+              dir={isAr ? "ltr" : undefined}
+              lang={isAr ? "en" : undefined}
             >
               {s.label}
             </button>
@@ -86,7 +88,7 @@ export function DeveloperWorkbench({ locale = "en" }: { locale?: "en" | "ar" }) 
           <code>{active.code}</code>
         </pre>
         <div className={styles.codeHead} style={{ borderBlockEnd: 0, borderBlockStart: "1px solid var(--line)" }}>
-          <span>{active.note}</span>
+          <span dir={isAr ? "ltr" : undefined} lang={isAr ? "en" : undefined}>{active.note}</span>
         </div>
       </div>
     </div>

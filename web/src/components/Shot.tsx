@@ -10,6 +10,7 @@ export function Shot({
   label,
   eager = false,
   defaultSurface = "dark",
+  locale = "en",
   toggleLabels,
 }: {
   shotKey: ShotKey;
@@ -17,6 +18,7 @@ export function Shot({
   label?: string;
   eager?: boolean;
   defaultSurface?: "dark" | "light";
+  locale?: "en" | "ar";
   toggleLabels?: { prefix: string; dark: string; light: string };
 }) {
   const [surface, setSurface] = useState<"dark" | "light">(
@@ -24,14 +26,16 @@ export function Shot({
   );
   const activeKey = surface === "light" && lightKey ? lightKey : shotKey;
   const s = shots[activeKey];
-  const captionPrefix = toggleLabels?.prefix ?? "Real screenshot";
+  const captionPrefix = toggleLabels?.prefix ?? (locale === "ar" ? "لقطة حقيقية" : "Real screenshot");
+  const darkLabel = toggleLabels?.dark ?? (locale === "ar" ? "داكن" : "Dark");
+  const lightLabel = toggleLabels?.light ?? (locale === "ar" ? "فاتح" : "Light");
 
   return (
     <figure className="frame">
       <div className="frame-media">
         <img
           src={asset(s.src)}
-          alt={s.alt}
+          alt={locale === "ar" ? s.altAr : s.alt}
           width={s.width}
           height={s.height}
           loading={eager ? "eager" : "lazy"}
@@ -65,7 +69,7 @@ export function Shot({
               }}
             >
               <MoonIcon size={12} />
-              <span>{toggleLabels?.dark ?? "Dark"}</span>
+              <span>{darkLabel}</span>
             </button>
             <button
               type="button"
@@ -86,7 +90,7 @@ export function Shot({
               }}
             >
               <SunIcon size={12} />
-              <span>{toggleLabels?.light ?? "Light"}</span>
+              <span>{lightLabel}</span>
             </button>
           </div>
         ) : null}
