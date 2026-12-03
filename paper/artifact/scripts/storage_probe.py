@@ -9,7 +9,9 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
+import sys
 import tempfile
 
 RAW_ROOT = Path("paper/artifact/raw/ci")
@@ -38,10 +40,20 @@ def _campaign_dirs() -> list[Path]:
     )
 
 
+def _handle_remove_readonly(func, target: str, _err: object) -> None:
+    os.chmod(target, stat.S_IWRITE | stat.S_IREAD)
+    func(target)
+
+
 def clean() -> int:
     removed = 0
+    rmtree_kwargs = (
+        {"onexc": _handle_remove_readonly}
+        if sys.version_info >= (3, 12)
+        else {"onerror": _handle_remove_readonly}
+    )
     for path in _campaign_dirs():
-        shutil.rmtree(path)
+        shutil.rmtree(path, **rmtree_kwargs)
         removed += 1
     print(f"removed_campaign_dirs={removed}")
     return 0
