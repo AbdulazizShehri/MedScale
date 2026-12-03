@@ -170,6 +170,8 @@ test("license, provenance and release notice sources are present", () => {
   assert.ok(walk("third_party/provenance").length > 0);
   assert.ok(existsSync(join(repo, "assets/brand/fonts/Inter-OFL.txt")));
   assert.ok(existsSync(join(repo, "assets/brand/fonts/JetBrainsMono-OFL.txt")));
+  assert.ok(existsSync(join(repo, "assets/brand/fonts/NotoSansArabic-OFL.txt")));
+  assert.ok(existsSync(join(repo, "assets/brand/fonts/NotoSansArabic-Variable.ttf")));
   // NOTICE.md and the SBOM are generated into every release set and checked by
   // scripts/verify-tauri-release.ps1; their generators must exist.
   assert.ok(existsSync(join(repo, "scripts/package-tauri-preview.ps1")));

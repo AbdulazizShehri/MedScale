@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { areas, routes, searchRoutes, type Route, type RouteId } from "../routes";
 import { useApp } from "../lib/app";
+import { areaLabel, inPrivateStatusText, routeDescription, routeLabel, t, type Locale } from "../lib/i18n";
 import { DEFAULT_CLOSED, navGroupOpen } from "../lib/nav-groups";
 import { Logo, Mark } from "./brand";
 import { Glyph, Icon, type IconName } from "./ui";
@@ -19,7 +20,7 @@ const AREA_ENTRY: Record<string, RouteId> = {
 };
 
 export function Sidebar() {
-  const { ws, nav, navigate, openPalette, lock, sidebarCollapsed, toggleSidebar } = useApp();
+  const { ws, nav, navigate, openPalette, lock, sidebarCollapsed, toggleSidebar, locale } = useApp();
   const open = !!ws?.open;
   const counts: Partial<Record<RouteId, number>> = open && ws?.workspace ? { Patients: ws.workspace.subjects, Documents: ws.workspace.sources } : {};
   const main = routes.filter((r) => r.area !== "Utility");
@@ -36,11 +37,11 @@ export function Sidebar() {
   }
 
   return (
-    <aside className={`sb ${sidebarCollapsed ? "sb-collapsed" : ""}`} aria-label="Primary navigation">
+    <aside className={`sb ${sidebarCollapsed ? "sb-collapsed" : ""}`} aria-label={t(locale, "primaryNav")}>
       <div className="sb-brand">
         {sidebarCollapsed ? <Mark height={18} className="sb-word" title="MedScale" /> : <Logo height={18} className="sb-word" />}
         {!sidebarCollapsed && (
-          <button type="button" className="ibtn" aria-label="Collapse sidebar" title={`Collapse sidebar (${MOD} B)`} onClick={toggleSidebar}>
+          <button type="button" className="ibtn" aria-label={t(locale, "collapseSidebar")} title={`${t(locale, "collapseSidebar")} (${MOD} B)`} onClick={toggleSidebar}>
             <Icon name="panelLeft" size={15} />
           </button>
         )}
@@ -49,28 +50,28 @@ export function Sidebar() {
       <button
         type="button"
         className="sb-ws sb-ws-btn"
-        aria-label={ws?.workspace ? `${ws.workspace.label}, open workspace settings` : "No workspace open, open settings"}
-        title={ws?.workspace ? `${ws.workspace.label} (${ws.workspace.vault_id})` : "Workspace settings"}
+        aria-label={ws?.workspace ? `${ws.workspace.label}, ${t(locale, "openSettingsNamed")}` : t(locale, "openWorkspaceSettings")}
+        title={ws?.workspace ? `${ws.workspace.label} (${ws.workspace.vault_id})` : t(locale, "openWorkspaceSettings")}
         onClick={() => navigate("Settings")}
       >
         <span className={`mg ${ws?.workspace?.kind === "synthetic" ? "syn" : ""}`} style={{ width: 18, height: 18, borderStyle: open ? "solid" : "dashed" }}>
           <span><Icon name="workspace" size={12} /></span>
         </span>
         <span className="sb-ws-meta">
-          <span className="sb-ws-name trunc">{ws?.workspace?.label ?? "No workspace open"}</span>
+          <span className="sb-ws-name trunc">{ws?.workspace?.label ?? t(locale, "noWorkspaceOpen")}</span>
           <span className="mono trunc sb-ws-sub">
-            {ws?.workspace ? (ws.workspace.kind === "encrypted" ? "encrypted vault open" : "sample fixtures open") : "unlock a vault to begin"}
+            {ws?.workspace ? (ws.workspace.kind === "encrypted" ? t(locale, "encryptedVaultOpen") : t(locale, "sampleFixturesOpen")) : t(locale, "unlockVaultToBegin")}
           </span>
         </span>
       </button>
 
-      <button type="button" className="sb-search sb-search-btn" aria-label="Search or run" title={`Search or run (${MOD} K)`} onClick={openPalette}>
+      <button type="button" className="sb-search sb-search-btn" aria-label={t(locale, "searchOrRun")} title={`${t(locale, "searchOrRun")} (${MOD} K)`} onClick={openPalette}>
         <Icon name="search" size={16} />
-        <span className="sb-search-label">Search or run</span>
+        <span className="sb-search-label">{t(locale, "searchOrRun")}</span>
         <span className="kbd">{MOD} K</span>
       </button>
 
-      <nav className="sb-nav" aria-label="Workspace sections">
+      <nav className="sb-nav" aria-label={t(locale, "workspaceSections")}>
         {areas.filter((a) => a !== "Utility").map((area) => {
           // The group holding the current page always stays open, so the page stays findable.
           const isOpen = sidebarCollapsed || area === "Home" || area === activeArea || navGroupOpen(area, closed);
@@ -85,12 +86,12 @@ export function Sidebar() {
                   title={area === activeArea ? "Stays open while you are on a page in this group" : undefined}
                   onClick={() => { if (area !== activeArea) toggleGroup(area, isOpen); }}
                 >
-                  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d={isOpen ? "M1 3h8L5 8Z" : "M3 1v8l5-4Z"} fill="currentColor" /></svg>
-                  {area}
+                  <svg width="10" height="10" viewBox="0 0 10 10" data-open={isOpen ? "true" : undefined} aria-hidden="true"><path d={isOpen ? "M1 3h8L5 8Z" : "M3 1v8l5-4Z"} fill="currentColor" /></svg>
+                  {areaLabel(area, locale)}
                 </button>
               )}
               {isOpen && main.filter((r) => r.area === area).map((r) => (
-                <NavItem key={r.id} route={r} active={nav.route === r.id} count={counts[r.id]} collapsed={sidebarCollapsed} onClick={() => navigate(r.id)} />
+                <NavItem key={r.id} route={r} locale={locale} active={nav.route === r.id} count={counts[r.id]} collapsed={sidebarCollapsed} onClick={() => navigate(r.id)} />
               ))}
             </div>
           );
@@ -98,20 +99,20 @@ export function Sidebar() {
       </nav>
 
       <div className="sb-foot">
-        <button type="button" className="rt sb-rt-btn" aria-label={`Local runtime, ${open ? (ws?.network_default_deny ? "no default egress" : "egress open") : "idle"}, version ${ws?.version ?? ""}`} title="Runtime and version details" onClick={() => navigate("About")}>
+        <button type="button" className="rt sb-rt-btn" aria-label={`${t(locale, "localRuntime")}, ${open ? (ws?.network_default_deny ? t(locale, "noDefaultEgress") : t(locale, "egressOpen")) : t(locale, "idleStatus")}, version ${ws?.version ?? ""}`} title={t(locale, "runtimeDetailsTitle")} onClick={() => navigate("About")}>
           <Glyph kind={open ? "available" : "unavailable"} />
           <span className="sb-rt-meta">
-            <span className="sb-rt-title">Local runtime<span className="sr-only">. </span></span>
+            <span className="sb-rt-title">{t(locale, "localRuntime")}<span className="sr-only">. </span></span>
             <span className="sb-rt-sub">
-              {open ? `${ws?.network_default_deny ? "No default egress" : "Egress open"} · v${ws?.version}` : "Idle · no vault loaded"}
+              {open ? `${ws?.network_default_deny ? t(locale, "noDefaultEgress") : t(locale, "egressOpen")} · v${ws?.version}` : t(locale, "idleNoVault")}
             </span>
           </span>
         </button>
-        {foot.map((r) => <NavItem key={r.id} route={r} active={nav.route === r.id} collapsed={sidebarCollapsed} onClick={() => navigate(r.id)} />)}
+        {foot.map((r) => <NavItem key={r.id} route={r} locale={locale} active={nav.route === r.id} collapsed={sidebarCollapsed} onClick={() => navigate(r.id)} />)}
         {open && (
-          <button type="button" className="nav" aria-label="Lock workspace" onClick={() => void lock()} title={`Lock workspace (${MOD} Shift L)`}>
+          <button type="button" className="nav" aria-label={t(locale, "lockWorkspace")} onClick={() => void lock()} title={`${t(locale, "lockWorkspace")} (${MOD} Shift L)`}>
             <Icon name="privacy" />
-            <span>Lock workspace</span>
+            <span>{t(locale, "lockWorkspace")}</span>
           </button>
         )}
       </div>
@@ -119,19 +120,20 @@ export function Sidebar() {
   );
 }
 
-function NavItem({ route, active, count, collapsed, onClick }: { route: Route; active: boolean; count?: number; collapsed: boolean; onClick: () => void }) {
-  const ariaLabel = count !== undefined ? `${route.label}, ${count} ${count === 1 ? "item" : "items"}` : collapsed ? route.label : undefined;
+function NavItem({ route, locale, active, count, collapsed, onClick }: { route: Route; locale: Locale; active: boolean; count?: number; collapsed: boolean; onClick: () => void }) {
+  const label = routeLabel(route.id, route.label, locale);
+  const ariaLabel = count !== undefined ? `${label}, ${count} ${count === 1 ? "item" : "items"}` : collapsed ? label : undefined;
   return (
-    <button type="button" className={`nav ${active ? "on" : ""}`} aria-current={active ? "page" : undefined} aria-label={ariaLabel} title={collapsed ? route.label : undefined} onClick={onClick}>
+    <button type="button" className={`nav ${active ? "on" : ""}`} aria-current={active ? "page" : undefined} aria-label={ariaLabel} title={collapsed ? label : undefined} onClick={onClick}>
       <Icon name={route.icon as IconName} />
-      <span>{route.label}</span>
+      <span>{label}</span>
       {count !== undefined && <span className="nav-n">{count}</span>}
     </button>
   );
 }
 
 export function Header({ crumbs }: { crumbs: string[] }) {
-  const { ws, nav, navigate, sidebarCollapsed, toggleSidebar, hasInspector, inspectorOpen, setInspectorOpen } = useApp();
+  const { ws, nav, navigate, sidebarCollapsed, toggleSidebar, hasInspector, inspectorOpen, setInspectorOpen, locale, setLocale } = useApp();
 
   function onCrumbClick(label: string, index: number) {
     if (index === crumbs.length - 1) return;
@@ -143,7 +145,7 @@ export function Header({ crumbs }: { crumbs: string[] }) {
   return (
     <header className="hd">
       {sidebarCollapsed && (
-        <button type="button" className="ibtn" aria-label="Expand sidebar" title={`Expand sidebar (${MOD} B)`} onClick={toggleSidebar}>
+        <button type="button" className="ibtn" aria-label={t(locale, "expandSidebar")} title={`${t(locale, "expandSidebar")} (${MOD} B)`} onClick={toggleSidebar}>
           <Icon name="panelLeft" size={16} />
         </button>
       )}
@@ -151,29 +153,42 @@ export function Header({ crumbs }: { crumbs: string[] }) {
         {crumbs.map((c, i) => {
           const isLast = i === crumbs.length - 1;
           const clickable = !isLast && (Boolean(AREA_ENTRY[c]) || (Boolean(nav.subject) && c === "Patients"));
+          const display = c === "Help & Feedback" ? routeLabel("Help", c, locale) : areaLabel(c, locale) !== c ? areaLabel(c, locale) : routeLabel(c, c, locale);
           return (
             <span key={`${c}-${i}`} style={{ display: "contents" }}>
               {i > 0 && <span className="sep" aria-hidden="true">/</span>}
-              {isLast ? <b>{c}</b> : clickable ? <button type="button" className="crumb-btn" onClick={() => onCrumbClick(c, i)}>{c}</button> : <span>{c}</span>}
+              {isLast ? <b>{display}</b> : clickable ? <button type="button" className="crumb-btn" onClick={() => onCrumbClick(c, i)}>{display}</button> : <span>{display}</span>}
             </span>
           );
         })}
       </nav>
       <span className="hd-spacer" />
+      <button
+        type="button"
+        className="hd-lang-btn"
+        aria-label={t(locale, "switchLanguageAria")}
+        onClick={() => setLocale(locale === "en" ? "ar" : "en")}
+      >
+        {locale === "en" ? t(locale, "localeSwitchToAr") : t(locale, "localeSwitchToEn")}
+      </button>
       {hasInspector && (
         <button
           type="button"
           className="btn btn-s hd-ins-btn"
           aria-expanded={inspectorOpen}
-          aria-label={inspectorOpen ? "Close inspector panel" : "Open inspector panel"}
+          aria-label={inspectorOpen ? t(locale, "closeInspector") : t(locale, "openInspector")}
           onClick={() => setInspectorOpen(!inspectorOpen)}
         >
           <Icon name="panelRight" size={14} />
-          <span>Inspector</span>
+          <span>{t(locale, "inspector")}</span>
         </button>
       )}
-      {ws?.workspace?.kind === "synthetic" && <span className="synth"><span className="g g-synthetic" />Synthetic workspace</span>}
-      {ws?.workspace?.kind === "encrypted" && <span className="synth vault"><Glyph kind="available" />Encrypted vault</span>}
+      <span className="synth vault" title={inPrivateStatusText(locale, ws?.webview_inprivate)}>
+        <Glyph kind={ws?.webview_inprivate?.active ? "available" : ws?.webview_inprivate?.configured ? "pending" : "limited"} />
+        {inPrivateStatusText(locale, ws?.webview_inprivate)}
+      </span>
+      {ws?.workspace?.kind === "synthetic" && <span className="synth"><span className="g g-synthetic" />{t(locale, "syntheticWorkspaceChip")}</span>}
+      {ws?.workspace?.kind === "encrypted" && <span className="synth vault"><Glyph kind="available" />{t(locale, "encryptedVaultChip")}</span>}
     </header>
   );
 }
@@ -181,7 +196,7 @@ export function Header({ crumbs }: { crumbs: string[] }) {
 type Cmd = { id: string; group: "Routes" | "Actions"; label: string; area?: string; hint?: string; icon: IconName; run: () => void };
 
 export function Palette({ onClose }: { onClose: () => void }) {
-  const { navigate, theme, setTheme, density, setDensity, lock, ws, sidebarCollapsed, toggleSidebar } = useApp();
+  const { navigate, theme, setTheme, density, setDensity, locale, setLocale, lock, ws, sidebarCollapsed, toggleSidebar } = useApp();
   const [query, setQuery] = useState("");
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -198,19 +213,35 @@ export function Palette({ onClose }: { onClose: () => void }) {
 
   const commands = useMemo<Cmd[]>(() => {
     const open = !!ws?.open;
-    const go = (r: Route): Cmd => ({ id: `go-${r.id}`, group: "Routes", label: r.label, area: r.area, hint: r.description, icon: r.icon as IconName, run: () => navigate(r.id) });
+    const go = (r: Route): Cmd => ({
+      id: `go-${r.id}`,
+      group: "Routes",
+      label: routeLabel(r.id, r.label, locale),
+      area: areaLabel(r.area, locale),
+      hint: routeDescription(r.id, r.description, locale),
+      icon: r.icon as IconName,
+      run: () => navigate(r.id),
+    });
     const actions: Cmd[] = [
-      { id: "theme", group: "Actions", label: `Switch to ${theme === "dark" ? "light" : "dark"} theme`, hint: "Appearance", icon: "settings", run: () => setTheme(theme === "dark" ? "light" : "dark") },
-      { id: "density", group: "Actions", label: `Use ${density === "standard" ? "compact" : "standard"} density`, hint: "Appearance", icon: "settings", run: () => setDensity(density === "standard" ? "compact" : "standard") },
-      { id: "sidebar", group: "Actions", label: sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar", hint: `${MOD} B`, icon: "panelLeft", run: toggleSidebar },
+      { id: "theme", group: "Actions", label: `Switch to ${theme === "dark" ? "light" : "dark"} theme`, hint: t(locale, "appearance"), icon: "settings", run: () => setTheme(theme === "dark" ? "light" : "dark") },
+      { id: "density", group: "Actions", label: `Use ${density === "standard" ? "compact" : "standard"} density`, hint: t(locale, "appearance"), icon: "settings", run: () => setDensity(density === "standard" ? "compact" : "standard") },
+      { id: "locale", group: "Actions", label: locale === "en" ? "Switch language to العربية (Arabic RTL)" : "تبديل اللغة إلى English", hint: t(locale, "languageLabel"), icon: "settings", run: () => setLocale(locale === "en" ? "ar" : "en") },
+      { id: "sidebar", group: "Actions", label: sidebarCollapsed ? t(locale, "expandSidebar") : t(locale, "collapseSidebar"), hint: `${MOD} B`, icon: "panelLeft", run: toggleSidebar },
     ];
-    if (open) actions.push({ id: "lock", group: "Actions", label: "Lock workspace", hint: `${MOD} Shift L`, icon: "privacy", run: () => void lock() });
+    if (open) actions.push({ id: "lock", group: "Actions", label: t(locale, "lockWorkspace"), hint: `${MOD} Shift L`, icon: "privacy", run: () => void lock() });
     const q = query.trim().toLowerCase();
     const availableRoutes = open ? routes : routes.filter((r) => r.scope === "none");
-    const routeHits = (q ? searchRoutes(query).filter((r) => open || r.scope === "none") : availableRoutes).map(go);
+    const routeHits = (q
+      ? availableRoutes.filter((r) => {
+          const enMatch = searchRoutes(query).some((m) => m.id === r.id);
+          if (enMatch) return true;
+          const arText = `${routeLabel(r.id, r.label, "ar")} ${areaLabel(r.area, "ar")} ${routeDescription(r.id, r.description, "ar")}`.toLowerCase();
+          return q.split(/\s+/).filter(Boolean).every((term) => arText.includes(term));
+        })
+      : availableRoutes).map(go);
     const actionHits = actions.filter((a) => !q || a.label.toLowerCase().includes(q) || (a.hint ?? "").toLowerCase().includes(q));
     return [...routeHits, ...actionHits].slice(0, 40);
-  }, [query, navigate, theme, setTheme, density, setDensity, ws, lock, sidebarCollapsed, toggleSidebar]);
+  }, [query, navigate, theme, setTheme, density, setDensity, locale, setLocale, ws, lock, sidebarCollapsed, toggleSidebar]);
 
   const choose = (c: Cmd | undefined) => { if (!c) return; c.run(); onClose(); };
 
@@ -269,25 +300,25 @@ export function Palette({ onClose }: { onClose: () => void }) {
           <span className="kbd">Esc</span>
         </div>
         <div id="palette-list" className="palette-list" role="listbox">
-          {commands.length === 0 && <p className="t-sm i3" style={{ padding: "12px 10px" }}>No match. Search covers desktop routes and app commands only.</p>}
+          {commands.length === 0 && <p className="t-sm i3" style={{ padding: "12px 10px" }}>{t(locale, "noMatch")}</p>}
           {routeItems.length > 0 && (
             <>
-              <div className="palette-group"><span>Routes</span><span className="mono tnum">{routeItems.length}</span></div>
+              <div className="palette-group"><span>{t(locale, "routesGroup")}</span><span className="mono tnum">{routeItems.length}</span></div>
               {routeItems.map((c, i) => renderItem(c, i))}
             </>
           )}
           {actionItems.length > 0 && (
             <>
-              <div className="palette-group"><span>Actions</span><span className="mono tnum">{actionItems.length}</span></div>
+              <div className="palette-group"><span>{t(locale, "actionsGroup")}</span><span className="mono tnum">{actionItems.length}</span></div>
               {actionItems.map((c, i) => renderItem(c, routeItems.length + i))}
             </>
           )}
         </div>
         <div className="palette-foot">
-          <span>↑↓ move</span>
-          <span>Enter open</span>
+          <span>{t(locale, "moveHint")}</span>
+          <span>{t(locale, "openHint")}</span>
           <span aria-live="polite" className="sr-only">{commands.length} {commands.length === 1 ? "result" : "results"}</span>
-          <span style={{ marginLeft: "auto" }}>Local only · {commands.length}</span>
+          <span style={{ marginInlineStart: "auto" }}>{t(locale, "localOnlyLabel")} · {commands.length}</span>
         </div>
       </div>
     </div>

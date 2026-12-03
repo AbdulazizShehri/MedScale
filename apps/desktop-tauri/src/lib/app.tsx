@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { RouteId } from "../routes";
+import type { Locale, WebViewInPrivateInfo } from "./i18n";
 
 export type WorkspaceInfo = {
   kind: "synthetic" | "encrypted";
@@ -17,8 +18,10 @@ export type WorkspaceStatus = {
   set_aside_exists?: boolean;
   /** The sample workspace is on this device from an earlier open. */
   sample_workspace_exists?: boolean;
-  /** Theme and density saved by Core, since the release WebView keeps no storage. */
-  ui_prefs?: { theme?: string | null; density?: string | null } | null;
+  /** Theme, density and locale saved by Core, since the release WebView keeps no storage. */
+  ui_prefs?: { theme?: string | null; density?: string | null; locale?: string | null } | null;
+  /** Live runtime WebView privacy state verified on Windows via COM. */
+  webview_inprivate?: WebViewInPrivateInfo | null;
   version: string;
   local_only: boolean;
   real_phi_authorized: boolean;
@@ -44,6 +47,8 @@ export type AppCtx = {
   setTheme: (t: Theme) => void;
   density: Density;
   setDensity: (d: Density) => void;
+  locale: Locale;
+  setLocale: (l: Locale) => void;
   lock: () => Promise<void>;
   openPalette: () => void;
   sidebarCollapsed: boolean;

@@ -302,8 +302,8 @@ function ClinicalUnitWorkbench() {
         <form onSubmit={analyzeNote} className="viz-frame stack" style={{ gap: 10 }}>
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 180px", gap: 10 }}>
             <div>
-              <label className="lbl" htmlFor="cn-note">Synthetic clinical note (LOINC sections, ConText, Sig & SDOH)</label>
-              <input id="cn-note" value={note} maxLength={4000} onChange={(e) => setNote(e.target.value)} style={{ width: "100%" }} />
+              <label className="lbl" htmlFor="cn-note">Synthetic clinical note (LOINC sections, ConText, Sig &amp; SDOH)</label>
+              <input id="cn-note" dir="auto" value={note} maxLength={4000} onChange={(e) => setNote(e.target.value)} style={{ width: "100%" }} />
             </div>
             <div>
               <label className="lbl" htmlFor="cn-spec">Specialty profile</label>
@@ -333,7 +333,7 @@ function ClinicalUnitWorkbench() {
               ]} />
               {clin.context_assertions.slice(0, 5).map((a, i) => (
                 <div key={i} className="lr" style={{ gridTemplateColumns: "minmax(0, 1fr) 100px 100px 100px" }}>
-                  <span className="t-sm trunc">{a.text}</span>
+                  <span className="t-sm trunc" dir="auto">{a.text}</span>
                   <Status kind={a.negation === "negated" ? "cancelled" : "present"} weight="weak">{a.negation}</Status>
                   <span className="mono t-mono-sm i2">{a.temporality}</span>
                   <span className="mono t-mono-sm i2">{a.experiencer}</span>
@@ -341,7 +341,7 @@ function ClinicalUnitWorkbench() {
               ))}
               {clin.parsed_sigs.map((s, i) => (
                 <div key={i} className="lr" style={{ gridTemplateColumns: "minmax(0, 1fr) 180px" }}>
-                  <span className="t-sm trunc">{s.raw}</span>
+                  <span className="t-sm trunc" dir="auto">{s.raw}</span>
                   <span className="mono t-mono-sm i2">{s.dose ?? "?"} {s.unit ?? ""} · {s.route ?? "unspecified"} · {s.frequency_per_day ?? "?"}/d</span>
                 </div>
               ))}

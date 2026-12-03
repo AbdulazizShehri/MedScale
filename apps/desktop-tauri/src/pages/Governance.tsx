@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useApp } from "../lib/app";
+import { inPrivateStatusText, t, type Locale, type WebViewInPrivateInfo } from "../lib/i18n";
 import { call, useAction, useCommand, type CmdError } from "../lib/ipc";
 import { ProjectScope } from "../components/project";
 import { MOD } from "../components/shell";
@@ -552,18 +553,21 @@ type McpPolicyVm = {
 };
 
 function InteropMcpWorkbench() {
+  const { locale } = useApp();
   const [op, setOp] = useState("fhir_deidentify");
   const [endpoint, setEndpoint] = useState("https://169.254.169.254/latest");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<CmdError | null>(null);
+  const [interopBusy, setInteropBusy] = useState(false);
+  const [interopErr, setInteropErr] = useState<CmdError | null>(null);
   const [res, setRes] = useState<InteropVm | null>(null);
+  const [mcpBusy, setMcpBusy] = useState(false);
+  const [mcpErr, setMcpErr] = useState<CmdError | null>(null);
   const [mcpRes, setMcpRes] = useState<McpPolicyVm | null>(null);
 
   async function runInterop(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setErr(null);
+    if (interopBusy) return;
+    setInteropBusy(true);
+    setInteropErr(null);
     try {
       const request =
         op === "hl7v2_redact"
@@ -642,17 +646,18 @@ function InteropMcpWorkbench() {
       const out = await call<InteropVm>("interop_v4_process", { request });
       setRes(out);
     } catch (x) {
-      setErr(x as CmdError);
+      setInteropErr(x as CmdError);
       setRes(null);
     } finally {
-      setBusy(false);
+      setInteropBusy(false);
     }
   }
 
-  async function verifyEndpoint() {
-    if (busy) return;
-    setBusy(true);
-    setErr(null);
+  async function verifyEndpoint(e: FormEvent) {
+    e.preventDefault();
+    if (mcpBusy) return;
+    setMcpBusy(true);
+    setMcpErr(null);
     try {
       const out = await call<McpPolicyVm>("mcp_v4_policy_check", {
         request: {
@@ -664,58 +669,51 @@ function InteropMcpWorkbench() {
       });
       setMcpRes(out);
     } catch (x) {
-      setErr(x as CmdError);
+      setMcpErr(x as CmdError);
     } finally {
-      setBusy(false);
+      setMcpBusy(false);
     }
   }
 
   async function listMcpTools() {
-    if (busy) return;
-    setBusy(true);
-    setErr(null);
+    if (mcpBusy) return;
+    setMcpBusy(true);
+    setMcpErr(null);
     try {
       const out = await call<McpPolicyVm>("mcp_v4_policy_check", {
         request: { operation: "list_tools" },
       });
       setMcpRes(out);
     } catch (x) {
-      setErr(x as CmdError);
+      setMcpErr(x as CmdError);
     } finally {
-      setBusy(false);
+      setMcpBusy(false);
     }
   }
 
   return (
     <Section title="Healthcare interchange & endpoint guard">
-      <div className="stack" style={{ gap: 12 }}>
+      <div className="grid-2" style={{ gap: 14, alignItems: "start" }}>
         <form onSubmit={runInterop} className="viz-frame stack" style={{ gap: 10 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "240px minmax(0, 1fr)", gap: 10 }}>
-            <div>
-              <label className="lbl" htmlFor="io-op">Interchange operation</label>
-              <select id="io-op" value={op} onChange={(e) => setOp(e.target.value)} style={{ width: "100%" }}>
-                <option value="fhir_deidentify">FHIR $de-identify (R4)</option>
-                <option value="fhir_r5_deidentify">FHIR $de-identify (R5)</option>
-                <option value="fhir_bulk_ndjson">FHIR Bulk NDJSON scrub</option>
-                <option value="fhir_integrity">FHIR bundle integrity</option>
-                <option value="smart_audit">SMART least-privilege audit</option>
-                <option value="hl7v2_redact">HL7v2 pipe-segment redaction</option>
-                <option value="dhis2_project">DHIS2 small-cell projection (&lt;5)</option>
-                <option value="openehr_scrub">openEHR composition scrub</option>
-                <option value="omop_project">OMOP CDM v5.4 Safe Harbor projection</option>
-              </select>
-            </div>
-            <div>
-              <label className="lbl" htmlFor="mcp-ep">MCP upstream endpoint (SSRF guard)</label>
-              <input id="mcp-ep" value={endpoint} maxLength={512} onChange={(e) => setEndpoint(e.target.value)} style={{ width: "100%" }} />
-            </div>
+          <div className="t-h3">{t(locale, "interopSectionTitle")}</div>
+          <div>
+            <label className="lbl" htmlFor="io-op">Interchange operation</label>
+            <select id="io-op" value={op} onChange={(e) => setOp(e.target.value)} style={{ width: "100%" }}>
+              <option value="fhir_deidentify">FHIR $de-identify (R4)</option>
+              <option value="fhir_r5_deidentify">FHIR $de-identify (R5)</option>
+              <option value="fhir_bulk_ndjson">FHIR Bulk NDJSON scrub</option>
+              <option value="fhir_integrity">FHIR bundle integrity</option>
+              <option value="smart_audit">SMART least-privilege audit</option>
+              <option value="hl7v2_redact">HL7v2 pipe-segment redaction</option>
+              <option value="dhis2_project">DHIS2 small-cell projection (&lt;5)</option>
+              <option value="openehr_scrub">openEHR composition scrub</option>
+              <option value="omop_project">OMOP CDM v5.4 Safe Harbor projection</option>
+            </select>
           </div>
           <div className="row-gap" style={{ gap: 10, flexWrap: "wrap" }}>
-            <button type="submit" className="btn btn-s" disabled={busy}>{busy ? <><Glyph kind="running" />Running</> : "Run interop gate"}</button>
-            <button type="button" className="btn btn-g" disabled={busy} onClick={() => void verifyEndpoint()}>Check SSRF policy</button>
-            <button type="button" className="btn btn-g" disabled={busy} onClick={() => void listMcpTools()}>List 15 MCP tools</button>
+            <button type="submit" className="btn btn-s" disabled={interopBusy}>{interopBusy ? <><Glyph kind="running" />Running</> : "Run interop gate"}</button>
           </div>
-          {err && <ErrorState error={err} />}
+          {interopErr && <ErrorState error={interopErr} />}
           {res && (
             <div className="stack" style={{ gap: 6, paddingTop: 6, borderTop: "1px solid var(--line-subtle)" }}>
               <Ledger items={[
@@ -727,14 +725,27 @@ function InteropMcpWorkbench() {
               <Disclosure summary="Interop result payload"><pre className="pre">{JSON.stringify(res.result, null, 2)}</pre></Disclosure>
             </div>
           )}
+        </form>
+
+        <form onSubmit={verifyEndpoint} className="viz-frame stack" style={{ gap: 10 }}>
+          <div className="t-h3">{t(locale, "mcpPolicySectionTitle")}</div>
+          <div>
+            <label className="lbl" htmlFor="mcp-ep">MCP upstream endpoint (SSRF guard)</label>
+            <input id="mcp-ep" value={endpoint} maxLength={512} onChange={(e) => setEndpoint(e.target.value)} style={{ width: "100%" }} />
+          </div>
+          <div className="row-gap" style={{ gap: 10, flexWrap: "wrap" }}>
+            <button type="submit" className="btn btn-s" disabled={mcpBusy}>Check SSRF policy</button>
+            <button type="button" className="btn btn-g" disabled={mcpBusy} onClick={() => void listMcpTools()}>List 15 MCP tools</button>
+          </div>
+          {mcpErr && <ErrorState error={mcpErr} />}
           {mcpRes && (
             <div className="stack" style={{ gap: 6, paddingTop: 6, borderTop: "1px solid var(--line-subtle)" }}>
               <Ledger items={[
                 { k: "endpoint_policy", v: <Status kind={mcpRes.allowed ? "available" : "blocked"} weight="strong">{mcpRes.allowed ? "Allowed" : "Blocked"}</Status> },
                 { k: "operation", v: mcpRes.operation, mono: true },
               ]} />
-                <p className="t-sm i3">{String(mcpRes.result.reason ?? (Array.isArray(mcpRes.result.tools) ? `${mcpRes.result.tools.length} governed MCP tools registered locally.` : "Endpoint satisfies HTTPS allowlist and non-private DNS check."))}</p>
-                {Array.isArray(mcpRes.result.tools) && <Disclosure summary="MCP tool registry & consent posture"><pre className="pre">{JSON.stringify(mcpRes.result.tools, null, 2)}</pre></Disclosure>}
+              <p className="t-sm i3">{String(mcpRes.result.reason ?? (Array.isArray(mcpRes.result.tools) ? `${mcpRes.result.tools.length} governed MCP tools registered locally.` : "Endpoint satisfies HTTPS allowlist and non-private DNS check."))}</p>
+              {Array.isArray(mcpRes.result.tools) && <Disclosure summary="MCP tool registry & consent posture"><pre className="pre">{JSON.stringify(mcpRes.result.tools, null, 2)}</pre></Disclosure>}
             </div>
           )}
         </form>
@@ -768,17 +779,18 @@ export function Integrations() {
 /* ───────────────────────────── Settings ───────────────────────────── */
 // Module scope: a component defined during render remounts on every state
 // change, which drops keyboard focus to the document body.
-function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: T[]; onChange: (v: T) => void; label: string }) {
+function Seg<T extends string>({ value, options, labels, onChange, label }: { value: T; options: T[]; labels?: Partial<Record<T, string>>; onChange: (v: T) => void; label: string }) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
       className="seg"
       onKeyDown={(e) => {
+        const rtl = document.documentElement.dir === "rtl";
         const idx = options.indexOf(value);
         let nextIdx = -1;
-        if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = (idx + 1) % options.length;
-        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = (idx - 1 + options.length) % options.length;
+        if (e.key === (rtl ? "ArrowLeft" : "ArrowRight") || e.key === "ArrowDown") nextIdx = (idx + 1) % options.length;
+        else if (e.key === (rtl ? "ArrowRight" : "ArrowLeft") || e.key === "ArrowUp") nextIdx = (idx - 1 + options.length) % options.length;
         if (nextIdx >= 0) {
           e.preventDefault();
           onChange(options[nextIdx]!);
@@ -788,7 +800,7 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
     >
       {options.map((o) => (
         <button key={o} type="button" role="radio" aria-checked={value === o} tabIndex={value === o ? 0 : -1} onClick={() => onChange(o)}>
-          {o[0]!.toUpperCase() + o.slice(1)}
+          {labels?.[o] ?? (o[0]!.toUpperCase() + o.slice(1))}
         </button>
       ))}
     </div>
@@ -971,16 +983,16 @@ function VaultKeys() {
 }
 
 export function Settings() {
-  const { theme, setTheme, density, setDensity, ws, lock, vaultClosed } = useApp();
+  const { theme, setTheme, density, setDensity, locale, setLocale, ws, lock, vaultClosed } = useApp();
   const gov = useCommand<Gov>(ws?.open ? "governance_overview" : null);
   const [activeSec, setActiveSec] = useState("set-appearance");
 
   const sections: Array<[string, string]> = [
-    ["set-appearance", "Appearance"],
-    ["set-workspace", "Workspace"],
-    ...(ws?.workspace?.kind === "encrypted" ? [["set-recovery", "Crash recovery"] as [string, string]] : []),
-    ...(gov.state.status === "ready" ? [["set-privacy", "Privacy & network"] as [string, string], ["set-qualification", "Qualification"] as [string, string]] : []),
-    ["set-keyboard", "Keyboard"],
+    ["set-appearance", t(locale, "appearance")],
+    ["set-workspace", t(locale, "workspace")],
+    ...(ws?.workspace?.kind === "encrypted" ? [["set-recovery", t(locale, "crashRecovery")] as [string, string]] : []),
+    ...(gov.state.status === "ready" ? [["set-privacy", t(locale, "privacyAndNetwork")] as [string, string], ["set-qualification", t(locale, "qualification")] as [string, string]] : []),
+    ["set-keyboard", t(locale, "keyboard")],
   ];
 
   const sectionIds = sections.map(([id]) => id).join(",");
@@ -1001,7 +1013,7 @@ export function Settings() {
 
   return (
     <div className="pane">
-      <PageHead title="Settings" sub="Read-only facts are shown as status. Anything you can change is a control." />
+      <PageHead title={t(locale, "settingsTitle")} sub={t(locale, "settingsSub")} />
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Settings sections">
           {sections.map(([id, label]) => (
@@ -1022,42 +1034,50 @@ export function Settings() {
           ))}
         </nav>
         <div className="settings-body">
-          <div id="set-appearance" role="region" aria-label="Appearance" tabIndex={-1} onFocus={() => setActiveSec("set-appearance")}>
-            <Section title="Appearance">
-              <SettingRow label="Theme" detail="Saved on this device. Also available from the command palette."><Seg label="Theme" value={theme} options={["dark", "light"]} onChange={setTheme} /></SettingRow>
-              <SettingRow label="Density" detail="Compact tightens rows, padding and gaps. Type size does not change."><Seg label="Density" value={density} options={["standard", "compact"]} onChange={setDensity} /></SettingRow>
-              <SettingRow label="Reduce motion" detail="Follows the operating system. State changes stay immediate."><Status kind="available">Follows system</Status></SettingRow>
+          <div id="set-appearance" role="region" aria-label={t(locale, "appearance")} tabIndex={-1} onFocus={() => setActiveSec("set-appearance")}>
+            <Section title={t(locale, "appearance")}>
+              <SettingRow label={t(locale, "themeLabel")} detail={t(locale, "themeDetail")}><Seg label={t(locale, "themeLabel")} value={theme} options={["dark", "light"]} onChange={setTheme} /></SettingRow>
+              <SettingRow label={t(locale, "densityLabel")} detail={t(locale, "densityDetail")}><Seg label={t(locale, "densityLabel")} value={density} options={["standard", "compact"]} onChange={setDensity} /></SettingRow>
+              <SettingRow label={t(locale, "languageLabel")} detail={t(locale, "languageDetail")}>
+                <Seg<Locale> label={t(locale, "languageLabel")} value={locale} options={["en", "ar"]} labels={{ en: t(locale, "englishOption"), ar: t(locale, "arabicOption") }} onChange={setLocale} />
+              </SettingRow>
+              <SettingRow label={t(locale, "webviewPrivacyLabel")} detail={t(locale, "webviewPrivacyDetail")}>
+                <Status kind={ws?.webview_inprivate?.active ? "available" : ws?.webview_inprivate?.configured ? "pending" : "limited"} weight="strong">
+                  {inPrivateStatusText(locale, ws?.webview_inprivate)}
+                </Status>
+              </SettingRow>
+              <SettingRow label={t(locale, "reduceMotionLabel")} detail="Follows the operating system. State changes stay immediate."><Status kind="available">{t(locale, "followsSystem")}</Status></SettingRow>
             </Section>
           </div>
-          <div id="set-workspace" role="region" aria-label="Workspace" tabIndex={-1} onFocus={() => setActiveSec("set-workspace")}>
-            <Section title="Workspace">
+          <div id="set-workspace" role="region" aria-label={t(locale, "workspace")} tabIndex={-1} onFocus={() => setActiveSec("set-workspace")}>
+            <Section title={t(locale, "workspace")}>
               <SettingRow label="Open workspace" detail={ws?.workspace ? `${ws.workspace.subjects} subjects · ${ws.workspace.sources} sources promoted by this desktop` : "No vault is open."}>
                 {ws?.workspace ? <span className="mono" style={{ fontSize: 12 }}>{ws.workspace.vault_id}</span> : <Status kind="unavailable">None</Status>}
               </SettingRow>
               {ws?.workspace?.kind === "encrypted" && <SettingRow label="Clinical ingest" detail="FHIR imports, the patient list, projects, data, analytics and collaboration stay sealed in this vault. Real patient data is still not authorized: use synthetic or permitted test data only."><Status kind="limited">Synthetic or test data only</Status></SettingRow>}
               {ws?.workspace?.kind === "encrypted" && <VaultKeys />}
               {ws?.encrypted_vault_exists && <BackupRow onLocked={() => void vaultClosed()} />}
-              <SettingRow label="Lock workspace" detail="Closes the vault and releases keys from memory.">
-                <span className="row-gap" style={{ gap: 8 }}><button type="button" className="btn btn-s" onClick={() => void lock()} disabled={!ws?.open}>Lock now</button><span className="kbd">{MOD} Shift L</span></span>
+              <SettingRow label={t(locale, "lockWorkspace")} detail="Closes the vault and releases keys from memory.">
+                <span className="row-gap" style={{ gap: 8 }}><button type="button" className="btn btn-s" onClick={() => void lock()} disabled={!ws?.open}>{t(locale, "lockNow")}</button><span className="kbd">{MOD} Shift L</span></span>
               </SettingRow>
             </Section>
           </div>
           {ws?.workspace?.kind === "encrypted" && (
-            <div id="set-recovery" role="region" aria-label="Crash recovery" tabIndex={-1} onFocus={() => setActiveSec("set-recovery")}>
+            <div id="set-recovery" role="region" aria-label={t(locale, "crashRecovery")} tabIndex={-1} onFocus={() => setActiveSec("set-recovery")}>
               <RecoveryKept onRestored={() => void vaultClosed()} />
             </div>
           )}
           {gov.state.status === "ready" && <>
-            <div id="set-privacy" role="region" aria-label="Privacy and network" tabIndex={-1} onFocus={() => setActiveSec("set-privacy")}>
-              <Section title="Privacy & network"><RowList rows={gov.state.data.settings_rows.filter((r) => !/release|accessib/i.test(r.label))} /></Section>
+            <div id="set-privacy" role="region" aria-label={t(locale, "privacyAndNetwork")} tabIndex={-1} onFocus={() => setActiveSec("set-privacy")}>
+              <Section title={t(locale, "privacyAndNetwork")}><RowList rows={gov.state.data.settings_rows.filter((r) => !/release|accessib/i.test(r.label))} /></Section>
             </div>
-            <div id="set-qualification" role="region" aria-label="Qualification" tabIndex={-1} onFocus={() => setActiveSec("set-qualification")}>
-              <Section title="Qualification" count="read-only"><RowList rows={gov.state.data.settings_rows.filter((r) => /release|accessib/i.test(r.label))} /><p className="t-sm i3" style={{ marginTop: 10 }}>{gov.state.data.missing_release_evidence}</p></Section>
+            <div id="set-qualification" role="region" aria-label={t(locale, "qualification")} tabIndex={-1} onFocus={() => setActiveSec("set-qualification")}>
+              <Section title={t(locale, "qualification")} count="read-only"><RowList rows={gov.state.data.settings_rows.filter((r) => /release|accessib/i.test(r.label))} /><p className="t-sm i3" style={{ marginTop: 10 }}>{gov.state.data.missing_release_evidence}</p></Section>
             </div>
           </>}
           {gov.state.status === "error" && <ErrorState error={gov.state.error} onRetry={gov.reload} />}
-          <div id="set-keyboard" role="region" aria-label="Keyboard shortcuts" tabIndex={-1} onFocus={() => setActiveSec("set-keyboard")}>
-            <Section title="Keyboard">
+          <div id="set-keyboard" role="region" aria-label={t(locale, "keyboard")} tabIndex={-1} onFocus={() => setActiveSec("set-keyboard")}>
+            <Section title={t(locale, "keyboard")}>
               <KV keyWidth={160} rows={[
                 ["Command palette", <span className="row-gap" style={{ gap: 8 }}><span className="kbd">{MOD} K</span><span className="i2">Search routes or run a workspace action</span></span>],
                 ["Sidebar", <span className="row-gap" style={{ gap: 8 }}><span className="kbd">{MOD} B</span><span className="i2">Collapse or expand navigation rail</span></span>],
@@ -1077,15 +1097,16 @@ export function Settings() {
 }
 
 /* ───────────────────────────── About ───────────────────────────── */
-type AboutVm = { product: string; tagline: string; version: string; shell: string; core: string; local_only: boolean; network_default_deny: boolean; license: string; build_profile: string; target: string; release_ready: boolean };
+type AboutVm = { product: string; tagline: string; version: string; shell: string; core: string; local_only: boolean; network_default_deny: boolean; license: string; build_profile: string; target: string; release_ready: boolean; webview_inprivate?: WebViewInPrivateInfo | null };
 
 export function About() {
-  const { ws } = useApp();
+  const { ws, locale } = useApp();
   const { state, reload } = useCommand<AboutVm>("about_info");
   if (state.status === "loading") return <div className="pane"><Skeleton /></div>;
   if (state.status === "error") return <div className="pane"><ErrorState error={state.error} onRetry={reload} /></div>;
   const a = state.data;
   const isSynthetic = ws?.workspace?.kind !== "encrypted";
+  const inprivate = a.webview_inprivate ?? ws?.webview_inprivate;
   return (
     <div className="pane">
       <div style={{ maxWidth: 980 }} className="stack">
@@ -1097,8 +1118,8 @@ export function About() {
         </div>
         <div className="grid-2">
           <Section n="01" title="Build"><KV keyWidth={110} rows={[["version", <span className="mono t-mono-sm">{a.version}</span>], ["profile", <span className="mono t-mono-sm">{a.build_profile}</span>], ["target", <span className="mono t-mono-sm">{a.target}</span>], ["license", <span className="mono t-mono-sm">{a.license}</span>], ["build status", a.release_ready ? <Status kind="available">Release qualified</Status> : <Status kind="limited">Beta build · not clinically validated</Status>]]} /></Section>
-          <Section n="02" title="Local runtime"><KV keyWidth={110} rows={[["shell", a.shell], ["core", a.core], ["network", <Status kind={a.network_default_deny ? "blocked" : "unknown"}>{a.network_default_deny ? "Default deny" : "Not verified"}</Status>], ["locality", <Status kind={a.local_only ? "available" : "unknown"}>{a.local_only ? "Local only" : "Unknown"}</Status>]]} /></Section>
-          <Section n="03" title="Licenses"><KV keyWidth={110} rows={[["MedScale", <span className="mono t-mono-sm">Apache-2.0</span>], ["Inter", <span className="mono t-mono-sm">OFL-1.1</span>], ["JetBrains Mono", <span className="mono t-mono-sm">OFL-1.1</span>], ["third party", "Bundled third-party license notices"]]} /></Section>
+          <Section n="02" title="Local runtime"><KV keyWidth={110} rows={[["shell", a.shell], ["core", a.core], ["webview", <Status kind={inprivate?.active ? "available" : inprivate?.configured ? "pending" : "limited"}>{inPrivateStatusText(locale, inprivate)}</Status>], ["network", <Status kind={a.network_default_deny ? "blocked" : "unknown"}>{a.network_default_deny ? "Default deny" : "Not verified"}</Status>], ["locality", <Status kind={a.local_only ? "available" : "unknown"}>{a.local_only ? "Local only" : "Unknown"}</Status>]]} /></Section>
+          <Section n="03" title="Licenses"><KV keyWidth={110} rows={[["MedScale", <span className="mono t-mono-sm">Apache-2.0</span>], ["Inter", <span className="mono t-mono-sm">OFL-1.1</span>], ["Noto Sans Arabic", <span className="mono t-mono-sm">OFL-1.1</span>], ["JetBrains Mono", <span className="mono t-mono-sm">OFL-1.1</span>], ["third party", "Bundled third-party license notices"]]} /></Section>
           <Section n="04" title="Provenance"><KV keyWidth={110} rows={[["dependencies", "Audited open-source dependency policy"], ["signing", <Status kind="pending">Not claimed</Status>], ["clinical use", <Status kind="blocked">Not authorized · synthetic only</Status>]]} /></Section>
         </div>
         {isSynthetic ? (

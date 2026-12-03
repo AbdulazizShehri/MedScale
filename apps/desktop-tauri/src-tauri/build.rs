@@ -154,6 +154,8 @@ fn main() {
             "audio_model_download_cancel",
             "audio_model_activate_existing",
             "audio_model_remove",
+            "audio_model_storage",
+            "audio_model_sweep_partials",
             "audio_admit_asr_pack",
             "audio_import_wav",
             "audio_transcribe",

@@ -22,6 +22,19 @@ use crate::host::{self, CmdError, CmdResult, Host, ONNX_FIXTURE_PACK, State};
 pub fn models_overview(host: tauri::State<'_, Host>) -> CmdResult<Value> {
     let mut state = lock(&host)?;
     let vm = ProductIntelligenceVm::from_session(state.packs()?)?;
+    let probe = state
+        .data_dir()
+        .map(std::path::Path::to_path_buf)
+        .unwrap_or_else(|_| std::path::PathBuf::from("."));
+    let host_hardware = medscale_pack::detect_host_preflight_context(&probe)
+        .ok()
+        .map(|(available_ram_mb, free_disk_mb, tier)| {
+            json!({
+                "available_ram_mb": available_ram_mb,
+                "free_disk_mb": free_disk_mb,
+                "device_tier": tier.as_str(),
+            })
+        });
     Ok(json!({
         "model_runtime_summary": vm.model_runtime_summary,
         "model_runtime_boundary": vm.model_runtime_boundary,
@@ -29,6 +42,7 @@ pub fn models_overview(host: tauri::State<'_, Host>) -> CmdResult<Value> {
         "model_inventory_summary": vm.model_inventory_summary,
         "reference_baseline": vm.reference_baseline,
         "competitive_summary": vm.competitive_summary,
+        "host_hardware": host_hardware,
         "models": vm.models.iter().map(|m| crate::obj!(m => scope, task, model, source, runtime, device, trust, benchmark, digest, state)).collect::<Vec<_>>(),
         "evidence": vm.evidence.iter().map(|e| crate::obj!(e => capability, medscale, reference, verdict, evidence, limitations)).collect::<Vec<_>>(),
     }))
@@ -113,6 +127,7 @@ pub fn models_catalog(
     text: Option<String>,
     task: Option<String>,
     family: Option<String>,
+    language: Option<String>,
     format: Option<String>,
     status: Option<String>,
     offset: Option<u32>,
@@ -128,6 +143,7 @@ pub fn models_catalog(
             text: filter(text)?,
             task: filter(task)?,
             family: filter(family)?,
+            language: filter(language)?,
             format: filter(format)?,
             status: filter(status)?,
             offset: offset.unwrap_or(0),
@@ -246,13 +262,13 @@ pub fn models_preflight(
         .filter(|t| !t.trim().is_empty())
         .map(|t| host::bounded_text(&t, 32))
         .transpose()?
-        .unwrap_or_else(|| "laptop".to_owned());
+        .unwrap_or_else(|| "auto".to_owned());
     let ram = available_ram_mb
-        .filter(|v| v.is_finite() && *v >= 0.0)
-        .unwrap_or(16_384.0);
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .unwrap_or(0.0);
     let disk = free_disk_mb
-        .filter(|v| v.is_finite() && *v >= 0.0)
-        .unwrap_or(20_480.0);
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .unwrap_or(0.0);
     let mut state = lock(&host)?;
     let snapshot_path = catalog_path(&state)?;
     let source = bundled_catalog_source()?;
@@ -1301,6 +1317,16 @@ pub fn audio_model_activate_existing(
 #[tauri::command(async)]
 pub fn audio_model_remove(host: tauri::State<'_, Host>, model_id: String) -> CmdResult<Value> {
     crate::audio_model_manager::remove_saved_model(&host, &model_id)
+}
+
+#[tauri::command(async)]
+pub fn audio_model_storage(host: tauri::State<'_, Host>) -> CmdResult<Value> {
+    crate::audio_model_manager::storage_summary(&host)
+}
+
+#[tauri::command(async)]
+pub fn audio_model_sweep_partials(host: tauri::State<'_, Host>) -> CmdResult<Value> {
+    crate::audio_model_manager::sweep_partials(&host)
 }
 
 /// Admits an Audio Pack folder (Spec 106) and installs its Whisper engine

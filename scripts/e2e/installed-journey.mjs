@@ -448,6 +448,8 @@ async function main() {
   });
   await step("encrypted-vault-unlocks-after-restart", async () => {
     await launch(installed.exe);
+    await waitForText(/Unlock workspace|Set up or unlock encrypted vault/, 60000);
+    await recordInPrivate("encrypted-unlock");
     await unlock();
     await nav("Projects");
     await waitForText(VAULT_PROJECT, 30000);
@@ -513,10 +515,17 @@ async function main() {
   await step("reinstall-opens-the-same-vault", async () => {
     installed = install();
     await launch(installed.exe);
+    await waitForText(/Unlock workspace|Set up or unlock encrypted vault/, 60000);
+    await recordInPrivate("reinstall-unlock");
     await unlock();
     await nav("Projects");
     await waitForText(VAULT_PROJECT, 30000);
     await closeWindow();
+  });
+  await step("inprivate-verified-every-launch", async () => {
+    if (report.inprivate_by_launch.length < 7 || report.inprivate_by_launch.some((entry) => entry.inprivate !== true)) {
+      throw new Error(`WebView InPrivate mode not active across all launches: ${JSON.stringify(report.inprivate_by_launch)}`);
+    }
   });
   await step("final-uninstall", () => uninstall(installed));
 }

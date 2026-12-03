@@ -21,6 +21,26 @@ mod instance_lock;
 mod navigation_policy;
 mod startup_failure;
 mod synthesis;
+mod webview_privacy;
+
+fn startup_init_script(prefs: &host::SavedUiPrefs) -> String {
+    let mut lines = vec!["(function(){var r=document.documentElement;if(!r)return;".to_owned()];
+    if let Some(theme) = prefs.theme.as_deref() {
+        lines.push(format!("r.dataset.theme={};", serde_json::json!(theme)));
+    }
+    if let Some(density) = prefs.density.as_deref() {
+        lines.push(format!("r.dataset.density={};", serde_json::json!(density)));
+    }
+    let locale = prefs.locale.as_deref().unwrap_or("en");
+    let dir = if locale == "ar" { "rtl" } else { "ltr" };
+    lines.push(format!(
+        "r.lang={};r.dir={};",
+        serde_json::json!(locale),
+        serde_json::json!(dir)
+    ));
+    lines.push("})();".to_owned());
+    lines.concat()
+}
 
 #[cfg(test)]
 mod feature_tests;
@@ -158,6 +178,8 @@ fn presentation_builder<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri:
             cmd_ops::audio_model_download_cancel,
             cmd_ops::audio_model_activate_existing,
             cmd_ops::audio_model_remove,
+            cmd_ops::audio_model_storage,
+            cmd_ops::audio_model_sweep_partials,
             cmd_ops::audio_admit_asr_pack,
             cmd_ops::audio_import_wav,
             cmd_ops::audio_transcribe,
@@ -189,6 +211,9 @@ fn main() {
                     }
                 }
             }
+            host::remove_legacy_fixture_staging(&data_dir);
+            audio_model_manager::sweep_idle_partials(&data_dir);
+            let startup_prefs = host::read_saved_ui_prefs(&data_dir);
             if let Ok(mut state) = app.state::<host::Host>().state.lock() {
                 state.data_dir = Some(data_dir);
             }
@@ -199,6 +224,16 @@ fn main() {
                 .first()
                 .ok_or("missing main window")?;
             let builder = tauri::WebviewWindowBuilder::from_config(app, config)?;
+            let builder = match startup_prefs.theme.as_deref() {
+                Some("light") => builder
+                    .theme(Some(tauri::Theme::Light))
+                    .background_color(tauri::webview::Color(244, 244, 243, 255)),
+                Some("dark") => builder
+                    .theme(Some(tauri::Theme::Dark))
+                    .background_color(tauri::webview::Color(0, 0, 0, 255)),
+                _ => builder,
+            };
+            let builder = builder.initialization_script(startup_init_script(&startup_prefs));
             // Test-only: the E2E build exposes WebView2's remote-debugging
             // port to Edge WebDriver (wry's default flags are kept). Release
             // builds never enable `e2e-webdriver`.
@@ -214,14 +249,19 @@ fn main() {
             let builder = builder.additional_browser_args(
                 "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,AutofillServerCommunication,OptimizationHints,Translate --disable-background-networking --disable-component-update --disable-domain-reliability --disable-sync --no-pings",
             );
-            builder
+            let privacy_tracker = std::sync::Arc::clone(&app.state::<host::Host>().webview_privacy);
+            let page_tracker = std::sync::Arc::clone(&privacy_tracker);
+            let window = builder
                 .on_navigation(|url| {
                     navigation_policy::is_local_application_url(url, cfg!(debug_assertions))
                 })
                 .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
-                .on_page_load(|_, payload| {
+                .on_page_load(move |page_window, payload| {
                     if payload.event() == tauri::webview::PageLoadEvent::Finished {
                         startup_failure::mark_ready();
+                        if page_tracker.get() == webview_privacy::InPrivateVerification::Pending {
+                            webview_privacy::verify_window(&page_window, &page_tracker);
+                        }
                     }
                 })
                 // InPrivate keeps no browsing state on disk. The test-only
@@ -230,6 +270,7 @@ fn main() {
                 // builds never enable that feature.
                 .incognito(!cfg!(feature = "e2e-webdriver"))
                 .build()?;
+            webview_privacy::verify_window(&window, &privacy_tracker);
             Ok(())
         })
         .build(tauri::generate_context!())

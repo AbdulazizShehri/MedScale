@@ -40,17 +40,26 @@ const cov = (s: string) => COVERAGE[s] ?? { glyph: "unknown" as GlyphKind, label
 
 const FHIR_LABELS: Record<string, string> = {
   "patient.birthDate": "Birth date",
+  "patient.name": "Full name",
   "patient.name.family": "Family name",
   "patient.name.given": "Given name",
   "patient.gender": "Gender",
   "condition.clinicalStatus": "Condition status",
+  "condition.verificationStatus": "Verification status",
   "condition.code": "Condition code",
   "condition.onsetDateTime": "Condition onset",
+  "condition.recordedDate": "Recorded date",
   "observation.code": "Observation",
+  "observation.status": "Observation status",
   "observation.effective": "Recorded date",
+  "observation.effectiveDateTime": "Recorded date",
+  "observation.issued": "Issued date",
   "observation.valueQuantity": "Measured value",
+  "observation.valueString": "Reported value",
   "medication.code": "Medication",
   "medicationRequest.status": "Medication status",
+  "medicationRequest.intent": "Medication intent",
+  "medicationRequest.medicationCodeableConcept": "Medication",
 };
 
 function labelForField(key: string): string {
@@ -143,12 +152,12 @@ export function Patients() {
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       <span className={`mg ${isSynthetic ? "syn" : ""}`} title={isSynthetic ? "Synthetic subject" : "Vault subject"}><span>{initials(r.display_name)}</span></span>
                       <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                        <span className="pname trunc">{r.display_name}</span>
+                        <span className="pname trunc" dir="auto">{r.display_name}</span>
                         <span className="mono t-mono-sm i3 trunc">{r.subject_ref}</span>
                       </div>
                     </div>
                   </td>
-                  <td className="col-p2 t-sm i2"><span className="trunc">{r.condition_summary}</span></td>
+                  <td className="col-p2 t-sm i2"><span className="trunc" dir="auto">{r.condition_summary}</span></td>
                   <td><CoverageStrip slots={r.coverage_slots} /></td>
                   <td className="col-p3 num mono t-mono-sm i2 tnum">{r.source_count}</td>
                   <td>{needsReview(r) ? <Status kind="needs-review">Needs review</Status> : <Status kind="present" weight="weak">Covered</Status>}</td>

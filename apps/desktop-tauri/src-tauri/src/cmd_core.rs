@@ -98,9 +98,14 @@ pub fn get_shell_status(host: tauri::State<'_, Host>) -> CmdResult<Value> {
 }
 
 #[tauri::command(async)]
-pub fn ui_prefs_set(host: tauri::State<'_, Host>, theme: String, density: String) -> CmdResult<()> {
+pub fn ui_prefs_set(
+    host: tauri::State<'_, Host>,
+    theme: String,
+    density: String,
+    locale: Option<String>,
+) -> CmdResult<()> {
     let state = lock(&host)?;
-    host::write_ui_prefs(state.data_dir()?, &theme, &density)
+    host::write_ui_prefs(state.data_dir()?, &theme, &density, locale.as_deref())
 }
 
 #[tauri::command(async)]
@@ -119,6 +124,7 @@ pub fn workspace_status(host: tauri::State<'_, Host>) -> CmdResult<Value> {
         "set_aside_exists": state.data_dir().map(host::set_aside_exists).unwrap_or(false),
         "sample_workspace_exists": state.data_dir().map(host::sample_workspace_exists).unwrap_or(false),
         "ui_prefs": state.data_dir().map(host::read_ui_prefs).unwrap_or(Value::Null),
+        "webview_inprivate": host.webview_privacy.snapshot(),
         "version": medscale_contracts::MEDSCALE_VERSION,
         "external_packs_allowed": host::EXTERNAL_PACKS_ALLOWED,
         "local_only": report.local_only,
@@ -746,6 +752,7 @@ pub fn about_info(host: tauri::State<'_, Host>) -> CmdResult<Value> {
         "build_profile": if cfg!(debug_assertions) { "debug" } else { "release" },
         // Qualification state comes from the Core doctor, never from the product name.
         "release_ready": report.release_qualification.release_ready,
+        "webview_inprivate": host.webview_privacy.snapshot(),
         "target": std::env::consts::OS.to_owned() + "-" + std::env::consts::ARCH,
     }))
 }

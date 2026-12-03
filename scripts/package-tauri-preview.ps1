@@ -63,7 +63,7 @@ No modification to those covered sources is made by MedScale.
 The original MPL license is included at licenses/MPL-2.0.txt.
 '@ | Set-Content -LiteralPath (Join-Path $taskPackageRoot 'MPL-SOURCE-NOTICE.txt') -Encoding utf8
 
-foreach ($taskFontLicense in @('Inter-OFL.txt','JetBrainsMono-OFL.txt')) {
+foreach ($taskFontLicense in @('Inter-OFL.txt','JetBrainsMono-OFL.txt','NotoSansArabic-OFL.txt')) {
     Copy-Item -LiteralPath (Join-Path $taskRepoRoot "assets/brand/fonts/$taskFontLicense") -Destination (Join-Path $taskPackageRoot 'licenses/fonts')
 }
 Copy-Item -LiteralPath (Join-Path $taskRepoRoot 'assets/brand/fonts/FONT_NOTICE.md') -Destination (Join-Path $taskPackageRoot 'licenses/fonts')

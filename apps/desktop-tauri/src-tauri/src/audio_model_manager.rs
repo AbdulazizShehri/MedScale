@@ -124,6 +124,7 @@ impl Model {
             // Never overwrite a pre-existing app-owned model directory, even
             // when its manifest is incomplete after a crash or disk failure.
             "cache_entry_exists": self.directory(data_dir).exists(),
+            "disk_bytes": dir_size_bytes(&self.directory(data_dir)),
             "installed": false,
         })
     }
@@ -757,6 +758,39 @@ fn set_progress(
 /// extra copy of a model. The instance lock and the coordinator mean nothing else
 /// can be downloading now, so any `.download-*` folder here is abandoned. Only
 /// real folders with that app-owned prefix go; a failure just leaves them.
+fn dir_size_bytes(path: &Path) -> u64 {
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return 0;
+    };
+    if meta.file_type().is_symlink() {
+        return 0;
+    }
+    if meta.is_file() {
+        return meta.len();
+    }
+    if !meta.is_dir() {
+        return 0;
+    }
+    let mut total = 0_u64;
+    let Ok(entries) = fs::read_dir(path) else {
+        return 0;
+    };
+    for entry in entries.flatten() {
+        let Ok(ft) = entry.file_type() else {
+            continue;
+        };
+        if ft.is_symlink() {
+            continue;
+        }
+        if ft.is_file() {
+            total = total.saturating_add(entry.metadata().map(|m| m.len()).unwrap_or(0));
+        } else if ft.is_dir() {
+            total = total.saturating_add(dir_size_bytes(&entry.path()));
+        }
+    }
+    total
+}
+
 fn sweep_interrupted_downloads(root: &Path) {
     let Ok(entries) = fs::read_dir(root) else {
         return;
@@ -766,11 +800,121 @@ fn sweep_interrupted_downloads(root: &Path) {
             .file_name()
             .to_str()
             .is_some_and(|name| name.starts_with(".download-"));
-        let is_folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
+        let is_folder = entry
+            .file_type()
+            .is_ok_and(|kind| kind.is_dir() && !kind.is_symlink());
         if is_stage && is_folder {
             let _ = fs::remove_dir_all(entry.path());
         }
     }
+}
+
+/// Startup housekeeping: removes abandoned `.download-*` staging folders inside `<data_dir>/audio-models`.
+pub fn sweep_idle_partials(data_dir: &Path) {
+    sweep_interrupted_downloads(&data_dir.join("audio-models"));
+}
+
+/// Reports local disk usage of installed Whisper models and orphaned `.download-*` staging folders.
+pub fn storage_summary(host: &Host) -> CmdResult<Value> {
+    let download_active = host
+        .model_download
+        .lock()
+        .map_err(|_| CmdError::unavailable("Unavailable: model download state"))?
+        .active;
+    let data_dir = {
+        let state = host
+            .state
+            .lock()
+            .map_err(|_| CmdError::new("internal", "Internal: host state lock poisoned"))?;
+        state.data_dir()?.to_path_buf()
+    };
+    let audio_root = data_dir.join("audio-models");
+    let mut models = Vec::with_capacity(MODELS.len());
+    let mut total_model_bytes = 0_u64;
+    for entry in MODELS {
+        let dir = entry.directory(&data_dir);
+        let bytes = dir_size_bytes(&dir);
+        total_model_bytes = total_model_bytes.saturating_add(bytes);
+        models.push(json!({
+            "id": entry.id,
+            "name": entry.name,
+            "disk_bytes": bytes,
+            "cache_entry_exists": dir.exists(),
+        }));
+    }
+    let mut partial_folders = 0_u64;
+    let mut partial_bytes = 0_u64;
+    if let Ok(entries) = fs::read_dir(&audio_root) {
+        for entry in entries.flatten() {
+            let is_stage = entry
+                .file_name()
+                .to_str()
+                .is_some_and(|name| name.starts_with(".download-"));
+            let is_folder = entry
+                .file_type()
+                .is_ok_and(|kind| kind.is_dir() && !kind.is_symlink());
+            if is_stage && is_folder {
+                partial_folders += 1;
+                partial_bytes = partial_bytes.saturating_add(dir_size_bytes(&entry.path()));
+            }
+        }
+    }
+    let free_bytes = fs2::available_space(&data_dir).unwrap_or(0);
+    Ok(json!({
+        "models": models,
+        "total_model_bytes": total_model_bytes,
+        "partial_folders": partial_folders,
+        "partial_bytes": partial_bytes,
+        "free_bytes": free_bytes,
+        "download_active": download_active,
+    }))
+}
+
+/// Removes orphaned `.download-*` staging directories when no Whisper download is running.
+pub fn sweep_partials(host: &Host) -> CmdResult<Value> {
+    let manager = host
+        .model_download
+        .lock()
+        .map_err(|_| CmdError::unavailable("Unavailable: model download state"))?;
+    if manager.active {
+        return Err(CmdError::new(
+            "conflict",
+            "Conflict: wait for or cancel the active model download first",
+        ));
+    }
+    let data_dir = {
+        let state = host
+            .state
+            .lock()
+            .map_err(|_| CmdError::new("internal", "Internal: host state lock poisoned"))?;
+        state.data_dir()?.to_path_buf()
+    };
+    let audio_root = data_dir.join("audio-models");
+    let mut removed_folders = 0_u64;
+    let mut freed_bytes = 0_u64;
+    if let Ok(entries) = fs::read_dir(&audio_root) {
+        for entry in entries.flatten() {
+            let is_stage = entry
+                .file_name()
+                .to_str()
+                .is_some_and(|name| name.starts_with(".download-"));
+            let is_folder = entry
+                .file_type()
+                .is_ok_and(|kind| kind.is_dir() && !kind.is_symlink());
+            if is_stage && is_folder {
+                let path = entry.path();
+                let bytes = dir_size_bytes(&path);
+                if fs::remove_dir_all(&path).is_ok() {
+                    removed_folders += 1;
+                    freed_bytes = freed_bytes.saturating_add(bytes);
+                }
+            }
+        }
+    }
+    Ok(json!({
+        "removed_folders": removed_folders,
+        "freed_bytes": freed_bytes,
+    }))
 }
 
 fn acquire(
@@ -1243,6 +1387,42 @@ mod acquisition_tests {
             |_| panic!("unexpected downloaded bytes"),
         );
         assert_eq!(result.unwrap_err(), "Download cancelled");
+    }
+
+    #[test]
+    fn storage_summary_and_sweep_partials_report_and_reclaim_orphans_without_touching_models() {
+        let data_dir = std::env::temp_dir().join(format!(
+            "medscale-audio-storage-sweep-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&data_dir);
+        let audio_root = data_dir.join("audio-models");
+        let saved = audio_root.join("whisper-tiny-en");
+        let partial = audio_root.join(".download-whisper-base-99999");
+        std::fs::create_dir_all(&saved).unwrap();
+        std::fs::create_dir_all(&partial).unwrap();
+        std::fs::write(saved.join("model.safetensors"), b"saved-bytes").unwrap();
+        std::fs::write(partial.join("model.safetensors"), b"partial-bytes-1234").unwrap();
+
+        let host = Host::default();
+        host.state.lock().unwrap().data_dir = Some(data_dir.clone());
+
+        let summary = storage_summary(&host).expect("storage summary");
+        assert_eq!(summary["total_model_bytes"], 11);
+        assert_eq!(summary["partial_folders"], 1);
+        assert_eq!(summary["partial_bytes"], 18);
+
+        let swept = sweep_partials(&host).expect("sweep partials");
+        assert_eq!(swept["removed_folders"], 1);
+        assert_eq!(swept["freed_bytes"], 18);
+        assert!(!partial.exists());
+        assert!(saved.join("model.safetensors").is_file());
+
+        let after = storage_summary(&host).expect("storage summary after sweep");
+        assert_eq!(after["partial_folders"], 0);
+        assert_eq!(after["partial_bytes"], 0);
+        assert_eq!(after["total_model_bytes"], 11);
+        let _ = std::fs::remove_dir_all(&data_dir);
     }
 }
 
