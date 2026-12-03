@@ -87,9 +87,10 @@ impl CmdError {
 pub fn sanitize_error_message(raw: &str) -> String {
     let trimmed = raw.trim();
     let lower = trimmed.to_ascii_lowercase();
-    let has_drive_path = lower.as_bytes().windows(3).any(|w| {
-        w[0].is_ascii_alphabetic() && w[1] == b':' && (w[2] == b'\\' || w[2] == b'/')
-    });
+    let has_drive_path = lower
+        .as_bytes()
+        .windows(3)
+        .any(|w| w[0].is_ascii_alphabetic() && w[1] == b':' && (w[2] == b'\\' || w[2] == b'/'));
     let leaks_path_or_os = has_drive_path
         || trimmed.contains("\\\\")
         || [
@@ -1432,9 +1433,7 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
             .open(&candidate)
         {
             Ok(file) => break (candidate, file),
-            Err(error)
-                if error.kind() == std::io::ErrorKind::AlreadyExists && attempts < 8 =>
-            {
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists && attempts < 8 => {
                 attempts += 1;
             }
             Err(error) => return Err(error),

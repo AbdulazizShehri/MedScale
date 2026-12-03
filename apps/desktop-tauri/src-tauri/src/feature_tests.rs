@@ -2605,9 +2605,7 @@ fn models_local_storage_sweep_and_remove_work_under_core_bounds() {
         &data_dir,
         false
     ));
-    assert!(
-        crate::cmd_ops::resolve_pack_storage_root(&data_dir, None, false).is_ok()
-    );
+    assert!(crate::cmd_ops::resolve_pack_storage_root(&data_dir, None, false).is_ok());
     assert!(
         crate::cmd_ops::validate_pack_removal_target(
             &data_dir,
