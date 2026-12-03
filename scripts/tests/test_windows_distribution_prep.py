@@ -303,6 +303,9 @@ def test_verify_signpath_readiness_and_ephemeral_ps1_guard() -> None:
     assert "GetProcessUserSid" in ps1
     assert "Stop-PackagedAppTree" in ps1
     assert "Test-MsixQualificationAcceptance" in ps1
+    assert "LocalPortableZipPath" in ps1
+    assert "MsixQuadVersion" in ps1
+    assert "Resolve-MsixPackageFromReceipt" in ps1
 
 
 def test_msix_qualification_helpers_powershell_matrix() -> None:
@@ -412,6 +415,69 @@ foreach ($m in $mutations) {
     $bad[$m.k] = $m.v
     $res = Test-MsixQualificationAcceptance -Report $bad
     if ($res.Passed) { throw "Acceptance gate unexpectedly passed when $($m.k)=$($m.v)" }
+}
+
+# 5. Dynamic portable zip, layout version, and receipt-based MSIX package resolution.
+$tmpRoot = Join-Path ([IO.Path]::GetTempPath()) ("msix-res-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+New-Item -ItemType Directory -Force -Path $tmpRoot | Out-Null
+try {
+    $dl = Resolve-MsixPortableZipAsset -ReleaseTag 'v0.1.0' -Version '0.1.0' -DownloadDir $tmpRoot
+    if ($dl.Mode -ne 'download' -or $dl.AssetName -ne 'MedScale_0.1.0_x64-portable.zip' -or $dl.Url -notmatch '/v0\.1\.0/MedScale_0\.1\.0_x64-portable\.zip$') {
+        throw "Unexpected remote portable zip resolution: $($dl | ConvertTo-Json -Compress)"
+    }
+    $localZip = Join-Path $tmpRoot 'MedScale_0.1.0_x64-portable.zip'
+    'zip' | Set-Content -LiteralPath $localZip -Encoding ASCII
+    $loc = Resolve-MsixPortableZipAsset -ReleaseTag 'v0.1.0' -Version '0.1.0-beta.1' -LocalPortableZipPath $localZip -DownloadDir $tmpRoot
+    if ($loc.Mode -ne 'local' -or $loc.Path -ne (Resolve-Path -LiteralPath $localZip).Path) {
+        throw "Unexpected local portable zip resolution: $($loc | ConvertTo-Json -Compress)"
+    }
+    if ((Resolve-MsixLayoutVersion -Version '0.1.0') -ne '0.1.0') { throw 'Default layout version mismatch' }
+    if ((Resolve-MsixLayoutVersion -Version '0.1.0' -MsixQuadVersion '0.1.0.2') -ne '0.1.0.2') { throw 'Quad override mismatch' }
+
+    $stageA = Join-Path (Join-Path $tmpRoot 'packA') 'stage'
+    New-Item -ItemType Directory -Force -Path $stageA | Out-Null
+    $msixA = Join-Path (Join-Path $tmpRoot 'packA') 'MedScale_0.1.0.2_x64.msix'
+    'msix' | Set-Content -LiteralPath $msixA -Encoding ASCII
+    @{ version = '0.1.0.2'; arch = 'x64'; msix_package = $msixA } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $stageA 'msix-layout-receipt.json') -Encoding UTF8
+    $resA = Resolve-MsixPackageFromReceipt -StageDir $stageA
+    if ($resA.MsixVersion -ne '0.1.0.2' -or $resA.MsixPath -ne (Resolve-Path -LiteralPath $msixA).Path) {
+        throw "Unexpected receipt resolution A: $($resA | ConvertTo-Json -Compress)"
+    }
+
+    $stageB = Join-Path (Join-Path $tmpRoot 'packB') 'stage'
+    New-Item -ItemType Directory -Force -Path $stageB | Out-Null
+    $msixB = Join-Path (Join-Path $tmpRoot 'packB') 'MedScale_0.1.0.10_x64.msix'
+    'msixB' | Set-Content -LiteralPath $msixB -Encoding ASCII
+    @{ version = '0.1.0.9'; arch = 'x64'; msix_package = 'MedScale_0.1.0.9_x64.msix' } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $stageB 'qualification-receipt-0.1.0.9.json') -Encoding UTF8
+    @{ version = '0.1.0.10'; arch = 'x64'; msix_package = 'MedScale_0.1.0.10_x64.msix' } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $stageB 'qualification-receipt-0.1.0.10.json') -Encoding UTF8
+    $resB = Resolve-MsixPackageFromReceipt -StageDir $stageB
+    if ($resB.MsixVersion -ne '0.1.0.10' -or $resB.MsixPath -ne (Resolve-Path -LiteralPath $msixB).Path) {
+        throw "Unexpected qualification-receipt resolution B: $($resB | ConvertTo-Json -Compress)"
+    }
+
+    # Single-segment relative StageDir and traversal rejection checks.
+    Push-Location (Join-Path $tmpRoot 'packA')
+    try {
+        $relRes = Resolve-MsixPackageFromReceipt -StageDir 'stage'
+        if ($relRes.MsixPath -ne (Resolve-Path -LiteralPath $msixA).Path) { throw 'Relative single-segment StageDir failed' }
+    } finally {
+        Pop-Location
+    }
+    $travStage = Join-Path (Join-Path $tmpRoot 'packTrav') 'stage'
+    New-Item -ItemType Directory -Force -Path $travStage | Out-Null
+    @{ version = '0.1.0.2'; arch = 'x64'; msix_package = '..\packA\MedScale_0.1.0.2_x64.msix' } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $travStage 'msix-layout-receipt.json') -Encoding UTF8
+    $travRejected = $false
+    try {
+        [void](Resolve-MsixPackageFromReceipt -StageDir $travStage)
+    } catch {
+        $travRejected = $true
+    }
+    if (-not $travRejected) { throw 'Expected path traversal rejection in Resolve-MsixPackageFromReceipt' }
+    if ((Select-PackageScopedRemoteTcpConnections -Connections @([pscustomobject]@{ OwningProcess = 1011; State = '3'; RemoteAddress = '198.51.100.44'; RemotePort = 443 }) -ScopedPids $tree.AllTreePids).Count -ne 1) {
+        throw 'Expected numeric SynSent state 3 to be flagged'
+    }
+} finally {
+    Remove-Item -LiteralPath $tmpRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 Write-Output 'POWERSHELL_MATRIX_PASS'
 """
