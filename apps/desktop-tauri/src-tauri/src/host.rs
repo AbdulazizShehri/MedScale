@@ -86,13 +86,31 @@ impl CmdError {
 /// so internal directories or OS usernames never appear on screen.
 pub fn sanitize_error_message(raw: &str) -> String {
     let trimmed = raw.trim();
-    let leaks_path_or_os = trimmed.contains(":\\")
-        || trimmed.contains("\\\\?\\")
-        || trimmed.contains("/Users/")
-        || trimmed.contains("/home/")
-        || trimmed.contains("/var/")
-        || trimmed.contains("/tmp/")
-        || trimmed.contains("(os error ");
+    let lower = trimmed.to_ascii_lowercase();
+    let has_drive_path = lower
+        .as_bytes()
+        .windows(3)
+        .any(|w| w[0].is_ascii_alphabetic() && w[1] == b':' && (w[2] == b'\\' || w[2] == b'/'));
+    let leaks_path_or_os = has_drive_path
+        || trimmed.contains("\\\\")
+        || [
+            "/users/",
+            "/home/",
+            "/var/",
+            "/tmp/",
+            "/private/",
+            "/opt/",
+            "/usr/",
+            "/etc/",
+            "/srv/",
+            "/mnt/",
+            "/library/",
+            "/volumes/",
+            "/root/",
+            "os error ",
+        ]
+        .iter()
+        .any(|needle| lower.contains(needle));
     if leaks_path_or_os {
         "the operation could not be completed on local storage".to_owned()
     } else {
@@ -239,6 +257,7 @@ pub struct State {
 pub struct Host {
     pub state: Mutex<State>,
     pub model_download: Arc<Mutex<crate::audio_model_manager::DownloadCoordinator>>,
+    pub webview_privacy: Arc<crate::webview_privacy::WebViewPrivacyTracker>,
 }
 
 /// Synthetic FHIR fixtures shipped inside the binary (no repository needed at
@@ -342,25 +361,41 @@ impl State {
             .ok_or_else(|| CmdError::unavailable("Unavailable: app data directory not resolved"))
     }
 
+    /// Seals and closes any currently open workspace before switching vaults or
+    /// locking. Leaves the workspace open if sealing fails so no changes are lost.
+    pub fn close_open_workspace(&mut self) -> CmdResult<()> {
+        let Some(mut ws) = self.workspace.take() else {
+            return Ok(());
+        };
+        if let Err(err) = ws.close() {
+            self.workspace = Some(ws);
+            return Err(match err {
+                AuthorityError::Unavailable { .. } => CmdError::unavailable(
+                    "Unavailable: MedScale could not save the vault. Nothing was lost. Check free disk space and try again",
+                ),
+                other => CmdError::from(other),
+            });
+        }
+        Ok(())
+    }
+
     /// Seals and closes an open encrypted vault if it has been idle for at
     /// least [`ENCRYPTED_IDLE_LOCK_SECS`]. Returns `true` if a lock occurred.
-    pub fn enforce_idle_lock(&mut self) -> bool {
+    pub fn enforce_idle_lock(&mut self) -> CmdResult<bool> {
         let expired = self.workspace.as_ref().is_some_and(|ws| {
             ws.kind == VaultKind::Encrypted
                 && ws.last_activity.elapsed()
                     >= std::time::Duration::from_secs(ENCRYPTED_IDLE_LOCK_SECS)
         });
         if expired {
-            if let Some(mut ws) = self.workspace.take() {
-                let _ = ws.close();
-            }
-            return true;
+            self.close_open_workspace()?;
+            return Ok(true);
         }
-        false
+        Ok(false)
     }
 
     pub fn workspace(&mut self) -> CmdResult<&mut Workspace> {
-        if self.enforce_idle_lock() {
+        if self.enforce_idle_lock()? {
             return Err(CmdError::unavailable(
                 "Unavailable: encrypted vault locked after 15 minutes of inactivity. Unlock to continue.",
             ));
@@ -1359,23 +1394,58 @@ fn preflight_synthetic_seed(vault_root: &Path) -> CmdResult<Preflight> {
 /// The temporary sibling `write_atomic` writes before renaming; the inverse
 /// is `atomic_temp_target`.
 fn atomic_temp_path(path: &Path) -> PathBuf {
+    static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let mut tmp_name = path
         .file_name()
         .map(|n| n.to_os_string())
         .unwrap_or_default();
-    tmp_name.push(".tmp");
+    let pid = std::process::id();
+    let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    tmp_name.push(format!(".{pid}.{seq}.tmp"));
     path.with_file_name(tmp_name)
+}
+
+fn with_windows_sharing_retry(mut op: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    loop {
+        match op() {
+            Ok(()) => return Ok(()),
+            Err(error)
+                if cfg!(windows)
+                    && matches!(error.raw_os_error(), Some(5 | 32 | 33))
+                    && std::time::Instant::now() < deadline =>
+            {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            Err(error) => return Err(error),
+        }
+    }
 }
 
 fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
-    let tmp = atomic_temp_path(path);
-    {
-        let mut file = std::fs::File::create(&tmp)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
+    let mut attempts = 0usize;
+    let (tmp, mut file) = loop {
+        let candidate = atomic_temp_path(path);
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&candidate)
+        {
+            Ok(file) => break (candidate, file),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists && attempts < 8 => {
+                attempts += 1;
+            }
+            Err(error) => return Err(error),
+        }
+    };
+    let write_result = file.write_all(bytes).and_then(|()| file.sync_all());
+    drop(file);
+    if let Err(error) = write_result {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(error);
     }
-    if let Err(error) = std::fs::rename(&tmp, path) {
+    if let Err(error) = with_windows_sharing_retry(|| std::fs::rename(&tmp, path)) {
         let _ = std::fs::remove_file(&tmp);
         return Err(error);
     }
@@ -1594,6 +1664,34 @@ pub fn pack_dir_allowed(dir: &Path, data_dir: &Path, allow_external: bool) -> bo
     })
 }
 
+/// Whether a Pack storage root may be inspected or swept: `<data_dir>/catalog-models`
+/// (even before creation, as long as parent is canonical `data_dir` and leaf is not
+/// a symlink) or an allowed Pack folder, unless external Packs are allowed.
+pub fn pack_storage_root_allowed(root: &Path, data_dir: &Path, allow_external: bool) -> bool {
+    if allow_external {
+        return true;
+    }
+    if pack_dir_allowed(root, data_dir, false) {
+        return true;
+    }
+    let Ok(canonical_data) = data_dir.canonicalize() else {
+        return false;
+    };
+    if let Ok(sym) = std::fs::symlink_metadata(root) {
+        if sym.file_type().is_symlink() || !sym.is_dir() {
+            return false;
+        }
+        return root
+            .canonicalize()
+            .is_ok_and(|c| c == canonical_data.join("catalog-models"));
+    }
+    root.file_name().and_then(|n| n.to_str()) == Some("catalog-models")
+        && root
+            .parent()
+            .and_then(|p| p.canonicalize().ok())
+            .is_some_and(|p| p == canonical_data)
+}
+
 /// Reinstalls the remembered Audio Pack engine after the vault opens, so
 /// local speech recognition resumes after a restart. Core's Pack registry is
 /// per session, so the folder is admitted again first (Core re-verifies the
@@ -1628,15 +1726,11 @@ pub fn seed_synthetic(workspace: &mut Workspace, data_dir: &Path) -> CmdResult<(
         }
         return Ok(());
     }
-    let staging = data_dir.join("fixture-staging");
-    std::fs::create_dir_all(&staging).map_err(|_| CmdError::unavailable("Unavailable: staging"))?;
+    remove_legacy_fixture_staging(data_dir);
     let mut manifest = SeedManifest::default();
     let mut promoted = 0_usize;
     for (subject, fixtures) in seed_plan() {
         for fixture in fixtures {
-            let path = staging.join(fixture.file);
-            std::fs::write(&path, fixture.bytes)
-                .map_err(|_| CmdError::unavailable("Unavailable: staging write"))?;
             let resource: serde_json::Value = serde_json::from_slice(fixture.bytes)
                 .map_err(|_| CmdError::new("corrupt", "Corrupt: fixture is not JSON"))?;
             let resource_type = resource
@@ -1646,7 +1740,7 @@ pub fn seed_synthetic(workspace: &mut Workspace, data_dir: &Path) -> CmdResult<(
                 .to_owned();
             let source_id = workspace
                 .session
-                .ingest_fhir_file(&path.display().to_string())?;
+                .ingest_fhir_bytes(fixture.bytes.to_vec())?;
             promoted += 1;
             crash_point(&format!("after_ingest_{promoted}"));
             workspace.session.promote_fixture_as_assertion(
@@ -1667,7 +1761,6 @@ pub fn seed_synthetic(workspace: &mut Workspace, data_dir: &Path) -> CmdResult<(
         }
         manifest.subjects.push(subject.to_owned());
     }
-    let _ = std::fs::remove_dir_all(&staging);
     crash_point("before_commit");
     save_manifest(&workspace.vault_root, &manifest)?;
     workspace.seed = manifest;
@@ -2084,9 +2177,19 @@ fn is_synthetic_sibling(name: &str) -> bool {
             .is_some_and(|rest| rest.starts_with('.'))
 }
 
-/// Inverse of `write_atomic`'s temporary name (`<target>.tmp`).
+/// Inverse of `write_atomic`'s temporary name (`<target>.<pid>.<seq>.tmp` or legacy `<target>.tmp`).
 fn atomic_temp_target(file_name: &str) -> Option<&str> {
-    file_name.strip_suffix(".tmp").filter(|t| !t.is_empty())
+    let base = file_name.strip_suffix(".tmp").filter(|t| !t.is_empty())?;
+    if let Some((prefix, seq)) = base.rsplit_once('.')
+        && !seq.is_empty()
+        && seq.bytes().all(|b| b.is_ascii_digit())
+        && let Some((target, pid)) = prefix.rsplit_once('.')
+        && !pid.is_empty()
+        && pid.bytes().all(|b| b.is_ascii_digit())
+    {
+        return (!target.is_empty()).then_some(target);
+    }
+    Some(base)
 }
 
 /// Siblings of the synthetic workspace that recovery may touch.
@@ -2155,26 +2258,13 @@ fn scan_siblings(data_dir: &Path, nonce: Option<&str>) -> CmdResult<Siblings> {
 }
 
 /// Retry transient Windows sharing failures (5, 32, 33) for up to 3 s.
-fn with_fs_retry(mut op: impl FnMut() -> std::io::Result<()>) -> CmdResult<()> {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
-    loop {
-        match op() {
-            Ok(()) => return Ok(()),
-            Err(e)
-                if cfg!(windows)
-                    && matches!(e.raw_os_error(), Some(5 | 32 | 33))
-                    && std::time::Instant::now() < deadline =>
-            {
-                std::thread::sleep(std::time::Duration::from_millis(50));
-            }
-            Err(_) => {
-                return Err(CmdError::unavailable(
-                    "Unavailable: the sample workspace folder is in use; try again in a moment",
-                )
-                .with_reason(seed_reason::IO_FAILURE));
-            }
-        }
-    }
+fn with_fs_retry(op: impl FnMut() -> std::io::Result<()>) -> CmdResult<()> {
+    with_windows_sharing_retry(op).map_err(|_| {
+        CmdError::unavailable(
+            "Unavailable: the sample workspace folder is in use; try again in a moment",
+        )
+        .with_reason(seed_reason::IO_FAILURE)
+    })
 }
 
 /// Hold Core's writer lock on an existing real folder and prove it holds
@@ -2451,11 +2541,25 @@ pub fn sample_workspace_exists(data_dir: &Path) -> bool {
 const UI_PREFS_NAME: &str = "ui-prefs.json";
 const UI_THEMES: [&str; 2] = ["dark", "light"];
 const UI_DENSITIES: [&str; 2] = ["standard", "compact"];
+const UI_LOCALES: [&str; 2] = ["en", "ar"];
 
-/// Theme and density, the only display choices kept outside the WebView: the
-/// release WebView runs InPrivate and keeps no storage across restarts. A missing
-/// or unreadable file means no saved choice. Nothing here describes a workspace.
-pub fn read_ui_prefs(data_dir: &Path) -> serde_json::Value {
+/// Best-effort cleanup for legacy pre-v0.1.0 `fixture-staging` directories.
+pub fn remove_legacy_fixture_staging(data_dir: &Path) {
+    let legacy = data_dir.join("fixture-staging");
+    if std::fs::symlink_metadata(&legacy).is_ok_and(|m| !m.file_type().is_symlink() && m.is_dir()) {
+        let _ = std::fs::remove_dir_all(&legacy);
+    }
+}
+
+/// Startup snapshot of saved display preferences read before WebView creation.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SavedUiPrefs {
+    pub theme: Option<String>,
+    pub density: Option<String>,
+    pub locale: Option<String>,
+}
+
+pub fn read_saved_ui_prefs(data_dir: &Path) -> SavedUiPrefs {
     let saved = std::fs::read(data_dir.join(UI_PREFS_NAME))
         .ok()
         .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
@@ -2467,20 +2571,51 @@ pub fn read_ui_prefs(data_dir: &Path) -> serde_json::Value {
             .filter(|value| allowed.contains(value))
             .map(str::to_owned)
     };
+    SavedUiPrefs {
+        theme: pick("theme", &UI_THEMES),
+        density: pick("density", &UI_DENSITIES),
+        locale: pick("locale", &UI_LOCALES),
+    }
+}
+
+/// Theme, density, and locale, the display choices kept outside the WebView: the
+/// release WebView runs InPrivate and keeps no storage across restarts. A missing
+/// or unreadable file means no saved choice. Nothing here describes a workspace.
+pub fn read_ui_prefs(data_dir: &Path) -> serde_json::Value {
+    let prefs = read_saved_ui_prefs(data_dir);
     serde_json::json!({
-        "theme": pick("theme", &UI_THEMES),
-        "density": pick("density", &UI_DENSITIES),
+        "theme": prefs.theme,
+        "density": prefs.density,
+        "locale": prefs.locale,
     })
 }
 
-pub fn write_ui_prefs(data_dir: &Path, theme: &str, density: &str) -> CmdResult<()> {
+pub fn write_ui_prefs(
+    data_dir: &Path,
+    theme: &str,
+    density: &str,
+    locale: Option<&str>,
+) -> CmdResult<()> {
     if !UI_THEMES.contains(&theme) || !UI_DENSITIES.contains(&density) {
         return Err(CmdError::new(
             "invalid",
             "Invalid: unknown theme or density",
         ));
     }
-    let bytes = serde_json::to_vec(&serde_json::json!({ "theme": theme, "density": density }))
+    let next_locale = match locale {
+        Some(value) if UI_LOCALES.contains(&value) => Some(value.to_owned()),
+        Some(_) => {
+            return Err(CmdError::new("invalid", "Invalid: unknown display locale"));
+        }
+        None => read_saved_ui_prefs(data_dir).locale,
+    };
+    let mut payload = serde_json::Map::new();
+    payload.insert("theme".to_owned(), serde_json::json!(theme));
+    payload.insert("density".to_owned(), serde_json::json!(density));
+    if let Some(locale_value) = next_locale {
+        payload.insert("locale".to_owned(), serde_json::json!(locale_value));
+    }
+    let bytes = serde_json::to_vec(&serde_json::Value::Object(payload))
         .map_err(|_| CmdError::new("internal", "Internal: display preferences not encoded"))?;
     std::fs::create_dir_all(data_dir)
         .and_then(|()| write_atomic(&data_dir.join(UI_PREFS_NAME), &bytes))
@@ -5250,6 +5385,118 @@ mod tests {
                 }
             )
         );
+    }
+
+    #[test]
+    fn atomic_temp_target_accepts_pid_seq_and_legacy_names() {
+        let generated =
+            atomic_temp_path(&manifest_path(Path::new("data").join(VAULT_NAME).as_path()));
+        let generated_name = generated.file_name().expect("name").to_string_lossy();
+        assert_eq!(atomic_temp_target(&generated_name), Some(MANIFEST_NAME));
+        assert_eq!(atomic_temp_target("legacy.tmp"), Some("legacy"));
+        assert_eq!(atomic_temp_target(".1234.1.tmp"), None);
+        assert_eq!(atomic_temp_target(".tmp"), None);
+        assert_eq!(atomic_temp_target("synthetic-workspace"), None);
+    }
+
+    #[test]
+    fn write_atomic_handles_concurrent_readers_and_cleans_temp_siblings() {
+        let dir =
+            std::env::temp_dir().join(format!("medscale-write-atomic-386-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let target = dir.join(MANIFEST_NAME);
+        std::fs::write(&target, br#"{"initial":true}"#).unwrap();
+
+        #[cfg(windows)]
+        let reader_handle = {
+            use std::os::windows::fs::OpenOptionsExt;
+            // Simulate a scanner/verifier opening the manifest with shared delete+read.
+            std::fs::OpenOptions::new()
+                .read(true)
+                .share_mode(1 | 2 | 4)
+                .open(&target)
+                .expect("open shared handle on Windows")
+        };
+        #[cfg(not(windows))]
+        let reader_handle = std::fs::File::open(&target).expect("open reader handle");
+
+        write_atomic(&target, br#"{"updated":1}"#).expect("atomic overwrite under shared handle");
+        drop(reader_handle);
+        assert_eq!(std::fs::read(&target).unwrap(), br#"{"updated":1}"#);
+
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            // Blocking FILE_SHARE_READ-only lock held briefly by another thread triggers retry, then succeeds.
+            let blocking = std::fs::OpenOptions::new()
+                .read(true)
+                .share_mode(1)
+                .open(&target)
+                .expect("open non-delete-shared reader");
+            let thread = std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(180));
+                drop(blocking);
+            });
+            write_atomic(&target, br#"{"updated":2}"#).expect("retry resolves transient lock");
+            thread.join().unwrap();
+            assert_eq!(std::fs::read(&target).unwrap(), br#"{"updated":2}"#);
+        }
+
+        let leftovers: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|name| name != MANIFEST_NAME)
+            .collect();
+        assert!(leftovers.is_empty(), "leftover temps: {leftovers:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn seed_synthetic_writes_no_fixture_staging_and_cleans_legacy_dir() {
+        let data_dir =
+            std::env::temp_dir().join(format!("medscale-no-staging-386-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&data_dir);
+        let legacy = data_dir.join("fixture-staging");
+        std::fs::create_dir_all(&legacy).unwrap();
+        std::fs::write(legacy.join("stale.json"), b"{}").unwrap();
+
+        let mut state = State {
+            data_dir: Some(data_dir.clone()),
+            ..State::default()
+        };
+        let _ = open_synthetic(&mut state).expect("seed synthetic in memory");
+        assert!(
+            !legacy.exists(),
+            "fixture-staging must never remain or be recreated"
+        );
+        state.workspace = None;
+        let _ = std::fs::remove_dir_all(&data_dir);
+    }
+
+    #[test]
+    fn ui_prefs_round_trips_and_preserves_locale() {
+        let data_dir =
+            std::env::temp_dir().join(format!("medscale-ui-prefs-locale-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&data_dir);
+        std::fs::create_dir_all(&data_dir).unwrap();
+
+        write_ui_prefs(&data_dir, "light", "compact", Some("ar")).expect("save arabic");
+        let saved = read_ui_prefs(&data_dir);
+        assert_eq!(saved["theme"], "light");
+        assert_eq!(saved["density"], "compact");
+        assert_eq!(saved["locale"], "ar");
+
+        // Omitting locale in a theme-only update preserves the saved locale.
+        write_ui_prefs(&data_dir, "dark", "standard", None).expect("preserve locale");
+        let preserved = read_ui_prefs(&data_dir);
+        assert_eq!(preserved["theme"], "dark");
+        assert_eq!(preserved["locale"], "ar");
+
+        let err = write_ui_prefs(&data_dir, "dark", "standard", Some("xx")).unwrap_err();
+        assert_eq!(err.kind, "invalid");
+        let _ = std::fs::remove_dir_all(&data_dir);
     }
 
     #[test]

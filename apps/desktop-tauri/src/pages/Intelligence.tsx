@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { deriveMedScaleCatalogIdentity, formatCatalogProvenance } from "../model-identity";
-import { formatDecimalMegabytes } from "../model-storage";
+import { formatDecimalMegabytes, formatStorage } from "../model-storage";
+import { useApp } from "../lib/app";
+import { t } from "../lib/i18n";
 import { call, useAction, useCommand, type CmdError } from "../lib/ipc";
 import { ProjectScope } from "../components/project";
 import { ConfirmPanel } from "../components/confirm";
@@ -30,11 +32,62 @@ import {
 } from "../components/ui";
 
 /* ───────────────────────────── Models ───────────────────────────── */
+type HostHardware = {
+  available_ram_mb: number;
+  free_disk_mb: number;
+  device_tier: string;
+};
+type AudioStorageVm = {
+  models: Array<{ id: string; name: string; disk_bytes: number; cache_entry_exists: boolean }>;
+  total_model_bytes: number;
+  partial_folders: number;
+  partial_bytes: number;
+  free_bytes: number;
+  download_active: boolean;
+};
+type LocalPackEntryVm = {
+  pack_id: string;
+  dir_name: string;
+  size_bytes: number;
+  version?: string | null;
+  promotion_state?: string | null;
+};
+type LocalPackStorageVm = {
+  storage_scope: string;
+  free_disk_bytes: number | null;
+  total_pack_bytes: number;
+  total_partial_bytes: number;
+  packs: LocalPackEntryVm[];
+  partials: Array<{ dir_name: string; size_bytes: number }>;
+};
+type QualificationFlags = {
+  highest_tier: string;
+  cataloged: boolean;
+  rights_permissive: boolean;
+  downloadable_opt_in: boolean;
+  runtime_compatible: boolean;
+  inference_tested: boolean;
+  entity_f1_benchmarked: boolean;
+  clinically_evaluated: boolean;
+  local_pack_admitted: boolean;
+  local_promotion_state?: string | null;
+};
+type QualificationCounts = {
+  cataloged: number;
+  rights_permissive: number;
+  rights_pending: number;
+  downloadable_opt_in: number;
+  runtime_compatible: number;
+  inference_tested: number;
+  entity_f1_benchmarked: number;
+  clinically_evaluated: number;
+};
 type ModelsVm = {
   model_runtime_summary: string;
   model_runtime_boundary: string;
   model_source_summary: string;
   model_inventory_summary: string;
+  host_hardware?: HostHardware | null;
   models: Array<{
     scope: string;
     task: string;
@@ -76,6 +129,9 @@ type CatalogRow = {
   device_fit: string;
   disk: { kind: string; megabytes?: number } | null;
   runtime_expectation: { kind: string; [k: string]: unknown };
+  runtime_explanation?: string;
+  qualification?: QualificationFlags;
+  is_admitted_locally?: boolean;
 };
 type CatalogPage = {
   repository: string;
@@ -84,6 +140,7 @@ type CatalogPage = {
   total_matching: number;
   next_offset: number | null;
   status_counts: Record<string, number>;
+  qualification_counts?: QualificationCounts;
   rows: CatalogRow[];
 };
 type RecommendResponse = {
@@ -147,17 +204,43 @@ type EvalReceiptSummary = {
 const HARDWARE_TIERS = ["", "phone", "laptop", "workstation", "server"] as const;
 
 export function Models() {
+  const { locale } = useApp();
   const { state, reload } = useCommand<ModelsVm>("models_overview");
+  const audioStorage = useCommand<AudioStorageVm>("audio_model_storage");
+  const packStorage = useCommand<LocalPackStorageVm>("models_local_storage");
   const [sel, setSel] = useState(0);
   const [tab, setTab] = useState<"packs" | "catalog" | "evaluate">("packs");
   const [selectedCatalog, setSelectedCatalog] = useState<CatalogRow | null>(null);
   const [catalogTier, setCatalogTier] = useState<string>("");
   const [evalSummary, setEvalSummary] = useState<EvalReceiptSummary | null>(null);
+  const [confirmRemovePack, setConfirmRemovePack] = useState<LocalPackEntryVm | null>(null);
   const { pending, run } = useAction();
   const outcome = useOutcome();
   async function admit() {
     const r = await run("admit", "models_admit_fixture_pack");
-    if (outcome(r, "Fixture pack submitted to Core")) await reload();
+    if (outcome(r, "Fixture pack submitted to Core")) { await reload(); await packStorage.reload(); }
+  }
+  async function sweepOrphanPartials() {
+    const r = await run<{ removed_folders: number; freed_bytes: number }>("sweep-partials", "audio_model_sweep_partials");
+    if (outcome(r, "Cleaned orphaned partial downloads")) await audioStorage.reload();
+  }
+  async function sweepPackPartials() {
+    const r = await run<{ swept_count: number }>("sweep-pack-partials", "models_sweep_partials");
+    if (outcome(r, "Cleaned orphaned Pack partials")) await packStorage.reload();
+  }
+  async function confirmPackRemoval() {
+    if (!confirmRemovePack) return;
+    const target = confirmRemovePack;
+    setConfirmRemovePack(null);
+    const r = await run<{ pack_id: string }>("remove-pack", "models_remove_pack", {
+      packId: target.pack_id,
+      dirName: target.dir_name,
+      allowCurrent: false,
+    });
+    if (outcome(r, `Removed pack ${target.pack_id}`)) {
+      await packStorage.reload();
+      await reload();
+    }
   }
 
   if (state.status === "loading") return <div className="pane"><Skeleton /></div>;
@@ -167,7 +250,7 @@ export function Models() {
 
   const inspectorNode: ReactNode = tab === "catalog" ? (
     selectedCatalog ? (
-      <CatalogInspector selected={selectedCatalog} tier={catalogTier || "laptop"} />
+      <CatalogInspector selected={selectedCatalog} tier={catalogTier || "auto"} />
     ) : (
       <div className="ins-pad">
         <Empty icon="models" title="Select a catalog model">Click any row in the MedScale Catalog to inspect its formats, hardware preflight fit, license claim, and model card.</Empty>
@@ -236,7 +319,17 @@ export function Models() {
             <button type="button" className="btn btn-s" onClick={admit} disabled={!!pending}>{pending ? <Glyph kind="running" /> : null}Admit synthetic fixture pack</button>
           </PageHead>
           <Disclosure summary="How models are governed">
-            <Ledger items={[{ k: "runtime", v: v.model_runtime_summary }, { k: "source", v: v.model_source_summary }, { k: "inventory", v: v.model_inventory_summary }]} />
+            <Ledger items={[
+              { k: "runtime", v: v.model_runtime_summary },
+              { k: "source", v: v.model_source_summary },
+              { k: "inventory", v: v.model_inventory_summary },
+              {
+                k: t(locale, "liveHardwarePreflight"),
+                v: v.host_hardware
+                  ? `${v.host_hardware.device_tier} · ${formatDecimalMegabytes(v.host_hardware.available_ram_mb)} RAM · ${formatDecimalMegabytes(v.host_hardware.free_disk_mb)} free`
+                  : "Detected automatically on preflight",
+              },
+            ]} />
           </Disclosure>
           <div
             className="tabs"
@@ -244,11 +337,12 @@ export function Models() {
             aria-label="Models views"
             style={{ marginTop: 14, marginBottom: 14 }}
             onKeyDown={(e) => {
+              const rtl = document.documentElement.dir === "rtl";
               const order: Array<"packs" | "catalog" | "evaluate"> = ["packs", "catalog", "evaluate"];
               const idx = order.indexOf(tab);
               let nextIdx = -1;
-              if (e.key === "ArrowRight") nextIdx = (idx + 1) % order.length;
-              else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + order.length) % order.length;
+              if (e.key === (rtl ? "ArrowLeft" : "ArrowRight")) nextIdx = (idx + 1) % order.length;
+              else if (e.key === (rtl ? "ArrowRight" : "ArrowLeft")) nextIdx = (idx - 1 + order.length) % order.length;
               else if (e.key === "Home") nextIdx = 0;
               else if (e.key === "End") nextIdx = order.length - 1;
               if (nextIdx >= 0) {
@@ -262,34 +356,114 @@ export function Models() {
             <button type="button" role="tab" aria-selected={tab === "catalog"} tabIndex={tab === "catalog" ? 0 : -1} className={`tab ${tab === "catalog" ? "on" : ""}`} onClick={() => setTab("catalog")}>MedScale Catalog</button>
             <button type="button" role="tab" aria-selected={tab === "evaluate"} tabIndex={tab === "evaluate" ? 0 : -1} className={`tab ${tab === "evaluate" ? "on" : ""}`} onClick={() => setTab("evaluate")}>Try a model</button>
           </div>
-          {tab === "packs" && (v.models.length ? (
-            <table className="tb">
-              <thead>
-                <tr>
-                  <th style={{ width: "34%" }}>Model</th>
-                  <th style={{ width: "20%" }}>Task</th>
-                  <th style={{ width: "24%" }}>State</th>
-                  <th style={{ width: "22%" }}>Trust</th>
-                </tr>
-              </thead>
-              <tbody>{v.models.map((x, i) => (
-                <tr key={x.model + i} className={`r2 clickable ${m === x ? "sel" : ""}`} tabIndex={0} aria-label={`Select model ${x.model}`} aria-selected={m === x} onClick={() => setSel(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(i); } }}>
-                  <td>
-                    <div style={{ display: "flex", gap: 10, alignItems: "center", minWidth: 0 }}>
-                      <Icon name="models" />
-                      <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                        <span className="mono trunc" style={{ fontSize: 12.5, fontWeight: 500 }} title={x.model}>{x.model}</span>
-                        <span className="t-sm i3 trunc" title={x.scope}>{x.scope}</span>
-                      </div>
+          {tab === "packs" && (
+            <>
+              {v.models.length ? (
+                <table className="tb">
+                  <thead>
+                    <tr>
+                      <th style={{ width: "34%" }}>Model</th>
+                      <th style={{ width: "20%" }}>Task</th>
+                      <th style={{ width: "24%" }}>State</th>
+                      <th style={{ width: "22%" }}>Trust</th>
+                    </tr>
+                  </thead>
+                  <tbody>{v.models.map((x, i) => (
+                    <tr key={x.model + i} className={`r2 clickable ${m === x ? "sel" : ""}`} tabIndex={0} aria-label={`Select model ${x.model}`} aria-selected={m === x} onClick={() => setSel(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(i); } }}>
+                      <td>
+                        <div style={{ display: "flex", gap: 10, alignItems: "center", minWidth: 0 }}>
+                          <Icon name="models" />
+                          <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                            <span className="mono trunc" style={{ fontSize: 12.5, fontWeight: 500 }} title={x.model}>{x.model}</span>
+                            <span className="t-sm i3 trunc" title={x.scope}>{x.scope}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="t-sm i2"><span className="trunc" title={x.task}>{x.task}</span></td>
+                      <td><Status kind={/candidate|proposal/i.test(x.state) ? "proposal" : glyphFor(x.state)}>{x.state}</Status></td>
+                      <td className="t-sm i2"><span className="trunc" title={x.trust}>{x.trust}</span></td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              ) : <Empty icon="models" title="No admitted packs">Admit the bundled synthetic ONNX fixture pack. Core verifies its manifest, digests and signature before admission.</Empty>}
+              {audioStorage.state.status === "loading" && (
+                <Section title={t(locale, "localModelStorage")}><Skeleton rows={2} /></Section>
+              )}
+              {audioStorage.state.status === "error" && (
+                <Section title={t(locale, "localModelStorage")}><ErrorState error={audioStorage.state.error} onRetry={audioStorage.reload} /></Section>
+              )}
+              {audioStorage.state.status === "ready" && (
+                <Section
+                  title={t(locale, "localModelStorage")}
+                  count={`${formatStorage(audioStorage.state.data.total_model_bytes)} cached`}
+                  actions={audioStorage.state.data.partial_folders > 0 ? (
+                    <button type="button" className="btn btn-s" disabled={!!pending || audioStorage.state.data.download_active} onClick={() => void sweepOrphanPartials()}>
+                      {t(locale, "sweepOrphansBtn")} ({audioStorage.state.data.partial_folders})
+                    </button>
+                  ) : undefined}
+                >
+                  <Ledger items={[
+                    { k: "Speech cache", v: formatStorage(audioStorage.state.data.total_model_bytes), mono: true },
+                    { k: "Orphaned partials", v: audioStorage.state.data.partial_folders > 0 ? `${audioStorage.state.data.partial_folders} (${formatStorage(audioStorage.state.data.partial_bytes)})` : t(locale, "noOrphansText"), mono: audioStorage.state.data.partial_folders > 0 },
+                    { k: "Free disk space", v: formatStorage(audioStorage.state.data.free_bytes), mono: true },
+                  ]} />
+                </Section>
+              )}
+              {packStorage.state.status === "loading" && (
+                <Section title={t(locale, "localPacksTitle")}><Skeleton rows={2} /></Section>
+              )}
+              {packStorage.state.status === "error" && (
+                <Section title={t(locale, "localPacksTitle")}><ErrorState error={packStorage.state.error} onRetry={packStorage.reload} /></Section>
+              )}
+              {packStorage.state.status === "ready" && (
+                <Section
+                  title={t(locale, "localPacksTitle")}
+                  count={`${formatStorage(packStorage.state.data.total_pack_bytes)}`}
+                  actions={packStorage.state.data.partials.length > 0 ? (
+                    <button type="button" className="btn btn-s" disabled={!!pending} onClick={() => void sweepPackPartials()}>
+                      {t(locale, "sweepPackPartialsBtn")} ({packStorage.state.data.partials.length})
+                    </button>
+                  ) : undefined}
+                >
+                  <Ledger items={[
+                    { k: "Verified packs", v: `${packStorage.state.data.packs.length} (${formatStorage(packStorage.state.data.total_pack_bytes)})`, mono: true },
+                    { k: "Orphaned partials", v: packStorage.state.data.partials.length > 0 ? `${packStorage.state.data.partials.length} (${formatStorage(packStorage.state.data.total_partial_bytes)})` : t(locale, "noOrphansText"), mono: packStorage.state.data.partials.length > 0 },
+                    { k: "Free disk space", v: formatStorage(packStorage.state.data.free_disk_bytes), mono: true },
+                  ]} />
+                  {confirmRemovePack && (
+                    <ConfirmPanel
+                      title={t(locale, "confirmRemovePackTitle")}
+                      confirmLabel={t(locale, "removePackBtn")}
+                      destructive
+                      busy={pending === "remove-pack"}
+                      onConfirm={() => void confirmPackRemoval()}
+                      onCancel={() => setConfirmRemovePack(null)}
+                    >
+                      {t(locale, "confirmRemovePackBody")} (<span className="mono">{confirmRemovePack.pack_id}</span>)
+                    </ConfirmPanel>
+                  )}
+                  {packStorage.state.data.packs.length > 0 ? (
+                    <div className="stack" style={{ gap: 6, marginTop: 10 }}>
+                      {packStorage.state.data.packs.map((pk) => (
+                        <div key={pk.dir_name} className="lr" style={{ gridTemplateColumns: "minmax(0,1fr) auto auto", padding: "8px 12px" }}>
+                          <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                            <span className="mono t-mono-sm trunc" title={pk.dir_name}>{pk.pack_id}{pk.version ? ` · v${pk.version}` : ""}</span>
+                            <span className="t-sm i3 trunc">{pk.promotion_state ?? "local"}</span>
+                          </div>
+                          <span className="mono t-mono-sm i2">{formatStorage(pk.size_bytes)}</span>
+                          <button type="button" className="btn btn-g" disabled={!!pending} onClick={() => setConfirmRemovePack(pk)}>
+                            {t(locale, "removePackBtn")}
+                          </button>
+                        </div>
+                      ))}
                     </div>
-                  </td>
-                  <td className="t-sm i2"><span className="trunc" title={x.task}>{x.task}</span></td>
-                  <td><Status kind={/candidate|proposal/i.test(x.state) ? "proposal" : glyphFor(x.state)}>{x.state}</Status></td>
-                  <td className="t-sm i2"><span className="trunc" title={x.trust}>{x.trust}</span></td>
-                </tr>
-              ))}</tbody>
-            </table>
-          ) : <Empty icon="models" title="No admitted packs">Admit the bundled synthetic ONNX fixture pack. Core verifies its manifest, digests and signature before admission.</Empty>)}
+                  ) : (
+                    <p className="t-sm i3" style={{ marginTop: 8 }}>{t(locale, "noLocalPacks")}</p>
+                  )}
+                </Section>
+              )}
+            </>
+          )}
           {tab === "catalog" && (
             <CatalogTab
               selected={selectedCatalog}
@@ -322,11 +496,49 @@ function catalogAliasId(row: CatalogRow): string {
   return row.medscale_catalog_id ?? deriveMedScaleCatalogIdentity(row.repo_id).medscale_catalog_id;
 }
 
+function formatQualificationTier(locale: "en" | "ar", tier?: string): string {
+  switch (tier) {
+    case "clinically_evaluated":
+      return t(locale, "qualClinicallyEvaluated");
+    case "entity_f1_benchmarked":
+      return t(locale, "qualEntityF1Benchmarked");
+    case "inference_tested":
+      return t(locale, "qualInferenceTested");
+    case "runtime_compatible":
+      return t(locale, "qualRuntimeCompatible");
+    case "downloadable_opt_in":
+      return t(locale, "qualDownloadable");
+    case "cataloged":
+    default:
+      return t(locale, "qualCataloged");
+  }
+}
+
 function CatalogInspector({ selected, tier }: { selected: CatalogRow; tier: string }) {
+  const { locale } = useApp();
   const card = useCommand<ModelCardResponse>("models_card", { repoId: selected.repo_id });
   const preflight = useCommand<PreflightResponse>("models_preflight", { repoId: selected.repo_id, deviceTier: tier });
   const cardData = card.state.status === "ready" ? card.state.data : null;
-  const row = cardData?.row ?? selected;
+  const mergedQualification = cardData?.row?.qualification ?? selected.qualification
+    ? {
+        ...(selected.qualification ?? cardData!.row.qualification!),
+        ...(cardData?.row?.qualification ?? {}),
+        local_pack_admitted: Boolean(
+          cardData?.row?.qualification?.local_pack_admitted
+          || selected.qualification?.local_pack_admitted
+          || selected.is_admitted_locally,
+        ),
+      }
+    : undefined;
+  const row: CatalogRow = cardData?.row
+    ? {
+        ...selected,
+        ...cardData.row,
+        is_admitted_locally: cardData.row.is_admitted_locally ?? selected.is_admitted_locally,
+        runtime_explanation: cardData.row.runtime_explanation ?? selected.runtime_explanation,
+        qualification: mergedQualification,
+      }
+    : selected;
   const pf = preflight.state.status === "ready" ? preflight.state.data : null;
   const aliasId = catalogAliasId(row);
   const displayName = row.display_name ?? catalogDisplayName(row.repo_id);
@@ -365,7 +577,9 @@ function CatalogInspector({ selected, tier }: { selected: CatalogRow; tier: stri
           ["formats", <span className="mono t-mono-sm">{row.formats.join(", ") || "—"}</span>],
           ["disk", <span className="mono t-mono-sm">{formatDecimalMegabytes(row.download_mb ?? row.disk?.megabytes)}</span>],
           ["device fit", row.device_fit],
-          ["expectation", row.runtime_expectation.kind.replace(/_/g, " ")],
+          ["qualification", formatQualificationTier(locale, row.qualification?.highest_tier)],
+          ...(row.is_admitted_locally ? [["local pack", <Status kind="available" weight="weak">{row.qualification?.local_promotion_state ?? "admitted"}</Status>] as [string, ReactNode]] : []),
+          ["expectation", row.runtime_explanation ?? row.runtime_expectation.kind.replace(/_/g, " ")],
           ...(row.arxiv ? [["arXiv", <span className="mono t-mono-sm">{row.arxiv}</span>] as [string, ReactNode]] : []),
           ...(row.reproducibility_hash ? [["repro hash", <span className="mono-break">{row.reproducibility_hash}</span>] as [string, ReactNode]] : []),
         ]} />
@@ -418,16 +632,17 @@ function CatalogTab({
   onTierChange: (tier: string) => void;
   onSelect: (row: CatalogRow | null) => void;
 }) {
-  const [draft, setDraft] = useState({ text: "", task: "", format: "", status: "" });
-  const [query, setQuery] = useState({ text: "", task: "", format: "", status: "", offset: 0 });
+  const { locale } = useApp();
+  const [draft, setDraft] = useState({ text: "", task: "", language: "", format: "", status: "" });
+  const [query, setQuery] = useState({ text: "", task: "", language: "", format: "", status: "", offset: 0 });
   const page = useCommand<CatalogPage>(tierFilter ? null : "models_catalog", query);
   const rec = useCommand<RecommendResponse>(
     tierFilter ? "models_recommend" : null,
-    tierFilter ? { deviceTier: tierFilter, task: query.task || null, language: null, limit: 50 } : undefined,
+    tierFilter ? { deviceTier: tierFilter, task: query.task || null, language: query.language || null, limit: 50 } : undefined,
   );
   const p = !tierFilter && page.state.status === "ready" ? page.state.data : null;
   const rData = tierFilter && rec.state.status === "ready" ? rec.state.data : null;
-  const hasFilters = Boolean(tierFilter || draft.text || draft.task || draft.format || draft.status || query.text || query.task || query.format || query.status);
+  const hasFilters = Boolean(tierFilter || draft.text || draft.task || draft.language || draft.format || draft.status || query.text || query.task || query.language || query.format || query.status);
 
   const visibleRows = useMemo<CatalogRow[]>(() => {
     if (rData) {
@@ -448,14 +663,16 @@ function CatalogTab({
 
   const submit = (e: FormEvent) => { e.preventDefault(); setQuery({ ...draft, offset: 0 }); };
   const clearFilters = () => {
-    const empty = { text: "", task: "", format: "", status: "" };
+    const empty = { text: "", task: "", language: "", format: "", status: "" };
     onTierChange("");
     setDraft(empty);
     setQuery({ ...empty, offset: 0 });
   };
 
   useEffect(() => {
-    if (visibleRows.length > 0 && (!selected || !visibleRows.some((r) => r.repo_id === selected.repo_id))) {
+    if (visibleRows.length === 0) {
+      if (selected !== null) onSelect(null);
+    } else if (!selected || !visibleRows.some((r) => r.repo_id === selected.repo_id)) {
       onSelect(visibleRows[0]!);
     }
   }, [visibleRows, selected, onSelect]);
@@ -485,6 +702,19 @@ function CatalogTab({
           <SegmentedBar title="Catalog status distribution" meta={`${p?.total_rows ?? 0} total`} items={statusSegments} />
         </div>
       )}
+      {p?.qualification_counts && (
+        <div style={{ marginBottom: 14 }}>
+          <div className="t-sm i2" style={{ marginBottom: 6 }}>{t(locale, "qualDistributionTitle")}</div>
+          <div className="row-gap" style={{ gap: 6, flexWrap: "wrap" }}>
+            <span className="pill">{t(locale, "qualCataloged")}: <strong className="mono">{p.qualification_counts.cataloged}</strong></span>
+            <span className="pill">{t(locale, "qualDownloadable")}: <strong className="mono">{p.qualification_counts.downloadable_opt_in}</strong></span>
+            <span className="pill">{t(locale, "qualRuntimeCompatible")}: <strong className="mono">{p.qualification_counts.runtime_compatible}</strong></span>
+            <span className="pill">{t(locale, "qualInferenceTested")}: <strong className="mono">{p.qualification_counts.inference_tested}</strong></span>
+            <span className="pill">{t(locale, "qualEntityF1Benchmarked")}: <strong className="mono">{p.qualification_counts.entity_f1_benchmarked}</strong></span>
+            <span className="pill">{t(locale, "qualClinicallyEvaluated")}: <strong className="mono">{p.qualification_counts.clinically_evaluated}</strong></span>
+          </div>
+        </div>
+      )}
       <div className="tabs" role="tablist" aria-label="Hardware tier recommender" style={{ marginBottom: 10 }}>
         {HARDWARE_TIERS.map((t) => (
           <button
@@ -504,6 +734,12 @@ function CatalogTab({
         <select aria-label="Task" value={draft.task} onChange={(e) => setDraft({ ...draft, task: e.target.value })}>
           <option value="">Any task</option>
           {["token-classification", "text-generation", "zero-shot-token-classification", "text-classification", "feature-extraction", "visual-question-answering"].map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+        <select aria-label="Language" value={draft.language} onChange={(e) => setDraft({ ...draft, language: e.target.value })}>
+          <option value="">{t(locale, "anyLanguage")}</option>
+          <option value="en">{t(locale, "langEnglish")}</option>
+          <option value="ar">{t(locale, "langArabic")}</option>
+          <option value="multilingual">{t(locale, "langMultilingual")}</option>
         </select>
         <select aria-label="Format" value={draft.format} onChange={(e) => setDraft({ ...draft, format: e.target.value })}>
           <option value="">Any format</option>
@@ -542,7 +778,7 @@ function CatalogTab({
               <td className="t-sm i2"><span className="trunc" title={r.task ?? undefined}>{r.task ?? "—"}</span></td>
               <td className="col-p3 mono t-mono-sm i2"><span className="trunc">{r.formats.join(", ")}</span></td>
               <td className="mono t-mono-sm i2">{formatDecimalMegabytes(r.download_mb ?? r.disk?.megabytes)}</td>
-              <td className="t-sm i2"><span className="trunc" title={r.runtime_expectation.kind.replace(/_/g, " ")}>{r.runtime_expectation.kind.replace(/_/g, " ")}</span></td>
+              <td className="t-sm i2"><span className="trunc" title={r.runtime_explanation ?? r.runtime_expectation.kind.replace(/_/g, " ")}>{r.qualification ? `${formatQualificationTier(locale, r.qualification.highest_tier)} · ` : ""}{r.runtime_expectation.kind.replace(/_/g, " ")}</span></td>
               <td><Status kind={r.status === "DISCOVERABLE" ? "available" : "limited"} weight="weak">{r.status.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}</Status></td>
             </tr>
           ))}</tbody>
@@ -666,6 +902,8 @@ function EvaluateTab({ onEvaluated }: { onEvaluated: (s: EvalReceiptSummary | nu
   const { pending, run } = useAction();
   const outcome = useOutcome();
   const packs = models.state.status === "ready" ? models.state.data.filter((m) => m.runnable) : [];
+  const activePack = packs.find((m) => m.id === packId);
+  const isZeroShot = /gliner|zero/i.test(activePack?.runtime ?? "") || /gliner|zero/i.test(packId);
   useEffect(() => { if (!packId && packs[0]) setPackId(packs[0].id); }, [packs, packId]);
 
   const countEntities = (payload: Record<string, unknown>) =>
@@ -736,17 +974,24 @@ function EvaluateTab({ onEvaluated }: { onEvaluated: (s: EvalReceiptSummary | nu
         <label className="lbl" htmlFor="ep">Admitted Pack</label>
         <select id="ep" value={packId} onChange={(e) => setPackId(e.target.value)}>{packs.map((p) => <option key={p.id} value={p.id}>{p.id} · {p.version}</option>)}</select>
         <label className="lbl" htmlFor="ei">{mode === "batch" ? "Synthetic inputs (one note per line, max 32)" : "Synthetic input"}</label>
-        <textarea id="ei" value={input} maxLength={4000} onChange={(e) => setInput(e.target.value)} onKeyDown={onInputKeyDown} style={{ minHeight: mode === "batch" ? 116 : 84 }} />
-        <div className="grid-2">
-          <div className="stack" style={{ gap: 4 }}>
-            <label className="lbl" htmlFor="ed">Entity decoding (token classification)</label>
-            <select id="ed" value={decoding} onChange={(e) => setDecoding(e.target.value)}>{DECODINGS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          </div>
+        <textarea id="ei" dir="auto" value={input} maxLength={4000} onChange={(e) => setInput(e.target.value)} onKeyDown={onInputKeyDown} style={{ minHeight: mode === "batch" ? 116 : 84 }} />
+        <div className="stack" style={{ gap: 4 }}>
+          <label className="lbl" htmlFor="ed">Entity decoding (token classification)</label>
+          <select id="ed" value={decoding} onChange={(e) => setDecoding(e.target.value)}>{DECODINGS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        </div>
+        {isZeroShot ? (
           <div className="stack" style={{ gap: 4 }}>
             <label className="lbl" htmlFor="el">Labels (GLiNER zero-shot, comma-separated)</label>
             <input id="el" value={labels} maxLength={600} placeholder="person, date, location" onChange={(e) => setLabels(e.target.value)} />
           </div>
-        </div>
+        ) : (
+          <Disclosure summary="Zero-shot labels (optional, GLiNER packs)">
+            <div className="stack" style={{ gap: 4 }}>
+              <label className="lbl" htmlFor="el">Labels (comma-separated)</label>
+              <input id="el" value={labels} maxLength={600} placeholder="person, date, location" onChange={(e) => setLabels(e.target.value)} />
+            </div>
+          </Disclosure>
+        )}
         <div className="row-gap" style={{ gap: 10 }}>
           <button type="submit" className="btn btn-p btn-inline" disabled={!packId || !input.trim() || !!pending}>{pending === "evaluate" ? <Glyph kind="running" /> : null}{mode === "batch" ? "Evaluate batch" : "Evaluate"}</button>
           <span className="t-sm i3">{MOD}+Enter to run on local runtime</span>
@@ -847,7 +1092,7 @@ function EvaluationScorecardWorkbench() {
   return (
     <Section title="Evaluation & dataset license scorecard">
       <form onSubmit={runEval} className="viz-frame stack" style={{ gap: 10 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "220px minmax(0, 1fr)", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: op === "dua_path_guard" ? "220px minmax(0, 1fr)" : "minmax(0, 320px)", gap: 10 }}>
           <div>
             <label className="lbl" htmlFor="ev-op">Evaluation check</label>
             <select id="ev-op" value={op} onChange={(e) => setOp(e.target.value)} style={{ width: "100%" }}>
@@ -859,10 +1104,12 @@ function EvaluationScorecardWorkbench() {
               <option value="terminology_guard">Restricted terminology quarantine</option>
             </select>
           </div>
-          <div>
-            <label className="lbl" htmlFor="ev-path">External DUA dataset path</label>
-            <input id="ev-path" value={pathInput} maxLength={512} onChange={(e) => setPathInput(e.target.value)} style={{ width: "100%" }} />
-          </div>
+          {op === "dua_path_guard" && (
+            <div>
+              <label className="lbl" htmlFor="ev-path">External DUA dataset path</label>
+              <input id="ev-path" value={pathInput} maxLength={512} onChange={(e) => setPathInput(e.target.value)} style={{ width: "100%" }} />
+            </div>
+          )}
         </div>
         <div className="row-gap" style={{ gap: 10 }}>
           <button type="submit" className="btn btn-s" disabled={busy}>{busy ? <><Glyph kind="running" />Evaluating</> : "Run evaluation gate"}</button>
@@ -1368,7 +1615,7 @@ function ClinicalSkillsStudio() {
           <input id="sk-txt" value={sampleText} maxLength={4000} onChange={(e) => setSampleText(e.target.value)} style={{ width: "100%" }} />
         </div>
         <div className="row-gap" style={{ gap: 10 }}>
-          <button type="submit" className="btn btn-s" disabled={busy || !selectedSlug}>
+          <button type="submit" className="btn btn-s" disabled={busy || !effectiveSlug}>
             {busy ? <><Glyph kind="running" />Running skill</> : "Run skill proposal"}
           </button>
           <Status kind="proposal" weight="weak">Deterministic proposal only</Status>

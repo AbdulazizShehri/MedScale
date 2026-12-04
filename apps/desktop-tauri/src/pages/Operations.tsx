@@ -367,10 +367,11 @@ export function Audio() {
   return <ProjectScope title="Audio" sub="Recordings on this device. Segments and transcripts stay drafts, never clinical fact.">{(pid) => <AudioBody projectId={pid} />}</ProjectScope>;
 }
 
-type AsrStatus = { routes: Array<{ route: string; available: boolean; reason: string | null }>; asr_pack_dir: string | null };
-type AudioModel = { id: string; name: string; repository: string; revision: string; languages: string; download_budget_bytes: number; required_space_bytes: number; installed: boolean; pack_files_present: boolean; cache_entry_exists: boolean };
-type AudioModelPreflight = { model: AudioModel; free_bytes: number; required_space_bytes: number; enough_space: boolean; download_started: false; download_requires_explicit_consent: true };
-type ModelDownloadStatus = { state: string; model_id: string | null; bytes_downloaded: number; bytes_total: number; pack_dir: string | null; message: string | null };
+type AsrStatus = { routes: Array<{ route: string; available: boolean; reason: string | null }>; asr_pack_name: string | null };
+type AudioModel = { id: string; name: string; repository: string; revision: string; languages: string; download_budget_bytes: number; required_space_bytes: number; disk_bytes?: number; installed: boolean; pack_files_present: boolean; cache_entry_exists: boolean };
+type AudioStorageSummary = { total_model_bytes: number; partial_folders: number; partial_bytes: number; free_bytes: number | null; download_active: boolean };
+type AudioModelPreflight = { model: AudioModel; free_bytes: number | null; required_space_bytes: number; enough_space: boolean; download_started: false; download_requires_explicit_consent: true };
+type ModelDownloadStatus = { state: string; model_id: string | null; bytes_downloaded: number; bytes_total: number; message: string | null };
 type Segment = { seq: number; start_ms: number; end_ms: number; status: string; text: string | null; speaker?: { kind: string; index?: number } };
 const speakerLabel = (s: Segment["speaker"]) => (s?.kind === "anonymous" && s.index !== undefined ? `speaker ${s.index}` : null);
 type Transcript = { revision_id: string; revision_no: number; state: string; segments: Segment[] };
@@ -460,6 +461,7 @@ function AudioBody({ projectId }: { projectId: string }) {
   const o = useCommand<AudioVm>("audio_overview", { projectId });
   const asr = useCommand<AsrStatus>("audio_asr_status");
   const availableModels = useCommand<AudioModel[]>("audio_model_catalog");
+  const modelStorage = useCommand<AudioStorageSummary>("audio_model_storage");
   const [chosenModel, setChosenModel] = useState("whisper-tiny-en");
   const [storageCheck, setStorageCheck] = useState<AudioModelPreflight | null>(null);
   const [downloadApproved, setDownloadApproved] = useState(false);
@@ -471,7 +473,13 @@ function AudioBody({ projectId }: { projectId: string }) {
   const [wavPath, setWavPath] = useState("");
   const [wavSampleOk, setWavSampleOk] = useState(false);
   const [choosing, setChoosing] = useState<"pack" | "wav" | null>(null);
-  const [route, setRoute] = useState("local_asr_pack");
+  const [route, setRoute] = useState("fixture_asr");
+  const routePickedByUser = useRef(false);
+  useEffect(() => {
+    if (routePickedByUser.current || asr.state.status !== "ready") return;
+    const localReady = asr.state.data.routes.some((r) => r.route === "local_asr_pack" && r.available);
+    setRoute(localReady ? "local_asr_pack" : "fixture_asr");
+  }, [asr.state]);
   const [language, setLanguage] = useState<"en" | "ar">("en");
   const [diarize, setDiarize] = useState(false);
   const [result, setResult] = useState<TranscribeResult | null>(null);
@@ -497,35 +505,57 @@ function AudioBody({ projectId }: { projectId: string }) {
   const outcome = useOutcome();
   const toast = useToast();
 
+  const [downloadPollError, setDownloadPollError] = useState<string | null>(null);
+
   // Check download status once on mount, and poll every 1500ms only while a download or verification is active.
   const downloadActive = downloadStatus?.state === "downloading" || downloadStatus?.state === "verifying";
   useEffect(() => {
     let mounted = true;
+    let consecutiveFailures = 0;
+    let timer: number | undefined;
     async function refresh() {
       try {
         const status = await call<ModelDownloadStatus>("audio_model_download_status");
-        if (mounted) setDownloadStatus(status);
-      } catch {
-        // The named Core command is unavailable on older native builds.
+        consecutiveFailures = 0;
+        if (mounted) {
+          setDownloadPollError(null);
+          setDownloadStatus(status);
+        }
+      } catch (err) {
+        consecutiveFailures += 1;
+        if (mounted && downloadActive) {
+          const message = (err as { message?: string })?.message ?? "Failed to read model download status";
+          setDownloadPollError(message);
+          if (consecutiveFailures >= 3 && timer !== undefined) {
+            window.clearInterval(timer);
+          }
+        }
       }
     }
     void refresh();
     if (!downloadActive) return () => { mounted = false; };
-    const timer = window.setInterval(() => { void refresh(); }, 1500);
-    return () => { mounted = false; window.clearInterval(timer); };
+    timer = window.setInterval(() => { void refresh(); }, 1500);
+    return () => { mounted = false; if (timer !== undefined) window.clearInterval(timer); };
   }, [downloadActive]);
 
   useEffect(() => {
-    if (downloadStatus?.state !== "ready" || !downloadStatus.pack_dir ||
-        activatedPack.current === downloadStatus.pack_dir) return;
-    const dir = downloadStatus.pack_dir;
-    activatedPack.current = dir;
-    if (asr.state.status !== "ready" || asr.state.data.asr_pack_dir === dir) return;
+    if (downloadStatus?.state !== "ready" || !downloadStatus.model_id || asr.state.status !== "ready") return;
+    const modelId = downloadStatus.model_id;
+    const expectedPackId = `hf-${modelId}-asr`;
+    const activeName = asr.state.data.asr_pack_name;
+    const localReady = asr.state.data.routes.some((r) => r.route === "local_asr_pack" && r.available);
+    if ((localReady && activeName === modelId) || activatedPack.current === expectedPackId) return;
+    activatedPack.current = expectedPackId;
     void availableModels.reload();
-    void run("activate-model", "audio_admit_asr_pack", { path: dir }).then(async (r) => {
-      if (outcome(r, "Verified Whisper model activated")) await asr.reload();
+    void run("activate-model", "audio_model_activate_existing", { modelId }).then(async (r) => {
+      if (outcome(r, "Verified Whisper model activated")) {
+        await asr.reload();
+        await availableModels.reload();
+      } else {
+        activatedPack.current = null;
+      }
     });
-  }, [downloadStatus?.state, downloadStatus?.pack_dir, run, outcome, asr.reload, asr.state]);
+  }, [downloadStatus?.state, downloadStatus?.model_id, run, outcome, asr.reload, asr.state, availableModels.reload]);
 
   async function startModelDownload() {
     if (!mayStartModelDownload(downloadApproved, chosenModel, storageCheck?.model.id ?? null,
@@ -534,8 +564,9 @@ function AudioBody({ projectId }: { projectId: string }) {
     const r = await run("download-model", "audio_model_download_start", { modelId: chosenModel, consent: true });
     if (outcome(r, "Download started · pinned Whisper source")) {
       setDownloadApproved(false);
+      setDownloadPollError(null);
       setDownloadStatus({ state: "downloading", model_id: chosenModel, bytes_downloaded: 0,
-        bytes_total: storageCheck?.model.download_budget_bytes ?? 0, pack_dir: null, message: null });
+        bytes_total: storageCheck?.model.download_budget_bytes ?? 0, message: null });
     }
   }
   async function activateExistingModel() {
@@ -553,7 +584,15 @@ function AudioBody({ projectId }: { projectId: string }) {
       setDownloadApproved(false);
       activatedPack.current = null;
       await availableModels.reload();
+      await modelStorage.reload();
       await asr.reload();
+    }
+  }
+  async function sweepOrphanAudioPartials() {
+    const r = await run<{ removed_folders: number; freed_bytes: number }>("sweep-audio-partials", "audio_model_sweep_partials");
+    if (outcome(r, "Cleaned orphaned partial downloads")) {
+      await modelStorage.reload();
+      await availableModels.reload();
     }
   }
   async function cancelModelDownload() {
@@ -665,11 +704,14 @@ function AudioBody({ projectId }: { projectId: string }) {
       <div className="wb-2" style={{ marginTop: 18 }}>
         <div className="stack" style={{ gap: 20 }}>
           <Section title="Sources" count={v.sources.length} actions={
-            <select aria-label="Transcription route" value={route} onChange={(e) => setRoute(e.target.value)}>
+            <select aria-label="Transcription route" value={route} onChange={(e) => { routePickedByUser.current = true; setRoute(e.target.value); }}>
               <option value="local_asr_pack">Local Whisper (Audio Pack)</option>
               <option value="fixture_asr">Fixture engine (not recognition)</option>
               <option value="segmentation_only">Segmentation only</option>
             </select>}>
+            {route === "fixture_asr" && !local?.available && (
+              <p className="t-sm i3" role="status" style={{ marginBottom: 8 }}>No local Whisper Audio Pack is activated yet, so the route defaulted to the fixture engine. Download and activate a Whisper model on the right for real local speech recognition.</p>
+            )}
             <div className="row-gap" style={{ gap: 12, marginBottom: 8, flexWrap: "wrap" }}>
               <label className="row-gap t-sm" style={{ gap: 8 }}>
                 Transcription language
@@ -782,7 +824,7 @@ function AudioBody({ projectId }: { projectId: string }) {
             <LoadError cmd={asr} />
             <div className="row-gap" style={{ gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
               <Status kind={local?.available ? "available" : "unavailable"} weight="strong">{local?.available ? "Local Whisper engine installed" : (local?.reason ?? (asr.state.status === "error" ? "Status unavailable" : "Not installed"))}</Status>
-              {asr.state.status === "ready" && asr.state.data.asr_pack_dir && <span className="mono t-mono-sm i3 trunc">{asr.state.data.asr_pack_dir}</span>}
+              {asr.state.status === "ready" && asr.state.data.asr_pack_name && <span className="mono t-mono-sm i3 trunc">{asr.state.data.asr_pack_name}</span>}
             </div>
             <div className="stack" style={{ gap: 14 }}>
               <form onSubmit={importWav} className="stack" style={{ gap: 6 }}>
@@ -825,8 +867,18 @@ function AudioBody({ projectId }: { projectId: string }) {
                 </select>
                 {availableModels.state.status === "ready" && (() => {
                   const selected = availableModels.state.data.find((m) => m.id === chosenModel);
-                  return selected ? <p className="t-sm i3">Download budget: {formatStorage(selected.download_budget_bytes)}; temporary snapshot, signed Pack and free-space reserve: {formatStorage(selected.required_space_bytes)}. Source: {selected.repository} at pinned revision {selected.revision.slice(0, 8)}.</p> : null;
+                  return selected ? <p className="t-sm i3">Download budget: {formatStorage(selected.download_budget_bytes)}; temporary snapshot, signed Pack and free-space reserve: {formatStorage(selected.required_space_bytes)}.{selected.disk_bytes ? ` Cached locally: ${formatStorage(selected.disk_bytes)}.` : ""} Source: {selected.repository} at pinned revision {selected.revision.slice(0, 8)}.</p> : null;
                 })()}
+                {modelStorage.state.status === "ready" && (modelStorage.state.data.total_model_bytes > 0 || modelStorage.state.data.partial_folders > 0) && (
+                  <div className="row-gap" style={{ gap: 8, flexWrap: "wrap" }}>
+                    <span className="t-sm i3">Speech models cached: {formatStorage(modelStorage.state.data.total_model_bytes)}{modelStorage.state.data.partial_folders > 0 ? ` · ${modelStorage.state.data.partial_folders} orphaned partial (${formatStorage(modelStorage.state.data.partial_bytes)})` : ""}</span>
+                    {modelStorage.state.data.partial_folders > 0 && (
+                      <button type="button" className="btn btn-g" disabled={!!pending || modelStorage.state.data.download_active} onClick={() => void sweepOrphanAudioPartials()}>
+                        Clean orphaned partials
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div><button type="button" className="btn btn-s" onClick={checkModelStorage}
                   disabled={availableModels.state.status !== "ready" || !!pending}>
                   Check disk budget
@@ -836,7 +888,7 @@ function AudioBody({ projectId }: { projectId: string }) {
                     <ProgressBar
                       label={storageCheck.enough_space ? "Disk budget ready" : "Insufficient disk space"}
                       detail={`${formatStorage(storageCheck.required_space_bytes)} needed of ${formatStorage(storageCheck.free_bytes)} free`}
-                      ratio={storageCheck.free_bytes > 0 ? Math.min(1, storageCheck.required_space_bytes / storageCheck.free_bytes) : 1}
+                      ratio={storageCheck.free_bytes != null && storageCheck.free_bytes > 0 ? Math.min(1, storageCheck.required_space_bytes / storageCheck.free_bytes) : 1}
                       tone={storageCheck.enough_space ? "default" : "danger"}
                     />
                     <div data-testid="audio-model-preflight" className="t-sm i2">
@@ -883,13 +935,16 @@ function AudioBody({ projectId }: { projectId: string }) {
                     Deletes only MedScale&apos;s cached copy of this model so you can reclaim disk space or download a verified replacement. Your recordings, transcripts and vaults are untouched.
                   </ConfirmPanel>
                 )}
+                {downloadPollError && (
+                  <ErrorState error={{ kind: "unavailable", message: downloadPollError }} />
+                )}
                 {downloadStatus?.state && downloadStatus.state !== "idle" && (
                   <div className="stack" style={{ gap: 6 }}>
                     <ProgressBar
                       label={`Model download · ${downloadStatus.state}`}
                       detail={`${formatStorage(downloadStatus.bytes_downloaded)}${downloadStatus.bytes_total > 0 ? ` / ${formatStorage(downloadStatus.bytes_total)}` : ""}`}
                       ratio={downloadRatio}
-                      tone={downloadStatus.state === "failed" ? "danger" : downloadStatus.state === "verifying" ? "warn" : "default"}
+                      tone={downloadStatus.state === "error" || downloadStatus.state === "failed" ? "danger" : downloadStatus.state === "verifying" ? "warn" : "default"}
                     />
                     <div className="t-sm i2" role="status" aria-live="polite">
                       Model download: {downloadStatus.state}.

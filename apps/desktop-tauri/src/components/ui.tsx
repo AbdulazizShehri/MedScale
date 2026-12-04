@@ -398,7 +398,8 @@ export function ResizableSplit({
   }
   function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
     if (!startRef.current) return;
-    const dx = startRef.current.x - e.clientX;
+    const rtl = document.documentElement.dir === "rtl";
+    const dx = rtl ? e.clientX - startRef.current.x : startRef.current.x - e.clientX;
     setWidth(Math.max(minWidth, Math.min(maxWidth, Math.round(startRef.current.w + dx))));
   }
   function onPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
@@ -409,8 +410,11 @@ export function ResizableSplit({
     }
   }
   function onResizerKey(e: ReactKeyboardEvent<HTMLDivElement>) {
-    if (e.key === "ArrowLeft") { e.preventDefault(); setWidth((w) => Math.min(maxWidth, w + 24)); }
-    else if (e.key === "ArrowRight") { e.preventDefault(); setWidth((w) => Math.max(minWidth, w - 24)); }
+    const rtl = document.documentElement.dir === "rtl";
+    const expandKey = rtl ? "ArrowRight" : "ArrowLeft";
+    const shrinkKey = rtl ? "ArrowLeft" : "ArrowRight";
+    if (e.key === expandKey) { e.preventDefault(); setWidth((w) => Math.min(maxWidth, w + 24)); }
+    else if (e.key === shrinkKey) { e.preventDefault(); setWidth((w) => Math.max(minWidth, w - 24)); }
     else if (e.key === "Home") { e.preventDefault(); setWidth(defaultWidth); }
   }
 

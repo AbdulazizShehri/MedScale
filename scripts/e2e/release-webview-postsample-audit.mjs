@@ -101,6 +101,12 @@ export async function auditNormalSyntheticSample(appDataRoot) {
   // canary remains in an unaccounted directory. No file paths are exported.
   const appData = await auditReleaseWebviewWelcomeRoot(appDataRoot);
   const manifestEvidence = await inspectSeedManifest(path.join(appDataRoot, MANIFEST_NAME));
+  let fixtureStagingPresent = true;
+  try {
+    await lstat(path.join(appDataRoot, "fixture-staging"));
+  } catch (error) {
+    if (error?.code === "ENOENT") fixtureStagingPresent = false;
+  }
   const knownManifestCanary = manifestEvidence.valid;
   // A seed manifest alone does not prove the sample workspace was populated;
   // an isolated workspace marker without a seed manifest is also incomplete.
@@ -110,7 +116,8 @@ export async function auditNormalSyntheticSample(appDataRoot) {
   const unattributedMarkerFiles = appData.synthetic_marker_files -
     browser.synthetic_marker_files - workspace.synthetic_marker_files -
     Number(knownManifestCanary);
-  const interpretation = !browser.coverage_complete || !workspace.coverage_complete ||
+  const interpretation = fixtureStagingPresent ? "RESIDUAL_FIXTURE_STAGING_IN_APP_DATA" :
+    !browser.coverage_complete || !workspace.coverage_complete ||
       !appData.coverage_complete ?
     "INCONCLUSIVE_INCOMPLETE_NATIVE_PROFILE_OR_SYNTHETIC_WORKSPACE" :
     !syntheticSampleObserved ? "INCONCLUSIVE_NO_SYNTHETIC_WORKSPACE_MARKERS" :
@@ -122,6 +129,7 @@ export async function auditNormalSyntheticSample(appDataRoot) {
     "NO_SYNTHETIC_MARKERS_IN_SCANNED_NORMAL_RELEASE_POSTSAMPLE_RUNTIME";
   return {
     scope: "normal-release-InPrivate-synthetic-sample-after-exit; not PHI, OS, crash or backup clearance",
+    fixture_staging_present: fixtureStagingPresent,
     app_data_coverage_complete: appData.coverage_complete,
     app_data_files_examined: appData.files_examined,
     app_data_synthetic_marker_files: appData.synthetic_marker_files,

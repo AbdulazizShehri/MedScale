@@ -115,7 +115,14 @@ function Get-SeedManifestState([string]$Path) {
     $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
     if ($null -eq $item) { return 'MISSING' }
     if ($item.PSIsContainer -or $item.LinkType -or $item.Length -eq 0 -or $item.Length -gt 1MB) { return 'INVALID' }
-    try { $m = [System.IO.File]::ReadAllText($Path) | ConvertFrom-Json -ErrorAction Stop } catch { return 'UNREADABLE' }
+    try {
+        $share = [System.IO.FileShare]::ReadWrite -bor [System.IO.FileShare]::Delete
+        $fs = [System.IO.FileStream]::new($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, $share)
+        try {
+            $sr = [System.IO.StreamReader]::new($fs, [System.Text.Encoding]::UTF8, $true)
+            try { $m = $sr.ReadToEnd() | ConvertFrom-Json -ErrorAction Stop } finally { $sr.Dispose() }
+        } finally { $fs.Dispose() }
+    } catch { return 'UNREADABLE' }
     if ($null -eq $m) { return 'INVALID' }
     if ($m.PSObject.Properties.Name -contains 'pending') { return 'PENDING' }
     if (@($m.subjects).Count -gt 0 -and @($m.sources).Count -gt 0) { return 'COMPLETE' }
@@ -162,6 +169,8 @@ if ($result.INSTALL -eq 'PASS') {
         }
         $winPs = Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe'
         $script = @'
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -TypeDefinition @"
 using System;
@@ -171,6 +180,32 @@ public static class MedScaleCiForeground {
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
 }
 "@
+$invokedByUia = $false
+$ae = [System.Windows.Automation.AutomationElement]
+$scope = [System.Windows.Automation.TreeScope]
+$byPid = New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, [int]__PID__)
+$byName = New-Object System.Windows.Automation.PropertyCondition($ae::NameProperty, 'Try MedScale with sample data')
+$byButton = New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+$bySampleBtn = New-Object System.Windows.Automation.AndCondition($byName, $byButton)
+for ($attempt = 0; $attempt -lt 40; $attempt++) {
+    $win = $ae::RootElement.FindFirst($scope::Children, $byPid)
+    if ($null -ne $win) {
+        $btn = $win.FindFirst($scope::Descendants, $bySampleBtn)
+        if ($null -ne $btn -and $btn.Current.IsEnabled) {
+            $pat = $null
+            if ($btn.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pat)) {
+                $pat.Invoke()
+                $invokedByUia = $true
+                break
+            }
+        }
+    }
+    Start-Sleep -Milliseconds 500
+}
+if ($invokedByUia) {
+    Write-Output 'UIA_INVOKE'
+    exit 0
+}
 $shell = New-Object -ComObject WScript.Shell
 # AppActivate alone is not evidence that the intended GUI owns keyboard focus.
 # Verify the actual foreground window's owner PID before sending any keys.
@@ -193,12 +228,13 @@ for ($attempt = 0; $attempt -lt 20; $attempt++) {
 }
 if (-not $verifiedForeground) { throw "Normal release app never owned foreground input" }
 [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+Write-Output 'ENTER_FALLBACK'
 '@.Replace('__PID__', [string]$proc.Id)
-        & $winPs -NoProfile -NonInteractive -STA -Command $script
-        if ($LASTEXITCODE -ne 0) { throw 'Synthetic sample welcome keyboard invocation failed' }
-        # Child process sends ENTER only after verifying MedScale owns the foreground.
+        $invokeMode = (& $winPs -NoProfile -NonInteractive -STA -Command $script | Select-Object -Last 1).Trim()
+        if ($LASTEXITCODE -ne 0) { throw 'Synthetic sample welcome UIA/keyboard invocation failed' }
+        # Child process uses UIA InvokePattern (or verified foreground ENTER fallback).
         $result.synthetic_foreground_verified = $true
-        $result.synthetic_sample_keypress = 'ENTER_SENT_TO_CI_RELEASE_WINDOW'
+        $result.synthetic_sample_keypress = if ($invokeMode -eq 'UIA_INVOKE') { 'UIA_INVOKE_SENT_TO_CI_RELEASE_WINDOW' } else { 'ENTER_SENT_TO_CI_RELEASE_WINDOW' }
         Start-Sleep -Seconds 11
         $d2 = Watch-Launch $proc.Id ([IntPtr]::Zero) ([IntPtr]::Zero)
         if (-not $d2.alive) { $proc.WaitForExit(2000) | Out-Null; $d2.exit_code = '0x{0:X8}' -f $proc.ExitCode }

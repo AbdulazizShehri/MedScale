@@ -3,6 +3,7 @@
    System canvas (ms.css), kept verbatim so the app and the canvas share one
    source. App-shell additions follow in section 15. Fonts are bundled locally. */
 @font-face{font-family:Inter;src:url("../../../../assets/brand/fonts/InterVariable.ttf") format("truetype");font-style:normal;font-weight:100 900;font-display:block}
+@font-face{font-family:"Noto Sans Arabic";src:url("../../../../assets/brand/fonts/NotoSansArabic-Variable.ttf") format("truetype");font-style:normal;font-weight:100 900;font-display:block}
 @font-face{font-family:"JetBrains Mono";src:url("../../../../assets/brand/fonts/JetBrainsMonoNL-Regular.ttf") format("truetype");font-style:normal;font-weight:400 500;font-display:block}
 
 
@@ -75,7 +76,7 @@
   --r-1: 3px;  /* glyph, kbd, monogram */
   --r-2: 5px;  /* controls, nav items */
   --r-3: 8px;  /* overlays: menu, dialog, palette */
-  --font-ui: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-ui: "Inter", "Noto Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
   --row: 44px; --row-2: 52px; --head: 32px; --ctl: 28px; --nav: 30px;
   --pad-page-x: 32px; --pad-page-y: 24px; --gap-sec: 32px; --cell-x: 12px;
@@ -1040,3 +1041,153 @@ button.sb-group svg { flex: none; }
 
 /* App-level locking banner */
 .lock-banner { padding: 10px var(--pad-page-x); border-bottom: 1px solid var(--line-subtle); background: var(--bg-raised); display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-2); }
+
+/* ---------- 21. Arabic typography & RTL layout ---------- */
+[dir="rtl"] .ms {
+  line-height: 22px;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+[dir="rtl"] :is(.t-display, .t-h1, .t-h2, .t-h3, .t-label, .synth, .sb-group, .ms label.lbl, .lbl, .tb th, .auth .t-label, .settings-link) {
+  letter-spacing: 0 !important;
+}
+[dir="rtl"] .t-display { line-height: 68px; }
+[dir="rtl"] .t-h1 { line-height: 34px; }
+[dir="rtl"] .t-h2 { line-height: 24px; }
+[dir="rtl"] .t-body { line-height: 23px; }
+[dir="rtl"] .t-sm { line-height: 19px; }
+
+/* Keep identifiers, codes, hashes, dates and numeric columns LTR isolated */
+.mono, .codes, .pre, .t-mono, .t-mono-sm {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir="rtl"] .ms .mono-break,
+[dir="rtl"] .ms .pre {
+  text-align: left;
+}
+[dir="rtl"] .tb td.num,
+[dir="rtl"] .tb th.num {
+  text-align: left;
+  direction: ltr;
+}
+
+/* Logical shell rails, inspector border and sidebar alignment */
+[dir="rtl"][data-theme="light"] .main { box-shadow: 1px 0 0 var(--line); }
+[dir="rtl"][data-theme="dark"] .main,
+[dir="rtl"] .main { box-shadow: 1px 0 0 var(--line-subtle); }
+[dir="rtl"] .inspector { border-left: 0; border-right: 1px solid var(--line-subtle); }
+[dir="rtl"] .access > aside { box-shadow: 1px 0 0 var(--line-subtle); }
+[dir="rtl"] .gate-topo {
+  right: auto;
+  left: 0;
+  transform: scaleX(-1);
+  -webkit-mask-image: linear-gradient(270deg, transparent, #000 30%);
+  mask-image: linear-gradient(270deg, transparent, #000 30%);
+}
+[dir="rtl"] .skip-link { left: auto; right: 8px; }
+[dir="rtl"] .toasts { right: auto; left: 20px; }
+[dir="rtl"] .sb-brand { padding: 0 16px 0 12px; }
+[dir="rtl"] .nav,
+[dir="rtl"] .sb-ws-btn,
+[dir="rtl"] .sb-search-label,
+[dir="rtl"] .sb-rt-btn,
+[dir="rtl"] .tb th,
+[dir="rtl"] .menu-i,
+[dir="rtl"] button.sb-group,
+[dir="rtl"] .settings-link {
+  text-align: right;
+}
+[dir="rtl"] .nav.on::after { right: auto; left: 6px; }
+[dir="rtl"] .sb.sb-collapsed .nav.on::after { right: auto; left: 2px; }
+[dir="rtl"] .nav .nav-n { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .nav.on .nav-n { margin-right: auto; margin-left: 8px; }
+[dir="rtl"] .nav svg { margin-left: 0; margin-right: 1px; }
+[dir="rtl"] .sb-search > svg { margin-left: 0; margin-right: 1px; }
+[dir="rtl"] .menu-i small,
+[dir="rtl"] .palette-foot > span:last-child { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .palette-area { margin-left: 0; margin-right: 6px; }
+[dir="rtl"] .entity-tag { margin-left: 0; margin-right: 4px; }
+[dir="rtl"] .toast-x { margin: -2px 4px -2px -4px; }
+
+/* Logical ledger hairline rules */
+[dir="rtl"] .ledger {
+  margin-left: 0;
+  margin-right: -21px;
+  clip-path: inset(0 21px 0 0);
+}
+[dir="rtl"] .ledger > div {
+  border-left: 0;
+  border-right: 1px solid var(--line-subtle);
+}
+[dir="rtl"] .ledger > div:first-child {
+  padding-left: 20px;
+  padding-right: 20px;
+  border-left: 0;
+  border-right: 1px solid var(--line-subtle);
+}
+
+/* Table row & settings selection edge indicators */
+[dir="rtl"] .tb th:first-child,
+[dir="rtl"] .tb td:first-child {
+  padding-left: var(--cell-x) !important;
+  padding-right: 0 !important;
+}
+[dir="rtl"] .tb th:last-child,
+[dir="rtl"] .tb td:last-child {
+  padding-right: var(--cell-x) !important;
+  padding-left: 0 !important;
+}
+[dir="rtl"] .tb tbody tr:hover td:first-child,
+[dir="rtl"] .tb tbody tr.hov td:first-child { box-shadow: 12px 0 0 var(--bg-hover); }
+[dir="rtl"] .tb tbody tr:hover td:last-child,
+[dir="rtl"] .tb tbody tr.hov td:last-child { box-shadow: -12px 0 0 var(--bg-hover); }
+[dir="rtl"] .tb tbody tr.sel td:first-child { box-shadow: 9px 0 0 var(--bg-active), 12px 0 0 var(--accent); }
+[dir="rtl"] .tb tbody tr.sel td:last-child { box-shadow: -12px 0 0 var(--bg-active); }
+[dir="rtl"] .lr.sel { box-shadow: 9px 0 0 var(--bg-active), 12px 0 0 var(--accent), -12px 0 0 var(--bg-active); }
+[dir="rtl"] .ms .row-gap > .btn-g:first-child { margin-left: 0; margin-right: -10px; }
+[dir="rtl"] .lr > .btn-g:last-child,
+[dir="rtl"] .sec-a > .btn-g:last-child,
+[dir="rtl"] .page-head > .btn-g:last-child { margin-right: 0; margin-left: -10px; }
+[dir="rtl"] .settings-link { margin-left: 0; margin-right: -8px; }
+[dir="rtl"] .settings-link.on { box-shadow: inset -2px 0 0 var(--accent); }
+[dir="rtl"] .synth { padding: 0 6px 0 8px; }
+@media (max-width: 1279px) {
+  [dir="rtl"] .lr-actions { margin-left: 0; margin-right: -10px; }
+}
+[dir="rtl"] .wb-2 .lr-source > .lr-actions { margin-left: 0; margin-right: -10px; }
+@media (max-width: 1179px) {
+  [dir="rtl"] .inspector.drawer-managed.drawer-open {
+    right: auto;
+    left: 0;
+    border-left: 0;
+    border-right: 1px solid var(--line);
+  }
+}
+
+/* Mirror directional chevrons & arrows cleanly in RTL */
+[dir="rtl"] .sb-group svg:not([data-open="true"]),
+[dir="rtl"] .tech-details > summary > svg,
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+/* Header language switcher pill & live storage panel */
+.hd-lang-btn {
+  height: 24px;
+  min-height: 24px !important;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  font-size: 11.5px;
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.hd-lang-btn:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-1);
+  background: var(--bg-hover);
+}
+

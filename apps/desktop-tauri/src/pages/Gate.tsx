@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import { open } from "@tauri-apps/plugin-dialog";
 import { useApp } from "../lib/app";
 import { isReturningToSample } from "../lib/first-launch";
+import { inPrivateStatusText, t } from "../lib/i18n";
 import { call, useAction, type CmdError } from "../lib/ipc";
 import { ACTIVITY_EVENTS, AUTO_LOCK_MINUTES, shouldAutoLock } from "../lib/auto-lock";
 import { Logo } from "../components/brand";
@@ -87,7 +88,7 @@ function Topology() {
 }
 
 export function Welcome({ onContinue }: { onContinue: () => void }) {
-  const { ws, refreshWorkspace } = useApp();
+  const { ws, refreshWorkspace, locale, setLocale } = useApp();
   const { pending, run } = useAction();
   const [error, setError] = useState<CmdError | null>(null);
 
@@ -108,8 +109,11 @@ export function Welcome({ onContinue }: { onContinue: () => void }) {
     if (!r.ok) { setError(r.error); return; }
     setError(null);
     toast({ kind: "completed", title: "Sample workspace set aside", detail: "A new sample is being created." });
-    await openSynthetic();
-    await refreshWorkspace();
+    try {
+      await openSynthetic();
+    } finally {
+      await refreshWorkspace();
+    }
   }
   async function deleteSetAside() {
     const r = await run<unknown>("delete-set-aside", "workspace_delete_set_aside_synthetic");
@@ -124,30 +128,44 @@ export function Welcome({ onContinue }: { onContinue: () => void }) {
     <main className="gate">
       <Topology />
       <div className="gate-welcome-layout">
-        <Logo height={28} />
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <Logo height={28} />
+          <button
+            type="button"
+            className="hd-lang-btn"
+            aria-label={t(locale, "switchLanguageAria")}
+            onClick={() => setLocale(locale === "en" ? "ar" : "en")}
+          >
+            {locale === "en" ? t(locale, "localeSwitchToAr") : t(locale, "localeSwitchToEn")}
+          </button>
+        </div>
         <div className="stack" style={{ gap: 24 }}>
-          <h1 className="gate-welcome-title">{returning ? <>Return to your<br />sample workspace</> : <>Your local AI<br />workspace</>}</h1>
+          <h1 className="gate-welcome-title">
+            {returning
+              ? <>{t(locale, "returningTitleLine1")}<br />{t(locale, "returningTitleLine2")}</>
+              : <>{t(locale, "welcomeTitleLine1")}<br />{t(locale, "welcomeTitleLine2")}</>}
+          </h1>
           <div className="gate-welcome-tag">
-            <span>Evidence.</span><span>Privacy.</span><span>Scale.</span>
+            <span>{t(locale, "taglineWord1")}</span><span>{t(locale, "taglineWord2")}</span><span>{t(locale, "taglineWord3")}</span>
           </div>
-          <p className="gate-welcome-hint">{returning ? "Pick up with the same two fictional subjects. There is nothing to sign in to." : "Start with two fictional subjects. No sign-in, payment, or patient data needed."}</p>
-          <p className="gate-welcome-hint">Your workspace stays on this computer unless you choose to export it or connect something.</p>
+          <p className="gate-welcome-hint">{returning ? t(locale, "welcomeReturningHint") : t(locale, "welcomeFirstHint")}</p>
+          <p className="gate-welcome-hint">{t(locale, "welcomeLocalHint")}</p>
           <div className="gate-welcome-actions">
             <button type="button" className="btn btn-p lg" onClick={openSynthetic} disabled={!!pending} autoFocus>
               {openingSample ? <Glyph kind="running" /> : <span className="g g-synthetic" />}
-              {openingSample ? "Opening sample workspace…" : "Try MedScale with sample data"}
+              {openingSample ? t(locale, "openingSampleBtn") : t(locale, "trySampleBtn")}
             </button>
             <button type="button" className="btn btn-s lg" onClick={onContinue} disabled={!!pending}>
-              {ws?.encrypted_vault_exists ? "Unlock your encrypted workspace" : "Create an encrypted workspace"}
+              {ws?.encrypted_vault_exists ? t(locale, "unlockEncryptedBtn") : t(locale, "createEncryptedBtn")}
             </button>
           </div>
-          {openingSample && <p className="t-sm i3" role="status">Preparing the two fictional sample subjects locally. This takes a few seconds on first open.</p>}
+          {openingSample && <p className="t-sm i3" role="status">{t(locale, "preparingSample")}</p>}
           {error && (
             <FailureAlert error={error}>
-              {seedFailureGuidance(error.reason)?.category === "retry" && <button type="button" className="btn btn-s" onClick={openSynthetic} disabled={!!pending}>Try again</button>}
+              {seedFailureGuidance(error.reason)?.category === "retry" && <button type="button" className="btn btn-s" onClick={openSynthetic} disabled={!!pending}>{t(locale, "tryAgain")}</button>}
               {setAsideOffered(error.reason) && (
                 <button type="button" className="btn btn-s" aria-expanded={confirming === "set-aside"} onClick={() => setConfirming("set-aside")} disabled={!!pending}>
-                  Set the sample workspace aside…
+                  {t(locale, "setAsideBtn")}
                 </button>
               )}
             </FailureAlert>
@@ -155,7 +173,7 @@ export function Welcome({ onContinue }: { onContinue: () => void }) {
           {(ws?.set_aside_exists || error?.reason === "set_aside_slot_occupied") && (
             <p className="t-sm i2" style={{ marginTop: 10, whiteSpace: "normal" }}>
               {SET_ASIDE_EXISTS_NOTICE}{" "}
-              <button type="button" className="btn btn-g" aria-expanded={confirming === "delete"} onClick={() => setConfirming("delete")} disabled={!!pending}>Delete set-aside sample…</button>
+              <button type="button" className="btn btn-g" aria-expanded={confirming === "delete"} onClick={() => setConfirming("delete")} disabled={!!pending}>{t(locale, "deleteSetAsideBtn")}</button>
             </p>
           )}
           {confirming === "set-aside" && (
@@ -168,8 +186,9 @@ export function Welcome({ onContinue }: { onContinue: () => void }) {
           )}
         </div>
         <div className="gate-welcome-foot">
-          <span className="st weak"><Glyph kind="available" />Beta · synthetic data only · runs on this device<span className="sr-only">. </span></span>
-          <span>{ws?.network_default_deny ? "No network access unless you allow it" : "Network status unknown"}<span className="sr-only">. </span></span>
+          <span className="st weak"><Glyph kind="available" />{t(locale, "betaSyntheticFoot")}<span className="sr-only">. </span></span>
+          <span className="st weak"><Glyph kind={ws?.webview_inprivate?.active ? "available" : !ws?.webview_inprivate || ws.webview_inprivate.status === "pending" ? "pending" : "limited"} />{inPrivateStatusText(locale, ws?.webview_inprivate)}<span className="sr-only">. </span></span>
+          <span>{ws?.network_default_deny ? t(locale, "noNetworkFoot") : t(locale, "networkUnknownFoot")}<span className="sr-only">. </span></span>
           <span className="mono">v{ws?.version}</span>
         </div>
       </div>
@@ -178,7 +197,7 @@ export function Welcome({ onContinue }: { onContinue: () => void }) {
 }
 
 export function Access({ onBack, onRecoveryCodes }: { onBack: () => void; onRecoveryCodes: (shown: boolean) => void }) {
-  const { ws, refreshWorkspace } = useApp();
+  const { ws, refreshWorkspace, locale, setLocale } = useApp();
   const exists = !!ws?.encrypted_vault_exists;
   const [mode, setMode] = useState<"unlock" | "create">(exists ? "unlock" : "create");
   const [pass, setPass] = useState("");
@@ -323,9 +342,31 @@ export function Access({ onBack, onRecoveryCodes }: { onBack: () => void; onReco
     await refreshWorkspace();
   }
   async function synthetic() {
+    setError(null);
     const r = await run<unknown>("synthetic", "workspace_open_synthetic");
     if (!r.ok) { setError(r.error); return; }
     if (recoveredInterruptedSeed(r.data)) toast({ kind: "completed", ...RECOVERED_SEED_NOTICE });
+    await refreshWorkspace();
+  }
+  const [confirmSample, setConfirmSample] = useState<null | "set-aside" | "delete">(null);
+  async function setAsideSample() {
+    const r = await run<unknown>("set-aside", "workspace_set_aside_synthetic");
+    setConfirmSample(null);
+    if (!r.ok) { setError(r.error); return; }
+    setError(null);
+    toast({ kind: "completed", title: "Sample workspace set aside", detail: "A new sample is being created." });
+    try {
+      await synthetic();
+    } finally {
+      await refreshWorkspace();
+    }
+  }
+  async function deleteSetAsideSample() {
+    const r = await run<unknown>("delete-set-aside", "workspace_delete_set_aside_synthetic");
+    setConfirmSample(null);
+    if (!r.ok) { setError(r.error); return; }
+    setError(null);
+    toast({ kind: "completed", title: "Set-aside sample deleted" });
     await refreshWorkspace();
   }
 
@@ -365,11 +406,21 @@ export function Access({ onBack, onRecoveryCodes }: { onBack: () => void; onReco
     <main className="gate">
       <div className={compact ? "access access-compact" : "access"}>
         <section>
-          {codes || pending === "create" ? <Logo height={18} /> : (
-            <button type="button" onClick={onBack} style={{ display: "flex", alignItems: "center", gap: 12, width: "max-content" }} aria-label="Back to Welcome">
-              <Logo height={18} />
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            {codes || pending === "create" ? <Logo height={18} /> : (
+              <button type="button" onClick={onBack} style={{ display: "flex", alignItems: "center", gap: 12, width: "max-content" }} aria-label={t(locale, "backToWelcome")}>
+                <Logo height={18} />
+              </button>
+            )}
+            <button
+              type="button"
+              className="hd-lang-btn"
+              aria-label={t(locale, "switchLanguageAria")}
+              onClick={() => setLocale(locale === "en" ? "ar" : "en")}
+            >
+              {locale === "en" ? t(locale, "localeSwitchToAr") : t(locale, "localeSwitchToEn")}
             </button>
-          )}
+          </div>
           <div style={{ flex: 1, display: "flex", alignItems: "center", padding: "32px 0" }}>
             {codes ? (
               <div className="stack" style={{ width: 440, maxWidth: "100%", gap: 18 }}>
@@ -386,32 +437,57 @@ export function Access({ onBack, onRecoveryCodes }: { onBack: () => void; onReco
             ) : (
               <form onSubmit={submit} className="stack" style={{ width: 420, maxWidth: "100%", gap: 20 }}>
                 <div className="stack" style={{ gap: 6 }}>
-                  <h1 className="t-h1" style={{ fontSize: 30, lineHeight: "36px", letterSpacing: "-0.025em" }}>{mode === "unlock" ? "Unlock workspace" : "Create encrypted vault"}</h1>
-                  <p className="t-body i2">{compact ? "Enter your passphrase to open this workspace on this device." : "Your passphrase decrypts this vault on this device. It is not an account and it is never sent anywhere."}</p>
+                  <h1 className="t-h1" style={{ fontSize: 30, lineHeight: "36px", letterSpacing: "-0.025em" }}>{mode === "unlock" ? t(locale, "unlockTitle") : t(locale, "createTitle")}</h1>
+                  <p className="t-body i2">{compact ? t(locale, "unlockCompactSub") : t(locale, "unlockFullSub")}</p>
                 </div>
                 {!compact && vault}
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
-                    <label className="lbl" htmlFor="pp" style={{ marginBottom: 0 }}>{useCode ? "Recovery code" : "Passphrase"}</label>
+                    <label className="lbl" htmlFor="pp" style={{ marginBottom: 0 }}>{useCode ? t(locale, "recoveryCode") : t(locale, "passphrase")}</label>
                     {!useCode && mode === "create" && (
                       <span className={`mono t-mono-sm ${pass.length >= 8 ? "i2" : "i3"}`}>{pass.length}/8 min</span>
                     )}
                   </div>
                   <div className="field-row">
                     <input id="pp" type={show ? "text" : "password"} value={pass} onChange={(e) => setPass(e.target.value)} autoComplete={useCode ? "off" : mode === "unlock" ? "current-password" : "new-password"} aria-invalid={error?.kind === "invalid" || error?.kind === "denied"} style={{ flex: 1 }} autoFocus />
-                    <button type="button" className="btn btn-g" onClick={() => setShow((s) => !s)}>{show ? "Hide" : "Show"}</button>
+                    <button type="button" className="btn btn-g" onClick={() => setShow((s) => !s)}>{show ? t(locale, "hide") : t(locale, "show")}</button>
                   </div>
                   <span className="t-sm i3" style={{ display: "block", marginTop: 6 }}>{useCode ? "A code from when this vault was created. It opens the vault and stays valid until you replace the codes in Settings." : "8–256 characters. MedScale can't recover it, so keep it somewhere safe."}</span>
-                  {mode === "unlock" && <button type="button" className="link t-sm" style={{ marginTop: 6 }} onClick={() => { setUseCode((c) => !c); setPass(""); setError(null); }}>{useCode ? "Use my passphrase" : "Use a recovery code"}</button>}
+                  {mode === "unlock" && <button type="button" className="link t-sm" style={{ marginTop: 6 }} onClick={() => { setUseCode((c) => !c); setPass(""); setError(null); }}>{useCode ? t(locale, "usePassphrase") : t(locale, "useRecoveryCode")}</button>}
                 </div>
                 {mode === "create" && (
                   <div>
-                    <label className="lbl" htmlFor="pp2">Confirm passphrase</label>
+                    <label className="lbl" htmlFor="pp2">{t(locale, "confirmPassphrase")}</label>
                     <input id="pp2" type={show ? "text" : "password"} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" aria-invalid={confirmMismatch} style={{ width: "100%" }} />
                     {confirmMismatch && <span className="t-sm" style={{ display: "block", marginTop: 5, color: "var(--sem-danger)" }} role="alert">Passphrases do not match yet.</span>}
                   </div>
                 )}
-                {error && <FailureAlert error={error} glyph={error.kind === "denied" ? "denied" : "failed"} />}
+                {error && (
+                  <FailureAlert error={error} glyph={error.kind === "denied" ? "denied" : "failed"}>
+                    {seedFailureGuidance(error.reason)?.category === "retry" && (
+                      <button type="button" className="btn btn-s" onClick={synthetic} disabled={!!pending}>{t(locale, "tryAgain")}</button>
+                    )}
+                    {setAsideOffered(error.reason) && (
+                      <button type="button" className="btn btn-s" aria-expanded={confirmSample === "set-aside"} onClick={() => setConfirmSample("set-aside")} disabled={!!pending}>
+                        {t(locale, "setAsideBtn")}
+                      </button>
+                    )}
+                  </FailureAlert>
+                )}
+                {(ws?.set_aside_exists || error?.reason === "set_aside_slot_occupied") && (
+                  <p className="t-sm i2" style={{ margin: 0, whiteSpace: "normal" }}>
+                    {SET_ASIDE_EXISTS_NOTICE}{" "}
+                    <button type="button" className="btn btn-g" aria-expanded={confirmSample === "delete"} onClick={() => setConfirmSample("delete")} disabled={!!pending}>{t(locale, "deleteSetAsideBtn")}</button>
+                  </p>
+                )}
+                {confirmSample === "set-aside" && (
+                  <ConfirmPanel title={SET_ASIDE_DIALOG.title} confirmLabel={SET_ASIDE_DIALOG.confirm} busy={!!pending}
+                    onConfirm={setAsideSample} onCancel={() => setConfirmSample(null)}>{SET_ASIDE_DIALOG.body}</ConfirmPanel>
+                )}
+                {confirmSample === "delete" && (
+                  <ConfirmPanel title={DELETE_SET_ASIDE_DIALOG.title} confirmLabel={DELETE_SET_ASIDE_DIALOG.confirm} busy={!!pending} destructive
+                    onConfirm={deleteSetAsideSample} onCancel={() => setConfirmSample(null)}>{DELETE_SET_ASIDE_DIALOG.body}</ConfirmPanel>
+                )}
                 {codesHidden && <p className="t-sm i2" role="status" style={{ margin: 0 }}>The vault locked and its recovery codes were hidden after {AUTO_LOCK_MINUTES} minutes without activity, or when you locked it. They can&apos;t be shown again: your passphrase opens the vault.</p>}
                 {createFailed && exists && <p className="t-sm i2" role="status" style={{ margin: 0 }}>The vault was created, but its recovery codes couldn&apos;t be shown. Your passphrase is now the only way to open it.</p>}
                 {error?.reason === "work_session_check_failed" && !moveAside && (
@@ -426,17 +502,17 @@ export function Access({ onBack, onRecoveryCodes }: { onBack: () => void; onReco
                     onConfirm={restoreBackup} onCancel={() => setRestoreFrom(null)}><b className="mono t-mono-sm">{restoreFrom}</b> {RESTORE_BACKUP_DIALOG.body}</ConfirmPanel>
                 )}
                 <div className="row-gap" style={{ gap: 14 }}>
-                  <button type="submit" className="btn btn-p lg" disabled={!!pending || (useCode ? !pass.trim() : pass.length < 8)}>{pending === "unlock" || pending === "create" ? <><Glyph kind="running" />Working…</> : mode === "unlock" ? "Unlock workspace" : "Create vault"}</button>
+                  <button type="submit" className="btn btn-p lg" disabled={!!pending || (useCode ? !pass.trim() : pass.length < 8)}>{pending === "unlock" || pending === "create" ? <><Glyph kind="running" />{t(locale, "workingBtn")}</> : mode === "unlock" ? t(locale, "unlockSubmitBtn") : t(locale, "createSubmitBtn")}</button>
                   {exists && !compact && mode === "create" && (
-                    <button type="button" className="link t-sm" onClick={() => { setMode("unlock"); setError(null); }}>Unlock existing vault</button>
+                    <button type="button" className="link t-sm" onClick={() => { setMode("unlock"); setError(null); }}>{t(locale, "unlockExistingVault")}</button>
                   )}
                 </div>
-                {!restoreFrom && <div><button type="button" className="link t-sm" onClick={() => void chooseBackup()} disabled={!!pending}>Restore from a backup…</button></div>}
+                {!restoreFrom && <div><button type="button" className="link t-sm" onClick={() => void chooseBackup()} disabled={!!pending}>{t(locale, "restoreBackupBtn")}</button></div>}
                 {compact ? (
                   <>
-                    <button type="button" className="link t-sm access-sample" onClick={onBack} disabled={!!pending}>Explore sample data instead</button>
+                    <button type="button" className="link t-sm access-sample" onClick={onBack} disabled={!!pending}>{t(locale, "exploreSampleInstead")}</button>
                     <details className="access-details">
-                      <summary>How unlocking works</summary>
+                      <summary>{t(locale, "whatUnlockingDoes")}</summary>
                       <div className="stack" style={{ gap: 16, marginTop: 12 }}>{vault}{explain}<p className="t-sm i3">This build keeps one encrypted vault per device.</p></div>
                     </details>
                   </>
@@ -444,19 +520,24 @@ export function Access({ onBack, onRecoveryCodes }: { onBack: () => void; onReco
                   <>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}><span style={{ flex: 1, height: 1, background: "var(--line)" }} /><span className="t-sm i3">or</span><span style={{ flex: 1, height: 1, background: "var(--line)" }} /></div>
                     <button type="button" className="btn btn-s lg" style={{ justifyContent: "flex-start" }} onClick={synthetic} disabled={!!pending}>
-                      {pending === "synthetic" ? <Glyph kind="running" /> : <span className="g g-synthetic" />}Open synthetic workspace
-                      <span style={{ marginLeft: "auto", fontSize: 11.5, color: "var(--ink-3)", fontWeight: 400 }}>sample data · no passphrase</span>
+                      {pending === "synthetic" ? <Glyph kind="running" /> : <span className="g g-synthetic" />}{t(locale, "openSyntheticBtn")}
+                      <span style={{ marginInlineStart: "auto", fontSize: 11.5, color: "var(--ink-3)", fontWeight: 400 }}>{t(locale, "sampleNoPassphrase")}</span>
                     </button>
                   </>
                 )}
               </form>
             )}
           </div>
-          <div className="row-gap" style={{ gap: 20, fontSize: 12, color: "var(--ink-3)" }}><span>No sign-in · no accounts · no cloud</span>{compact && !ws?.real_phi_authorized && <span>Real patient data is not authorized</span>}<span className="mono" style={{ fontSize: 11 }}>v{ws?.version}</span></div>
+          <div className="row-gap" style={{ gap: 20, fontSize: 12, color: "var(--ink-3)" }}>
+            <span>{t(locale, "noAccountsFoot")}</span>
+            <span>{inPrivateStatusText(locale, ws?.webview_inprivate)}</span>
+            {compact && !ws?.real_phi_authorized && <span>{t(locale, "realPhiNotAuth")}</span>}
+            <span className="mono" style={{ fontSize: 11 }}>v{ws?.version}</span>
+          </div>
         </section>
         {!compact && (
           <aside>
-            <div className="sec" style={{ margin: 0 }}><span className="sec-t">What unlocking does</span><span className="sec-rule" /></div>
+            <div className="sec" style={{ margin: 0 }}><span className="sec-t">{t(locale, "whatUnlockingDoes")}</span><span className="sec-rule" /></div>
             {explain}
           </aside>
         )}

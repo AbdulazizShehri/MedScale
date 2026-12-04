@@ -4047,6 +4047,12 @@ impl CliSession {
         Ok(())
     }
 
+    /// Unloads any in-memory local ASR Pack engine so `audio_routes` no longer
+    /// advertises a deleted Whisper Pack until a verified Pack is activated again.
+    pub fn clear_local_asr_engine(&mut self) {
+        self.facade.clear_local_asr_engine();
+    }
+
     /// A synthetic WAV file (440 Hz tone and silence parts, never speech)
     /// for fixtures and demos.
     #[must_use]

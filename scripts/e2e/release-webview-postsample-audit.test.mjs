@@ -321,3 +321,15 @@ test("unknown fixture in twelve source rows fails source-bound native seed contr
     assert.equal(report.synthetic_sample_observed, false);
   });
 });
+
+test("leftover fixture-staging directory fails normal-mode privacy qualification", async () => {
+  await fixture(async root => {
+    await writeFile(path.join(root, "synthetic-workspace", "private-vault-file.sqlite"), "synthetic-subject-clean");
+    await writeFile(path.join(root, "synthetic-workspace.desktop-seed.json"), seedManifest());
+    await mkdir(path.join(root, "fixture-staging"));
+    await writeFile(path.join(root, "fixture-staging", "stale.json"), "{}");
+    const report = await auditNormalSyntheticSample(root);
+    assert.equal(report.fixture_staging_present, true);
+    assert.equal(report.interpretation, "RESIDUAL_FIXTURE_STAGING_IN_APP_DATA");
+  });
+});

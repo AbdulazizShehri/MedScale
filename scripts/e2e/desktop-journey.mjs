@@ -759,8 +759,10 @@ try {
   });
   await journey("models-catalog", async () => {
     await nav("Models");
+    await see("Local model packs storage", 30000);
     await click(`//button[@role='tab' and ${text("Catalog")}]`);
     await see("of 2266", 60000);
+    await see("Clinically evaluated", 30000);
   });
   // Catalog inventory is metadata, not downloaded or executable models.
   // Exercise the actual IPC pagination, not just the tab's initial shell.
@@ -872,6 +874,7 @@ try {
     await nav("About");
     await see("Tauri 2", 60000);
     await see("Apache-2.0");
+    await waitForText(/InPrivate (?:active|off|disabled)/, 30000);
     // Spec 107 D2: copy-only support path with a fixed URL and the SUPPORT.md
     // data rule. Clipboard contents are never read back.
     await find("//code[@aria-label='Support address' and normalize-space(.)='https://github.com/AbdulazizShehri/MedScale/issues/new/choose']");
