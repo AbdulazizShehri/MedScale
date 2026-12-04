@@ -55,6 +55,32 @@ function ConvertTo-ProcessIdArray {
     return ,$result
 }
 
+function ConvertTo-ProcessCreationUtc {
+    param([AllowNull()][object]$Row)
+
+    if ($null -eq $Row) { return $null }
+    $propNames = $Row.PSObject.Properties.Name
+    if (-not ($propNames -contains 'CreationDate')) { return $null }
+    $raw = $Row.CreationDate
+    if ($null -eq $raw) { return $null }
+    if ($raw -is [DateTime]) {
+        if ($raw.Kind -eq [DateTimeKind]::Unspecified) {
+            return [DateTime]::SpecifyKind($raw, [DateTimeKind]::Utc)
+        }
+        return $raw.ToUniversalTime()
+    }
+    if ($raw -is [DateTimeOffset]) {
+        return $raw.UtcDateTime
+    }
+    $rawStr = [string]$raw
+    if ([string]::IsNullOrWhiteSpace($rawStr)) { return $null }
+    [DateTimeOffset]$dto = [DateTimeOffset]::MinValue
+    if ([DateTimeOffset]::TryParse($rawStr, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AssumeUniversal, [ref]$dto)) {
+        return $dto.UtcDateTime
+    }
+    return $null
+}
+
 function Get-ProcessTreeSnapshot {
     [CmdletBinding()]
     param(
@@ -94,8 +120,13 @@ function Get-ProcessTreeSnapshot {
 
     while ($queue.Count -gt 0) {
         $curr = $queue.Dequeue()
+        $parentTime = if ($rowByPid.ContainsKey($curr)) { ConvertTo-ProcessCreationUtc $rowByPid[$curr] } else { $null }
         if ($childrenByParent.ContainsKey($curr)) {
             foreach ($childPid in $childrenByParent[$curr]) {
+                $childTime = if ($rowByPid.ContainsKey($childPid)) { ConvertTo-ProcessCreationUtc $rowByPid[$childPid] } else { $null }
+                if ($null -ne $parentTime -and $null -ne $childTime -and $childTime -lt $parentTime) {
+                    continue
+                }
                 if ($visited.Add($childPid)) {
                     [void]$bfsLevels.Add($childPid)
                     $queue.Enqueue($childPid)
