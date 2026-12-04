@@ -152,7 +152,7 @@ function Select-PackageScopedRemoteTcpConnections {
         if (-not $pidSet.Contains($ownerPid)) { continue }
 
         $stateText = [string]$conn.State
-        if ($stateText -notin @('Established', 'SynSent', '5', '2')) { continue }
+        if ($stateText -notin @('Established', 'SynSent', '5', '3')) { continue }
 
         $remoteAddr = [string]$conn.RemoteAddress
         if ([string]::IsNullOrWhiteSpace($remoteAddr)) { continue }
@@ -215,5 +215,182 @@ function Test-MsixQualificationAcceptance {
     return [pscustomobject]@{
         Passed   = ($failures.Count -eq 0)
         Failures = [string[]]$failures.ToArray()
+    }
+}
+
+function Resolve-MsixPortableZipAsset {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$ReleaseTag,
+        [Parameter(Mandatory = $true)]
+        [string]$Version,
+        [string]$LocalPortableZipPath = '',
+        [Parameter(Mandatory = $true)]
+        [string]$DownloadDir
+    )
+
+    $cleanVersion = $Version.Trim()
+    if ([string]::IsNullOrWhiteSpace($cleanVersion)) {
+        throw 'Version must not be empty'
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($LocalPortableZipPath)) {
+        if (-not (Test-Path -LiteralPath $LocalPortableZipPath -PathType Leaf)) {
+            throw "Local portable zip not found at '$LocalPortableZipPath'"
+        }
+        $localItem = Get-Item -LiteralPath $LocalPortableZipPath
+        if ($localItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw "Refusing symlink/reparse point for LocalPortableZipPath: '$LocalPortableZipPath'"
+        }
+        $resolvedLocal = (Resolve-Path -LiteralPath $LocalPortableZipPath).Path
+        $baseSemver = ($cleanVersion -replace '[-+].*$', '')
+        return [pscustomobject]@{
+            Mode       = 'local'
+            Path       = $resolvedLocal
+            Url        = $null
+            AssetName  = (Split-Path -Leaf $resolvedLocal)
+            BaseSemver = $baseSemver
+        }
+    }
+
+    $baseSemver = ($cleanVersion -replace '[-+].*$', '')
+    if ($baseSemver -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+        throw "Unsupported Version for portable zip asset naming: '$Version'"
+    }
+    $assetName = "MedScale_${baseSemver}_x64-portable.zip"
+
+    $cleanTag = $ReleaseTag.Trim()
+    if ([string]::IsNullOrWhiteSpace($cleanTag) -or $cleanTag -notmatch '^[A-Za-z0-9._-]+$') {
+        throw "Invalid ReleaseTag for portable zip URL: '$ReleaseTag'"
+    }
+    return [pscustomobject]@{
+        Mode       = 'download'
+        Path       = (Join-Path $DownloadDir $assetName)
+        Url        = "https://github.com/AbdulazizShehri/MedScale/releases/download/$cleanTag/$assetName"
+        AssetName  = $assetName
+        BaseSemver = $baseSemver
+    }
+}
+
+function Resolve-MsixLayoutVersion {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Version,
+        [string]$MsixQuadVersion = ''
+    )
+
+    if (-not [string]::IsNullOrWhiteSpace($MsixQuadVersion)) {
+        $cleanQuad = $MsixQuadVersion.Trim()
+        if ($cleanQuad -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+            throw "MsixQuadVersion must be a 4-part numeric quad without leading zeros (e.g. '0.1.0.1'): '$MsixQuadVersion'"
+        }
+        foreach ($part in ($cleanQuad -split '\.')) {
+            [uint16]$parsedPart = 0
+            if (-not [uint16]::TryParse($part, [ref]$parsedPart)) {
+                throw "MsixQuadVersion component exceeds 65535: '$MsixQuadVersion'"
+            }
+        }
+        return $cleanQuad
+    }
+
+    $cleanVersion = $Version.Trim()
+    if ([string]::IsNullOrWhiteSpace($cleanVersion)) {
+        throw 'Version must not be empty'
+    }
+    return $cleanVersion
+}
+
+function Resolve-MsixPackageFromReceipt {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$StageDir
+    )
+
+    if (-not (Test-Path -LiteralPath $StageDir -PathType Container)) {
+        throw "MSIX stage directory does not exist: '$StageDir'"
+    }
+    $resolvedStageDir = (Resolve-Path -LiteralPath $StageDir).Path
+    $stageParent = Split-Path -Parent $resolvedStageDir
+    if ([string]::IsNullOrWhiteSpace($stageParent) -or -not (Test-Path -LiteralPath $stageParent -PathType Container)) {
+        throw "Invalid parent directory for MSIX stage: '$resolvedStageDir'"
+    }
+    $resolvedStageParent = (Resolve-Path -LiteralPath $stageParent).Path
+
+    $receiptPath = Join-Path $resolvedStageDir 'msix-layout-receipt.json'
+    if (-not (Test-Path -LiteralPath $receiptPath -PathType Leaf)) {
+        $qualReceipts = @(Get-ChildItem -LiteralPath $resolvedStageDir -Filter 'qualification-receipt-*.json' -File -ErrorAction SilentlyContinue)
+        if ($qualReceipts.Count -eq 0) {
+            throw "No msix-layout-receipt.json or qualification-receipt-*.json found in '$resolvedStageDir'"
+        }
+        $selectedReceipt = $qualReceipts | Sort-Object -Property @(
+            @{
+                Expression = {
+                    if ($_.Name -match '^qualification-receipt-(\d+)\.(\d+)\.(\d+)\.(\d+)\.json$') {
+                        ('{0:D6}.{1:D6}.{2:D6}.{3:D6}' -f [int]$Matches[1], [int]$Matches[2], [int]$Matches[3], [int]$Matches[4])
+                    } else {
+                        '000000.000000.000000.000000'
+                    }
+                }
+                Descending = $true
+            },
+            @{ Expression = { $_.LastWriteTimeUtc }; Descending = $true },
+            @{ Expression = { $_.Name }; Descending = $true }
+        ) | Select-Object -First 1
+        $receiptPath = $selectedReceipt.FullName
+    }
+
+    $receiptItem = Get-Item -LiteralPath $receiptPath
+    if ($receiptItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "Refusing symlink/reparse point receipt: '$receiptPath'"
+    }
+
+    $receipt = Get-Content -LiteralPath $receiptPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $pkgRaw = if ($receipt.PSObject.Properties['msix_package']) { [string]$receipt.msix_package } else { '' }
+    if ([string]::IsNullOrWhiteSpace($pkgRaw)) {
+        $ver = if ($receipt.PSObject.Properties['version']) { [string]$receipt.version } else { '' }
+        $arch = if ($receipt.PSObject.Properties['arch']) { [string]$receipt.arch } else { '' }
+        if ($ver -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$' -or $arch -notin @('x64', 'arm64')) {
+            throw "Receipt '$receiptPath' missing valid msix_package or version/arch fields"
+        }
+        $pkgCandidate = Join-Path $resolvedStageParent "MedScale_${ver}_${arch}.msix"
+    } else {
+        $trimmed = $pkgRaw.Trim()
+        if ($trimmed -match '[\x00-\x1f]' -or $trimmed.Contains('..')) {
+            throw "Refusing unsafe msix_package path in receipt '$receiptPath': '$pkgRaw'"
+        }
+        $looksRooted = [System.IO.Path]::IsPathRooted($trimmed) -and ($trimmed -match '^([A-Za-z]:[\\/]|\\\\|/)')
+        if ([System.IO.Path]::IsPathRooted($trimmed) -and -not $looksRooted) {
+            throw "Refusing drive-relative msix_package path in receipt '$receiptPath': '$pkgRaw'"
+        }
+        $pkgCandidate = if ($looksRooted) { $trimmed } else { Join-Path $resolvedStageParent $trimmed }
+    }
+
+    if ([string]::IsNullOrWhiteSpace($pkgCandidate) -or -not (Test-Path -LiteralPath $pkgCandidate -PathType Leaf)) {
+        throw "Packed MSIX package missing from receipt '$receiptPath': '$pkgCandidate'"
+    }
+    $pkgItem = Get-Item -LiteralPath $pkgCandidate
+    if ($pkgItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "Refusing symlink/reparse point MSIX package: '$pkgCandidate'"
+    }
+
+    $resolvedPkg = (Resolve-Path -LiteralPath $pkgCandidate).Path
+    if ([System.IO.Path]::GetExtension($resolvedPkg).ToLowerInvariant() -ne '.msix') {
+        throw "Resolved package must have .msix extension: '$resolvedPkg'"
+    }
+    $parentPrefix = $resolvedStageParent.TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
+    $cmp = if ([System.IO.Path]::DirectorySeparatorChar -eq '\') { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+    if (-not $resolvedPkg.StartsWith($parentPrefix, $cmp) -and -not ($resolvedPkg -eq $resolvedStageParent)) {
+        throw "Resolved MSIX package '$resolvedPkg' escapes stage parent '$resolvedStageParent'"
+    }
+
+    $msixVersion = if ($receipt.PSObject.Properties['version']) { [string]$receipt.version } else { '' }
+    return [pscustomobject]@{
+        MsixPath    = $resolvedPkg
+        MsixVersion = $msixVersion
+        ReceiptPath = (Resolve-Path -LiteralPath $receiptPath).Path
+        Receipt     = $receipt
     }
 }

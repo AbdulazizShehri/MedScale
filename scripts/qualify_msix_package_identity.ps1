@@ -5,7 +5,9 @@
 param(
     [string]$ReleaseTag = 'v0.1.0-beta.1',
     [string]$Version = '0.1.0-beta.1',
+    [string]$MsixQuadVersion = '',
     [string]$ExpectedPortableZipSha256 = 'a38ea84dae66ce6cb5355676413dc7fddd35ad2ae7b265e45c867bbbbbc0c3dc',
+    [string]$LocalPortableZipPath = '',
     [string]$OutReport = ''
 )
 
@@ -140,64 +142,15 @@ public static class MsixProcNative {
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $tempBase = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
 $workRoot = Join-Path $tempBase ('medscale-msix-qual-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-New-Item -ItemType Directory -Force -Path $workRoot | Out-Null
 
-$zipUrl = "https://github.com/AbdulazizShehri/MedScale/releases/download/$ReleaseTag/MedScale_0.1.0_x64-portable.zip"
-$zipPath = Join-Path $workRoot 'MedScale_0.1.0_x64-portable.zip'
-Write-Output "Downloading $zipUrl ..."
-Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -UseBasicParsing
-$actualZipSha = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($actualZipSha -ne $ExpectedPortableZipSha256.ToLowerInvariant()) {
-    throw "Portable zip SHA-256 mismatch: $actualZipSha != $ExpectedPortableZipSha256"
+$cleanExpectedSha = if ($ExpectedPortableZipSha256) { $ExpectedPortableZipSha256.Trim().ToLowerInvariant() } else { '' }
+if ($cleanExpectedSha -notmatch '^[0-9a-f]{64}$') {
+    throw 'ExpectedPortableZipSha256 must be a 64-character hexadecimal SHA-256 digest'
 }
 
-$extractDir = Join-Path $workRoot 'portable'
-Expand-Archive -LiteralPath $zipPath -DestinationPath $extractDir
-$exeItem = Get-ChildItem -LiteralPath $extractDir -Filter 'MedScale.exe' -Recurse -File | Select-Object -First 1
-if (-not $exeItem) { throw 'MedScale.exe not found inside portable zip' }
-$exeSha = (Get-FileHash -LiteralPath $exeItem.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-
-# 1. Stage & pack the unsigned Partner Center candidate (default pending CN).
-$unsignedWork = Join-Path $workRoot 'unsigned-pack'
-New-Item -ItemType Directory -Force -Path $unsignedWork | Out-Null
-$unsignedStage = Join-Path $unsignedWork 'stage'
-python (Join-Path $repoRoot 'scripts\prepare_msix_layout.py') `
-    --exe $exeItem.FullName `
-    --out-dir $unsignedStage `
-    --version $Version `
-    --arch x64 `
-    --pack
-if ($LASTEXITCODE -ne 0) { throw 'prepare_msix_layout.py unsigned --pack failed' }
-
-$unsignedMsix = Join-Path $unsignedWork 'MedScale_0.1.0.0_x64.msix'
-if (-not (Test-Path -LiteralPath $unsignedMsix)) { throw "Missing packed unsigned MSIX at $unsignedMsix" }
-$unsignedMsixSha = (Get-FileHash -LiteralPath $unsignedMsix -Algorithm SHA256).Hash.ToLowerInvariant()
-$unsignedMsixBytes = (Get-Item -LiteralPath $unsignedMsix).Length
-
-# 2. Locate Windows SDK SignTool.exe for throwaway CI runner testing only.
-$sdkBinRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
-$signTool = Get-ChildItem -Path $sdkBinRoot -Filter 'signtool.exe' -Recurse -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } |
-    Sort-Object { [version](($_.FullName -split '\\') | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' } | Select-Object -First 1) } -Descending |
-    Select-Object -First 1
-if (-not $signTool) { throw "signtool.exe not found under $sdkBinRoot" }
-
-# 3. Stage throwaway ephemeral runner MSIX, self-sign transiently, install, verify package identity, launch & remove.
-$testWork = Join-Path $workRoot 'ephemeral-test'
-New-Item -ItemType Directory -Force -Path $testWork | Out-Null
-$testStage = Join-Path $testWork 'stage'
+$layoutVersion = Resolve-MsixLayoutVersion -Version $Version -MsixQuadVersion $MsixQuadVersion
 $testSubject = 'CN=MedScaleEphemeralRunnerTest'
-python (Join-Path $repoRoot 'scripts\prepare_msix_layout.py') `
-    --exe $exeItem.FullName `
-    --out-dir $testStage `
-    --version $Version `
-    --arch x64 `
-    --publisher $testSubject `
-    --pack
-if ($LASTEXITCODE -ne 0) { throw 'prepare_msix_layout.py ephemeral --pack failed' }
-
-$testMsix = Join-Path $testWork 'MedScale_0.1.0.0_x64.msix'
-$cerPath = Join-Path $testWork 'ephemeral.cer'
+$testMsix = ''
 $cert = $null
 $installedPkgName = $null
 $expectedPkgFullName = $null
@@ -207,10 +160,14 @@ $trackedRootPids = [System.Collections.Generic.HashSet[int]]::new()
 $report = [ordered]@{
     schema                       = 'medscale.msix-package-identity-qualification.v1'
     release_tag                  = $ReleaseTag
-    portable_zip_sha256          = $actualZipSha
-    medscale_exe_sha256          = $exeSha
-    unsigned_msix_bytes          = $unsignedMsixBytes
-    unsigned_msix_sha256         = $unsignedMsixSha
+    msix_version                 = $null
+    portable_zip_source          = $null
+    portable_zip_name            = $null
+    portable_zip_sha256          = $null
+    medscale_exe_sha256          = $null
+    unsigned_msix_name           = $null
+    unsigned_msix_bytes          = 0
+    unsigned_msix_sha256         = $null
     store_published              = $false
     production_trust_claimed     = $false
     install_status               = 'NOT_RUN'
@@ -287,6 +244,83 @@ function Stop-PackagedAppTree {
 }
 
 try {
+    New-Item -ItemType Directory -Force -Path $workRoot | Out-Null
+    $zipAsset = Resolve-MsixPortableZipAsset -ReleaseTag $ReleaseTag -Version $Version -LocalPortableZipPath $LocalPortableZipPath -DownloadDir $workRoot
+    $zipPath = $zipAsset.Path
+    if ($zipAsset.Mode -eq 'local') {
+        Write-Output "Using local portable zip $zipPath ..."
+    } else {
+        Write-Output "Downloading $($zipAsset.Url) ..."
+        Invoke-WebRequest -Uri $zipAsset.Url -OutFile $zipPath -UseBasicParsing
+    }
+    $actualZipSha = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actualZipSha -ne $cleanExpectedSha) {
+        throw "Portable zip SHA-256 mismatch: $actualZipSha != $cleanExpectedSha"
+    }
+
+    $extractDir = Join-Path $workRoot 'portable'
+    Expand-Archive -LiteralPath $zipPath -DestinationPath $extractDir
+    $exeItem = Get-ChildItem -LiteralPath $extractDir -Filter 'MedScale.exe' -Recurse -File | Select-Object -First 1
+    if (-not $exeItem) { throw 'MedScale.exe not found inside portable zip' }
+    $exeSha = (Get-FileHash -LiteralPath $exeItem.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+
+    # 1. Stage & pack the unsigned Partner Center candidate (default pending CN).
+    $unsignedWork = Join-Path $workRoot 'unsigned-pack'
+    New-Item -ItemType Directory -Force -Path $unsignedWork | Out-Null
+    $unsignedStage = Join-Path $unsignedWork 'stage'
+    python (Join-Path $repoRoot 'scripts\prepare_msix_layout.py') `
+        --exe $exeItem.FullName `
+        --out-dir $unsignedStage `
+        --version $layoutVersion `
+        --arch x64 `
+        --pack
+    if ($LASTEXITCODE -ne 0) { throw 'prepare_msix_layout.py unsigned --pack failed' }
+
+    $unsignedResolved = Resolve-MsixPackageFromReceipt -StageDir $unsignedStage
+    if ([string]$unsignedResolved.Receipt.executable_sha256 -ne $exeSha) {
+        throw "Unsigned MSIX receipt executable_sha256 mismatch: $($unsignedResolved.Receipt.executable_sha256) != $exeSha"
+    }
+    $unsignedMsix = $unsignedResolved.MsixPath
+    $unsignedMsixSha = (Get-FileHash -LiteralPath $unsignedMsix -Algorithm SHA256).Hash.ToLowerInvariant()
+    $unsignedMsixBytes = (Get-Item -LiteralPath $unsignedMsix).Length
+
+    # 2. Locate Windows SDK SignTool.exe for throwaway CI runner testing only.
+    $sdkBinRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+    $signTool = Get-ChildItem -Path $sdkBinRoot -Filter 'signtool.exe' -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } |
+        Sort-Object { [version](($_.FullName -split '\\') | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' } | Select-Object -First 1) } -Descending |
+        Select-Object -First 1
+    if (-not $signTool) { throw "signtool.exe not found under $sdkBinRoot" }
+
+    # 3. Stage throwaway ephemeral runner MSIX, self-sign transiently, install, verify package identity, launch & remove.
+    $testWork = Join-Path $workRoot 'ephemeral-test'
+    New-Item -ItemType Directory -Force -Path $testWork | Out-Null
+    $testStage = Join-Path $testWork 'stage'
+    python (Join-Path $repoRoot 'scripts\prepare_msix_layout.py') `
+        --exe $exeItem.FullName `
+        --out-dir $testStage `
+        --version $layoutVersion `
+        --arch x64 `
+        --publisher $testSubject `
+        --pack
+    if ($LASTEXITCODE -ne 0) { throw 'prepare_msix_layout.py ephemeral --pack failed' }
+
+    $testResolved = Resolve-MsixPackageFromReceipt -StageDir $testStage
+    if ([string]$testResolved.Receipt.executable_sha256 -ne $exeSha) {
+        throw "Ephemeral MSIX receipt executable_sha256 mismatch: $($testResolved.Receipt.executable_sha256) != $exeSha"
+    }
+    $testMsix = $testResolved.MsixPath
+    $cerPath = Join-Path $testWork 'ephemeral.cer'
+
+    $report.msix_version = $unsignedResolved.MsixVersion
+    $report.portable_zip_source = $zipAsset.Mode
+    $report.portable_zip_name = $zipAsset.AssetName
+    $report.portable_zip_sha256 = $actualZipSha
+    $report.medscale_exe_sha256 = $exeSha
+    $report.unsigned_msix_name = (Split-Path -Leaf $unsignedMsix)
+    $report.unsigned_msix_bytes = $unsignedMsixBytes
+    $report.unsigned_msix_sha256 = $unsignedMsixSha
+
     $unlockReg = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
     if (-not (Test-Path $unlockReg)) { New-Item -Path $unlockReg -Force | Out-Null }
     Set-ItemProperty -Path $unlockReg -Name 'AllowAllTrustedApps' -Value 1 -Type DWord
@@ -308,8 +342,8 @@ try {
 
     Add-AppxPackage -Path $testMsix
     $pkg = Get-AppxPackage -Name 'MedScale.Desktop.Preview' | Select-Object -First 1
+    if ($pkg) { $installedPkgName = $pkg.PackageFullName }
     if (-not $pkg -or $pkg.Status -ne 'Ok') { throw "Installed MSIX package status invalid: $($pkg.Status)" }
-    $installedPkgName = $pkg.PackageFullName
     $expectedPkgFullName = $pkg.PackageFullName
     $report.install_status = 'PASS'
     $report.package_family_name = $pkg.PackageFamilyName
@@ -475,10 +509,10 @@ try {
         }
         $report.cert_cleaned_up = ($remainingCerts.Count -eq 0)
     }
-    if (Test-Path -LiteralPath $testMsix) {
+    if ($testMsix -and (Test-Path -LiteralPath $testMsix)) {
         Remove-Item -LiteralPath $testMsix -Force -ErrorAction SilentlyContinue
     }
-    $report.msix_deleted = -not (Test-Path -LiteralPath $testMsix)
+    $report.msix_deleted = (-not $testMsix) -or (-not (Test-Path -LiteralPath $testMsix))
     Remove-Item -LiteralPath $workRoot -Recurse -Force -ErrorAction SilentlyContinue
     $report.work_root_deleted = -not (Test-Path -LiteralPath $workRoot)
 }
