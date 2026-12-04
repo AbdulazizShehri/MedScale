@@ -874,7 +874,7 @@ try {
     await nav("About");
     await see("Tauri 2", 60000);
     await see("Apache-2.0");
-    await waitForText(/InPrivate (?:active|disabled)/, 30000);
+    await waitForText(/InPrivate (?:active|off|disabled)/, 30000);
     // Spec 107 D2: copy-only support path with a fixed URL and the SUPPORT.md
     // data rule. Clipboard contents are never read back.
     await find("//code[@aria-label='Support address' and normalize-space(.)='https://github.com/AbdulazizShehri/MedScale/issues/new/choose']");

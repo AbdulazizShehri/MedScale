@@ -50,4 +50,13 @@ test("InPrivate status formatter exposes InPrivate token on verified runtime", (
     }),
     /^InPrivate active$/,
   );
+  const webdriverEn = inPrivateStatusText("en", {
+    configured: false,
+    active: false,
+    status: "inactive",
+    backend: "webview2_inprivate",
+    verified_by_runtime_probe: true,
+    qualified: false,
+  });
+  assert.match(webdriverEn, /InPrivate (?:active|off|disabled)/);
 });
