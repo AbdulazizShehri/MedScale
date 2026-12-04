@@ -1,12 +1,12 @@
 ---
 name: configuring-privacy-policies
-description: "Select and customize MedScale's seven bundled privacy policy profiles for de-identification, and build custom surrogate generators. Use when the user asks which policy fits HIPAA Safe Harbor vs Expert Determination vs GDPR vs PIPEDA vs a research limited dataset vs strict no-leak, wants to pass policy= to deidentify(), needs to keep quasi-identifiers for research, or must register a custom MRN/name/address surrogate provider. Covers the profile-to-use-case map, AnonymizerConfig/Anonymizer for fine control, and register_clinical_provider / register_label_generator. Pairs with MedScale deidentifying-clinical-text and generating-synthetic-surrogates."
+description: "Select and customize MedScale's 25 bundled privacy policy presets (including HIPAA Safe Harbor, Expert Determination, GDPR, PIPEDA, Saudi PDPL, research limited datasets, and strict no-leak) for de-identification, and build custom surrogate generators. Use when the user asks which policy fits HIPAA Safe Harbor vs Expert Determination vs GDPR vs PIPEDA vs a research limited dataset vs strict no-leak, wants to pass policy= to deidentify(), needs to keep quasi-identifiers for research, or must register a custom MRN/name/address surrogate provider. Covers the profile-to-use-case map, AnonymizerConfig/Anonymizer for fine control, and register_clinical_provider / register_label_generator. Pairs with MedScale deidentifying-clinical-text and generating-synthetic-surrogates."
 license: Apache-2.0
 metadata:
   project: MedScale
   category: de-identification
   pairs: adjacent
-  version: "1.0"
+  version: "0.1.0"
 ---
 
 # Configuring privacy policies
@@ -14,7 +14,8 @@ metadata:
 A **policy profile** is a named bundle of de-identification decisions: which
 action (mask/redact/replace/keep) applies to each label, how aggressively
 detectors arbitrate, whether the mandatory safety sweep runs, and whether a
-reversible mapping is produced. MedScale ships seven profiles. Pass one by name
+reversible mapping is produced. MedScale ships 25 bundled policy presets across
+core and regional compliance profiles. Pass one by name
 to `deidentify(policy=...)` and you get a compliance-aligned default without
 hand-wiring 50+ per-label actions. Everything runs **on-device**.
 
@@ -44,10 +45,9 @@ mapping = gdpr.mapping          # present because the profile sets keep_mapping=
 lds = medscale.deidentify(note, policy="research_limited_dataset")
 ```
 
-## The seven bundled profiles
+## The core policy templates (7 core of 25 total presets)
 
-Each profile lives in `medscale_clinical/core/policies/<name>.json`. Summary of what each
-actually configures:
+Each core profile lives in `medscale_clinical/core/policies/<name>.json` alongside 18 regional and domain compliance presets across MedScale Core. Summary of the seven core templates:
 
 | Profile | Default action | Quasi-identifiers | Mapping | Safety sweep | Use case |
 | --- | --- | --- | --- | --- | --- |

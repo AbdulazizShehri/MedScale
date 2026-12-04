@@ -469,3 +469,5 @@ export class GovernedWorkflowClient {
     }
   }
 }
+
+export { GovernedWorkflowClient as MedScaleWorkflowClient };

@@ -300,7 +300,9 @@ class MedScaleKit(
     )
 
     companion object {
-        const val VERSION = "4.0.0"
+        const val CLINICAL_SAFETY_DISCLAIMER =
+            "Assistive software output only. Not a medical device; does not provide diagnosis, treatment decisions, or autonomous clinical guidance."
+        const val VERSION = "0.1.0"
 
         /**
          * Load an exported MedScale ONNX directory for local Android inference.

@@ -200,6 +200,7 @@ public final class si/medscale/medscalekit/MedScaleHostScope : java/io/Closeable
 }
 
 public final class si/medscale/medscalekit/MedScaleKit : java/io/Closeable {
+	public static final field CLINICAL_SAFETY_DISCLAIMER Ljava/lang/String;
 	public static final field Companion Lsi/medscale/medscalekit/MedScaleKit$Companion;
 	public static final field VERSION Ljava/lang/String;
 	public fun <init> (Lsi/medscale/medscalekit/MedScaleBackend;Lsi/medscale/medscalekit/TokenClassificationDecoder;Lsi/medscale/medscalekit/PiiEntityMerger;Lsi/medscale/medscalekit/DeidentifyEngine;)V
@@ -1809,15 +1810,20 @@ public final class si/medscale/medscalekit/catalog/ModelCatalogEntry {
 	public static synthetic fun copy$default (Lsi/medscale/medscalekit/catalog/ModelCatalogEntry;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lsi/medscale/medscalekit/catalog/ModelCatalogEntry;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDisplayName ()Ljava/lang/String;
+	public final fun getExecutionStatus ()Ljava/lang/String;
 	public final fun getFormats ()Ljava/util/List;
 	public final fun getLanguages ()Ljava/util/List;
 	public final fun getLicense ()Ljava/lang/String;
 	public final fun getMedscaleCatalogId ()Ljava/lang/String;
 	public final fun getParamCount ()Ljava/lang/Long;
+	public final fun getProvenance ()Ljava/lang/String;
+	public final fun getQualificationTier ()Ljava/lang/String;
 	public final fun getRepoId ()Ljava/lang/String;
 	public final fun getReproducibilityHash ()Ljava/lang/String;
+	public final fun getRuntimeCompatibility ()Ljava/lang/String;
 	public final fun getSourcePublisher ()Ljava/lang/String;
 	public final fun getSourceRepoId ()Ljava/lang/String;
+	public final fun getTask ()Ljava/lang/String;
 	public final fun getTier ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

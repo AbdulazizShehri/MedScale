@@ -2,12 +2,22 @@
 // Adapted from maziyarpanahi/openmed@5b79cae5 (clients/typescript/src/index.ts); renamed to @medscale/sdk / MedScale*.
 
 import { GovernedWorkflowClient, type WorkflowSnapshot, type WorkflowReadOptions, type WorkflowMutationOptions, type WorkflowPollOptions } from "./workflow-client.js";
-export { WorkflowClientError, parseWorkflowResponse, type WorkflowSnapshot, type WorkflowEffect, type WorkflowOutcome, type WorkflowPhase, type WorkflowReadOptions, type WorkflowMutationOptions, type WorkflowPollOptions, type WorkflowMutationOutcome } from "./workflow-client.js";
+export { GovernedWorkflowClient, MedScaleWorkflowClient, WorkflowClientError, parseWorkflowResponse, type WorkflowSnapshot, type WorkflowEffect, type WorkflowOutcome, type WorkflowPhase, type WorkflowReadOptions, type WorkflowMutationOptions, type WorkflowPollOptions, type WorkflowMutationOutcome } from "./workflow-client.js";
 export {
+  describeCatalogModel,
   deriveMedScaleCatalogIdentity,
   formatCatalogProvenance,
+  qualifyCatalogEntry,
+  type CatalogModelSummary,
+  type CatalogQualificationPosture,
+  type CatalogQualificationTier,
   type MedScaleCatalogIdentity,
 } from "./catalog-identity.js";
+
+export const SDK_VERSION = "0.1.0" as const;
+
+export const CLINICAL_SAFETY_DISCLAIMER =
+  "Assistive decision support and NLP utilities for clinician or research review only. Not cleared or approved for autonomous diagnosis, treatment decisions, or production clinical deployment; use synthetic or authorized non-identifiable inputs." as const;
 
 import {
   JOURNEY_WORKFLOW_RESOURCE_TYPES,

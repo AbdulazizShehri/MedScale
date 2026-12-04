@@ -23,7 +23,7 @@ val publicationArtifact = providers.gradleProperty("medscaleAndroidArtifact")
 group = publicationGroup
 version = providers.gradleProperty("medscaleAndroidVersion")
     .orElse(providers.environmentVariable("MEDSCALE_ANDROID_VERSION"))
-    .orElse("0.0.0-SNAPSHOT")
+    .orElse("0.1.0")
     .get()
 
 val repoRoot = rootProject.projectDir.parentFile

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Compatibility namespace `medscale` aliasing `medscale_clinical` v1.0.0."""
+"""Compatibility namespace `medscale` aliasing `medscale_clinical` v0.1.0."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from typing import Any
 
 import medscale_clinical as _impl
 
-__version__ = getattr(_impl, "__version__", "1.0.0")
+__version__ = getattr(_impl, "__version__", "0.1.0")
 
 
 class _MedScaleAliasFinder(importlib.abc.MetaPathFinder):
@@ -32,7 +32,7 @@ class _MedScaleAliasFinder(importlib.abc.MetaPathFinder):
         return spec
 
 
-class _MedScaleAliasLoader(importlib.abc.Loader):
+class _MedScaleAliasLoader(importlib.abc.InspectLoader):
     def __init__(self, target_name: str) -> None:
         self._target = target_name
 
@@ -43,6 +43,18 @@ class _MedScaleAliasLoader(importlib.abc.Loader):
 
     def exec_module(self, module) -> None:
         return None
+
+    def get_code(self, fullname: str):
+        spec = importlib.util.find_spec(self._target)
+        if spec is None or spec.loader is None or not hasattr(spec.loader, "get_code"):
+            return None
+        return spec.loader.get_code(self._target)
+
+    def get_source(self, fullname: str):
+        spec = importlib.util.find_spec(self._target)
+        if spec is None or spec.loader is None or not hasattr(spec.loader, "get_source"):
+            return None
+        return spec.loader.get_source(self._target)
 
 
 if not any(isinstance(f, _MedScaleAliasFinder) for f in sys.meta_path):

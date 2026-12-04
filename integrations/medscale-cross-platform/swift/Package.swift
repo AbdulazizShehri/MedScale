@@ -3,10 +3,7 @@
 
 import PackageDescription
 
-// Mirror of the consumer-facing root Package.swift, used by the demos and the
-// simulator CI lanes. Keep dependencies, requirements, products, platforms and
-// target conditions identical; only target source paths may differ. CI enforces
-// this with scripts/release/check_swift_manifest_drift.py.
+// Unified MedScaleKit Swift Package manifest (`medScaleKitVersion = "0.1.0"`).
 
 let package = Package(
     name: "MedScaleKit",

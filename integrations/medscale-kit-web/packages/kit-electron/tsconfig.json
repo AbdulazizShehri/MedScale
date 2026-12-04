@@ -7,9 +7,6 @@
     "paths": {
       "@medscale/kit-web": [
         "../../src/index.ts"
-      ],
-      "medscale": [
-        "../../src/index.ts"
       ]
     },
     "lib": [

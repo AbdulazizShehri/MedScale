@@ -11,6 +11,8 @@ import pathlib
 import sys
 from typing import Any
 
+from medscale_clinical.__about__ import __version__ as SDK_VERSION
+
 # Under supervised `env_clear()`, bind HOME/USERPROFILE to the ephemeral empty scratch cwd
 # so Path.home() defaults inside imported submodules never touch host paths or fail on Windows.
 if not os.environ.get("HOME") and not os.environ.get("USERPROFILE"):
@@ -35,7 +37,7 @@ def _inventory_modules() -> dict[str, Any]:
     return {
         "package": "medscale_clinical",
         "alias": "medscale",
-        "version": "1.0.0",
+        "version": SDK_VERSION,
         "python_modules": py_count,
         "top_subpackages": sorted(subpackages),
     }
@@ -69,12 +71,12 @@ def _require_str(req: dict[str, Any], key: str, *, allow_empty: bool = True) -> 
 def dispatch_request(req: dict[str, Any]) -> dict[str, Any]:
     op = _require_str(req, "op", allow_empty=False).strip()
     if op == "ping":
-        return {"ok": True, "op": "ping", "version": "1.0.0", "offline": True}
+        return {"ok": True, "op": "ping", "version": SDK_VERSION, "offline": True}
     if op == "capabilities":
         return {
             "ok": True,
             "op": "capabilities",
-            "version": "1.0.0",
+            "version": SDK_VERSION,
             "offline": True,
             "quarantined_bridges": ["medcat", "sdcmicro", "extract_msg"],
             "supported_ops": [

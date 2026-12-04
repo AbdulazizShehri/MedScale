@@ -12,7 +12,10 @@ export {
 export type { KitParityResult, KitParitySpan } from "./kit-parity";
 
 export const MEDSCALE_REACT_NATIVE_MODULE_NAME = "MedScaleKitRN" as const;
+export const MEDSCALE_REACT_NATIVE_VERSION = "0.1.0" as const;
 export const MEDSCALE_SPAN_SCHEMA_VERSION = 1 as const;
+export const CLINICAL_SAFETY_DISCLAIMER =
+  "Assistive on-device de-identification and NLP bridge only. Not cleared or approved for autonomous diagnosis or clinical decisions; use synthetic or authorized inputs." as const;
 
 export type MedScalePlatform = "ios" | "android";
 export type MedScaleBackendKind = "mlx" | "coreml" | "onnx";

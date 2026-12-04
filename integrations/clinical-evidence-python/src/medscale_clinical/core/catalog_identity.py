@@ -265,3 +265,162 @@ def format_catalog_provenance(
         f"({source_repo_id}) under license {license_name}. "
         "MedScale does not claim original authorship of upstream third-party weights."
     )
+
+
+_PERMISSIVE_CATALOG_LICENSES = frozenset(
+    {
+        "apache-2.0",
+        "mit",
+        "bsd-2-clause",
+        "bsd-3-clause",
+        "isc",
+        "cc0-1.0",
+        "cc-by-3.0",
+        "cc-by-4.0",
+        "unlicense",
+        "mpl-2.0",
+    }
+)
+
+_BENCHMARKED_ENTITY_F1_REPOS = frozenset(
+    {
+        "OpenMed/OpenMed-NER-AnatomyDetect-BioClinical-108M",
+        "OpenMed/OpenMed-NER-AnatomyDetect-BioMed-109M",
+        "OpenMed/OpenMed-NER-AnatomyDetect-BioMed-335M",
+        "OpenMed/OpenMed-NER-AnatomyDetect-TinyMed-135M",
+        "OpenMed/OpenMed-NER-DiseaseDetect-BioClinical-108M",
+        "OpenMed/OpenMed-NER-DiseaseDetect-BioMed-335M",
+        "OpenMed/OpenMed-NER-DiseaseDetect-BioPatient-108M",
+        "OpenMed/OpenMed-NER-PharmaDetect-BioClinical-108M",
+        "OpenMed/OpenMed-NER-PharmaDetect-BioMed-109M",
+        "OpenMed/OpenMed-NER-PharmaDetect-BioMed-335M",
+        "OpenMed/OpenMed-NER-PharmaDetect-TinyMed-135M",
+        "OpenMed/OpenMed-PII-BioClinicalBERT-Base-110M-v1",
+        "OpenMed/OpenMed-PII-BioClinicalModern-Base-149M-v1",
+        "OpenMed/OpenMed-PII-ClinicalE5-Small-33M-v1",
+        "OpenMed/OpenMed-PII-ClinicalLongformer-Base-149M-v1",
+        "OpenMed/OpenMed-PII-FastClinical-Small-82M-v1",
+        "OpenMed/OpenMed-PII-LiteClinical-Small-66M-v1",
+        "OpenMed/OpenMed-PII-SuperClinical-Base-184M-v1",
+        "OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1",
+        "OpenMed/OpenMed-PII-SuperMedical-Base-125M-v1",
+        "OpenMed/OpenMed-PII-mLiteClinical-Base-135M-v1",
+    }
+)
+
+
+@dataclass(frozen=True)
+class CatalogQualificationPosture:
+    """5-tier qualification posture matching MedScale Core (ecosystem_v4)."""
+
+    highest_tier: str
+    cataloged: bool
+    rights_permissive: bool
+    downloadable_opt_in: bool
+    runtime_compatible: bool
+    inference_tested: bool
+    entity_f1_benchmarked: bool
+    clinically_evaluated: bool
+    execution_status: str
+    runtime_compatibility: str
+
+
+def qualify_catalog_entry(
+    repo_id: str,
+    *,
+    formats: tuple[str, ...] | list[str] = (),
+    license_name: str | None = None,
+    task: str | None = None,
+) -> CatalogQualificationPosture:
+    """Derive deterministic catalog qualification flags without claiming unverified execution."""
+
+    norm_license = (license_name or "").strip().lower()
+    rights_permissive = norm_license in _PERMISSIVE_CATALOG_LICENSES
+    norm_formats = {str(f).strip().lower() for f in formats if f}
+    norm_task = (task or "").strip().lower()
+    has_onnx = any("onnx" in f for f in norm_formats)
+    has_safetensors = any("safetensors" in f for f in norm_formats)
+    has_downloadable = any(
+        "onnx" in f or "safetensors" in f or f in {"pytorch", "gguf"}
+        for f in norm_formats
+    )
+    supported_classifier_task = norm_task in {
+        "token-classification",
+        "text-classification",
+        "sequence-classification",
+    }
+    if not rights_permissive:
+        runtime_compatibility = "rights_pending"
+        runtime_compatible = False
+    elif has_onnx and supported_classifier_task:
+        runtime_compatibility = "expected_runnable"
+        runtime_compatible = True
+    elif has_safetensors and supported_classifier_task:
+        runtime_compatibility = "expected_runnable_safetensors"
+        runtime_compatible = True
+    else:
+        runtime_compatibility = "metadata_only"
+        runtime_compatible = False
+
+    downloadable_opt_in = rights_permissive and (runtime_compatible or has_downloadable)
+    entity_f1_benchmarked = repo_id in _BENCHMARKED_ENTITY_F1_REPOS
+    inference_tested = False
+    clinically_evaluated = False
+    if entity_f1_benchmarked:
+        highest_tier = "entity_f1_benchmarked"
+    elif runtime_compatible:
+        highest_tier = "runtime_compatible"
+    elif downloadable_opt_in:
+        highest_tier = "downloadable_opt_in"
+    else:
+        highest_tier = "cataloged"
+    execution_status = "DISCOVERABLE" if rights_permissive else "RIGHTS_PENDING"
+    return CatalogQualificationPosture(
+        highest_tier=highest_tier,
+        cataloged=True,
+        rights_permissive=rights_permissive,
+        downloadable_opt_in=downloadable_opt_in,
+        runtime_compatible=runtime_compatible,
+        inference_tested=inference_tested,
+        entity_f1_benchmarked=entity_f1_benchmarked,
+        clinically_evaluated=clinically_evaluated,
+        execution_status=execution_status,
+        runtime_compatibility=runtime_compatibility,
+    )
+
+
+@dataclass(frozen=True)
+class CatalogModelSummary:
+    """User-facing MedScale catalog identity, qualification posture, and provenance."""
+
+    identity: MedScaleCatalogIdentity
+    qualification: CatalogQualificationPosture
+    provenance: str
+
+
+def describe_catalog_model(
+    repo_id: str,
+    *,
+    formats: tuple[str, ...] | list[str] = (),
+    license_name: str | None = None,
+    task: str | None = None,
+) -> CatalogModelSummary:
+    """Return derived MedScale identity, 5-tier qualification posture, and provenance."""
+
+    identity = derive_medscale_catalog_identity(repo_id)
+    qualification = qualify_catalog_entry(
+        repo_id,
+        formats=formats,
+        license_name=license_name,
+        task=task,
+    )
+    provenance = format_catalog_provenance(
+        identity.source_repo_id,
+        identity.source_publisher,
+        license_name or "unknown",
+    )
+    return CatalogModelSummary(
+        identity=identity,
+        qualification=qualification,
+        provenance=provenance,
+    )

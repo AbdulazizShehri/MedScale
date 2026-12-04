@@ -6,8 +6,8 @@ Pod::Spec.new do |s|
 Typed Dart FFI bindings and offline platform registration for MedScale.
                        DESC
   s.homepage         = 'https://github.com/AbdulazizShehri/MedScale'
-  s.license          = { :type => 'Apache-2.0', :file => '../../../LICENSE' }
-  s.author           = { 'Maziyar Panahi' => 'maziyar.panahi@iscpif.fr' }
+  s.license          = { :type => 'Apache-2.0', :file => '../../../../LICENSE' }
+  s.author           = { 'MedScale Maintainers' => 'maintainers@medscale.si' }
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*'
   s.dependency 'FlutterMacOS'

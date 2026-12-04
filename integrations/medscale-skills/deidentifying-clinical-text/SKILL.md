@@ -111,8 +111,10 @@ assert restored == note
 - **Policies:** `configuring-privacy-policies` to choose/customize a `policy=`.
 - **Audit:** `deidentify(..., audit=True)` → `AuditReport` with offsets, hashes,
   detector provenance, and residual-risk — never plaintext.
-- **Other surfaces (same engine):** MCP tool `medscale_deidentify`; REST
-  `POST /pii/deidentify`. There is **no** CLI de-id command.
+- **Other surfaces (same engine):** MCP tool `medscale.privacy.deidentify`; REST
+  `POST /v1/privacy/deidentify` (legacy alias `/pii/deidentify`); CLI
+  `medscale privacy deidentify-text`. (Note: Real PHI and clinical use remain
+  `NOT_AUTHORIZED` — use synthetic or explicitly permitted inputs.)
 
 ## Edge cases & gotchas
 

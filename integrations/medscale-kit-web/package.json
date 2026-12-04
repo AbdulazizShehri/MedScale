@@ -1,6 +1,6 @@
 {
   "name": "@medscale/kit-web",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Zero-network-by-default MedScale Web, Tauri, and Electron toolkit (adapted from OpenMed v4.0.0 Apache-2.0).",
   "type": "module",
   "main": "./src/index.ts",

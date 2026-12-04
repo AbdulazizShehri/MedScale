@@ -6,6 +6,7 @@
 /// as the web, get the same API with explicit `platform_unsupported` results.
 library medscalekit_flutter;
 
+export 'src/catalog_identity.dart';
 export 'src/errors.dart';
 export 'src/kit_unsupported.dart' if (dart.library.io) 'src/kit_native.dart';
 export 'src/portable_bundle_types.dart';

@@ -88,6 +88,10 @@ class ModelCatalogTest {
             "OpenMed/OpenMed-NER-AnatomyDetect-ElectraMed-33M-v1-onnx-android",
             resolved!!.sourceRepoId,
         )
+        assertEquals("runtime_compatible", resolved.qualificationTier)
+        assertEquals("expected_runnable", resolved.runtimeCompatibility)
+        assertEquals("DISCOVERABLE", resolved.executionStatus)
+        assertTrue(resolved.provenance.contains("does not claim original authorship"))
     }
 
     private companion object {

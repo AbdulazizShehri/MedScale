@@ -73,7 +73,7 @@ test("model loader keeps immutable HuggingFace OpenMed lookup IDs where referenc
 test("catalog identity parity and model-loader alias resolution preserve offline gates", async () => {
   const mods = await loadKitWebModules();
   try {
-    const { deriveMedScaleCatalogIdentity, formatCatalogProvenance, resolveCatalogModelId } =
+    const { deriveMedScaleCatalogIdentity, describeCatalogModel, formatCatalogProvenance, resolveCatalogModelId } =
       mods.catalogIdentity;
     const { loadOnnxModel } = mods.modelLoader;
     const { MedScaleOfflineError } = mods.offline;
@@ -135,6 +135,13 @@ test("catalog identity parity and model-loader alias resolution preserve offline
 
     const prov = formatCatalogProvenance(resolved, resolved.split("/")[0], "apache-2.0");
     assert.match(prov, /does not claim original authorship/);
+    const summary = describeCatalogModel({
+      sourceRepoId: "OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M",
+      formats: ["onnx"],
+      license: "apache-2.0",
+      task: "zero-shot-ner",
+    });
+    assert.equal(summary.identity.medscale_catalog_id, "medscale/anatomy-medium-209m");
 
     const {
       DEFAULT_MODEL_ID,
@@ -181,6 +188,19 @@ test("catalog identity parity and model-loader alias resolution preserve offline
       }),
       (err) => err instanceof MedScaleOfflineError,
     );
+    const { CLINICAL_SAFETY_DISCLAIMER, KIT_VERSION } = mods.kitIndex;
+    assert.equal(KIT_VERSION, "0.1.0");
+    assert.match(CLINICAL_SAFETY_DISCLAIMER, /not a medical device/i);
+    const { qualifyCatalogEntry } = mods.catalogIdentity;
+    const post = qualifyCatalogEntry({
+      sourceRepoId: "OpenMed/OpenMed-NER-AnatomyDetect-ElectraMed-33M-v1-onnx-android",
+      formats: ["onnx"],
+      license: "apache-2.0",
+      task: "token-classification",
+    });
+    assert.equal(post.highest_tier, "runtime_compatible");
+    assert.equal(post.execution_status, "DISCOVERABLE");
+
     await disposeDefaultPipelines();
   } finally {
     mods.cleanup();

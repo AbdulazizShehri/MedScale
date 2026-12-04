@@ -9,7 +9,7 @@
  */
 import { isAbsolute } from "node:path";
 
-import { PORTABLE_BUNDLE_REASONS, type PortableBundleReason } from "medscale";
+import { PORTABLE_BUNDLE_REASONS, type PortableBundleReason } from "@medscale/kit-web";
 
 import {
   MEDSCALE_ELECTRON_SCHEMA_VERSION,

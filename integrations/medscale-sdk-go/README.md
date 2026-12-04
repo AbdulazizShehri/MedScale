@@ -17,6 +17,12 @@ spec (`docs/api/openapi.json`).
   default, and HTTPS required for non-loopback hosts so clinical text and
   service credentials are not silently exposed in transit.
 
+## Clinical & Data Boundary Disclaimer
+
+- **Non-diagnostic & not cleared:** `medscale-sdk-go` (`0.1.0`) provides assistive review and local workflow transport. It is **not** cleared or approved for autonomous diagnosis, treatment decisions, or production clinical deployment.
+- **Synthetic / authorized scope:** Default qualification tracks use synthetic or authorized non-identifiable data only.
+- **Catalog truth:** `QualifyCatalogEntry` and `FormatCatalogProvenance` distinguish listed catalog entries from tested or benchmarked models and preserve immutable upstream source attribution.
+
 ## Install
 
 Workflow transport methods (`WorkflowPreflight`, `WorkflowPreview`,

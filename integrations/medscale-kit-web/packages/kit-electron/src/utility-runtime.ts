@@ -15,7 +15,7 @@ import {
   parsePortableBundleTrustPolicy,
   type PortableBundleContext,
   type TokenClassificationPipeline,
-} from "medscale";
+} from "@medscale/kit-web";
 
 import { verifyPortableBundleDirectory } from "./bundle-directory";
 import { assertRendererSpans, isValidRequestId, toRendererMedScaleSpan } from "./ipc";
