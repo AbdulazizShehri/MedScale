@@ -1,5 +1,5 @@
 // Static-export verification for the MedScale website. Run after `next build`.
-// Checks all 28 EN/AR routes + 404.html, brand/font/catalog assets, RTL attributes,
+// Checks all 46 EN/AR routes + 404.html, brand/font/catalog assets, RTL attributes,
 // disclosures, the release gate, size budgets, and strict internal/external link safety.
 import fs from "node:fs";
 import path from "node:path";
@@ -43,8 +43,26 @@ const pages = [
   "download/index.html",
   "ar/index.html",
   "ar/product/index.html",
-  "ar/privacy/index.html",
+  "ar/product/desktop/index.html",
+  "ar/product/intelligence/index.html",
+  "ar/product/medagent/index.html",
+  "ar/product/documents/index.html",
+  "ar/product/interoperability/index.html",
+  "ar/solutions/index.html",
   "ar/models/index.html",
+  "ar/research/index.html",
+  "ar/developers/index.html",
+  "ar/developers/cli/index.html",
+  "ar/developers/api-mcp/index.html",
+  "ar/developers/sdks/index.html",
+  "ar/privacy/index.html",
+  "ar/benchmarks/index.html",
+  "ar/changelog/index.html",
+  "ar/security/index.html",
+  "ar/faq/index.html",
+  "ar/about/index.html",
+  "ar/docs/index.html",
+  "ar/community/index.html",
   "ar/download/index.html",
   "404.html",
   "sitemap.xml",
@@ -197,6 +215,13 @@ if (offered.length === 0) {
   check(!dl.includes("Signed with Apple Developer ID") || offered.some((p) => p.signing === "developer-id-notarized"), "download: claims notarization no installer has");
 }
 check(dl.includes("Not a production release"), "download: production disclaimer missing");
+
+const arHome = read(path.join(out, "ar/index.html"));
+const arProduct = read(path.join(out, "ar/product/index.html"));
+const arDl = read(path.join(out, "ar/download/index.html")).replaceAll("<!-- -->", "");
+check(arHome.includes("غير مصرح في هذه المرحلة") && arHome.includes("مساحات العمل الاصطناعية"), "ar/home: missing Arabic scope/authorization disclosure");
+check(arProduct.includes("غير مصرح") && arProduct.includes("الصوت المرخص"), "ar/product: missing Arabic licensed nonpatient audio / clinical restriction disclosure");
+check(!/غير مرضي/.test(arHome + arProduct + arDl), "ar: ambiguous 'غير مرضي' phrasing reintroduced");
 
 const modelsHtml = read(path.join(out, "models/index.html")).replaceAll("<!-- -->", "");
 const arModelsHtml = read(path.join(out, "ar/models/index.html")).replaceAll("<!-- -->", "");

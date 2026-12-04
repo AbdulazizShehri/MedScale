@@ -3,14 +3,16 @@ import { ArrowRight, GitHub } from "@/components/Icons";
 import { Shot } from "@/components/Shot";
 import { JsonLd } from "@/components/JsonLd";
 import { AuthorityLattice } from "@/components/AuthorityLattice";
+import { WorkspaceShowcase } from "@/components/WorkspaceShowcase";
 import { ModelLifecycleDemo } from "@/components/ModelLifecycleDemo";
 import { PrivacyArchitectureDemo } from "@/components/PrivacyArchitectureDemo";
 import { DocumentPipelineDemo } from "@/components/DocumentPipelineDemo";
 import { EvidenceExample } from "@/components/EvidenceExample";
 import { MedAgentGovernanceFlow } from "@/components/MedAgentGovernanceFlow";
+import { DeveloperWorkbench } from "@/components/DeveloperWorkbench";
 import { BenchmarkCharts } from "@/components/BenchmarkCharts";
 import { PROOF } from "@/lib/proof";
-import { github, pageMeta, siteOrigin } from "@/lib/site";
+import { docs, github, pageMeta, siteOrigin, sponsors } from "@/lib/site";
 
 export const metadata = pageMeta(
   "/ar/",
@@ -81,8 +83,8 @@ export default function ArabicHomePage() {
               <Shot
                 shotKey="homeDark"
                 lightKey="homeLight"
+                locale="ar"
                 label="شاشة البداية لنظام MedScale Desktop"
-                toggleLabels={{ prefix: "لقطة حقيقية", dark: "داكن", light: "فاتح" }}
                 eager
               />
             </div>
@@ -130,6 +132,23 @@ export default function ArabicHomePage() {
         </div>
       </section>
 
+      {/* Interactive Product Exploration */}
+      <section className="sec">
+        <div className="shell">
+          <div className="section-head split">
+            <div>
+              <span className="eyebrow">برنامج سطح المكتب الحقيقي · الوضع الداكن والفاتح</span>
+              <h2 className="h2">اثنتا عشرة شاشة سريرية وخصوصية وبحثية في تطبيق أصلي واحد.</h2>
+            </div>
+            <p className="lede">
+              استكشف لقطات حقيقية من بناء <bdi dir="ltr">v0.1.0-beta.1</bdi> الموثق على عينات اصطناعية — مع تبديل فوري بين
+              الوضعين الداكن والفاتح.
+            </p>
+          </div>
+          <WorkspaceShowcase locale="ar" />
+        </div>
+      </section>
+
       {/* Local Intelligence */}
       <section className="sec theme-paper">
         <div className="shell">
@@ -146,6 +165,9 @@ export default function ArabicHomePage() {
           <div className="actions">
             <Link href="/ar/models/" className="btn btn-primary">
               تصفّح فهرس النماذج ({PROOF.catalogModels.toLocaleString()}) <ArrowRight />
+            </Link>
+            <Link href="/ar/product/intelligence/" className="btn btn-secondary">
+              استكشف الذكاء المحلي والمهارات
             </Link>
           </div>
         </div>
@@ -169,8 +191,8 @@ export default function ArabicHomePage() {
             <Shot
               shotKey="privacyDark"
               lightKey="privacyLight"
-              label="Privacy Studio · تجربة PDPL العربية وحساب المخاطر"
-              toggleLabels={{ prefix: "لقطة حقيقية", dark: "داكن", light: "فاتح" }}
+              locale="ar"
+              label="Privacy Studio · تجربة سياسة PDPL وحساب المخاطر"
             />
           </div>
           <div className="actions">
@@ -194,6 +216,14 @@ export default function ArabicHomePage() {
             </p>
           </div>
           <DocumentPipelineDemo locale="ar" />
+          <div className="actions">
+            <Link href="/ar/product/documents/" className="btn btn-secondary">
+              مصفوفة المستندات والوسائط <ArrowRight />
+            </Link>
+            <Link href="/ar/product/interoperability/" className="btn btn-secondary">
+              التوافقية مع FHIR R4 والمعايير الطبية
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -211,7 +241,52 @@ export default function ArabicHomePage() {
           </div>
           <div className="stack" style={{ gap: "28px" }}>
             <EvidenceExample locale="ar" />
+            <div className="grid-2">
+              <Shot shotKey="evidenceDark" lightKey="evidenceLight" locale="ar" defaultSurface="light" label="Evidence Workspace · فحص السحب العلمي والبصمات" />
+              <Shot shotKey="researchDark" locale="ar" label="Research OS · 8 مستويات حوسبة وتحليلات محلية" />
+            </div>
             <MedAgentGovernanceFlow locale="ar" />
+          </div>
+          <div className="actions">
+            <Link href="/ar/research/" className="btn btn-primary">
+              استكشف بيئة الأبحاث <ArrowRight />
+            </Link>
+            <Link href="/ar/solutions/" className="btn btn-secondary">
+              الحلول حسب التخصص
+            </Link>
+            <Link href="/ar/product/medagent/" className="btn btn-secondary">
+              حوكمة وكيل MedAgent
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Developers */}
+      <section className="sec">
+        <div className="shell">
+          <div className="section-head split">
+            <div>
+              <span className="eyebrow">المطورون وحزم المنصات المتعددة</span>
+              <h2 className="h2">طوّر عبر CLI الأصلي وHTTP المحلي وأدوات MCP أو سبع لغات برمجة.</h2>
+            </div>
+            <p className="lede">
+              سواء في نصوص Python أم عملاء Go/TypeScript أم أدوات MCP الـ 16 أم ONNX في المتصفح والهواتف — كل سطح يتبع عقداً واحداً.
+            </p>
+          </div>
+          <DeveloperWorkbench locale="ar" />
+          <div className="actions">
+            <Link href="/ar/developers/" className="btn btn-primary">
+              مركز المطورين <ArrowRight />
+            </Link>
+            <Link href="/ar/developers/cli/" className="btn btn-secondary">
+              مرجع 52 أمراً في CLI
+            </Link>
+            <Link href="/ar/developers/api-mcp/" className="btn btn-secondary">
+              API المحلي وMCP
+            </Link>
+            <Link href="/ar/developers/sdks/" className="btn btn-secondary">
+              جميع حزم SDKs
+            </Link>
           </div>
         </div>
       </section>
@@ -229,24 +304,75 @@ export default function ArabicHomePage() {
             </p>
           </div>
           <BenchmarkCharts locale="ar" />
+          <div className="actions">
+            <Link href="/ar/benchmarks/" className="btn btn-secondary">
+              المنهجية وأوامر إعادة الإنتاج <ArrowRight />
+            </Link>
+          </div>
         </div>
       </section>
 
       {/* Closing Band */}
       <section className="sec band">
         <div className="shell">
-          <div className="section-head split" style={{ marginBlockEnd: 0 }}>
-            <div>
+          <div className="band-split">
+            <div className="stack">
               <span className="eyebrow"><bdi dir="ltr">Engineering Beta · v0.1.0-beta.1</bdi></span>
               <h2 className="h2">ابدأ التجربة المحلية على جهازك مجاناً وبشفافية كاملة.</h2>
+              <p className="lede">
+                تُنشر جميع الملفات من مسارات إصدار غير قابلة للتعديل مع قوائم <bdi dir="ltr">CycloneDX SBOM</bdi>{" "}
+                وإشعارات الطرف الثالث وبصمات <bdi dir="ltr">SHA-256</bdi> لأنظمة <bdi dir="ltr">Windows</bdi> و
+                <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Linux</bdi>.
+              </p>
+              <div className="actions" style={{ marginBlockStart: 0 }}>
+                <Link href="/ar/download/" className="btn btn-primary">
+                  تنزيل النسخة الموثقة <ArrowRight />
+                </Link>
+                <Link href="/ar/changelog/" className="btn btn-secondary">
+                  ملاحظات الإصدار والبوابات
+                </Link>
+              </div>
             </div>
-            <div className="actions" style={{ marginBlockStart: 0 }}>
-              <Link href="/ar/download/" className="btn btn-primary">
-                تنزيل النسخة الموثقة <ArrowRight />
-              </Link>
-              <Link href="/ar/models/" className="btn btn-secondary">
-                استعراض فهرس النماذج ({PROOF.catalogModels.toLocaleString()})
-              </Link>
+            <div className="surface-card">
+              <strong style={{ color: "var(--ink)" }}>الملفات المتوفرة (13 حزمة تثبيت وتشغيل)</strong>
+              <ul className="factList">
+                <li>حزمة تثبيت Windows NSIS (.exe) ونسخة Portable ZIP</li>
+                <li>صور macOS لمعالجات Apple Silicon وIntel (.dmg)</li>
+                <li>حزم Linux x64 وARM64 بصيغ (.deb وAppImage)</li>
+                <li>أرشيفات CLI المستقلة لخمس بيئات معمارية</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Open Governance & Community */}
+      <section className="sec sec-tight">
+        <div className="shell">
+          <div className="section-head split">
+            <div>
+              <span className="eyebrow">مصدر مفتوح · <bdi dir="ltr">Apache-2.0</bdi></span>
+              <h2 className="h2">حوكمة شفافة وهندسة قابلة لإعادة التحقق وتعاون مفتوح.</h2>
+            </div>
+            <div className="stack">
+              <p className="body">
+                افحص جميع المواصفات التقنية الـ {PROOF.specs} وأكثر من {PROOF.rustTestsFloor}+ اختبار Rust ناجح وبوابات
+                التأهيل المفتوحة في المستودع العام.
+              </p>
+              <div className="actions" style={{ marginBlockStart: "4px" }}>
+                <Link href="/ar/community/" className="btn btn-secondary">
+                  المجتمع والمساهمة
+                </Link>
+                <Link href="/ar/security/" className="btn btn-secondary">
+                  الأمان وسلسلة التوريد
+                </Link>
+                <a href={docs.readme} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+                  <bdi dir="ltr">README</bdi>
+                </a>
+                <a href={sponsors} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+                  الرعاية والدعم
+                </a>
+              </div>
             </div>
           </div>
         </div>

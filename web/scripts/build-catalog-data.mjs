@@ -122,17 +122,11 @@ const SAFETENSORS_UNSUPPORTED = new Set(["xlm-roberta", "gliner", "eurobert", "q
 const MLX_EVIDENCED = new Set(["bert", "distilbert", "roberta", "deberta-v2"]);
 
 function deriveExpectation(row, archNorm) {
+  if (!["token-classification", "text-classification", "sequence-classification"].includes(row.task)) {
+    return { kind: "unsupported_task", runtime: "none" };
+  }
   const exec = executedMap.get(row.repo_id);
   if (exec) return { kind: "executed_tested", runtime: exec.runtime };
-  if (row.task !== "token-classification") return { kind: "unsupported_task", runtime: "none" };
-  if (archNorm === "clinical-longformer") {
-    const hasOnnx = (row.formats || []).some((f) => f.toLowerCase() === "onnx");
-    return hasOnnx
-      ? { kind: "known_unsupported", runtime: "none" }
-      : { kind: "expected_safetensors", runtime: "candle_safetensors" };
-  }
-  if (archNorm.includes("privacy-filter")) return { kind: "known_unsupported", runtime: "none" };
-
   const formats = row.formats || [];
   const hasOnnx = formats.some((f) => f.toLowerCase() === "onnx");
   const hasPytorch = formats.some((f) => f.toLowerCase() === "pytorch");
@@ -141,6 +135,15 @@ function deriveExpectation(row, archNorm) {
 
   let kind = "untested";
   let runtime = "none";
+
+  if (archNorm === "clinical-longformer") {
+    if (hasOnnx) {
+      return { kind: "known_unsupported", runtime: "none" };
+    }
+    kind = "expected_safetensors";
+    runtime = "candle_safetensors";
+  } else {
+    if (archNorm.includes("privacy-filter")) return { kind: "known_unsupported", runtime: "none" };
 
   if (!hasOnnx) {
     if (hasMlx) {
@@ -177,8 +180,9 @@ function deriveExpectation(row, archNorm) {
       runtime = "tract_onnx";
     }
   }
+  }
 
-  if (["expected_runnable", "expected_safetensors", "expected_zeroshot"].includes(kind)) {
+  if (row.task === "token-classification" && ["expected_runnable", "expected_safetensors", "expected_zeroshot"].includes(kind)) {
     if (overBoundSet.has(row.repo_id)) {
       return { kind: "measured_over_bound", runtime: "none" };
     }

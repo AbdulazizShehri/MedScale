@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "@/components/Icons";
 import { Shot } from "@/components/Shot";
+import { CapabilityExplorer } from "@/components/CapabilityExplorer";
 import { DocumentPipelineDemo } from "@/components/DocumentPipelineDemo";
 import { PROOF } from "@/lib/proof";
 import { pageMeta } from "@/lib/site";
@@ -13,12 +14,12 @@ export const metadata = pageMeta(
 );
 
 const AREAS = [
-  { title: "تطبيق سطح المكتب (26 شاشة)", desc: "بيئة عمل أصلية بالوضع الداكن والفاتح، بحث سريع Ctrl+K، وخزنة SQLCipher محلية." },
-  { title: "الذكاء المحلي والمهارات (74 مهارة)", desc: "تشغيل النماذج دون إنترنت عبر ONNX و Candle و MLX و Whisper مع مهارات Clinical Skills." },
-  { title: "حوكمة الوكلاء MedAgent", desc: "مهام موثقة بموافقات HMAC ConsentReceipt وتوقف آمن عند حالة UNKNOWN." },
-  { title: "ذكاء المستندات والصوتيات", desc: "استخلاص النصوص، تنقيح ملفات DICOM PS3.15، تفريغ الصوت المحلي، وقراءة بيانات FHIR و HL7v2." },
-  { title: "بيئة الأبحاث Analytics و Research OS", desc: "تحليل SQL للقراءة فقط على لقطات ثابتة مع خرائط الاقتباسات العلمية." },
-  { title: "أداة CLI و MCP والمطورون", desc: "52 أمراً في الطرفية، خادم HTTP محلي (127.0.0.1)، و16 أداة MCP جاهزة للوكلاء البرمجيين." },
+  { href: "/ar/product/desktop/", title: "تطبيق سطح المكتب (26 شاشة)", desc: "بيئة عمل أصلية بالوضع الداكن والفاتح، بحث سريع Ctrl+K، وخزنة SQLCipher محلية." },
+  { href: "/ar/product/intelligence/", title: "الذكاء المحلي والمهارات (74 مهارة)", desc: "تشغيل النماذج دون إنترنت عبر ONNX و Candle و MLX و Whisper مع مهارات Clinical Skills." },
+  { href: "/ar/product/medagent/", title: "حوكمة الوكلاء MedAgent", desc: "مهام موثقة بموافقات HMAC ConsentReceipt وتوقف آمن عند حالة UNKNOWN." },
+  { href: "/ar/product/documents/", title: "ذكاء المستندات والصوتيات", desc: "استخلاص النصوص، تنقيح ملفات DICOM PS3.15، تفريغ الصوت المحلي، وقراءة بيانات FHIR و HL7v2." },
+  { href: "/ar/product/interoperability/", title: "التوافقية الطبية والمعايير FHIR", desc: "تبادل FHIR R4 وHL7v2 وC-CDA ووحدات UCUM مع إفصاح صريح عن الحقول المفقودة." },
+  { href: "/ar/developers/", title: "أداة CLI و MCP والمطورون", desc: "52 أمراً في الطرفية، خادم HTTP محلي (127.0.0.1)، و16 أداة MCP جاهزة للوكلاء البرمجيين." },
 ] as const;
 
 export default function ArabicProductPage() {
@@ -34,15 +35,16 @@ export default function ArabicProductPage() {
           <span className="eyebrow">منظومة MedScale الكاملة</span>
           <h1 className="display display-sub">نظام عمل واحد يجمع السريرية والخصوصية والأبحاث محلياً.</h1>
           <p className="lede" style={{ marginBlockStart: "14px" }}>
-            يعمل MedScale انطلاقاً من نواة واحدة مكتوبة بلغة Rust تضمن سلامة التنفيذ في المساحات الاصطناعية وتجارب
-            التقييم، مع بقاء استخدام بيانات المرضى الفعلية غير مصرح خلال المرحلة التجريبية.
+            يعمل MedScale انطلاقاً من نواة واحدة مكتوبة بلغة Rust تضمن سلامة التنفيذ في المساحات الاصطناعية والصوت المرخص
+            غير المرتبط بمرضى مع موافقة المستخدم، مع بقاء استخدام بيانات المرضى الفعلية والقرارات السريرية غير مصرح بهما
+            خلال المرحلة التجريبية.
           </p>
           <div className="actions">
             <Link href="/ar/download/" className="btn btn-primary">
-              تنزيل v0.1.0-beta.1 <ArrowRight />
+              تنزيل <bdi dir="ltr">v0.1.0-beta.1</bdi> <ArrowRight />
             </Link>
-            <Link href="/product/" className="btn btn-secondary" prefetch={false}>
-              English Full Product Specs
+            <Link href="/ar/product/desktop/" className="btn btn-secondary">
+              تطبيق سطح المكتب (26 شاشة)
             </Link>
           </div>
         </div>
@@ -53,11 +55,17 @@ export default function ArabicProductPage() {
           <h2 className="h2" style={{ marginBlockEnd: "22px" }}>المكوّنات الرئيسية في الإصدار الحالي</h2>
           <div className="grid-3">
             {AREAS.map((a) => (
-              <div key={a.title} className="surface-card">
+              <Link key={a.href} href={a.href} className="surface-card" style={{ textDecoration: "none" }}>
                 <h3 className="h3">{a.title}</h3>
                 <p className="body">{a.desc}</p>
-              </div>
+                <span className="text-link" style={{ marginBlockStart: "auto", paddingBlockStart: "6px" }}>
+                  استكشاف القسم <ArrowRight size={14} />
+                </span>
+              </Link>
             ))}
+          </div>
+          <div style={{ marginBlockStart: "32px" }}>
+            <CapabilityExplorer locale="ar" />
           </div>
         </div>
       </section>
@@ -76,14 +84,14 @@ export default function ArabicProductPage() {
             <Shot
               shotKey="patientsDark"
               lightKey="patientsLight"
+              locale="ar"
               label="شاشة السجلات والخط الزمني"
-              toggleLabels={{ prefix: "لقطة حقيقية", dark: "داكن", light: "فاتح" }}
             />
             <Shot
               shotKey="medagentDark"
               lightKey="medagentLight"
+              locale="ar"
               label="منصة حوكمة الوكلاء MedAgent"
-              toggleLabels={{ prefix: "لقطة حقيقية", dark: "داكن", light: "فاتح" }}
             />
           </div>
         </div>

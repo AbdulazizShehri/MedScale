@@ -8,7 +8,8 @@ import styles from "./Interactive.module.css";
 
 const VIEW_IDS = WORKSPACE_VIEWS.map((v) => v.id);
 
-export function WorkspaceShowcase() {
+export function WorkspaceShowcase({ locale = "en" }: { locale?: "en" | "ar" }) {
+  const isAr = locale === "ar";
   const [activeId, setActiveId] = useState(WORKSPACE_VIEWS[0].id);
   const current = WORKSPACE_VIEWS.find((v) => v.id === activeId) ?? WORKSPACE_VIEWS[0];
 
@@ -18,7 +19,7 @@ export function WorkspaceShowcase() {
         className={styles.tabColumn}
         role="tablist"
         aria-orientation="vertical"
-        aria-label="MedScale Desktop capabilities"
+        aria-label={isAr ? "قدرات MedScale Desktop" : "MedScale Desktop capabilities"}
       >
         {WORKSPACE_VIEWS.map((view) => {
           const selected = view.id === current.id;
@@ -35,8 +36,8 @@ export function WorkspaceShowcase() {
               onKeyDown={(e) => handleTabKeyDown(e, VIEW_IDS, activeId, setActiveId, "ws", "both")}
               className={`${styles.tabBtn} ${selected ? styles.tabBtnActive : ""}`}
             >
-              <span className={styles.tabBtnMeta}>{view.group}</span>
-              <span className={styles.tabBtnTitle}>{view.label}</span>
+              <span className={styles.tabBtnMeta} dir={isAr ? "ltr" : undefined} lang={isAr ? "en" : undefined}>{view.group}</span>
+              <span className={styles.tabBtnTitle} dir={isAr ? "ltr" : undefined} lang={isAr ? "en" : undefined}>{view.label}</span>
             </button>
           );
         })}
@@ -47,22 +48,23 @@ export function WorkspaceShowcase() {
           key={current.id}
           shotKey={current.shotDark}
           lightKey={current.shotLight}
+          locale={locale}
           label={`${current.label} (${current.route})`}
         />
         <div className={styles.stageMeta}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-            <h3 className="h3">{current.headline}</h3>
+            <h3 className="h3" dir={isAr ? "ltr" : undefined} lang={isAr ? "en" : undefined}>{current.headline}</h3>
             <span className="pill pill-blue mono" data-ltr="true">{current.route}</span>
           </div>
-          <p className="body">{current.summary}</p>
-          <ul className={styles.factList}>
+          <p className="body" dir={isAr ? "ltr" : undefined} lang={isAr ? "en" : undefined}>{current.summary}</p>
+          <ul className={styles.factList} dir={isAr ? "ltr" : undefined} lang={isAr ? "en" : undefined}>
             {current.facts.map((fact) => (
               <li key={fact}>{fact}</li>
             ))}
           </ul>
           <div className={styles.codeBox}>
             <div className={styles.codeHead}>
-              <span>Verified CLI reference</span>
+              <span>{isAr ? "مرجع أوامر CLI المتحقق منه" : "Verified CLI reference"}</span>
             </div>
             <pre className={styles.codeBody} data-ltr="true">
               <code>{current.cli}</code>

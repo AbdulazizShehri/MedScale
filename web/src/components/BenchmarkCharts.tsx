@@ -19,9 +19,9 @@ export function BenchmarkCharts({ locale = "en" }: { locale?: "en" | "ar" }) {
               return (
                 <div key={row.metric} className="stack" style={{ gap: "6px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px", fontSize: "0.86rem" }}>
-                    <strong style={{ color: "var(--ink)" }}>{row.metric}</strong>
+                    <strong style={{ color: "var(--ink)" }} dir={isAr ? "ltr" : undefined} lang={isAr ? "en" : undefined}>{row.metric}</strong>
                     <span className="mono accent-blue" style={{ fontWeight: 600 }} data-ltr="true">
-                      {row.factor} ({higherIsBetter ? "higher better" : "lower better"})
+                      {row.factor} ({higherIsBetter ? (isAr ? "الأعلى أفضل" : "higher better") : (isAr ? "الأقل أفضل" : "lower better")})
                     </span>
                   </div>
                   <div style={{ display: "grid", gap: "5px" }}>
@@ -49,7 +49,7 @@ export function BenchmarkCharts({ locale = "en" }: { locale?: "en" | "ar" }) {
         <div className="stack" style={{ gap: "20px" }}>
           <div className="surface-card">
             <span className="eyebrow" style={{ marginBlockEnd: 0 }}>
-              ElectraMed-33M · bucket_48 (Lower is better)
+              {isAr ? <><bdi dir="ltr">ElectraMed-33M · bucket_48</bdi> (الأقل أفضل)</> : "ElectraMed-33M · bucket_48 (Lower is better)"}
             </span>
             <h3 className="h3">
               {isAr ? "مقارنة ONNX Runtime وRust الخالص وPython" : "ONNX Runtime, Pure Rust tract-onnx & Python latency"}
@@ -60,7 +60,7 @@ export function BenchmarkCharts({ locale = "en" }: { locale?: "en" | "ar" }) {
                 return (
                   <div key={row.engine} className="stack" style={{ gap: "4px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem" }}>
-                      <strong style={{ color: "var(--ink)" }}>{row.engine}</strong>
+                      <strong style={{ color: "var(--ink)" }} dir={isAr ? "ltr" : undefined} lang={isAr ? "en" : undefined}>{row.engine}</strong>
                       <span className="mono accent-blue" data-ltr="true">{row.latencyMs} ms</span>
                     </div>
                     <div className={styles.barTrack} aria-hidden="true">
@@ -69,7 +69,7 @@ export function BenchmarkCharts({ locale = "en" }: { locale?: "en" | "ar" }) {
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <span className="mute" style={{ fontSize: "0.76rem" }}>{row.notes}</span>
+                    <span className="mute" style={{ fontSize: "0.76rem" }} dir={isAr ? "ltr" : undefined} lang={isAr ? "en" : undefined}>{row.notes}</span>
                   </div>
                 );
               })}
@@ -97,7 +97,7 @@ export function BenchmarkCharts({ locale = "en" }: { locale?: "en" | "ar" }) {
                   }}
                 >
                   <div>
-                    <strong style={{ color: "var(--ink)", fontSize: "0.9rem" }}>{w.dataset}</strong>
+                    <strong style={{ color: "var(--ink)", fontSize: "0.9rem" }} dir={isAr ? "ltr" : undefined} lang={isAr ? "en" : undefined}>{w.dataset}</strong>
                     <div className="mute mono" style={{ fontSize: "0.78rem" }} data-ltr="true">{w.model}</div>
                   </div>
                   <div style={{ textAlign: "end" }}>

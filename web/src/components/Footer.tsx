@@ -3,7 +3,7 @@ import { asset, docs, github, sponsors } from "@/lib/site";
 
 export function Footer({ locale = "en" }: { locale?: "en" | "ar" }) {
   const isAr = locale === "ar";
-  const enTag = isAr ? <span className="pill" style={{ padding: "1px 6px", fontSize: "0.7rem" }} data-ltr="true">EN</span> : null;
+  const prefix = isAr ? "/ar" : "";
 
   return (
     <footer
@@ -34,7 +34,7 @@ export function Footer({ locale = "en" }: { locale?: "en" | "ar" }) {
             </Link>
             <p className="body" style={{ fontSize: "0.86rem", color: "var(--ink-3)" }}>
               {isAr
-                ? "نظام ذكاء سريري محلي أولاً ومفتوح المصدر برخصة Apache-2.0. إصدار تجريبي هندسي v0.1.0-beta.1."
+                ? <>نظام ذكاء سريري محلي أولاً ومفتوح المصدر برخصة <bdi dir="ltr">Apache-2.0</bdi>. إصدار تجريبي هندسي <bdi dir="ltr">v0.1.0-beta.1</bdi>.</>
                 : "Local-first Clinical Intelligence OS under Apache-2.0. Release v0.1.0-beta.1 — evidence first, action second."}
             </p>
           </div>
@@ -43,23 +43,23 @@ export function Footer({ locale = "en" }: { locale?: "en" | "ar" }) {
             <h2 className="eyebrow" style={{ marginBlockEnd: "4px" }}>
               {isAr ? "المنتج" : "Product"}
             </h2>
-            <Link className="footer-link" href={isAr ? "/ar/product/" : "/product/"}>
+            <Link className="footer-link" href={`${prefix}/product/`}>
               {isAr ? "نظرة عامة على النظام" : "Platform Overview"}
             </Link>
-            <Link className="footer-link" href="/product/desktop/">
-              <span>{isAr ? "تطبيق سطح المكتب" : "MedScale Desktop"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/product/desktop/`}>
+              <span>{isAr ? "تطبيق سطح المكتب" : "MedScale Desktop"}</span>
             </Link>
-            <Link className="footer-link" href="/product/intelligence/">
-              <span>{isAr ? "الذكاء المحلي والمهارات" : "Local Intelligence & Skills"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/product/intelligence/`}>
+              <span>{isAr ? "الذكاء المحلي والمهارات" : "Local Intelligence & Skills"}</span>
             </Link>
-            <Link className="footer-link" href="/product/medagent/">
-              <span>MedAgent</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/product/medagent/`}>
+              <span>{isAr ? "وكيل MedAgent" : "MedAgent"}</span>
             </Link>
-            <Link className="footer-link" href="/product/documents/">
-              <span>{isAr ? "ذكاء المستندات والصوت" : "Document Intelligence"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/product/documents/`}>
+              <span>{isAr ? "ذكاء المستندات والصوت" : "Document Intelligence"}</span>
             </Link>
-            <Link className="footer-link" href="/product/interoperability/">
-              <span>{isAr ? "التوافقية الطبية FHIR" : "Healthcare Interoperability"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/product/interoperability/`}>
+              <span>{isAr ? "التوافقية الطبية FHIR" : "Healthcare Interoperability"}</span>
             </Link>
           </div>
 
@@ -67,26 +67,26 @@ export function Footer({ locale = "en" }: { locale?: "en" | "ar" }) {
             <h2 className="eyebrow" style={{ marginBlockEnd: "4px" }}>
               {isAr ? "الأبحاث والمطورون" : "Research & Developers"}
             </h2>
-            <Link className="footer-link" href={isAr ? "/ar/models/" : "/models/"}>
+            <Link className="footer-link" href={`${prefix}/models/`}>
               {isAr ? "فهرس النماذج (2,266)" : "Model Catalog (2,266)"}
             </Link>
-            <Link className="footer-link" href="/research/">
-              <span>{isAr ? "بيئة الأبحاث والتحليلات" : "Research Workspace"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/research/`}>
+              <span>{isAr ? "بيئة الأبحاث والتحليلات" : "Research Workspace"}</span>
             </Link>
-            <Link className="footer-link" href="/solutions/">
-              <span>{isAr ? "الحلول والاستخدامات" : "Solutions"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/solutions/`}>
+              <span>{isAr ? "الحلول والاستخدامات" : "Solutions"}</span>
             </Link>
-            <Link className="footer-link" href="/developers/">
-              <span>{isAr ? "مركز المطورين" : "Developer Hub"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/developers/`}>
+              <span>{isAr ? "مركز المطورين" : "Developer Hub"}</span>
             </Link>
-            <Link className="footer-link" href="/developers/cli/">
-              <span>{isAr ? "مرجع الأوامر CLI" : "CLI Reference"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/developers/cli/`}>
+              <span>{isAr ? "مرجع الأوامر CLI" : "CLI Reference"}</span>
             </Link>
-            <Link className="footer-link" href="/developers/api-mcp/">
-              <span>{isAr ? "واجهة HTTP وخادم MCP" : "Local API & MCP"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/developers/api-mcp/`}>
+              <span>{isAr ? "واجهة HTTP وخادم MCP" : "Local API & MCP"}</span>
             </Link>
-            <Link className="footer-link" href="/developers/sdks/">
-              <span>{isAr ? "حزم التطوير SDKs" : "SDKs & Cross-Platform"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/developers/sdks/`}>
+              <span>{isAr ? "حزم التطوير SDKs" : "SDKs & Cross-Platform"}</span>
             </Link>
           </div>
 
@@ -94,23 +94,23 @@ export function Footer({ locale = "en" }: { locale?: "en" | "ar" }) {
             <h2 className="eyebrow" style={{ marginBlockEnd: "4px" }}>
               {isAr ? "الثقة والموارد" : "Governance & Resources"}
             </h2>
-            <Link className="footer-link" href={isAr ? "/ar/privacy/" : "/privacy/"}>
+            <Link className="footer-link" href={`${prefix}/privacy/`}>
               {isAr ? "الخصوصية والامتثال المعماري" : "Privacy Architecture"}
             </Link>
-            <Link className="footer-link" href="/security/">
-              <span>{isAr ? "الأمان وسلسلة التوريد" : "Security & Supply Chain"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/security/`}>
+              <span>{isAr ? "الأمان وسلسلة التوريد" : "Security & Supply Chain"}</span>
             </Link>
-            <Link className="footer-link" href="/benchmarks/">
-              <span>{isAr ? "اختبارات الأداء" : "Benchmarks"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/benchmarks/`}>
+              <span>{isAr ? "اختبارات الأداء" : "Benchmarks"}</span>
             </Link>
-            <Link className="footer-link" href="/changelog/">
-              <span>{isAr ? "سجل الإصدارات" : "Changelog & Gates"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/changelog/`}>
+              <span>{isAr ? "سجل الإصدارات والبوابات" : "Changelog & Gates"}</span>
             </Link>
-            <Link className="footer-link" href="/faq/">
-              <span>{isAr ? "الأسئلة الشائعة" : "FAQ"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/faq/`}>
+              <span>{isAr ? "الأسئلة الشائعة" : "FAQ"}</span>
             </Link>
-            <Link className="footer-link" href="/docs/">
-              <span>{isAr ? "التوثيق الهندسي" : "Documentation"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/docs/`}>
+              <span>{isAr ? "التوثيق الهندسي" : "Documentation"}</span>
             </Link>
           </div>
 
@@ -118,23 +118,23 @@ export function Footer({ locale = "en" }: { locale?: "en" | "ar" }) {
             <h2 className="eyebrow" style={{ marginBlockEnd: "4px" }}>
               {isAr ? "المشروع والمجتمع" : "Project"}
             </h2>
-            <Link className="footer-link" href={isAr ? "/ar/download/" : "/download/"}>
+            <Link className="footer-link" href={`${prefix}/download/`}>
               {isAr ? "تنزيل MedScale" : "Download MedScale"}
             </Link>
-            <Link className="footer-link" href="/about/">
-              <span>{isAr ? "عن MedScale" : "About MedScale"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/about/`}>
+              <span>{isAr ? "عن MedScale" : "About MedScale"}</span>
             </Link>
-            <Link className="footer-link" href="/community/">
-              <span>{isAr ? "المجتمع والمساهمة" : "Community"}</span> {enTag}
+            <Link className="footer-link" href={`${prefix}/community/`}>
+              <span>{isAr ? "المجتمع والمساهمة" : "Community"}</span>
             </Link>
             <a className="footer-link" href={github} target="_blank" rel="noopener noreferrer">
-              GitHub Repository
+              {isAr ? <>مستودع <bdi dir="ltr">GitHub</bdi></> : "GitHub Repository"}
             </a>
             <a className="footer-link" href={docs.gates} target="_blank" rel="noopener noreferrer">
-              Qualification Gates
+              {isAr ? "بوابات التأهيل" : "Qualification Gates"}
             </a>
             <a className="footer-link" href={sponsors} target="_blank" rel="noopener noreferrer">
-              Sponsors
+              {isAr ? "الرعاية والدعم" : "Sponsors"}
             </a>
           </div>
         </div>
@@ -154,17 +154,17 @@ export function Footer({ locale = "en" }: { locale?: "en" | "ar" }) {
         >
           <span>
             {isAr
-              ? "إصدار هندسي تجريبي v0.1.0-beta.1 · مساحات عمل اصطناعية وصوت غير مرضي مرخص · غير مصرح لبيانات المرضى الحقيقية أو القرارات السريرية."
+              ? <>إصدار هندسي تجريبي <bdi dir="ltr">v0.1.0-beta.1</bdi> · مساحات عمل اصطناعية وصوت غير مرتبط بمرضى مرخص · غير مصرح لبيانات المرضى الحقيقية أو القرارات السريرية.</>
               : "Engineering Beta v0.1.0-beta.1 · Built for synthetic workspaces + licensed nonpatient audio & evaluation · Not authorized for real PHI or clinical care."}
           </span>
           <span style={{ display: "inline-flex", gap: "16px", alignItems: "center" }}>
-            <Link href="/" prefetch={false} className="footer-link">
+            <Link href="/" prefetch={false} className="footer-link" lang="en">
               English
             </Link>
             <Link href="/ar/" prefetch={false} className="footer-link" lang="ar">
               العربية
             </Link>
-            <span>Apache-2.0 · medscale.si</span>
+            <span dir="ltr">Apache-2.0 · medscale.si</span>
           </span>
         </div>
       </div>

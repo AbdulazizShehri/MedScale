@@ -119,7 +119,7 @@ export function PrivacyArchitectureDemo({ locale = "en" }: { locale?: "en" | "ar
         <div className={styles.codeBox}>
           <div className={styles.codeHead}>
             <span>{isAr ? "المخرجات بعد التنقيح + بصمة SHA-256" : "De-identified output + residual sweep"}</span>
-            <span className="mono accent-blue">{isAr ? current.dateShiftAr : current.dateShift}</span>
+            <span className={isAr ? "accent-blue" : "mono accent-blue"}>{isAr ? current.dateShiftAr : current.dateShift}</span>
           </div>
           <pre className={styles.codeBody} style={{ whiteSpace: "pre-wrap" }} dir={current.id === "saudi_pdpl" ? "rtl" : "ltr"}>
             {current.outputSample}

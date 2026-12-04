@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "@/components/Icons";
 import { Shot } from "@/components/Shot";
 import { PrivacyArchitectureDemo } from "@/components/PrivacyArchitectureDemo";
-import { pageMeta } from "@/lib/site";
+import { docs, pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta(
   "/ar/privacy/",
@@ -12,10 +12,14 @@ export const metadata = pageMeta(
 );
 
 const AR_PRIVACY_PILLARS = [
-  { title: "تخزين مشفر SQLCipher", desc: "تُحفظ السجلات في خزنة محلية مشفرة بمفاتيح مشتقة بـ Argon2id ومربوطة بسلسلة مفاتيح النظام." },
+  { title: "تخزين مشفر SQLCipher", desc: "تُحفظ السجلات في خزنة محلية مشفرة عبر SQLCipher وAES-GCM ومفاتيح Argon2id مع سلسلة مفاتيح النظام ورموز استرداد لمرة واحدة." },
   { title: "حجب الشبكة افتراضياً (Default Deny)", desc: "لا يرسل التطبيق أو CLI أي استعلامات خارجية تلقائياً؛ أي جلب لنموذج أو موقع يتطلب إذناً صريحاً." },
+  { title: "أفعال خارجية مقيدة بالموافقة", desc: "أدوات MCP والتصديرات وطلبات الشبكة المعدلة للحالة تشترط موافقات ConsentReceipt بتحقق HMAC." },
+  { title: "سياسات إخفاء الهوية الـ 25", desc: "تشمل HIPAA Safe Harbor والـ التكنية GDPR ونظام PDPL السعودي مع حماية المصطلحات السريرية وفحص البقايا." },
   { title: "عزل النصوص العربية RTL FSI/PDI", desc: "يحمي خلط اللغتين العربية والإنجليزية داخل التقارير الطبية من انقلاب التواريخ والأرقام عند إخفاء الهوية." },
-  { title: "تقييم مخاطر إعادة التحديد", desc: "حساب مباشر لقيم K-anonymity ومخاطر Prosecutor وMarketer قبل مشاركة البيانات البحثية." },
+  { title: "تقييم مخاطر إعادة التحديد", desc: "حساب مباشر لقيم K-anonymity وعدد العناصر المنفردة ومخاطر Prosecutor وMarketer قبل مشاركة البيانات البحثية." },
+  { title: "النسخ الاحتياطي وسجل التدقيق", desc: "سجل إفصاحات متسلسل بالبصمات ومقاوم للتلاعب مع أرشيفات نسخ احتياطي واستعادة قابلة للتحقق دون اتصال." },
+  { title: "صراحة حدود النطاق التجريبي", desc: "لا يدعي التطبيق اعتماداً تنظيمياً أو إخفاءً مطلقاً أو تصريحاً لمعالجة بيانات المرضى الفعلية خلال البيتا." },
 ] as const;
 
 export default function ArabicPrivacyPage() {
@@ -34,6 +38,14 @@ export default function ArabicPrivacyPage() {
             تعتمد الخصوصية في MedScale على حدود برمجية صارمة في نواة Rust: خزنة مشفرة، سجل تدقيق، 25 سياسة إخفاء هوية
             تشمل نظام حماية البيانات الشخصية السعودي (<bdi dir="ltr">PDPL</bdi>)، وصراحة تامة حول حدود المرحلة التجريبية.
           </p>
+          <div className="actions">
+            <Link href="/ar/security/" className="btn btn-primary">
+              الأمان وسلسلة التوريد <ArrowRight />
+            </Link>
+            <a href={docs.privacyModel} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
+              نموذج الخصوصية والثقة (<bdi dir="ltr">EN</bdi>)
+            </a>
+          </div>
         </div>
       </section>
 
@@ -46,7 +58,7 @@ export default function ArabicPrivacyPage() {
 
       <section className="sec theme-paper">
         <div className="shell">
-          <h2 className="h2" style={{ marginBlockEnd: "22px" }}>الركائز الأربع لحماية البيانات محلياً</h2>
+          <h2 className="h2" style={{ marginBlockEnd: "22px" }}>الضوابط الثمانية لحماية البيانات محلياً</h2>
           <div className="grid-2">
             {AR_PRIVACY_PILLARS.map((p) => (
               <div key={p.title} className="surface-card">
@@ -55,13 +67,18 @@ export default function ArabicPrivacyPage() {
               </div>
             ))}
           </div>
-          <div style={{ marginBlockStart: "24px" }}>
+          <div className="grid-2" style={{ marginBlockStart: "24px" }}>
             <Shot
               shotKey="privacyDark"
               lightKey="privacyLight"
+              locale="ar"
               defaultSurface="light"
               label="Privacy Studio · سياسة PDPL وعزل النصوص العربية"
-              toggleLabels={{ prefix: "لقطة حقيقية", dark: "داكن", light: "فاتح" }}
+            />
+            <Shot
+              shotKey="auditDark"
+              locale="ar"
+              label="Audit Trail · سجل التدقيق ودفتر الإفصاحات"
             />
           </div>
           <div className="actions">

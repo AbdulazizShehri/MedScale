@@ -155,7 +155,8 @@ test("release-level gaps refuse everything", () => {
     [(r: Record<string, unknown>) => { r.notes = []; }, /release notes/],
     [(r: Record<string, unknown>) => { r.version = "9.9.9"; }, /version differs/],
     [(r: Record<string, unknown>) => { r.tag = "latest"; }, /tag is malformed/],
-    [(r: Record<string, unknown>) => { r.tag = "v0.0.0"; r.version = "0.0.0"; }, /tag is malformed/],
+    [(r: Record<string, unknown>) => { r.tag = "v0.0"; r.version = "0.0"; }, /tag is malformed/],
+    [(r: Record<string, unknown>) => { r.tag = "v0.0.0"; r.version = "0.0.0"; }, /not in the qualification gate/],
   ] as const) {
     const m = fixture();
     change(m.release);
@@ -163,6 +164,13 @@ test("release-level gaps refuse everything", () => {
     assert.equal(r.release, undefined);
     assert.match(r.errors.join(), why);
   }
+  const stable = fixture();
+  stable.release.tag = "v0.1.0";
+  stable.release.version = "0.1.0";
+  stable.release.platforms.windows.fileName = "MedScale_0.1.0_x64-setup.exe";
+  stable.release.platforms.windows.url = "https://github.com/AbdulazizShehri/MedScale/releases/download/v0.1.0/MedScale_0.1.0_x64-setup.exe";
+  assert.equal(validate(stable, ["v0.1.0-beta.1"]).release, undefined);
+  assert.equal(validate(stable, ["v0.1.0"]).release?.tag, "v0.1.0");
   const m = fixture();
   m.release.platforms = {};
   assert.equal(validate(m).release, undefined);

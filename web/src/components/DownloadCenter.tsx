@@ -248,7 +248,7 @@ export function DownloadCenter({ locale = "en" }: { locale?: "en" | "ar" }) {
           <div className="actions" style={{ marginBlockStart: "4px" }}>
             <a href={primary.file.url} className="btn btn-primary" rel="noopener noreferrer" style={{ wordBreak: "break-word" }}>
               <Download size={16} />
-              <span>{isAr ? `تنزيل ${primary.file.fileName}` : `Download (${formatSize(primary.file.size)})`}</span>
+              <span>{isAr ? <>تنزيل <bdi dir="ltr">{primary.file.fileName}</bdi></> : `Download (${formatSize(primary.file.size)})`}</span>
             </a>
             <a
               href={releaseAssetUrl(rel.tag, primary.file.companions.checksums)}

@@ -167,7 +167,7 @@ export const DOWNLOADS: Record<InstallerPlatform, DownloadRule> = {
   "cli-linux-arm64": { name: rx("medscale-{v}-aarch64-unknown-linux-gnu\\.tar\\.gz"), group: "cli", kind: "cli", arch: "arm64", signing: NONE },
 };
 const PACKAGED: readonly DownloadKind[] = ["installer", "dmg", "deb"];
-const TAG = /^v(\d+\.\d+\.\d+)-beta\.\d+$/;
+const TAG = /^v(\d+\.\d+\.\d+)(?:-beta\.\d+)?$/;
 const SAFE_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const COMMENT = new RegExp(`^https://github\\.com/${REPOSITORY}/(issues|pull)/\\d+#issuecomment-\\d+$`);
 const RUN = new RegExp(`^https://github\\.com/${REPOSITORY}/actions/runs/\\d+$`);
