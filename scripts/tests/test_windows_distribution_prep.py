@@ -306,6 +306,8 @@ def test_verify_signpath_readiness_and_ephemeral_ps1_guard() -> None:
     assert "LocalPortableZipPath" in ps1
     assert "MsixQuadVersion" in ps1
     assert "Resolve-MsixPackageFromReceipt" in ps1
+    assert "$protectedPids" in ps1
+    assert "if ($protectedPids.Contains($targetPid))" in ps1
 
 
 def test_msix_qualification_helpers_powershell_matrix() -> None:
@@ -475,6 +477,27 @@ try {
     if (-not $travRejected) { throw 'Expected path traversal rejection in Resolve-MsixPackageFromReceipt' }
     if ((Select-PackageScopedRemoteTcpConnections -Connections @([pscustomobject]@{ OwningProcess = 1011; State = '3'; RemoteAddress = '198.51.100.44'; RemotePort = 443 }) -ScopedPids $tree.AllTreePids).Count -ne 1) {
         throw 'Expected numeric SynSent state 3 to be flagged'
+    }
+    if ($null -ne (ConvertTo-ProcessCreationUtc $null) -or $null -ne (ConvertTo-ProcessCreationUtc ([pscustomobject]@{ Name = 'no_ts' }))) {
+        throw 'Expected missing CreationDate to resolve to null'
+    }
+    if ((ConvertTo-ProcessCreationUtc ([pscustomobject]@{ CreationDate = '2026-12-04T11:47:20Z' })).Year -ne 2026) {
+        throw 'Expected ISO CreationDate string to parse to UTC DateTime'
+    }
+    $tRoot = [DateTime]::SpecifyKind([DateTime]'2026-12-04T11:47:20', [DateTimeKind]::Utc)
+    $tStale = $tRoot.AddMinutes(-15)
+    $tChild = $tRoot.AddSeconds(2)
+    $pidReuseRows = @(
+        [pscustomobject]@{ ProcessId = 5000; ParentProcessId = 100; CreationDate = $tRoot; Name = 'MedScale.exe' },
+        [pscustomobject]@{ ProcessId = 777; ParentProcessId = 5000; CreationDate = $tStale; Name = 'pwsh.exe' },
+        [pscustomobject]@{ ProcessId = 5001; ParentProcessId = 5000; CreationDate = $tChild; Name = 'msedgewebview2.exe' }
+    )
+    $pidReuseTree = Get-ProcessTreeSnapshot -AllProcessRows $pidReuseRows -RootPids @(5000)
+    if ($pidReuseTree.AllTreePids -contains 777) {
+        throw 'Expected Get-ProcessTreeSnapshot to ignore stale pre-root CreationDate child link from recycled PID'
+    }
+    if (-not ($pidReuseTree.WebView2TreePids -contains 5001)) {
+        throw 'Expected Get-ProcessTreeSnapshot to keep valid post-root WebView2 child'
     }
 } finally {
     Remove-Item -LiteralPath $tmpRoot -Recurse -Force -ErrorAction SilentlyContinue
