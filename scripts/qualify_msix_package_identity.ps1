@@ -228,11 +228,39 @@ function Stop-PackagedAppTree {
         }
     }
 
+    $procMap = @{}
+    foreach ($row in $allCim) {
+        $rowPidArr = ConvertTo-ProcessIdArray $row.ProcessId
+        if ($rowPidArr.Count -gt 0) {
+            $procMap[[int]$rowPidArr[0]] = $row
+        }
+    }
+    $protectedPids = [System.Collections.Generic.HashSet[int]]::new()
+    [void]$protectedPids.Add([int]$PID)
+    $walkPid = [int]$PID
+    while ($procMap.ContainsKey($walkPid)) {
+        $currRow = $procMap[$walkPid]
+        $parentArr = ConvertTo-ProcessIdArray $currRow.ParentProcessId
+        if ($parentArr.Count -eq 0) { break }
+        $parentPid = [int]$parentArr[0]
+        if ($parentPid -le 0 -or $protectedPids.Contains($parentPid)) { break }
+        if ($procMap.ContainsKey($parentPid)) {
+            $currTime = ConvertTo-ProcessCreationUtc $currRow
+            $parentTime = ConvertTo-ProcessCreationUtc $procMap[$parentPid]
+            if ($null -ne $currTime -and $null -ne $parentTime -and $parentTime -gt $currTime) {
+                break
+            }
+        }
+        [void]$protectedPids.Add($parentPid)
+        $walkPid = $parentPid
+    }
+
     $roots = ConvertTo-ProcessIdArray $SeedRootPids ([int[]]$pkgMatched.ToArray())
     if ($roots.Count -eq 0) { return }
 
     $tree = Get-ProcessTreeSnapshot -AllProcessRows $allCim -RootPids $roots
     foreach ($targetPid in $tree.TerminationOrder) {
+        if ($protectedPids.Contains($targetPid)) { continue }
         Stop-Process -Id $targetPid -Force -ErrorAction SilentlyContinue
     }
 

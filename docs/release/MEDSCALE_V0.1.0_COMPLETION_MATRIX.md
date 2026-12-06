@@ -1,0 +1,25 @@
+# MedScale `v0.1.0` Completion & Qualification Matrix
+
+**Status:** Engineering integration complete on `main` (PRs [#560](https://github.com/AbdulazizShehri/MedScale/pull/560)–[#564](https://github.com/AbdulazizShehri/MedScale/pull/564)), prepared for `v0.1.0` release-candidate qualification and founder release review.
+**Preserved Immutable Baseline:** [`v0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1) (Release ID `464747000`, `35` assets, `immutable: true`) remains untouched and live on [`https://medscale.si/download/`](https://medscale.si/download/).
+
+## Safety & Authorization Boundaries (Preserved)
+
+| Flag / Control | State | Notes |
+|---|---|---|
+| `REAL_PHI_AUTHORIZATION` | `NOT_AUTHORIZED` | Synthetic workspaces and opted-in, licensed non-patient audio only; live clinical deployment and patient records remain unauthorized. |
+| `CLINICAL_USE_AUTHORIZATION` | `NOT_AUTHORIZED` | Research / local workflow evaluation scope only; not a cleared medical device or clinical decision system. |
+| `RELEASE_READY` | `false` | Public release activation stays fail-closed until `v0.1.0` RC CI, ClamAV, SLSA provenance, draft creation, and explicit founder authorization are completed. |
+| `TAURI_WEBVIEW_PRIVACY_QUALIFICATION` | `OPEN` | Normal builds configure InPrivate / ephemeral WebView and probe Windows `ICoreWebView2_13::Profile().IsInPrivateModeEnabled` at runtime; remote E2E WebDriver builds explicitly opt into `e2e-webdriver` (never packaged). |
+| Public Signing | `Pending` | Desktop/Linux/CLI binaries remain unsigned and macOS bundles remain ad-hoc signed / not notarized; Microsoft Store MSIX submission ([#507](https://github.com/AbdulazizShehri/MedScale/issues/507)) and SignPath Foundation onboarding remain founder-gated. |
+
+## Product Surface Matrix
+
+| Surface | Key Changes & Capabilities | Verified Evidence |
+|---|---|---|
+| **Core, Pack, Clinical NLP, FHIR, CLI & Paper** | Unified `medscale/<slug>-<fnv1a32_6>` identity across `2,266` catalog models; `RuntimeExpectation::explanation()`; 6-tier runtime/evaluation tracking (`1,473` executed catalog + `1,477` checkpoints across `7` runtime families, `1,482` receipts); UCUM & Clinical NLP hardening; reproducible `paper/` & cross-platform evaluation harness | PR [#560](https://github.com/AbdulazizShehri/MedScale/pull/560) (`5bd7c971`): 25/25 executable CI checks across Linux, macOS, Windows |
+| **Desktop Tauri App & Privacy Architecture** | Bilingual EN/AR UI with RTL layout & bundled Noto Sans Arabic (OFL-1.1); WebView2 live `IsInPrivateModeEnabled` probe & persistence ([#460](https://github.com/AbdulazizShehri/MedScale/issues/460)); local pack storage/sweep/removal controls; Core 6-tier status summary; Windows synthetic sample seed hardening ([#386](https://github.com/AbdulazizShehri/MedScale/issues/386)) | PR [#561](https://github.com/AbdulazizShehri/MedScale/pull/561) (`97653734`): local `cargo fmt`, `clippy`, `encrypted_vault` (`31`), `model_acquisition` (`21`), `desktop-tauri` Rust (`108`), frontend (`90`), E2E unit (`47`), plus 28/28 executable CI checks incl. Windows/Linux/macOS E2E |
+| **SDKs, Cross-Platform Kits & Governed Skills** | Python (`clinical-evidence-python`), TypeScript (`medscale-sdk-ts`), Go (`medscale-sdk-go`), Web/Electron (`medscale-kit-web`, `kit-electron`), Android/Swift/Flutter/React Native kits, Enterprise Helm/dbt/Operator, and `74` `medscale-skills` aligned to `v0.1.0` & unified catalog derivation | PR [#562](https://github.com/AbdulazizShehri/MedScale/pull/562) (`99cd6f38`): Android, Flutter + CMake ASan, Go, Swift (macOS), TS/Web/Electron/RN, Python 3.11/3.12/3.14 & Rust CI (14/14 checks) |
+| **Windows MSIX & SignPath Tooling** | Dynamic `msix-layout-receipt.json` & numeric `qualification-receipt-*.json` resolution, monotonic quad versioning docs, `-LocalPortableZipPath`, `try/finally` temp cleanup, stage path/reparse safety, and `CreationDate` + `$PID`-ancestor process cleanup hardening | PR [#563](https://github.com/AbdulazizShehri/MedScale/pull/563) (`f6f7b3f4`) + follow-up hardening PR: `scripts/tests` pytest suite (`test_windows_distribution_prep.py`) and `windows-msix-qualification.yml` on GitHub Windows runner |
+| **Production Website (`https://medscale.si/`)** | Full 46-route EN/AR symmetric navigation & `sitemap.ts`; localized demo/footer components & RTL scoping; `build-catalog-data.mjs` aligned to `compatibility.rs`; `release.ts` `v0.1.0` qualification support | PR [#564](https://github.com/AbdulazizShehri/MedScale/pull/564) (`a15134eb`): 35/35 unit tests, 50/50 static pages, layout (`46x8`), a11y (`47x5`), `audit:catalog-ui`, live deploy `47328255632` (3/3 jobs), and 35/35 live `v0.1.0-beta.1` asset HTTP 200 checks |
+| **Identity & Repository Hygiene** | Zero unnecessary inherited donor branding across source, built static web HTML/catalog JSON, desktop UI, and SDK surfaces while preserving attribution notices | `scripts/audit_medscale_identity.py --strict` (`unnecessary_inherited_branding: 0`) & `scripts/check_public_repository_hygiene.py` (`PASS`) |

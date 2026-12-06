@@ -8,7 +8,19 @@ Each entry links the pull request that made the change.
 
 ## [Unreleased]
 
-- Post-release `medscale.si` download activation, Windows Store MSIX ephemeral package-identity CI, and SignPath Foundation application packet (`v0.1.0-beta.1` distribution follow-through).
+- Post-release `medscale.si` download activation (`v0.1.0-beta.1`), Windows Store MSIX ephemeral package-identity CI, SignPath Foundation packet preparation, and `v0.1.0` release candidate preparation.
+
+## [0.1.0] - Release Candidate (Pending Founder Authorization)
+
+Target qualified `main` integration milestone built on top of immutable pre-release `v0.1.0-beta.1` (`464747000`, `35` assets). **Not yet published**: `RELEASE_READY=false`, `REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`, `CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`, and `TAURI_WEBVIEW_PRIVACY_QUALIFICATION=OPEN`. Desktop, Linux, and CLI artifacts remain unsigned and macOS bundles remain ad-hoc signed / not notarized unless founder signing is explicitly authorized. See [MEDSCALE_V0.1.0_COMPLETION_MATRIX.md](docs/release/MEDSCALE_V0.1.0_COMPLETION_MATRIX.md) and [RELEASE_CANDIDATE_0.1.0.md](docs/release/RELEASE_CANDIDATE_0.1.0.md).
+
+### Added & Hardened
+
+- **Ecosystem, Clinical Safety, Interop & Research Reproducibility ([#560](https://github.com/AbdulazizShehri/MedScale/pull/560)):** Hardened runtime compatibility explanations (`RuntimeExpectation::explanation()`), UCUM unit/domain clinical NLP coverage, provenance envelope contracts, Windows read-only cleanups in `paper/artifact/scripts/storage_probe.py`, and cross-platform `paper-evaluation.yml` conformance checks across Ubuntu, macOS, and Windows.
+- **Desktop Bilingual EN/AR RTL, Pack Storage & Reliability ([#561](https://github.com/AbdulazizShehri/MedScale/pull/561)):** Full English/Arabic (`dir="rtl"`, bundled Noto Sans Arabic OFL font) workspace navigation, live Edge WebView2 `ICoreWebView2_13::Profile().IsInPrivateModeEnabled` runtime tracker and persistence ([#460](https://github.com/AbdulazizShehri/MedScale/issues/460)), local pack storage/sweep/removal controls, Core 6-tier catalog qualification summary, and Windows synthetic seed completion hardening ([#386](https://github.com/AbdulazizShehri/MedScale/issues/386)).
+- **Unified SDKs, Cross-Platform Kits & Clinical Skills ([#562](https://github.com/AbdulazizShehri/MedScale/pull/562)):** Aligned Python (`clinical-evidence-python`), TypeScript (`medscale-sdk-ts`), Go (`medscale-sdk-go`), Web/Electron (`medscale-kit-web`, `kit-electron`), Android/Swift/Flutter/React Native kits, Enterprise Helm/dbt/Operator manifests, and governed `medscale-skills` around deterministic `medscale/<slug>-<fnv1a32_6>` identity and `v0.1.0` metadata.
+- **MSIX Monotonic Quad Versioning & Runner Process Safety ([#563](https://github.com/AbdulazizShehri/MedScale/pull/563)):** Added dynamic `msix-layout-receipt.json` / numeric `qualification-receipt-*.json` resolution, local portable zip qualification, strict stage path/reparse containment, `CreationDate` PID-reuse filtering, and `$PID`-ancestor termination guards.
+- **Bilingual Web Parity on `medscale.si` ([#564](https://github.com/AbdulazizShehri/MedScale/pull/564)):** Added all 18 `/ar/` route counterparts (`46` EN+AR routes in `sitemap.ts`), full Arabic navigation/footer/demo localization, `compatibility.rs` runtime-eligibility alignment (`2,266` catalog models), and `v0.1.0` release-gate tag pattern support while keeping `v0.1.0-beta.1` live.
 
 ## [0.1.0-beta.1] - 2026-12-01
 
