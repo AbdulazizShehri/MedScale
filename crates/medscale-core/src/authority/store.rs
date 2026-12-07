@@ -1,6 +1,7 @@
 //! In-memory scoped object store.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use medscale_contracts::objects::AmendmentRecord;
 use medscale_contracts::objects::{
@@ -102,6 +103,7 @@ impl StoredObject {
 pub struct InMemoryAuthorityStore {
     objects: HashMap<String, StoredObject>,
     next_seq: u64,
+    dirty: AtomicBool,
 }
 
 impl InMemoryAuthorityStore {
@@ -110,14 +112,29 @@ impl InMemoryAuthorityStore {
         Self::default()
     }
 
+    #[must_use]
+    pub fn is_dirty(&self) -> bool {
+        self.dirty.load(Ordering::Acquire)
+    }
+
+    pub fn mark_dirty(&self) {
+        self.dirty.store(true, Ordering::Release);
+    }
+
+    pub fn mark_clean(&self) {
+        self.dirty.store(false, Ordering::Release);
+    }
+
     pub fn alloc_id(&mut self, prefix: &str) -> OpaqueId {
         self.next_seq += 1;
+        self.mark_dirty();
         OpaqueId::new(format!("{prefix}-{}", self.next_seq))
     }
 
     pub fn insert(&mut self, object: StoredObject) {
         let id = object.scope_ids().2.as_str().to_owned();
         self.objects.insert(id, object);
+        self.mark_dirty();
     }
 
     #[must_use]
@@ -127,11 +144,13 @@ impl InMemoryAuthorityStore {
 
     pub fn set_next_seq(&mut self, next_seq: u64) {
         self.next_seq = next_seq;
+        self.mark_dirty();
     }
 
     pub fn clear(&mut self) {
         self.objects.clear();
         self.next_seq = 0;
+        self.mark_dirty();
     }
 
     pub fn get_scoped(
@@ -176,7 +195,10 @@ impl InMemoryAuthorityStore {
 
     pub fn get_audit_mut(&mut self, id: &OpaqueId) -> Option<&mut ActionAuditRecord> {
         match self.objects.get_mut(id.as_str()) {
-            Some(StoredObject::Audit(a)) => Some(a),
+            Some(StoredObject::Audit(a)) => {
+                self.dirty.store(true, Ordering::Release);
+                Some(a)
+            }
             _ => None,
         }
     }

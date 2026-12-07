@@ -8,8 +8,6 @@ on:
       - "site/**"
       - "crates/medscale-pack/src/compatibility.rs"
       - "third_party/medscale-model-catalog-v3/**"
-      - "specs/**"
-      - "crates/**"
       - "apps/desktop-tauri/src-tauri/src/**"
       - "assets/brand/**"
   push:
@@ -20,8 +18,6 @@ on:
       - "site/**"
       - "crates/medscale-pack/src/compatibility.rs"
       - "third_party/medscale-model-catalog-v3/**"
-      - "specs/**"
-      - "crates/**"
       - "apps/desktop-tauri/src-tauri/src/**"
   workflow_dispatch:
 

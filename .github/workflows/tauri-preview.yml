@@ -6,6 +6,29 @@ on:
   # Main is verified after every merge too: ci.yml does not build the desktop.
   push:
     branches: [main]
+    paths:
+      - apps/desktop-tauri/**
+      - scripts/e2e/desktop-journey.mjs
+      - scripts/package-tauri-preview.ps1
+      - scripts/package-tauri-release.ps1
+      - scripts/verify-tauri-release.ps1
+      - scripts/test-verify-tauri-release.ps1
+      - scripts/qualify-tauri-installer-windows.ps1
+      - scripts/qualify-tauri-package-macos.ps1
+      - scripts/qualify-tauri-package-linux.ps1
+      - specs/101-tauri-release-packaging/**
+      - assets/brand/**
+      - crates/medscale-desktop/ui/assets/**
+      - deny.toml
+      - scripts/ci/tauri_deny_config.py
+      - vendor/**
+      - crates/**
+      - Cargo.lock
+      - .github/workflows/tauri-preview.yml
+      - .github/workflows/ci.yml
+      - specs/096-tauri-foundation/**
+      - evidence/096-tauri-foundation/**
+      - docs/engineering/admissions/096-tauri-presentation.md
   pull_request:
     paths:
       - apps/desktop-tauri/**
@@ -41,6 +64,7 @@ concurrency:
 
 env:
   RUSTFLAGS: -Dwarnings
+  CARGO_INCREMENTAL: "0"
   CARGO_BUILD_JOBS: "2"
 
 jobs:
@@ -81,6 +105,8 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           workspaces: apps/desktop-tauri/src-tauri -> target
+          cache-all-crates: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Linux system libraries for Tauri (WebKitGTK 4.1, GTK 3)
         if: runner.os == 'Linux'
         run: |
