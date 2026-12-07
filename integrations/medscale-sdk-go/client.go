@@ -555,6 +555,7 @@ type PredictionResult struct {
 	Timestamp      string             `json:"timestamp"`
 	ProcessingTime *float64           `json:"processing_time"`
 	Metadata       JSONObject         `json:"metadata"`
+	Sections       []JSONObject       `json:"sections,omitempty"`
 }
 
 // AnalyzeResponse is returned by /analyze.
@@ -593,6 +594,8 @@ type PIIDeidentifiedEntity struct {
 type PIIDeidentifyResponse struct {
 	OriginalText        string                  `json:"original_text"`
 	DeidentifiedText    string                  `json:"deidentified_text"`
+	RedactedText        string                  `json:"redacted_text,omitempty"`
+	ReceiptVerified     *bool                   `json:"receipt_verified,omitempty"`
 	PIIEntities         []PIIDeidentifiedEntity `json:"pii_entities"`
 	Method              string                  `json:"method"`
 	Timestamp           string                  `json:"timestamp"`
@@ -719,15 +722,62 @@ type ProbeResponse struct {
 	Service string `json:"service"`
 }
 
-// LoadedModelsResponse is returned by /models/loaded. The service returns an
-// open-ended map of runtime statistics, so the exposed struct captures the
-// stable top-level fields and keeps the rest in Raw.
+// LoadedModelsResponse is returned by /models/loaded. It supports both the
+// map-shaped service response (Models) and the slice-shaped local server
+// response (ModelEntries).
 type LoadedModelsResponse struct {
 	DefaultKeepAliveSeconds *float64              `json:"default_keep_alive_seconds"`
 	MaxResidentModels       *int                  `json:"max_resident_models"`
+	MaxModels               *int                  `json:"max_models,omitempty"`
+	Count                   *int                  `json:"count,omitempty"`
 	WarmModels              []string              `json:"warm_models"`
-	Models                  map[string]JSONObject `json:"models"`
+	Models                  map[string]JSONObject `json:"-"`
+	ModelEntries            []JSONObject          `json:"-"`
 	Raw                     JSONObject            `json:"-"`
+}
+
+// UnmarshalJSON decodes /models/loaded payloads cleanly whether `models` is a
+// JSON object (per-model stats map) or a JSON array (`medscale serve`).
+func (r *LoadedModelsResponse) UnmarshalJSON(data []byte) error {
+	type alias struct {
+		DefaultKeepAliveSeconds *float64        `json:"default_keep_alive_seconds"`
+		MaxResidentModels       *int            `json:"max_resident_models"`
+		MaxModels               *int            `json:"max_models,omitempty"`
+		Count                   *int            `json:"count,omitempty"`
+		WarmModels              []string        `json:"warm_models"`
+		Models                  json.RawMessage `json:"models"`
+	}
+	var a alias
+	if err := json.Unmarshal(data, &a); err != nil {
+		return err
+	}
+	r.DefaultKeepAliveSeconds = a.DefaultKeepAliveSeconds
+	r.MaxResidentModels = a.MaxResidentModels
+	r.MaxModels = a.MaxModels
+	r.Count = a.Count
+	r.WarmModels = a.WarmModels
+	r.Models = nil
+	r.ModelEntries = nil
+	trimmed := bytes.TrimSpace(a.Models)
+	if len(trimmed) > 0 && string(trimmed) != "null" {
+		switch trimmed[0] {
+		case '{':
+			var m map[string]JSONObject
+			if err := json.Unmarshal(trimmed, &m); err != nil {
+				return err
+			}
+			r.Models = m
+		case '[':
+			var entries []JSONObject
+			if err := json.Unmarshal(trimmed, &entries); err != nil {
+				return err
+			}
+			r.ModelEntries = entries
+		default:
+			return fmt.Errorf("medscale: unexpected models field shape")
+		}
+	}
+	return nil
 }
 
 // ModelUnloadResponse is returned by /models/unload.
@@ -1064,6 +1114,7 @@ func AsAPIError(err error) (*APIError, bool) {
 type Client struct {
 	baseURL              string
 	httpClient           *http.Client
+	defaultHeaders       http.Header
 	maxResponseBodyBytes int64
 	maxStreamEventBytes  int
 	allowInsecureHTTP    bool
@@ -1239,6 +1290,20 @@ func WithHTTPClient(hc *http.Client) Option {
 				cloned.CheckRedirect = refuseRedirect
 			}
 			c.httpClient = cloned
+		}
+	}
+}
+
+// WithBearerToken configures an Authorization: Bearer <token> header on every
+// request sent by this Client. Blank tokens are ignored.
+func WithBearerToken(token string) Option {
+	return func(c *Client) {
+		trimmed := strings.TrimSpace(token)
+		if trimmed != "" {
+			if c.defaultHeaders == nil {
+				c.defaultHeaders = http.Header{}
+			}
+			c.defaultHeaders.Set("Authorization", "Bearer "+trimmed)
 		}
 	}
 }
@@ -1595,6 +1660,33 @@ func (c *Client) LoadedModels(ctx context.Context) (*LoadedModelsResponse, error
 	return &out, nil
 }
 
+// Skills calls GET /v1/skills.
+func (c *Client) Skills(ctx context.Context) (*JSONObject, error) {
+	var out JSONObject
+	if err := c.get(ctx, "/v1/skills", &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ExecuteSkill calls POST /v1/skills/execute.
+func (c *Client) ExecuteSkill(ctx context.Context, req JSONObject) (*JSONObject, error) {
+	var out JSONObject
+	if err := c.post(ctx, "/v1/skills/execute", req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GovernAgent calls POST /v1/agent/govern.
+func (c *Client) GovernAgent(ctx context.Context, req JSONObject) (*JSONObject, error) {
+	var out JSONObject
+	if err := c.post(ctx, "/v1/agent/govern", req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // JourneyResources calls GET /v1/journey/resources.
 func (c *Client) JourneyResources(ctx context.Context, query JourneyResourceQuery) (*JourneyResourcePage, error) {
 	parameters := url.Values{}
@@ -1880,9 +1972,22 @@ func (c *Client) doWithHeader(
 	if err != nil {
 		return nil, fmt.Errorf("medscale: build %s request", label)
 	}
+	for name, values := range c.defaultHeaders {
+		for i, value := range values {
+			if i == 0 {
+				req.Header.Set(name, value)
+			} else {
+				req.Header.Add(name, value)
+			}
+		}
+	}
 	for name, values := range header {
-		for _, value := range values {
-			req.Header.Add(name, value)
+		for i, value := range values {
+			if i == 0 {
+				req.Header.Set(name, value)
+			} else {
+				req.Header.Add(name, value)
+			}
 		}
 	}
 	req.Header.Set("Accept", accept)

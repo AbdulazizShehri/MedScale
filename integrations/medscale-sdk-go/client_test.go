@@ -1428,3 +1428,66 @@ func TestOptionalZeroValuesAreSent(t *testing.T) {
 		t.Fatalf("CreateJob: %v", err)
 	}
 }
+
+func TestLocalServeBearerTokenArrayLoadedModelsAndSkills(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer test-local-token" {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = io.WriteString(w, `{"error":{"code":"unauthorized","message":"missing bearer token"}}`)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/models/loaded":
+			_, _ = io.WriteString(w, `{"models":[{"pack_id":"p1","version":"1.0.0"}],"count":1,"max_models":4}`)
+		case "/pii/deidentify":
+			_, _ = io.WriteString(w, `{"original_text":"","deidentified_text":"","redacted_text":"Synthetic [EMAIL]","receipt_verified":true,"pii_entities":[],"method":"mask","timestamp":"","num_entities_redacted":0,"metadata":{},"audit_report":null}`)
+		case "/analyze":
+			_, _ = io.WriteString(w, `{"text":"note","entities":[],"sections":[{"heading":"ASSESSMENT"}],"model_name":"","timestamp":"","processing_time":null,"metadata":{}}`)
+		case "/v1/skills":
+			_, _ = io.WriteString(w, `{"skills":[{"slug":"clinical-notes"}]}`)
+		case "/v1/skills/execute":
+			_, _ = io.WriteString(w, `{"executed":true}`)
+		case "/v1/agent/govern":
+			_, _ = io.WriteString(w, `{"allowed":true}`)
+		default:
+			t.Fatalf("unexpected path: %s", r.URL.Path)
+		}
+	}))
+	defer srv.Close()
+
+	client, err := medscale.New(srv.URL, medscale.WithBearerToken("test-local-token"))
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	loaded, err := client.LoadedModels(context.Background())
+	if err != nil {
+		t.Fatalf("LoadedModels: %v", err)
+	}
+	if len(loaded.ModelEntries) != 1 || loaded.Count == nil || *loaded.Count != 1 {
+		t.Fatalf("unexpected array LoadedModels = %+v", loaded)
+	}
+	deid, err := client.Deidentify(context.Background(), medscale.PIIDeidentifyRequest{Text: "jane@example.invalid"})
+	if err != nil {
+		t.Fatalf("Deidentify: %v", err)
+	}
+	if deid.RedactedText != "Synthetic [EMAIL]" || deid.ReceiptVerified == nil || !*deid.ReceiptVerified {
+		t.Fatalf("unexpected Deidentify = %+v", deid)
+	}
+	analyzed, err := client.Analyze(context.Background(), medscale.AnalyzeRequest{Text: "ASSESSMENT: Stable"})
+	if err != nil {
+		t.Fatalf("Analyze: %v", err)
+	}
+	if len(analyzed.Sections) != 1 {
+		t.Fatalf("unexpected Analyze sections = %+v", analyzed.Sections)
+	}
+	if _, err := client.Skills(context.Background()); err != nil {
+		t.Fatalf("Skills: %v", err)
+	}
+	if _, err := client.ExecuteSkill(context.Background(), medscale.JSONObject{"slug": "clinical-notes"}); err != nil {
+		t.Fatalf("ExecuteSkill: %v", err)
+	}
+	if _, err := client.GovernAgent(context.Background(), medscale.JSONObject{"operation": "validate_graph"}); err != nil {
+		t.Fatalf("GovernAgent: %v", err)
+	}
+}

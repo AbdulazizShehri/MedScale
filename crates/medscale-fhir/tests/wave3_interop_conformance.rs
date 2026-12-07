@@ -318,3 +318,93 @@ fn wave_d_fhir_r5_bulk_ndjson_dhis2_and_openehr() {
     assert!(ehr.scrubbed_nodes >= 4);
     assert!(!ehr.composition.to_string().contains("Jane Example"));
 }
+
+#[test]
+fn fhir_deid_enforces_age90_cap_temporal_fields_and_bulk_salt_consistency() {
+    let pat_old = json!({
+        "resourceType": "Patient",
+        "id": "p-90plus",
+        "birthDate": "1925-05-19",
+        "identifier": [{"system": "urn:example:mrn", "value": "MRN-555123"}]
+    });
+    let rep_old = fhir_deidentify_resource(&pat_old, 0, &synth_scrub).expect("90+ cap");
+    let capped_bd = rep_old.resource["birthDate"].as_str().unwrap();
+    assert!(
+        capped_bd.ends_with("-01-01"),
+        "expected Safe Harbor YYYY-01-01 cap for 90+ patient, got {capped_bd}"
+    );
+    let capped_yr: i32 = capped_bd[..4].parse().unwrap();
+    assert!(
+        capped_yr > 1925,
+        "expected capped year > 1925, got {capped_yr}"
+    );
+
+    // Exact ref_year-90 boundary must remain pinned to YYYY-01-01 even with date_shift_days != 0.
+    let pat_exact_90 = json!({
+        "resourceType": "Patient",
+        "id": "p-exact-90",
+        "birthDate": capped_bd
+    });
+    let rep_exact_90 =
+        fhir_deidentify_resource(&pat_exact_90, -14, &synth_scrub).expect("exact 90 shift safe");
+    assert_eq!(rep_exact_90.resource["birthDate"], capped_bd);
+
+    // Non-ASCII temporal value with multi-byte char crossing byte offset 10 must never panic.
+    let non_ascii_temp = json!({
+        "resourceType": "Observation",
+        "id": "o-utf8",
+        "effectiveDateTime": "2026-01-0\u{2014}extra"
+    });
+    let rep_utf8 = fhir_deidentify_resource(&non_ascii_temp, 5, &synth_scrub).expect("utf8 safe");
+    assert_eq!(
+        rep_utf8.resource["effectiveDateTime"],
+        "2026-01-0\u{2014}extra"
+    );
+
+    let clinical = json!({
+        "resourceType": "MedicationRequest",
+        "id": "med-1",
+        "authoredOn": "2026-03-10",
+        "performedDateTime": "2026-03-11",
+        "occurrenceDateTime": "2026-03-12",
+        "abatementDateTime": "2026-03-13",
+        "collectedDateTime": "2026-03-14"
+    });
+    let rep_clin = fhir_deidentify_resource(&clinical, 5, &synth_scrub).expect("temporal shift");
+    assert_eq!(rep_clin.resource["authoredOn"], "2026-03-15");
+    assert_eq!(rep_clin.resource["performedDateTime"], "2026-03-16");
+    assert_eq!(rep_clin.resource["occurrenceDateTime"], "2026-03-17");
+    assert_eq!(rep_clin.resource["abatementDateTime"], "2026-03-18");
+    assert_eq!(rep_clin.resource["collectedDateTime"], "2026-03-19");
+
+    // Identical identifier across two resources in the same Bulk NDJSON batch must
+    // produce identical pseudonymized IDs, while separate batches must not collide.
+    let ndjson = concat!(
+        "{\"resourceType\":\"Patient\",\"id\":\"p1\",\"identifier\":[{\"system\":\"urn:mrn\",\"value\":\"MRN-777\"}]}\n",
+        "{\"resourceType\":\"Observation\",\"id\":\"o1\",\"identifier\":[{\"system\":\"urn:mrn\",\"value\":\"MRN-777\"}]}\n"
+    );
+    let bulk_a = scrub_fhir_bulk_ndjson(ndjson, 0, &synth_scrub).expect("bulk a");
+    let bulk_b = scrub_fhir_bulk_ndjson(ndjson, 0, &synth_scrub).expect("bulk b");
+    let lines_a: Vec<Value> = bulk_a
+        .scrubbed_ndjson
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    let lines_b: Vec<Value> = bulk_b
+        .scrubbed_ndjson
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    let id_a0 = lines_a[0]["identifier"][0]["value"].as_str().unwrap();
+    let id_a1 = lines_a[1]["identifier"][0]["value"].as_str().unwrap();
+    let id_b0 = lines_b[0]["identifier"][0]["value"].as_str().unwrap();
+    assert_eq!(
+        id_a0, id_a1,
+        "same MRN in same Bulk NDJSON batch must map identically"
+    );
+    assert!(id_a0.starts_with("ID_"));
+    assert_ne!(
+        id_a0, id_b0,
+        "separate Bulk NDJSON batches must use independent run salts"
+    );
+}

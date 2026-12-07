@@ -106,7 +106,36 @@ export type DeidentificationMethod =
 export interface MedScaleClientOptions {
   baseUrl: string;
   fetch?: FetchLike;
+  /** Optional Bearer token sent via Authorization header on every request. */
+  authToken?: string;
+  /** Additional default headers merged into every request. */
+  headers?: Record<string, string>;
 }
+
+export interface RequestOptions {
+  signal?: AbortSignal;
+  headers?: Record<string, string>;
+}
+
+export interface SkillsExecuteRequest {
+  operation?: string;
+  pack?: string;
+  slug?: string;
+  text?: string;
+  policy_name?: string;
+  policy?: string;
+  [key: string]: unknown;
+}
+
+export type SkillsListResponse = JsonObject;
+export type SkillsExecuteResponse = JsonObject;
+
+export interface AgentGovernRequest {
+  operation: string;
+  [key: string]: unknown;
+}
+
+export type AgentGovernResponse = JsonObject;
 
 export interface AnalyzeRequest {
   text: string;
@@ -566,6 +595,8 @@ export interface PredictionResult {
   timestamp: string;
   processing_time: number | null;
   metadata?: JsonObject | null;
+  /** Returned by `medscale serve` clinical analysis pipeline. */
+  sections?: JsonObject[];
 }
 
 export interface PIIDeidentifiedEntity extends EntityPrediction {
@@ -590,6 +621,9 @@ export interface PIIDeidentifyResponse {
   metadata: JsonObject;
   audit_report: JsonObject | null;
   mapping?: Record<string, string>;
+  /** Returned by `medscale serve` privacy de-identification pipeline. */
+  redacted_text?: string;
+  receipt_verified?: boolean;
 }
 
 export interface PrivacyGatewayResponse {
@@ -643,11 +677,21 @@ export interface LoadedModelStats {
   [key: string]: unknown;
 }
 
+export interface LoadedModelEntry {
+  pack_id: string;
+  version: string;
+  runtime: string;
+  content_digest: string;
+  [key: string]: unknown;
+}
+
 export interface LoadedModelsResponse {
   default_keep_alive_seconds?: number;
   max_resident_models?: number | null;
+  max_models?: number;
+  count?: number;
   warm_models?: string[];
-  models?: Record<string, LoadedModelStats>;
+  models?: Record<string, LoadedModelStats> | LoadedModelEntry[];
   [key: string]: unknown;
 }
 
@@ -846,6 +890,7 @@ export class MedScaleApiError extends Error {
 export class MedScaleClient {
   private readonly baseUrl: string;
   private readonly fetchImpl: FetchLike;
+  private readonly defaultHeaders: Headers;
   private readonly workflows: GovernedWorkflowClient;
 
   constructor(options: MedScaleClientOptions) {
@@ -859,14 +904,29 @@ export class MedScaleClient {
       throw new Error("MedScaleClient requires a fetch implementation.");
     }
 
+    const defaultHeaders = new Headers(options.headers);
+    const token = options.authToken?.trim();
+    if (token && !defaultHeaders.has("authorization")) {
+      defaultHeaders.set("authorization", `Bearer ${token}`);
+    }
+
     this.baseUrl = baseUrl;
-    this.fetchImpl =
-      options.fetch ?? (fetchImpl.bind(globalThis) as FetchLike);
+    const rawFetch = options.fetch ?? (fetchImpl.bind(globalThis) as FetchLike);
+    this.defaultHeaders = defaultHeaders;
+    this.fetchImpl = (input: string, init?: RequestInit) => {
+      const merged = new Headers(this.defaultHeaders);
+      const override = new Headers(init?.headers);
+      override.forEach((value, key) => merged.set(key, value));
+      return rawFetch(input, {
+        ...init,
+        headers: headersToRecord(merged),
+      });
+    };
     this.workflows = new GovernedWorkflowClient(this.baseUrl, this.fetchImpl);
   }
 
-  async analyze(request: AnalyzeRequest): Promise<AnalyzeResponse> {
-    return this.post("/analyze", request);
+  async analyze(request: AnalyzeRequest, options?: RequestOptions): Promise<AnalyzeResponse> {
+    return this.post("/analyze", request, options?.headers, options?.signal);
   }
 
   async ground(request: GroundRequest): Promise<GroundResponse> {
@@ -913,8 +973,27 @@ export class MedScaleClient {
 
   async deidentify(
     request: PIIDeidentifyRequest,
+    options?: RequestOptions,
   ): Promise<PIIDeidentifyResponse> {
-    return this.post("/pii/deidentify", request);
+    return this.post("/pii/deidentify", request, options?.headers, options?.signal);
+  }
+
+  async skills(options?: RequestOptions): Promise<SkillsListResponse> {
+    return this.get("/v1/skills", options);
+  }
+
+  async executeSkill(
+    request: SkillsExecuteRequest,
+    options?: RequestOptions,
+  ): Promise<SkillsExecuteResponse> {
+    return this.post("/v1/skills/execute", request, options?.headers, options?.signal);
+  }
+
+  async governAgent(
+    request: AgentGovernRequest,
+    options?: RequestOptions,
+  ): Promise<AgentGovernResponse> {
+    return this.post("/v1/agent/govern", request, options?.headers, options?.signal);
   }
 
   async deidentifyStream(
@@ -1082,19 +1161,29 @@ export class MedScaleClient {
     return this.get(pathTemplate.replace("{job_id}", encodeURIComponent(jobId)));
   }
 
-  private async get<T>(path: string): Promise<T> {
-    return this.request<T>(path, { method: "GET" });
+  private async get<T>(path: string, options?: RequestOptions): Promise<T> {
+    return this.request<T>(path, {
+      method: "GET",
+      headers: options?.headers,
+      signal: options?.signal,
+    });
   }
 
   private async post<T>(
     path: string,
     body: unknown,
     headers: Record<string, string> = {},
+    signal?: AbortSignal,
   ): Promise<T> {
+    const postHeaders = new Headers(headers);
+    if (!postHeaders.has("content-type")) {
+      postHeaders.set("content-type", "application/json");
+    }
     return this.request<T>(path, {
       method: "POST",
-      headers: { ...headers, "content-type": "application/json" },
+      headers: headersToRecord(postHeaders),
       body: JSON.stringify(body),
+      signal,
     });
   }
 
@@ -1122,12 +1211,13 @@ export class MedScaleClient {
   }
 
   private async request<T>(path: string, init: RequestInit): Promise<T> {
+    const merged = new Headers(init.headers);
+    if (!merged.has("accept")) {
+      merged.set("accept", "application/json");
+    }
     const response = await this.fetchImpl(this.url(path), {
       ...init,
-      headers: {
-        accept: "application/json",
-        ...headersToRecord(init.headers),
-      },
+      headers: headersToRecord(merged),
     });
     const payload = await readPayload(response);
 

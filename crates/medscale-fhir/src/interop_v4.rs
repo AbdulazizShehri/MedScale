@@ -7,7 +7,9 @@
 //! - OMOP CDM v5.4 Safe Harbor projection (<=89 age cap & date-shift)
 //! - Quarantine refusal for GPL-2.0 (`sdcMicro`) & Elastic-2.0 (`MedCAT`)
 
+use std::collections::hash_map::RandomState;
 use std::collections::{BTreeMap, BTreeSet};
+use std::hash::BuildHasher;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -24,7 +26,33 @@ fn next_fhir_run_salt() -> String {
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let seq = FHIR_SALT_SEQ.fetch_add(1, Ordering::Relaxed);
-    sha256_hex(format!("{nanos}:{seq}").as_bytes())[..16].to_owned()
+    let pid = std::process::id();
+    let entropy_a = RandomState::new().hash_one((nanos, seq, pid));
+    let entropy_b = RandomState::new().hash_one((entropy_a, seq));
+    sha256_hex(format!("{nanos}:{seq}:{pid}:{entropy_a:016x}:{entropy_b:016x}").as_bytes())[..16]
+        .to_owned()
+}
+
+fn current_utc_year() -> i32 {
+    let days = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| (d.as_secs() / 86_400) as i64)
+        .unwrap_or(0);
+    days_to_civil(days).0
+}
+
+fn cap_hipaa_safe_harbor_birthdate(raw: &str) -> (String, bool) {
+    let trimmed = raw.trim();
+    if trimmed.len() >= 4
+        && trimmed.as_bytes()[..4].iter().all(u8::is_ascii_digit)
+        && let Ok(birth_year) = trimmed[..4].parse::<i32>()
+    {
+        let ref_year = current_utc_year();
+        if ref_year.saturating_sub(birth_year) >= 90 {
+            return (format!("{:04}-01-01", ref_year - 90), true);
+        }
+    }
+    (trimmed.to_owned(), false)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,15 +133,24 @@ fn days_to_civil(z: i64) -> (i32, u32, u32) {
 }
 
 fn shift_iso_date(raw: &str, days: i64) -> String {
-    if days == 0 || raw.len() < 10 {
+    if days == 0 || raw.len() < 10 || !raw.is_char_boundary(10) {
         return raw.to_owned();
     }
     let head = &raw[..10];
-    let mut parts = head.split('-');
-    if let (Some(ys), Some(ms), Some(ds), None) =
-        (parts.next(), parts.next(), parts.next(), parts.next())
-        && let (Ok(y), Ok(m), Ok(d)) = (ys.parse::<i32>(), ms.parse::<u32>(), ds.parse::<u32>())
-        && (1..=12).contains(&m)
+    let b = head.as_bytes();
+    if !(b[4] == b'-'
+        && b[7] == b'-'
+        && b[0..4].iter().all(u8::is_ascii_digit)
+        && b[5..7].iter().all(u8::is_ascii_digit)
+        && b[8..10].iter().all(u8::is_ascii_digit))
+    {
+        return raw.to_owned();
+    }
+    if let (Ok(y), Ok(m), Ok(d)) = (
+        head[0..4].parse::<i32>(),
+        head[5..7].parse::<u32>(),
+        head[8..10].parse::<u32>(),
+    ) && (1..=12).contains(&m)
         && (1..=31).contains(&d)
     {
         let (sy, sm, sd) = days_to_civil(civil_to_days(y, m, d) + days);
@@ -190,6 +227,14 @@ fn is_fhir_temporal_key(key: &str) -> bool {
             | "effectiveDateTime"
             | "onsetDateTime"
             | "recordedDate"
+            | "authoredOn"
+            | "performedDateTime"
+            | "occurrenceDateTime"
+            | "abatementDateTime"
+            | "collectedDateTime"
+            | "created"
+            | "recorded"
+            | "timestamp"
             | "issued"
             | "start"
             | "end"
@@ -334,7 +379,18 @@ fn deidentify_fhir_node(
                 .collect(),
         ),
         Value::String(s) => {
-            if is_fhir_temporal_key(parent_key) && date_shift_days != 0 {
+            if parent_key == "birthDate" {
+                let (capped, was_capped) = cap_hipaa_safe_harbor_birthdate(s);
+                let result = if !was_capped && date_shift_days != 0 {
+                    shift_iso_date(&capped, date_shift_days)
+                } else {
+                    capped
+                };
+                if result != *s {
+                    *modified_paths += 1;
+                }
+                Value::String(result)
+            } else if is_fhir_temporal_key(parent_key) && date_shift_days != 0 {
                 let shifted = shift_iso_date(s, date_shift_days);
                 if shifted != *s {
                     *modified_paths += 1;
@@ -362,19 +418,28 @@ pub fn fhir_deidentify_resource(
     date_shift_days: i64,
     scrubber: &dyn Fn(&str) -> String,
 ) -> Result<FhirDeidentifyReport, InteropError> {
+    let run_salt = next_fhir_run_salt();
+    fhir_deidentify_resource_with_salt(payload, date_shift_days, &run_salt, scrubber)
+}
+
+fn fhir_deidentify_resource_with_salt(
+    payload: &Value,
+    date_shift_days: i64,
+    run_salt: &str,
+    scrubber: &dyn Fn(&str) -> String,
+) -> Result<FhirDeidentifyReport, InteropError> {
     if !payload.is_object() {
         return Err(InteropError::new(
             InteropErrorKind::InvalidInput,
             "FHIR payload must be a JSON object",
         ));
     }
-    let run_salt = next_fhir_run_salt();
     let mut modified_paths = 0usize;
     let resource = deidentify_fhir_node(
         payload,
         &[],
         "",
-        &run_salt,
+        run_salt,
         date_shift_days,
         scrubber,
         &mut modified_paths,
@@ -775,7 +840,8 @@ pub fn redact_hl7v2(
     };
 
     for seg in raw_segs {
-        let name = &seg[..3.min(seg.len())];
+        let name: String = seg.chars().take(3).collect();
+        let name = name.as_str();
         segment_names.push(name.to_owned());
         if name == "MSH" {
             out_segs.push(seg.to_owned());
@@ -1461,7 +1527,17 @@ pub fn fhir_r5_deidentify_resource(
     date_shift_days: i64,
     scrubber: &dyn Fn(&str) -> String,
 ) -> Result<FhirDeidentifyReport, InteropError> {
-    let mut rep = fhir_deidentify_resource(payload, date_shift_days, scrubber)?;
+    let run_salt = next_fhir_run_salt();
+    fhir_r5_deidentify_resource_with_salt(payload, date_shift_days, &run_salt, scrubber)
+}
+
+fn fhir_r5_deidentify_resource_with_salt(
+    payload: &Value,
+    date_shift_days: i64,
+    run_salt: &str,
+    scrubber: &dyn Fn(&str) -> String,
+) -> Result<FhirDeidentifyReport, InteropError> {
+    let mut rep = fhir_deidentify_resource_with_salt(payload, date_shift_days, run_salt, scrubber)?;
     let mut modified = rep.modified_paths;
 
     fn scrub_r5_node(node: &mut Value, modified: &mut usize) {
@@ -1493,6 +1569,11 @@ pub fn fhir_r5_deidentify_resource(
 
     scrub_r5_node(&mut rep.resource, &mut modified);
     rep.modified_paths = modified;
+    if let Some(diag) = rep.operation_outcome.pointer_mut("/issue/0/diagnostics") {
+        *diag = json!(format!(
+            "medscale.$de-identify transformed {modified} element(s)"
+        ));
+    }
     Ok(rep)
 }
 
@@ -1510,6 +1591,7 @@ pub fn scrub_fhir_bulk_ndjson(
     date_shift_days: i64,
     scrubber: &dyn Fn(&str) -> String,
 ) -> Result<BulkNdjsonReport, InteropError> {
+    let run_salt = next_fhir_run_salt();
     let mut lines_out = Vec::new();
     let mut modified_paths = 0usize;
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
@@ -1529,7 +1611,8 @@ pub fn scrub_fhir_bulk_ndjson(
             .and_then(Value::as_str)
             .unwrap_or("Unknown")
             .to_owned();
-        let rep = fhir_r5_deidentify_resource(&parsed, date_shift_days, scrubber)?;
+        let rep =
+            fhir_r5_deidentify_resource_with_salt(&parsed, date_shift_days, &run_salt, scrubber)?;
         modified_paths += rep.modified_paths;
         *counts.entry(rtype).or_insert(0) += 1;
         lines_out.push(
