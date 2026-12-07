@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { auditReleaseWebviewWelcomeRoot, isAuthorizedNativeRunner } from "./release-webview-runtime-audit.mjs";
@@ -121,5 +121,20 @@ test("project key in a directory name fails closed even if content has no marker
     assert.equal(JSON.stringify(report).includes(privateDirectory), false);
   } finally {
     await rm(home, { recursive: true, force: true });
+  }
+});
+
+test("installed-journey checks exact InPrivate active token and rejects unverified/disabled labels", async () => {
+  const journeySource = await readFile(new URL("./installed-journey.mjs", import.meta.url), "utf8");
+  assert.match(journeySource, /\^InPrivate active\$/);
+  const strictPattern = /^InPrivate active$/;
+  assert.equal(["InPrivate active"].some((n) => strictPattern.test(n)), true);
+  for (const falsePositive of [
+    "Verifying WebView InPrivate…",
+    "WebDriver test mode (InPrivate off)",
+    "WebView InPrivate unverified",
+    "Ephemeral WebView configured (runtime probe unsupported)",
+  ]) {
+    assert.equal([falsePositive].some((n) => strictPattern.test(n)), false, falsePositive);
   }
 });

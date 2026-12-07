@@ -12,7 +12,7 @@ use medscale_desktop_vm::{
 use serde_json::{Value, json};
 
 use crate::cmd_core::lock;
-use crate::host::{self, CmdError, CmdResult, Host};
+use crate::host::{self, CmdError, CmdResult, Host, VaultKind};
 
 // ───────────────────────────── projects ─────────────────────────────
 
@@ -110,6 +110,12 @@ pub fn data_add_sample_source(
     let project_id = host::bounded_id(&project_id)?.to_owned();
     let mut state = lock(&host)?;
     let ws = state.workspace()?;
+    if ws.kind == VaultKind::Encrypted {
+        return Err(CmdError::new(
+            "denied",
+            "Denied: plaintext synthetic CSV fixtures cannot be written inside an encrypted vault. Open the synthetic workspace to explore sample tables.",
+        ));
+    }
     let file = "synthetic-fixture-table.csv";
     std::fs::write(
         ws.vault_root.join(file),

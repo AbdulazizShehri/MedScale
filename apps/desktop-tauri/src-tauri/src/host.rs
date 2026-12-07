@@ -60,6 +60,8 @@ pub mod seed_reason {
     pub const SESSION_CHECK_FAILED: &str = "work_session_check_failed";
     /// Spec 109: a confirmed move-aside could not move the file.
     pub const SESSION_BLOCKED: &str = "work_session_blocked";
+    /// Encrypted vault locked automatically after 15 minutes of inactivity.
+    pub const IDLE_LOCKED: &str = "idle_locked";
 }
 
 impl CmdError {
@@ -398,7 +400,8 @@ impl State {
         if self.enforce_idle_lock()? {
             return Err(CmdError::unavailable(
                 "Unavailable: encrypted vault locked after 15 minutes of inactivity. Unlock to continue.",
-            ));
+            )
+            .with_reason(seed_reason::IDLE_LOCKED));
         }
         let ws = self
             .workspace

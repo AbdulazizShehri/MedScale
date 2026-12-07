@@ -48,6 +48,16 @@ pub fn models_overview(host: tauri::State<'_, Host>) -> CmdResult<Value> {
     }))
 }
 
+/// Checks whether a workspace is currently open, propagating `IDLE_LOCKED` if an
+/// open encrypted vault crossed the inactivity threshold during this command.
+fn workspace_open_or_idle_locked(state: &mut State) -> CmdResult<bool> {
+    match state.workspace() {
+        Ok(_) => Ok(true),
+        Err(err) if err.reason == Some(host::seed_reason::IDLE_LOCKED) => Err(err),
+        Err(_) => Ok(false),
+    }
+}
+
 /// Admits the bundled synthetic ONNX fixture pack through the least-privilege
 /// Model Center session. Core verifies the manifest, digests and signature.
 #[tauri::command(async)]
@@ -56,7 +66,7 @@ pub fn models_admit_fixture_pack(host: tauri::State<'_, Host>) -> CmdResult<Valu
     let dir = state.materialize_pack(ONNX_FIXTURE_PACK)?;
     let path_str = dir.display().to_string();
     let result = state.packs()?.packs_install_local(&path_str)?;
-    if result.admitted && state.workspace().is_ok() {
+    if result.admitted && workspace_open_or_idle_locked(&mut state)? {
         let _ = state.session()?.packs_install_local(&path_str);
     }
     Ok(json!(result))
@@ -626,7 +636,7 @@ pub fn models_remove_pack(
     }
 
     let mut removed_from_session = false;
-    if state.workspace().is_ok() {
+    if workspace_open_or_idle_locked(&mut state)? {
         let is_admitted = state
             .session()?
             .packs_list()?
@@ -635,7 +645,8 @@ pub fn models_remove_pack(
         if is_admitted {
             removed_from_session = state.session()?.packs_remove_local(&pack_oid, allow)?;
         }
-        if let Ok(ws) = state.workspace() {
+        if workspace_open_or_idle_locked(&mut state)? {
+            let ws = state.workspace()?;
             let mut dirs = host::load_pack_dirs_for(ws);
             if dirs.remove(&pack_id).is_some() {
                 host::save_pack_dirs_for(ws, &dirs)?;

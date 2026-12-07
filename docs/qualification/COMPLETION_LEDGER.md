@@ -1,0 +1,23 @@
+# MedScale Engineering Completion Ledger
+
+**Baseline `main`:** `1173a6dc` (after PR #569 merged; prior PRs #567 & #568)  
+**Published Immutable Pre-Release:** [`v0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1) (ID `464747000`, `35/35` assets, `3341ddb9f9d0ce15d6cee1326dd3ad2dabd8105d`, founder approval [`#554#issuecomment-7322745260`](https://github.com/AbdulazizShehri/MedScale/issues/554#issuecomment-7322745260))  
+**Staged Unpublished `v0.1.0` Draft:** Release ID `471725312` (`03526a25d93506eb38c52823ee1cf19bb59cbb9e`, `release-candidate.yml` run `47714486421` `15/15` PASS, SLSA `attestations/77264890` `34/34` verified, open Approval Issue `#566` awaiting founder comment)
+
+## 1. Engineering Hardening Streams
+
+| Stream | Scope | Status on Branch | Notes |
+| --- | --- | --- | --- |
+| **Desktop Privacy & WebView Hardening** | `webview_privacy.rs` (`qualified` requires `verified_by_runtime_probe`), honest non-Windows unprobed status text in `i18n.ts`, strict `/^InPrivate active$/` + `scanned > 0` + `unreadable === 0` assertions and `medscale-fhir-enc-*` cleanup in `installed-journey.mjs`, encrypted-vault `data_add_sample_source` CSV refusal in `cmd_research.rs` & `Research.tsx` + `feature_tests.rs` | Open in PR #571 (`feat/desktop-privacy-ux-and-a11y-hardening`) | Closes silent non-Windows probe inflation and plaintext CSV writes into encrypted vaults while keeping synthetic workspace fixture tests working. |
+| **Desktop Auth, Idle Lock, A11y & High-Contrast UX** | Rust 15m `IDLE_LOCKED` reason -> `idle-lock.ts` -> `ipc.ts` -> `App.tsx` auto-lock gate sync & notice (incl. `cmd_ops.rs` propagation); `BackupRow` `r.ok` guard; shared `#457` `recovery-guard.ts` across `Gate.tsx` & `Governance.tsx`; `Settings` & `Sidebar` localized unlock/open escape button when `!ws?.open`; `Audio` poll retry recovery; Arabic/Unicode `patientInitials` (`i18n.ts` / `Patients.tsx`); narrow-viewport overlay drawer `role="dialog"` + `aria-modal` + cyclic `Tab` trap (`ui.tsx`); `@media (forced-colors: active)` CSS glyphs/focus | Open in PR #571 (`feat/desktop-privacy-ux-and-a11y-hardening`) | Locally verified: `apps/desktop-tauri` `npm test` + `npm run build` (`tsc --noEmit && vite build`), `scripts/e2e/*audit.test.mjs` (`48 pass, 0 fail`), `check_public_repository_hygiene.py`, `audit_medscale_identity.py --strict` (`0`), and `src-tauri` `cargo fmt --check`; Tauri Rust `feature_tests` run in hosted GitHub Actions CI. |
+| **Clinical Safety, Inference & SDK Parity** | `interop_v4.rs` OS-entropy FHIR run salt + single-salt NDJSON + HIPAA 90+ `birthDate` cap; `facade.rs` `resolve_pack_eval_route` & same-pool LRU eviction; TypeScript & Go SDK bearer auth + live `/models/loaded` + skills/agent routes; `@medscale/kit-web` CI typecheck & `SDK_COMPATIBILITY_MATRIX.md` | Open in PR #570 (`feat/inference-sdk-fhir-hardening`) | Locally verified: `cargo fmt --all -- --check`, `check_public_repository_hygiene.py`, `audit_medscale_identity.py --strict`, and `kit-web` `npm test` (`3/3`); full Rust/Go/TS/Python suite gated by hosted CI. |
+| **CI Windows Storage & Authority Speedup** | Fresh-DB single-tx schema migration + batched `SourceMeta` upsert + dirty-tracked `CoreFacade` snapshot persistence + dependency `opt-level = 2` + `save-if` `main` cache scoping | Merged to `main` via PR #569 (`1173a6dc`) | `28/28` executable checks passed; addresses the Windows test & cache-thrash bottleneck without changing durable SQLite `PRAGMA synchronous = FULL` or Argon2id parameters. |
+
+## 2. Authoritative External & Founder-Owned Gates
+
+These remain open by design and require external human review or founder action:
+
+1. **Founder `v0.1.0` Publication Decision ([Issue #566](https://github.com/AbdulazizShehri/MedScale/issues/566)):** Draft `471725312` targets `03526a25` with `0` founder comments. Decide whether to approve `03526a25` or trigger a fresh `release-candidate.yml` run on updated `main` so `v0.1.0` includes post-`03526a25` hardening PRs.
+2. **Microsoft Store ([Issue #507](https://github.com/AbdulazizShehri/MedScale/issues/507)):** Individual Partner Center enrollment, Store ID reservation, privacy/health disclosures, and MSIX upload/countersigning.
+3. **SignPath Foundation:** Founder submission of the prepared packet at `https://signpath.org/apply`, MFA confirmation, and protected environment secret setup.
+4. **Independent Security, Accessibility & Legal Reviews:** `REAL_PHI_AUTHORIZATION` and `CLINICAL_USE_AUTHORIZATION` remain `NOT_AUTHORIZED`; `TAURI_WEBVIEW_PRIVACY_QUALIFICATION` (`OPEN`), `FINAL_V0_UI_ACCESSIBILITY_QUALIFICATION` (`EXTERNAL_MEASUREMENT_REQUIRED`), and `docs/legal/drafts/` (`B6`) remain outside automated CI closure.

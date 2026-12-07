@@ -212,7 +212,8 @@ export function Data() {
 }
 
 function DataBody({ projectId }: { projectId: string }) {
-  const { navigate } = useApp();
+  const { navigate, ws } = useApp();
+  const isEncrypted = ws?.workspace?.kind === "encrypted";
   const sources = useCommand<Source[]>("data_sources", { projectId });
   const [source, setSource] = useState<string | null>(null);
   const [snap, setSnap] = useState<string | null>(null);
@@ -251,7 +252,7 @@ function DataBody({ projectId }: { projectId: string }) {
   return (
     <>
       <div className="row-gap" style={{ gap: 8, marginBottom: 14 }}>
-        <button type="button" className="btn btn-s" onClick={addSample} disabled={!!pending}>{pending === "sample" ? <Glyph kind="running" /> : null}Add synthetic sample source</button>
+        <button type="button" className="btn btn-s" onClick={addSample} disabled={!!pending || isEncrypted} title={isEncrypted ? "Plaintext synthetic CSV fixtures cannot be written inside an encrypted vault." : undefined}>{pending === "sample" ? <Glyph kind="running" /> : null}Add synthetic sample source</button>
         <button type="button" className="btn btn-s" onClick={importSnap} disabled={!source || !!pending}>Import snapshot</button>
         {snap && <button type="button" className="btn btn-g" onClick={() => navigate("Analytics")}>Query in Analytics</button>}
         <span className="t-sm i3" style={{ marginLeft: "auto" }}>Read-only snapshots</span>

@@ -17,7 +17,7 @@ Feature surfaces reuse the Slint desktop view models through `crates/medscale-de
 Workspaces:
 
 - **Synthetic workspace.** Opens a synthetic vault in app-local data. On first open, two synthetic subjects are seeded through governed FHIR ingest and proposal promotion, using the repository fixtures. Patient/clinical content remains synthetic; real **nonpatient** speech is an optional separately consented Audio workflow, not an automatically provided fixture.
-- **Encrypted vault.** Created and unlocked with a passphrase, which is not an identity, and gets recovery codes. Core accepts clinical FHIR ingest into synthetic vaults only, so an encrypted vault starts without subjects.
+- **Encrypted vault.** Created and unlocked with a passphrase, which is not an identity, and gets recovery codes. An encrypted vault starts without subjects and accepts sealed local FHIR ingest (`REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`).
 
 From this directory:
 
@@ -74,9 +74,10 @@ CI builds **unsigned** engineering packages from the exact PR head (`specs/101-t
 | Platform | Package | Notes |
 |---|---|---|
 | Windows | NSIS `MedScale_<version>_x64-setup.exe`, per-user install | The installer never downloads WebView2 (`webviewInstallMode=skip`). The **Microsoft Edge WebView2 Evergreen Runtime is a prerequisite**: it ships with Windows 11 and is serviced on supported Windows 10. Without it, MedScale fails to start rather than downloading anything. Unsigned, so Windows SmartScreen may warn on first run. |
-| macOS | `MedScale.app` and `MedScale_<version>_<arch>.dmg` | Unsigned and not notarized, so Gatekeeper blocks it by default. Opening the DMG shows the Apache-2.0 license as a click-through agreement (from `bundle.licenseFile`). |
+| macOS | `MedScale.app` and `MedScale_<version>_<arch>.dmg` (`aarch64` & `x64`) | Ad-hoc signed / not Apple Developer ID signed or notarized, so Gatekeeper blocks it by default. Opening the DMG shows the Apache-2.0 license as a click-through agreement (from `bundle.licenseFile`). |
+| Linux | `MedScale_<version>_<arch>.deb`, `.rpm`, and AppImage (`x86_64` & `aarch64`) | Unsigned engineering packages built with vendored `vendor/glib-0.18.5` (including the RUSTSEC-2024-0429 fix; see `EXTERNAL_GATES.md`). Full Linux user-journey E2E and runtime WebKitGTK ephemeral-session probing remain open (`TAURI_WEBVIEW_PRIVACY_QUALIFICATION`). |
 
-The desktop is built for Windows and macOS only. A Linux desktop is not built: every Tauri 2.12 Linux webview path needs GTK 3 / `glib` 0.18, which is affected by RUSTSEC-2024-0429 (gate `TAURI_LINUX_DESKTOP_GTK3` in `docs/qualification/EXTERNAL_GATES.md`). The Linux CLI and Core stay supported.
+Release tags: `v0.1.0-beta.1` is an immutable public pre-release. Any subsequent `v0.1.0` candidate remains a separate draft release unless explicitly approved and activated by the founder.
 
 Each package ships in a verified release set:
 - `package-manifest.json`, which binds the source and tree SHAs, both `Cargo.lock` files, `package-lock.json`, the toolchain, and the installer, SBOM and NOTICE digests;
@@ -98,17 +99,17 @@ Whether an uninstall removes app data is measured per platform in the Spec 101 e
 ## Capability and navigation policy
 
 - Only the main local window has a capability, and it grants exactly the commands listed in `build.rs`.
-- No Tauri plugin, filesystem, HTTP, shell, process, clipboard or window-control permission is granted.
+- Only the `"dialog:allow-open"` file/folder picker permission is granted; no arbitrary filesystem, HTTP, shell, process, clipboard or window-control permission is granted.
 - Navigation accepts only the packaged application origins. Debug builds also accept the loopback Vite origin.
 - New windows are denied.
 - The production CSP has no remote connection origin.
 - WebView incognito mode is a mitigation. It does not by itself establish cache, crash, log or storage containment.
-- Fonts (Inter, JetBrains Mono NL), icons and the MedScale mark are bundled locally.
-- Preferences (theme, density, last project) are the only values kept in WebView storage. The WebView runs incognito, so they live in memory only and reset on restart; nothing is written to WebView Local Storage on disk (F096-T05).
+- Fonts (Inter, Noto Sans Arabic, JetBrains Mono), icons and the MedScale mark are bundled locally.
+- Selected project IDs remain only in React memory and clear when a vault closes or reloads. Non-identifying viewer preferences (`theme`, `density`, and `locale`) persist locally through Core's `ui-prefs.json`; WebView storage stays ephemeral under InPrivate/ephemeral webview settings (F096-T05).
 
 ## Qualification status
 
 - Real PHI is not authorized.
-- Dependency policy runs the repository `deny.toml` unchanged, with the graph limited to the shipped Windows and macOS targets (`scripts/ci/tauri_deny_config.py`); it also fails if any GTK or `glib` crate enters a shipped graph. F096-T01 (`glib` 0.18.5, RUSTSEC-2024-0429) is Linux-only and not ignored; it is why there is no Linux desktop. See `specs/096-tauri-foundation/findings.md`.
-- Unsigned Windows x64 and macOS Apple Silicon engineering installer packaging, native launch and uninstall passed source-bound CI; native real-speech Windows and macOS GUI runs are linked above. **Production signing/notarization, end-user device and accessibility matrix, macOS native picker/VoiceOver, offline/low-space negative cases and full privacy containment** remain separate qualification work.
+- Dependency policy checks the repository `deny.toml` (`cargo-deny`) across workspace targets; Linux desktop builds pin `vendor/glib-0.18.5` (RUSTSEC-2024-0429 fixed). See `docs/qualification/EXTERNAL_GATES.md`.
+- Unsigned/ad-hoc Beta installers (`v0.1.0-beta.1` immutable public pre-release across Windows x64, macOS ARM64/x64, and Linux x64/ARM64; native WebView2/WKWebView audio runs linked above) have source-bound CI evidence. **Third-party code signing/notarization, end-user device and VoiceOver/comprehensive accessibility matrix, macOS native picker/VoiceOver, Linux WebKitGTK full E2E + runtime probe, offline/low-space negative cases and independent privacy audit** remain separate qualification work.
 - Do not infer product or private-data readiness from this desktop.

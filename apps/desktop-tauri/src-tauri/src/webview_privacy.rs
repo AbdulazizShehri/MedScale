@@ -93,7 +93,7 @@ impl WebViewPrivacyTracker {
             "status": status.as_status_str(),
             "backend": if cfg!(windows) { "webview2_inprivate" } else { "ephemeral_webview" },
             "verified_by_runtime_probe": verified_by_probe,
-            "qualified": WEBVIEW_INPRIVATE_CONFIGURED && active,
+            "qualified": WEBVIEW_INPRIVATE_CONFIGURED && active && verified_by_probe,
         })
     }
 }
@@ -184,8 +184,12 @@ mod tests {
         assert_eq!(tracker.get(), InPrivateVerification::Active);
         assert_eq!(tracker.snapshot()["active"], serde_json::json!(true));
         assert_eq!(
+            tracker.snapshot()["verified_by_runtime_probe"],
+            serde_json::json!(cfg!(windows))
+        );
+        assert_eq!(
             tracker.snapshot()["qualified"],
-            serde_json::json!(WEBVIEW_INPRIVATE_CONFIGURED)
+            serde_json::json!(WEBVIEW_INPRIVATE_CONFIGURED && cfg!(windows))
         );
 
         tracker.record(InPrivateVerification::ProbeFailed);

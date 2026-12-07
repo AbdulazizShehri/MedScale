@@ -1307,6 +1307,34 @@ fn encrypted_vault_create_lock_unlock_and_wrong_passphrase() {
 }
 
 #[test]
+fn encrypted_vault_refuses_plaintext_sample_csv() {
+    let h = Harness::new("enc-no-csv");
+    h.ok(
+        "workspace_create_encrypted",
+        json!({ "passphrase": "correct horse battery" }),
+    );
+    let project = h.ok(
+        "project_create",
+        json!({ "name": "Encrypted CSV guard", "description": null }),
+    );
+    let pid = project["id"].as_str().unwrap().to_owned();
+    let err = h
+        .call("data_add_sample_source", json!({ "projectId": pid }))
+        .expect_err("encrypted vault must refuse writing plaintext sample CSV");
+    assert_eq!(err["kind"], "denied");
+    let vault_root = std::env::temp_dir()
+        .join(format!(
+            "medscale-tauri-feature-enc-no-csv-{}",
+            std::process::id()
+        ))
+        .join("encrypted-workspace");
+    assert!(
+        !vault_root.join("synthetic-fixture-table.csv").exists(),
+        "plaintext sample CSV must never be created inside encrypted vault root"
+    );
+}
+
+#[test]
 fn medagent_workbench_agent_context_evidence_and_resume() {
     let pid;
     let rid;

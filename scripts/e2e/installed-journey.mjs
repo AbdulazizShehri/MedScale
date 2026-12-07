@@ -458,14 +458,18 @@ async function main() {
     // B1: the encrypted workspace takes an import without the sample-only
     // confirmation, and keeps the resource sealed.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "medscale-fhir-enc-"));
-    const file = path.join(dir, "installed-sealed-patient.json");
-    const bundled = JSON.parse(fs.readFileSync(path.resolve("fixtures/synthetic/fhir/r4/presentation/patient-golden.json"), "utf8"));
-    fs.writeFileSync(file, JSON.stringify({ ...bundled, id: "installed-sealed-patient" }));
-    await nav("Documents");
-    await click(button("Import synthetic FHIR"));
-    await type("ip", file);
-    await click(button("Ingest through Core"));
-    await waitForText("ingested and promoted as", 60000);
+    try {
+      const file = path.join(dir, "installed-sealed-patient.json");
+      const bundled = JSON.parse(fs.readFileSync(path.resolve("fixtures/synthetic/fhir/r4/presentation/patient-golden.json"), "utf8"));
+      fs.writeFileSync(file, JSON.stringify({ ...bundled, id: "installed-sealed-patient" }));
+      await nav("Documents");
+      await click(button("Import synthetic FHIR"));
+      await type("ip", file);
+      await click(button("Ingest through Core"));
+      await waitForText("ingested and promoted as", 60000);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
   await step("research-canvas-note", async () => {
     await nav("Knowledge");
@@ -503,8 +507,11 @@ async function main() {
     if (report.pref_on_disk_after_first_launch?.hits !== 0 || report.pref_on_disk_after_second_launch?.hits !== 0) {
       throw new Error(`WebView profile retained theme preference on disk: first=${report.pref_on_disk_after_first_launch?.hits} second=${report.pref_on_disk_after_second_launch?.hits}`);
     }
-    if (report.webview_residue.hits !== 0) {
-      throw new Error(`WebView profile retained ${report.webview_residue.hits} file(s) with synthetic workspace markers`);
+    if ((report.pref_on_disk_after_first_launch?.unreadable ?? 0) !== 0 || (report.pref_on_disk_after_second_launch?.unreadable ?? 0) !== 0) {
+      throw new Error(`WebView preference scan encountered unreadable files: first=${report.pref_on_disk_after_first_launch?.unreadable} second=${report.pref_on_disk_after_second_launch?.unreadable}`);
+    }
+    if (!(report.webview_residue.scanned > 0) || report.webview_residue.unreadable !== 0 || report.webview_residue.hits !== 0) {
+      throw new Error(`WebView residue scan failed: scanned=${report.webview_residue.scanned} unreadable=${report.webview_residue.unreadable} hits=${report.webview_residue.hits}`);
     }
   });
   await step("uninstall-keeps-user-data", async () => {
@@ -564,7 +571,7 @@ async function capture(name) {
 /** Whether this launch's WebView says it's in InPrivate mode. */
 async function recordInPrivate(label) {
   const names = await pageNames();
-  const inPrivate = names.some((n) => /InPrivate/.test(n));
+  const inPrivate = names.some((n) => /^InPrivate active$/.test(n));
   report.inprivate_by_launch.push({ launch: label, inprivate: inPrivate });
   console.log(`INPRIVATE ${label} ${inPrivate}`);
 }

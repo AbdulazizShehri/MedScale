@@ -380,8 +380,20 @@ export function ResizableSplit({
   const [width, setWidth] = useState(defaultWidth);
   const [dragging, setDragging] = useState(false);
   const startRef = useRef<{ x: number; w: number } | null>(null);
+  const drawerRef = useRef<HTMLElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const [isNarrow, setIsNarrow] = useState(() => (typeof window !== "undefined" ? window.innerWidth <= 1179 : false));
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const update = () => setIsNarrow(window.innerWidth <= 1179);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  const asDrawerDialog = !keepVisible && inspectorOpen && isNarrow;
 
   useEffect(() => {
     if (keepVisible) return;
@@ -402,6 +414,27 @@ export function ResizableSplit({
       returnFocusRef.current = null;
     }
   }, [keepVisible, inspectorOpen]);
+
+  function onDrawerKeyDown(e: ReactKeyboardEvent<HTMLElement>) {
+    if (!asDrawerDialog || e.key !== "Tab") return;
+    const aside = drawerRef.current;
+    if (!aside) return;
+    const focusables = Array.from(
+      aside.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+    if (!focusables.length) return;
+    const first = focusables[0]!;
+    const last = focusables[focusables.length - 1]!;
+    if (e.shiftKey && (document.activeElement === first || !aside.contains(document.activeElement))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -449,7 +482,15 @@ export function ResizableSplit({
         onKeyDown={onResizerKey}
       />
       {!keepVisible && <div className={`inspector-scrim ${inspectorOpen ? "drawer-open" : ""}`} onClick={() => setInspectorOpen(false)} aria-hidden="true" />}
-      <aside className={`inspector ${keepVisible ? "keep-visible" : `drawer-managed ${inspectorOpen ? "drawer-open" : ""}`}`} aria-label={inspectorLabel} style={{ "--ins-w": `${width}px` } as CSSProperties}>
+      <aside
+        ref={drawerRef}
+        role={asDrawerDialog ? "dialog" : undefined}
+        aria-modal={asDrawerDialog ? true : undefined}
+        onKeyDown={onDrawerKeyDown}
+        className={`inspector ${keepVisible ? "keep-visible" : `drawer-managed ${inspectorOpen ? "drawer-open" : ""}`}`}
+        aria-label={inspectorLabel}
+        style={{ "--ins-w": `${width}px` } as CSSProperties}
+      >
         {!keepVisible && (
           <div className="inspector-drawer-bar">
             <span className="t-h3">{inspectorLabel}</span>

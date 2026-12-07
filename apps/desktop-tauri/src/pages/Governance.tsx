@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode }
 import { open } from "@tauri-apps/plugin-dialog";
 import { useApp } from "../lib/app";
 import { clearCopiedSecretIfTracked, markSecretCopied } from "../lib/clipboard-hygiene";
-import { inPrivateStatusText, t, type Locale, type WebViewInPrivateInfo } from "../lib/i18n";
+import { inPrivateGlyphKind, inPrivateStatusText, t, type Locale, type WebViewInPrivateInfo } from "../lib/i18n";
 import { call, useAction, useCommand, type CmdError } from "../lib/ipc";
 import { ProjectScope } from "../components/project";
 import { MOD } from "../components/shell";
@@ -31,6 +31,7 @@ import {
 import { SUPPORT_DATA_RULE, SUPPORT_ISSUES_URL, supportDiagnostics } from "../support";
 import { ConfirmPanel } from "../components/confirm";
 import { DELETE_RECOVERY_DIALOG, DELETE_SET_ASIDE_DIALOG, RESTORE_COPY_DIALOG, SET_ASIDE_EXISTS_NOTICE } from "../lib/seed-failure";
+import { useRecoverySecretGuard } from "../lib/recovery-guard";
 import { formatStorage } from "../model-storage";
 
 type Row = { label: string; value: string; detail: string; status: string };
@@ -903,7 +904,7 @@ function BackupRow({ onLocked }: { onLocked: () => void }) {
     const r = await run<{ path: string; files: number; bytes: number }>("backup", "vault_backup", { folder });
     if (r.ok) toast({ kind: "completed", title: "Vault backed up and checked", detail: `${r.data.files} files, ${formatStorage(r.data.bytes)}, in ${r.data.path}` });
     else outcome(r, "");
-    if (wasOpen) onLocked();
+    if (r.ok && wasOpen) onLocked();
   }
   return (
     <SettingRow label="Back up vault" detail="Locks the vault, copies its encrypted files into a new folder you choose, and checks every copy. The backup opens with the same passphrase and recovery codes.">
@@ -924,6 +925,7 @@ function VaultKeys() {
   const [codes, setCodes] = useState<string[]>([]);
   const codesActiveRef = useRef(false);
   codesActiveRef.current = codes.length > 0;
+  useRecoverySecretGuard(codes.length > 0 || pending === "rekey");
   const mismatch = mode === "passphrase" && confirm.length > 0 && next !== confirm;
   function clearSecrets() { setCurrent(""); setNext(""); setConfirm(""); setShowPass(false); }
   function reset() { setMode(null); clearSecrets(); }
@@ -995,7 +997,7 @@ function VaultKeys() {
 }
 
 export function Settings() {
-  const { theme, setTheme, density, setDensity, locale, setLocale, ws, lock, vaultClosed } = useApp();
+  const { theme, setTheme, density, setDensity, locale, setLocale, ws, lock, vaultClosed, navigate } = useApp();
   const gov = useCommand<Gov>(ws?.open ? "governance_overview" : null);
   const [activeSec, setActiveSec] = useState("set-appearance");
 
@@ -1054,7 +1056,7 @@ export function Settings() {
                 <Seg<Locale> label={t(locale, "languageLabel")} value={locale} options={["en", "ar"]} labels={{ en: t(locale, "englishOption"), ar: t(locale, "arabicOption") }} onChange={setLocale} />
               </SettingRow>
               <SettingRow label={t(locale, "webviewPrivacyLabel")} detail={t(locale, "webviewPrivacyDetail")}>
-                <Status kind={ws?.webview_inprivate?.active ? "available" : !ws?.webview_inprivate || ws.webview_inprivate.status === "pending" ? "pending" : "limited"} weight="strong">
+                <Status kind={inPrivateGlyphKind(ws?.webview_inprivate)} weight="strong">
                   {inPrivateStatusText(locale, ws?.webview_inprivate)}
                 </Status>
               </SettingRow>
@@ -1069,8 +1071,21 @@ export function Settings() {
               {ws?.workspace?.kind === "encrypted" && <SettingRow label="Clinical ingest" detail="FHIR imports, the patient list, projects, data, analytics and collaboration stay sealed in this vault. Real patient data is still not authorized: use synthetic or permitted test data only."><Status kind="limited">Synthetic or test data only</Status></SettingRow>}
               {ws?.workspace?.kind === "encrypted" && <VaultKeys />}
               {ws?.encrypted_vault_exists && <BackupRow onLocked={() => void vaultClosed()} />}
-              <SettingRow label={t(locale, "lockWorkspace")} detail="Closes the vault and releases keys from memory.">
-                <span className="row-gap" style={{ gap: 8 }}><button type="button" className="btn btn-s" onClick={() => void lock()} disabled={!ws?.open}>{t(locale, "lockNow")}</button><span className="kbd">{MOD} Shift L</span></span>
+              <SettingRow label={t(locale, "lockWorkspace")} detail={ws?.open ? "Closes the vault and releases keys from memory." : "No workspace is open. Return to the unlock screen to open or unlock a workspace."}>
+                <span className="row-gap" style={{ gap: 8 }}>
+                  {ws?.open ? (
+                    <button type="button" className="btn btn-s" onClick={() => void lock()}>{t(locale, "lockNow")}</button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-p"
+                      onClick={() => (ws?.encrypted_vault_exists ? void vaultClosed() : navigate("Home"))}
+                    >
+                      {ws?.encrypted_vault_exists ? t(locale, "unlockWorkspace") : t(locale, "openWorkspace")}
+                    </button>
+                  )}
+                  {ws?.open && <span className="kbd">{MOD} Shift L</span>}
+                </span>
               </SettingRow>
             </Section>
           </div>
@@ -1130,7 +1145,7 @@ export function About() {
         </div>
         <div className="grid-2">
           <Section n="01" title="Build"><KV keyWidth={110} rows={[["version", <span className="mono t-mono-sm">{a.version}</span>], ["profile", <span className="mono t-mono-sm">{a.build_profile}</span>], ["target", <span className="mono t-mono-sm">{a.target}</span>], ["license", <span className="mono t-mono-sm">{a.license}</span>], ["build status", a.release_ready ? <Status kind="available">Release qualified</Status> : <Status kind="limited">Beta build · not clinically validated</Status>]]} /></Section>
-          <Section n="02" title="Local runtime"><KV keyWidth={110} rows={[["shell", a.shell], ["core", a.core], ["webview", <Status kind={inprivate?.active ? "available" : !inprivate || inprivate.status === "pending" ? "pending" : "limited"}>{inPrivateStatusText(locale, inprivate)}</Status>], ["network", <Status kind={a.network_default_deny ? "blocked" : "unknown"}>{a.network_default_deny ? "Default deny" : "Not verified"}</Status>], ["locality", <Status kind={a.local_only ? "available" : "unknown"}>{a.local_only ? "Local only" : "Unknown"}</Status>]]} /></Section>
+          <Section n="02" title="Local runtime"><KV keyWidth={110} rows={[["shell", a.shell], ["core", a.core], ["webview", <Status kind={inPrivateGlyphKind(inprivate)}>{inPrivateStatusText(locale, inprivate)}</Status>], ["network", <Status kind={a.network_default_deny ? "blocked" : "unknown"}>{a.network_default_deny ? "Default deny" : "Not verified"}</Status>], ["locality", <Status kind={a.local_only ? "available" : "unknown"}>{a.local_only ? "Local only" : "Unknown"}</Status>]]} /></Section>
           <Section n="03" title="Licenses"><KV keyWidth={110} rows={[["MedScale", <span className="mono t-mono-sm">Apache-2.0</span>], ["Inter", <span className="mono t-mono-sm">OFL-1.1</span>], ["Noto Sans Arabic", <span className="mono t-mono-sm">OFL-1.1</span>], ["JetBrains Mono", <span className="mono t-mono-sm">OFL-1.1</span>], ["third party", "Bundled third-party license notices"]]} /></Section>
           <Section n="04" title="Provenance"><KV keyWidth={110} rows={[["dependencies", "Audited open-source dependency policy"], ["signing", <Status kind="pending">Not claimed</Status>], ["clinical use", <Status kind="blocked">Not authorized · synthetic only</Status>]]} /></Section>
         </div>
