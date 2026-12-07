@@ -3,11 +3,13 @@
 use medscale_contracts::envelopes::AuthorityError;
 use medscale_contracts::objects::{
     ActionAuditRecord, AmendmentRecord, ClinicalAssertion, DerivedSourceArtifact, DigestSha256,
-    EvaluationRecord, IdentityAssertion, IdentityMergeDecision, Projection, Proposal, SourceRecord,
+    EvaluationRecord, IdentityAssertion, IdentityMergeDecision, LossClass, MedicalTime,
+    ObjectHeader, OpaqueId, Projection, Proposal, RepresentationKind, SourceRecord,
 };
 use medscale_storage::{
-    AuthorityObjectRow, EncryptedVault, FsBlobStore, SqliteMetaStore, SyntheticVault,
+    AuthorityObjectRow, EncryptedVault, FsBlobStore, SourceMeta, SqliteMetaStore, SyntheticVault,
 };
+use serde::Serialize;
 use serde_json::Value;
 
 use super::store::{InMemoryAuthorityStore, StoredObject};
@@ -142,12 +144,15 @@ fn sync_store_to_meta(
     blobs: &impl BlobBackend,
     store: &InMemoryAuthorityStore,
 ) -> Result<(), AuthorityError> {
-    let mut rows = Vec::new();
-    for obj in store.objects_raw().values() {
+    let raw = store.objects_raw();
+    let mut rows = Vec::with_capacity(raw.len());
+    let mut sources = Vec::new();
+    let next_seq = store.next_seq();
+    for obj in raw.values() {
         match obj {
             StoredObject::Source(s) => {
                 blobs.put_bytes(&s.bytes)?;
-                let _ = meta.upsert_source(&medscale_storage::SourceMeta {
+                sources.push(SourceMeta {
                     source_id: s.header.id.clone(),
                     realm_id: s.header.realm_id.clone(),
                     authority_scope_id: s.header.authority_scope_id.clone(),
@@ -163,12 +168,13 @@ fn sync_store_to_meta(
             }
             _ => {}
         }
-        rows.push(to_row(obj, store.next_seq())?);
+        rows.push(to_row(obj, next_seq)?);
     }
-    meta.replace_authority_snapshot(&rows, store.next_seq())
+    meta.replace_authority_snapshot_with_sources(&rows, &sources, next_seq)
         .map_err(|e| AuthorityError::InvalidArgument {
             message: e.to_string(),
         })?;
+    store.mark_clean();
     Ok(())
 }
 
@@ -197,6 +203,7 @@ fn load_store_from_meta(
         let obj = from_row(&row, blobs)?;
         store.insert(obj);
     }
+    store.mark_clean();
     Ok(())
 }
 
@@ -252,38 +259,74 @@ fn estimate_seq(id: &str) -> u64 {
         .unwrap_or(0)
 }
 
+#[derive(Serialize)]
+struct SourceRecordMetaView<'a> {
+    header: &'a ObjectHeader,
+    bytes: &'a [u8],
+    content_digest: &'a DigestSha256,
+    media_type: &'a str,
+    acquired_at: &'a Option<MedicalTime>,
+    provenance_note: &'a Option<String>,
+}
+
+#[derive(Serialize)]
+struct DerivedSourceArtifactMetaView<'a> {
+    header: &'a ObjectHeader,
+    source_id: &'a OpaqueId,
+    transform_id: &'a str,
+    transform_version: &'a str,
+    loss_class: &'a LossClass,
+    representation: &'a RepresentationKind,
+    bytes: &'a [u8],
+    content_digest: &'a DigestSha256,
+    parent_span_map_ref: &'a Option<OpaqueId>,
+}
+
+fn serialize_body<T: Serialize>(value: &T) -> Result<String, AuthorityError> {
+    serde_json::to_string(value).map_err(|e| AuthorityError::InvalidArgument {
+        message: e.to_string(),
+    })
+}
+
 fn to_row(obj: &StoredObject, updated_seq: u64) -> Result<AuthorityObjectRow, AuthorityError> {
-    let (class, realm, scope, id, digest, body) = match obj {
+    let (class, realm, scope, id, digest, body_json) = match obj {
         StoredObject::Source(s) => {
-            let mut v = serde_json::to_value(s).map_err(|e| AuthorityError::InvalidArgument {
-                message: e.to_string(),
-            })?;
-            if let Some(map) = v.as_object_mut() {
-                map.insert("bytes".to_owned(), Value::Array(vec![]));
-            }
+            let meta = SourceRecordMetaView {
+                header: &s.header,
+                bytes: &[],
+                content_digest: &s.content_digest,
+                media_type: &s.media_type,
+                acquired_at: &s.acquired_at,
+                provenance_note: &s.provenance_note,
+            };
             (
                 "source".to_owned(),
                 s.header.realm_id.as_opaque().as_str().to_owned(),
                 s.header.authority_scope_id.as_opaque().as_str().to_owned(),
                 s.header.id.as_str().to_owned(),
                 Some(s.content_digest.to_hex()),
-                v,
+                serialize_body(&meta)?,
             )
         }
         StoredObject::Derived(d) => {
-            let mut v = serde_json::to_value(d).map_err(|e| AuthorityError::InvalidArgument {
-                message: e.to_string(),
-            })?;
-            if let Some(map) = v.as_object_mut() {
-                map.insert("bytes".to_owned(), Value::Array(vec![]));
-            }
+            let meta = DerivedSourceArtifactMetaView {
+                header: &d.header,
+                source_id: &d.source_id,
+                transform_id: &d.transform_id,
+                transform_version: &d.transform_version,
+                loss_class: &d.loss_class,
+                representation: &d.representation,
+                bytes: &[],
+                content_digest: &d.content_digest,
+                parent_span_map_ref: &d.parent_span_map_ref,
+            };
             (
                 "derived".to_owned(),
                 d.header.realm_id.as_opaque().as_str().to_owned(),
                 d.header.authority_scope_id.as_opaque().as_str().to_owned(),
                 d.header.id.as_str().to_owned(),
                 Some(d.content_digest.to_hex()),
-                v,
+                serialize_body(&meta)?,
             )
         }
         StoredObject::Proposal(p) => row_parts("proposal", p)?,
@@ -301,24 +344,20 @@ fn to_row(obj: &StoredObject, updated_seq: u64) -> Result<AuthorityObjectRow, Au
         realm_id: realm,
         authority_scope_id: scope,
         content_digest_hex: digest,
-        body_json: serde_json::to_string(&body).map_err(|e| AuthorityError::InvalidArgument {
-            message: e.to_string(),
-        })?,
+        body_json,
         updated_seq,
     })
 }
 
-type RowParts = (String, String, String, String, Option<String>, Value);
+type RowParts = (String, String, String, String, Option<String>, String);
 
 fn row_parts<T: serde::Serialize + HasHeader>(
     class: &'static str,
     value: &T,
 ) -> Result<RowParts, AuthorityError> {
-    let v = serde_json::to_value(value).map_err(|e| AuthorityError::InvalidArgument {
-        message: e.to_string(),
-    })?;
+    let body_json = serialize_body(value)?;
     let h = value.header_parts();
-    Ok((class.to_owned(), h.0, h.1, h.2, None, v))
+    Ok((class.to_owned(), h.0, h.1, h.2, None, body_json))
 }
 
 trait HasHeader {

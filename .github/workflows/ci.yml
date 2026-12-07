@@ -63,7 +63,7 @@ jobs:
           }
           try {
             Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, (Join-Path $env:USERPROFILE '.cargo'), $env:TEMP, $env:LOCALAPPDATA, $env:RUNNER_TEMP -ErrorAction SilentlyContinue
-            Add-MpPreference -ExclusionProcess 'cargo.exe', 'rustc.exe', 'rust-lld.exe', 'link.exe', 'medscale.exe', 'python.exe', 'python3.exe' -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionProcess 'cargo.exe', 'rustc.exe', 'rust-lld.exe', 'link.exe', 'medscale.exe', 'medscale-desktop.exe', 'python.exe', 'python3.exe' -ErrorAction SilentlyContinue
           } catch {
             Write-Host "Defender exclusion skipped: $_"
           }

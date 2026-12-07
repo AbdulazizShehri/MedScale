@@ -1983,16 +1983,26 @@ impl CoreFacade {
     }
 
     fn persist_open_vault(&self) -> Result<(), AuthorityError> {
-        let store = self.store();
-        if let Some(enc) = self.encrypted().as_mut() {
-            super::durable::sync_store_to_encrypted(enc, &store)?;
-            enc.acknowledge_notice_if_requested();
-            return Ok(());
+        {
+            let mut encrypted = self.encrypted();
+            if let Some(enc) = encrypted.as_mut() {
+                let store = self.store();
+                if !store.is_dirty() && !enc.notice_pending() {
+                    return Ok(());
+                }
+                super::durable::sync_store_to_encrypted(enc, &store)?;
+                enc.acknowledge_notice_if_requested();
+                return Ok(());
+            }
         }
         let vault = self.vault();
         let Some(vault) = vault.as_ref() else {
             return Ok(());
         };
+        let store = self.store();
+        if !store.is_dirty() {
+            return Ok(());
+        }
         super::durable::sync_store_to_vault(vault, &store)
     }
 

@@ -14,6 +14,11 @@ name: desktop-e2e
 on:
   push:
     branches: ["e2e/**", main]
+    paths:
+      - apps/desktop-tauri/**
+      - scripts/e2e/**
+      - crates/**
+      - .github/workflows/desktop-e2e.yml
   pull_request:
     paths:
       - apps/desktop-tauri/**
@@ -34,6 +39,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 75
     env:
+      CARGO_INCREMENTAL: "0"
       CARGO_BUILD_JOBS: "2"
       # Build-time opt-in: this E2E binary exposes WebView2 debug port; NEVER package it.
       MEDSCALE_E2E_WEBDRIVER_CI: "1"
@@ -53,6 +59,8 @@ jobs:
         with:
           workspaces: apps/desktop-tauri/src-tauri -> target
           key: desktop-e2e
+          cache-all-crates: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build the frontend
         working-directory: apps/desktop-tauri
         run: |
@@ -125,6 +133,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 90
     env:
+      CARGO_INCREMENTAL: "0"
       CARGO_BUILD_JOBS: "2"
       MEDSCALE_E2E_WEBDRIVER_CI: "1"
     steps:
@@ -143,6 +152,8 @@ jobs:
         with:
           workspaces: apps/desktop-tauri/src-tauri -> target
           key: desktop-e2e-linux
+          cache-all-crates: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Linux system libraries, WebKitWebDriver and Xvfb
         run: |
           sudo apt-get update
@@ -175,6 +186,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 90
     env:
+      CARGO_INCREMENTAL: "0"
       CARGO_BUILD_JOBS: "3"
       MEDSCALE_E2E_WEBDRIVER_CI: "1"
     steps:
@@ -193,6 +205,8 @@ jobs:
         with:
           workspaces: apps/desktop-tauri/src-tauri -> target
           key: desktop-e2e-macos
+          cache-all-crates: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Test-only WebDriver instrumentation (this runner's checkout only)
         run: python3 scripts/ci/macos-webdriver-instrument.py
       - name: Build the frontend

@@ -16,7 +16,7 @@ use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-const DEFAULT_TIMELINE_EVENTS: usize = 1_000;
+const DEFAULT_TIMELINE_EVENTS: usize = 64;
 const DEFAULT_FHIR_BYTES: usize = 128 * 1024;
 const DEFAULT_WARMUP: usize = 1;
 const DEFAULT_RUNS: usize = 3;

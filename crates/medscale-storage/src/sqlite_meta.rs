@@ -407,16 +407,13 @@ impl SqliteMetaStore {
                 journal.started_version.unwrap_or(0),
             ));
         }
-        if journal.finished_version < 1 {
-            self.conn.execute(
+        if journal.finished_version == 0 {
+            let tx = self.conn.unchecked_transaction()?;
+            tx.execute(
                 "INSERT OR REPLACE INTO migration_journal(version, state) VALUES (1, 'finished')",
                 [],
             )?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 2 {
-            self.begin_migration(2)?;
-            self.conn.execute_batch(
+            tx.execute_batch(
                 r"
                 CREATE TABLE IF NOT EXISTS authority_objects (
                   object_id TEXT PRIMARY KEY,
@@ -436,127 +433,114 @@ impl SqliteMetaStore {
                 INSERT OR IGNORE INTO store_state(key, value) VALUES ('next_seq', '0');
                 ",
             )?;
-            self.finish_migration(2)?;
+            let version_ddls: &[(u32, &str)] = &[
+                (3, crate::project_graph::V3_DDL),
+                (4, crate::data_sources::V4_DDL),
+                (5, crate::collaboration::V5_DDL),
+                (6, crate::medagent::V6_DDL),
+                (7, crate::model_fleet::V7_DDL),
+                (8, crate::privacy_gate::V8_DDL),
+                (9, crate::browse::V9_DDL),
+                (10, crate::audio::V10_DDL),
+                (11, crate::analytics::V11_DDL),
+                (12, crate::knowledge::V12_DDL),
+                (13, crate::hub::V13_DDL),
+                (14, crate::compute::V14_DDL),
+                (15, crate::r_workspace::V15_DDL),
+                (16, crate::extensions::V16_DDL),
+                (17, crate::huddles::V17_DDL),
+                (18, crate::research_packs::V18_DDL),
+                (19, crate::institutional::V19_DDL),
+                (20, crate::federation::V20_DDL),
+                (21, crate::audio::V21_DDL),
+                (22, crate::privacy_gate::V22_DDL),
+            ];
+            tx.execute(
+                "INSERT OR REPLACE INTO migration_journal(version, state) VALUES (2, 'finished')",
+                [],
+            )?;
+            for (version, ddl) in version_ddls {
+                tx.execute_batch(ddl)?;
+                tx.execute(
+                    "INSERT OR REPLACE INTO migration_journal(version, state) VALUES (?1, 'finished')",
+                    params![version],
+                )?;
+            }
+            tx.execute_batch(AUDIT_CHAIN_DDL)?;
+            tx.commit()?;
+            return Ok(());
         }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 3 {
-            self.begin_migration(3)?;
-            self.conn.execute_batch(crate::project_graph::V3_DDL)?;
-            self.finish_migration(3)?;
+        let mut finished = journal.finished_version;
+        if finished < 2 {
+            let tx = self.conn.unchecked_transaction()?;
+            tx.execute(
+                "INSERT OR REPLACE INTO migration_journal(version, state) VALUES (2, 'started')",
+                [],
+            )?;
+            tx.execute_batch(
+                r"
+                CREATE TABLE IF NOT EXISTS authority_objects (
+                  object_id TEXT PRIMARY KEY,
+                  object_class TEXT NOT NULL,
+                  realm_id TEXT NOT NULL,
+                  authority_scope_id TEXT NOT NULL,
+                  body_json TEXT NOT NULL,
+                  content_digest_hex TEXT,
+                  updated_seq INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_authority_objects_scope_class
+                  ON authority_objects(authority_scope_id, object_class);
+                CREATE TABLE IF NOT EXISTS store_state (
+                  key TEXT PRIMARY KEY,
+                  value TEXT NOT NULL
+                );
+                INSERT OR IGNORE INTO store_state(key, value) VALUES ('next_seq', '0');
+                ",
+            )?;
+            tx.execute(
+                "INSERT OR REPLACE INTO migration_journal(version, state) VALUES (2, 'finished')",
+                [],
+            )?;
+            tx.commit()?;
+            finished = 2;
         }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 4 {
-            self.begin_migration(4)?;
-            self.conn.execute_batch(crate::data_sources::V4_DDL)?;
-            self.finish_migration(4)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 5 {
-            self.begin_migration(5)?;
-            self.conn.execute_batch(crate::collaboration::V5_DDL)?;
-            self.finish_migration(5)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 6 {
-            self.begin_migration(6)?;
-            self.conn.execute_batch(crate::medagent::V6_DDL)?;
-            self.finish_migration(6)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 7 {
-            self.begin_migration(7)?;
-            self.conn.execute_batch(crate::model_fleet::V7_DDL)?;
-            self.finish_migration(7)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 8 {
-            self.begin_migration(8)?;
-            self.conn.execute_batch(crate::privacy_gate::V8_DDL)?;
-            self.finish_migration(8)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 9 {
-            self.begin_migration(9)?;
-            self.conn.execute_batch(crate::browse::V9_DDL)?;
-            self.finish_migration(9)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 10 {
-            self.begin_migration(10)?;
-            self.conn.execute_batch(crate::audio::V10_DDL)?;
-            self.finish_migration(10)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 11 {
-            self.begin_migration(11)?;
-            self.conn.execute_batch(crate::analytics::V11_DDL)?;
-            self.finish_migration(11)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 12 {
-            self.begin_migration(12)?;
-            self.conn.execute_batch(crate::knowledge::V12_DDL)?;
-            self.finish_migration(12)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 13 {
-            self.begin_migration(13)?;
-            self.conn.execute_batch(crate::hub::V13_DDL)?;
-            self.finish_migration(13)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 14 {
-            self.begin_migration(14)?;
-            self.conn.execute_batch(crate::compute::V14_DDL)?;
-            self.finish_migration(14)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 15 {
-            self.begin_migration(15)?;
-            self.conn.execute_batch(crate::r_workspace::V15_DDL)?;
-            self.finish_migration(15)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 16 {
-            self.begin_migration(16)?;
-            self.conn.execute_batch(crate::extensions::V16_DDL)?;
-            self.finish_migration(16)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 17 {
-            self.begin_migration(17)?;
-            self.conn.execute_batch(crate::huddles::V17_DDL)?;
-            self.finish_migration(17)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 18 {
-            self.begin_migration(18)?;
-            self.conn.execute_batch(crate::research_packs::V18_DDL)?;
-            self.finish_migration(18)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 19 {
-            self.begin_migration(19)?;
-            self.conn.execute_batch(crate::institutional::V19_DDL)?;
-            self.finish_migration(19)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 20 {
-            self.begin_migration(20)?;
-            self.conn.execute_batch(crate::federation::V20_DDL)?;
-            self.finish_migration(20)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 21 {
-            self.begin_migration(21)?;
-            self.conn.execute_batch(crate::audio::V21_DDL)?;
-            self.finish_migration(21)?;
-        }
-        let journal = self.migration_journal()?;
-        if journal.finished_version < 22 {
-            self.begin_migration(22)?;
-            self.conn.execute_batch(crate::privacy_gate::V22_DDL)?;
-            self.finish_migration(22)?;
+        let incremental_ddls: &[(u32, &str)] = &[
+            (3, crate::project_graph::V3_DDL),
+            (4, crate::data_sources::V4_DDL),
+            (5, crate::collaboration::V5_DDL),
+            (6, crate::medagent::V6_DDL),
+            (7, crate::model_fleet::V7_DDL),
+            (8, crate::privacy_gate::V8_DDL),
+            (9, crate::browse::V9_DDL),
+            (10, crate::audio::V10_DDL),
+            (11, crate::analytics::V11_DDL),
+            (12, crate::knowledge::V12_DDL),
+            (13, crate::hub::V13_DDL),
+            (14, crate::compute::V14_DDL),
+            (15, crate::r_workspace::V15_DDL),
+            (16, crate::extensions::V16_DDL),
+            (17, crate::huddles::V17_DDL),
+            (18, crate::research_packs::V18_DDL),
+            (19, crate::institutional::V19_DDL),
+            (20, crate::federation::V20_DDL),
+            (21, crate::audio::V21_DDL),
+            (22, crate::privacy_gate::V22_DDL),
+        ];
+        for (version, ddl) in incremental_ddls {
+            if finished < *version {
+                let tx = self.conn.unchecked_transaction()?;
+                tx.execute(
+                    "INSERT OR REPLACE INTO migration_journal(version, state) VALUES (?1, 'started')",
+                    params![version],
+                )?;
+                tx.execute_batch(ddl)?;
+                tx.execute(
+                    "INSERT OR REPLACE INTO migration_journal(version, state) VALUES (?1, 'finished')",
+                    params![version],
+                )?;
+                tx.commit()?;
+                finished = *version;
+            }
         }
         self.conn.execute_batch(AUDIT_CHAIN_DDL)?;
         Ok(())
@@ -1227,7 +1211,52 @@ impl SqliteMetaStore {
         objects: &[AuthorityObjectRow],
         next_seq: u64,
     ) -> Result<(), MetaError> {
+        self.replace_authority_snapshot_with_sources(objects, &[], next_seq)
+    }
+
+    /// Replace all authority objects, optional source metadata rows, and next_seq
+    /// in one atomic transaction.
+    pub fn replace_authority_snapshot_with_sources(
+        &self,
+        objects: &[AuthorityObjectRow],
+        sources: &[SourceMeta],
+        next_seq: u64,
+    ) -> Result<(), MetaError> {
         let tx = self.conn.unchecked_transaction()?;
+        if !sources.is_empty() {
+            let mut upsert_stmt = tx.prepare_cached(
+                "INSERT INTO sources(source_id, realm_id, authority_scope_id, digest_hex, byte_length, media_type, visible, resource_type)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                 ON CONFLICT(source_id) DO UPDATE SET
+                   realm_id=excluded.realm_id,
+                   authority_scope_id=excluded.authority_scope_id,
+                   digest_hex=excluded.digest_hex,
+                   byte_length=excluded.byte_length,
+                   media_type=excluded.media_type,
+                   visible=excluded.visible,
+                   resource_type=excluded.resource_type",
+            )?;
+            for meta in sources {
+                match upsert_stmt.execute(params![
+                    meta.source_id.as_str(),
+                    meta.realm_id.as_opaque().as_str(),
+                    meta.authority_scope_id.as_opaque().as_str(),
+                    hex_digest(&meta.digest),
+                    meta.byte_length as i64,
+                    meta.media_type,
+                    i64::from(meta.visible),
+                    meta.resource_type,
+                ]) {
+                    Ok(_) => {}
+                    // Preserve original best-effort source index behavior when
+                    // distinct authority sources share identical content digests
+                    // in the same scope (UNIQUE(authority_scope_id, digest_hex)).
+                    Err(rusqlite::Error::SqliteFailure(err, _))
+                        if err.code == rusqlite::ErrorCode::ConstraintViolation => {}
+                    Err(err) => return Err(err.into()),
+                }
+            }
+        }
         // B4: in the same transaction, so a record and its chain entry are
         // written together or not at all.
         tx.execute_batch(AUDIT_CHAIN_DDL)?;
@@ -1244,20 +1273,24 @@ impl SqliteMetaStore {
                 appended.push((id.clone(), AUDIT_REMOVED.to_owned()));
             }
         }
-        for (id, digest) in appended {
-            let hash = audit_chain_hash(&prev, &id, &digest);
-            tx.execute(
+        if !appended.is_empty() {
+            let mut chain_stmt = tx.prepare_cached(
                 "INSERT INTO audit_chain(object_id, body_digest_hex, prev_hash, entry_hash) VALUES (?1, ?2, ?3, ?4)",
-                params![id, digest, prev, hash],
             )?;
-            prev = hash;
+            for (id, digest) in appended {
+                let hash = audit_chain_hash(&prev, &id, &digest);
+                chain_stmt.execute(params![id, digest, prev, hash])?;
+                prev = hash;
+            }
         }
         tx.execute("DELETE FROM authority_objects", [])?;
-        for obj in objects {
-            tx.execute(
+        {
+            let mut insert_stmt = tx.prepare_cached(
                 "INSERT INTO authority_objects(object_id, object_class, realm_id, authority_scope_id, body_json, content_digest_hex, updated_seq)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                params![
+            )?;
+            for obj in objects {
+                insert_stmt.execute(params![
                     obj.object_id,
                     obj.object_class,
                     obj.realm_id,
@@ -1265,8 +1298,8 @@ impl SqliteMetaStore {
                     obj.body_json,
                     obj.content_digest_hex,
                     obj.updated_seq as i64,
-                ],
-            )?;
+                ])?;
+            }
         }
         tx.execute(
             "INSERT OR REPLACE INTO store_state(key, value) VALUES ('next_seq', ?1)",
