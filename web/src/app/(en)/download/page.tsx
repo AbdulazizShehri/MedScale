@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DownloadCenter } from "@/components/DownloadCenter";
+import { publicRelease } from "@/lib/release";
 import { pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta(
@@ -10,6 +11,12 @@ export const metadata = pageMeta(
 );
 
 export default function DownloadPage() {
+  let stageHeading = "Get MedScale.";
+  if (publicRelease) {
+    stageHeading = publicRelease.version.includes("-beta.")
+      ? `Get MedScale Beta (${publicRelease.tag}).`
+      : `Get MedScale ${publicRelease.tag}.`;
+  }
   return (
     <main id="main">
       <section className="page-hero">
@@ -19,8 +26,8 @@ export default function DownloadPage() {
             <span aria-hidden="true">/</span>
             <span>Download</span>
           </div>
-          <span className="eyebrow">Verified Release Distribution · Free & Local-First</span>
-          <h1 className="display display-sub">Get MedScale Beta.</h1>
+          <span className="eyebrow">Verified Release Distribution · Free &amp; Local-First</span>
+          <h1 className="display display-sub">{stageHeading}</h1>
           <p className="lede" style={{ marginBlockStart: "14px" }}>
             Download directly from immutable release builds. Zero accounts, zero app stores, zero third-party installers,
             and every archive includes matching SHA-256 verification and CycloneDX SBOM files.

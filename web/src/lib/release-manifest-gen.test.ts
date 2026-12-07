@@ -99,6 +99,34 @@ test("activate-release dry-run keeps manifest inactive and --apply rolls back on
     assert.equal(fs.readFileSync(path.join(webDir, "src/lib/release-manifest.json"), "utf8"), initialManifest);
     assert.equal(fs.readFileSync(path.join(webDir, "src/lib/release.ts"), "utf8"), initialReleaseTs);
 
+    const trackingIssue = "https://github.com/AbdulazizShehri/MedScale/issues/566";
+    const issueLogs: string[] = [];
+    const dryIssue = await runActivateRelease([invFile, "v0.1.0-beta.1", trackingIssue], { webRoot: webDir, log: (m: string) => issueLogs.push(m) });
+    assert.equal(dryIssue.applied, false);
+    assert.equal(dryIssue.platformCount, 13);
+    assert.ok(issueLogs.some((m) => m.includes("DRY_RUN_PLACEHOLDER_APPROVAL") && m.includes(trackingIssue)));
+
+    await assert.rejects(
+      () => runActivateRelease([invFile, "v0.1.0-beta.1", trackingIssue, "--apply"], { webRoot: webDir }),
+      /requires a real unedited founder approval comment URL/,
+    );
+    await assert.rejects(
+      () => runActivateRelease([invFile, "v0.1.0-beta.1", `${trackingIssue}#issuecomment-0`, "--apply"], { webRoot: webDir }),
+      /requires a real unedited founder approval comment URL/,
+    );
+
+    const stableInv: Inventory = {
+      ...RC,
+      version: "0.1.0",
+      artifacts: RC.artifacts.map((art) => ({
+        ...art,
+        name: art.name.replace("0.1.0-beta.1", "0.1.0"),
+      })),
+    };
+    const stableManifest = checkedManifest(stableInv, { tag: "v0.1.0", founderApproval: APPROVAL });
+    assert.match(stableManifest.release.notes[0], /^Unsigned release:/);
+    assert.equal(Object.keys(stableManifest.release.platforms).length, 13);
+
     await assert.rejects(
       () =>
         runActivateRelease([invFile, "v0.1.0-beta.1", APPROVAL, "--apply"], {

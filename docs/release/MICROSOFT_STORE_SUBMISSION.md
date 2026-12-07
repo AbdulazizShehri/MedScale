@@ -14,6 +14,7 @@
 | Store visual tiles | [`packaging/windows-msix/assets/`](../../packaging/windows-msix/assets/) | Ready (`StoreLogo.png` 50x50, `Square44x44Logo.png` 44x44, `Square150x150Logo.png` 150x150, `Wide310x150Logo.png` 310x150) |
 | Offline staging & pack CLI | [`scripts/prepare_msix_layout.py`](../../scripts/prepare_msix_layout.py) | Ready (default `--icons-dir`, Windows SDK `MakeAppx.exe` auto-discovery, input/XML validation) |
 | Unsigned `v0.1.0-beta.1` pack proof | `MedScale_0.1.0.0_x64.msix` (`23,506,205` B, SHA-256 `d34e13e8b968693a4226bc2c99639c27fdaf00b92a774b463468526b913c4d82` from published `MedScale_0.1.0_x64-portable.zip` `MedScale.exe`) | Verified locally (`signed: false`, `store_published: false`) |
+| Unsigned `v0.1.0` RC pack proof | `MedScale_0.1.65535.0_x64.msix` (`24,077,217` B, SHA-256 `c484a029d79245033853c86475b4bd2c61751c50b205fcb55da88b8853a0ec6a` from qualified `0.1.0` run `47714486421` `MedScale.exe` SHA-256 `f48f6ba1773cc22388b1965f044fb0d68b19b718ba5bb2ac821496d90520d04c`) | Verified locally (`signed: false`, `store_published: false`, monotonic quad `0.1.65535.0`) |
 | Ephemeral runner package-identity CI | [`.github/workflows/windows-msix-qualification.yml`](../../.github/workflows/windows-msix-qualification.yml) & [`scripts/qualify_msix_package_identity.ps1`](../../scripts/qualify_msix_package_identity.ps1) | Ready (disposable runner test using throwaway self-signed cert; never uploads signed `.msix` or runs locally) |
 
 ---
@@ -40,13 +41,13 @@ Microsoft Partner Center reviews require explicit written justification for `res
 2. **Reserve app name & inspect exact identity attributes:**
    - Reserve `MedScale`.
    - Copy the Partner Center-assigned **Package/Identity/Name** (e.g., `<PublisherPrefix>.MedScale`) and **Package/Identity/Publisher** (`CN=...` GUID assigned by Partner Center). Never guess either field.
-3. **Stage and pack the exact Partner Center MSIX from the published `v0.1.0-beta.1` binary:**
+3. **Stage and pack the exact Partner Center MSIX (`0.1.65535.0` once `v0.1.0` is published, or `0.1.0.0` for `v0.1.0-beta.1`):**
    ```powershell
    Expand-Archive MedScale_0.1.0_x64-portable.zip -DestinationPath .\msix-input
    python scripts/prepare_msix_layout.py `
      --exe .\msix-input\MedScale.exe `
      --out-dir .\msix-partner-stage\layout `
-     --version 0.1.0.0 `
+     --version 0.1.65535.0 `
      --arch x64 `
      --identity-name "<PARTNER_CENTER_IDENTITY_NAME>" `
      --publisher "<PARTNER_CENTER_PUBLISHER_CN>" `
@@ -54,9 +55,9 @@ Microsoft Partner Center reviews require explicit written justification for `res
      --pack
    ```
 4. **Complete Store declarations truthfully (mandatory boundaries):**
-   - **Privacy Policy URL:** `https://medscale.si/download/` (note: MedScale is local-first with zero telemetry/account collection and no unsolicited network connections).
-   - **Medical / Clinical Disclaimer:** Explicitly state that `MedScale 0.1.0-beta.1` is a public engineering beta for synthetic workspaces and licensed non-patient audio only; **it is not a medical device, is not clinically validated, and is not authorized for real patient records (`REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`, `CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`)**.
-   - **Screenshot assets:** Use verified dark/light `1440×900` desktop screenshots captured from the installed candidate (`0` placeholder claims).
+   - **Privacy Policy URL:** `https://medscale.si/security/` (and `https://medscale.si/download/` — note: MedScale is local-first with zero telemetry/account collection and no unsolicited network connections).
+   - **Medical / Clinical Disclaimer:** Explicitly state that `MedScale` (`v0.1.0-beta.1` live / `v0.1.0` candidate) is for synthetic workspaces and opted-in licensed non-patient audio only; **it is not a medical device, is not clinically validated, and is not authorized for real patient records (`REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`, `CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`)**.
+   - **Screenshot assets:** Use verified dark/light `1440×900` desktop screenshots from [`web/public/shots/`](../../web/public/shots/) or the `release-candidate.yml` `installed-journey-windows/screens/` captures (`0` placeholder claims).
 5. **Submit unsigned MSIX for Microsoft certification & countersigning:**
    - Microsoft Store certifies the `.msix`, countersigns it with Microsoft's Store certificate, and distributes it cleanly to Windows 11 Smart App Control systems.
    - Only **after** the Store listing is certified and published (and independently tested on a clean Windows 11 machine with Smart App Control active), add a Store badge link on `medscale.si/download/`.

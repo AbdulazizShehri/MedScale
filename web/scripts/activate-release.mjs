@@ -20,6 +20,7 @@ import { checkedManifest } from "../src/lib/release-manifest-gen.ts";
 import { verifyPlatformAssets, verifyReleaseRecords } from "../src/lib/release-verify.ts";
 
 const GATE_RE = /export const QUALIFIED_RELEASE_TAGS: readonly string\[\] = \[([^\]]*)\];/;
+const TRACKING_ISSUE_RE = /^https:\/\/github\.com\/AbdulazizShehri\/MedScale\/(issues|pull)\/\d+$/;
 
 export async function runActivateRelease(
   argv,
@@ -34,13 +35,24 @@ export async function runActivateRelease(
     );
   }
 
+  const isBareTrackingIssue = TRACKING_ISSUE_RE.test(founderApproval);
+  const isSigningBareTrackingIssue = typeof signingDecision === "string" && TRACKING_ISSUE_RE.test(signingDecision);
+  const isPlaceholderComment = founderApproval.endsWith("#issuecomment-0") || (typeof signingDecision === "string" && signingDecision.endsWith("#issuecomment-0"));
+  if (apply && (isBareTrackingIssue || isSigningBareTrackingIssue || isPlaceholderComment)) {
+    throw new Error("--apply requires a real unedited founder approval comment URL (#issuecomment-<ID>)");
+  }
+  const effectiveApproval = !apply && isBareTrackingIssue ? `${founderApproval}#issuecomment-0` : founderApproval;
+  const effectiveSigningDecision = !apply && isSigningBareTrackingIssue
+    ? `${signingDecision}#issuecomment-0`
+    : signingDecision;
+
   const webRoot = path.resolve(options.webRoot ?? process.cwd());
   const log = options.log ?? console.log;
   const manifestPath = path.join(webRoot, "src/lib/release-manifest.json");
   const releaseTsPath = path.join(webRoot, "src/lib/release.ts");
 
   const inventory = JSON.parse(fs.readFileSync(path.resolve(inventoryPath), "utf8"));
-  const manifest = checkedManifest(inventory, { tag, founderApproval, signingDecision });
+  const manifest = checkedManifest(inventory, { tag, founderApproval: effectiveApproval, signingDecision: effectiveSigningDecision });
   const platformKeys = Object.keys(manifest.release.platforms);
 
   if (!apply) {
@@ -48,6 +60,9 @@ export async function runActivateRelease(
     const currentReleaseTs = fs.readFileSync(releaseTsPath, "utf8");
     const gateMatch = GATE_RE.exec(currentReleaseTs);
     const activeTags = gateMatch ? gateMatch[1].split(",").map((t) => t.trim()).filter(Boolean) : [];
+    if (isBareTrackingIssue || isPlaceholderComment) {
+      log(`DRY_RUN_PLACEHOLDER_APPROVAL: validated manifest shape against tracking issue ${founderApproval}; online founder comment verification runs only with --apply and a real #issuecomment-<ID> URL.`);
+    }
     log(`DRY_RUN_OK tag=${tag} source_sha=${manifest.release.sourceSha} platforms=${platformKeys.length} active_manifest_release=${String(currentManifest.release)} qualified_tags=${JSON.stringify(activeTags)}`);
     log("No files modified. After founder publishes immutable GitHub Release and posts APPROVE/SIGNING comment, run with --apply.");
     return { applied: false, rolledBack: false, platformCount: platformKeys.length, manifest };

@@ -243,7 +243,10 @@ export function validateRelease(raw: unknown, qualifiedTags: readonly string[] =
 /** The reviewed release built into this site, if any part of it is valid. */
 export const publicRelease: PublicRelease | undefined = validateRelease(manifest).release;
 /** What to call the product today. */
-export const productStage = publicRelease ? "Beta" : "Engineering preview";
+export const productStage = (() => {
+  if (!publicRelease) return "Engineering preview";
+  return publicRelease.version.includes("-beta.") ? "Beta" : "Release";
+})();
 
 /** The main desktop download for a platform: the installer, the Apple silicon DMG, or the x64 .deb. */
 export function installerFor(release: PublicRelease | undefined, platform: Platform): PlatformRelease | undefined {

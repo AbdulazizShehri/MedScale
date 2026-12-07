@@ -46,7 +46,21 @@ export default function ArabicChangelogPage() {
       </section>
 
       <section className="sec">
-        <div className="shell">
+        <div className="shell stack" style={{ gap: "18px" }}>
+          <div className="surface-card" style={{ gap: "14px", borderColor: "var(--line-strong)" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+              <span className="pill pill-orange mono"><bdi dir="ltr">v0.1.0 · Draft 471725312</bdi> · بانتظار اعتماد المؤسس <bdi dir="ltr">#566</bdi></span>
+              <a href={`${github}/issues/566`} target="_blank" rel="noopener noreferrer" className="text-link">
+                مذكرة اعتماد الإصدار #566
+              </a>
+            </div>
+            <h2 className="h2">مرشح الإصدار <bdi dir="ltr">MedScale v0.1.0</bdi> (مسودة مؤهلة غير منشورة)</h2>
+            <ul className="factList">
+              <li>مؤهل من <code className="mono-inline" data-ltr="true">main@03526a25d93506eb38c52823ee1cf19bb59cbb9e</code> عبر مسار التحقق <a href={`${github}/actions/runs/47714486421`} target="_blank" rel="noopener noreferrer" className="text-link"><bdi dir="ltr">47714486421</bdi></a> (نجاح <code className="mono-inline" data-ltr="true">15/15</code> وظيفة، ورحلة التثبيت الكاملة على <bdi dir="ltr">Windows</bdi> <code className="mono-inline" data-ltr="true">26/26</code> مع وضع <bdi dir="ltr">InPrivate</bdi> النشط <code className="mono-inline" data-ltr="true">7/7</code> وصفر آثار على القرص).</li>
+              <li>اجتاز فحص <bdi dir="ltr">ClamAV 1.5.4</bdi> (<code className="mono-inline" data-ltr="true">0</code> إصابات عبر <code className="mono-inline" data-ltr="true">34</code> ملفاً) وإثبات <bdi dir="ltr">SLSA v1</bdi> لـ <code className="mono-inline" data-ltr="true">34/34</code> ملفاً (<a href={`${github}/attestations/77264890`} target="_blank" rel="noopener noreferrer" className="text-link"><bdi dir="ltr">attestations/77264890</bdi></a>)، وتبقى جميع الأصول الـ <code className="mono-inline" data-ltr="true">35</code> مسودة غير منشورة ريثما يصدر تعليق اعتماد المؤسس على القضية <bdi dir="ltr">#566</bdi>.</li>
+            </ul>
+          </div>
+
           <div className="surface-card" style={{ gap: "14px" }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
               <span className="pill pill-blue mono" data-ltr="true">v0.1.0-beta.1 · Release ID 464747000</span>

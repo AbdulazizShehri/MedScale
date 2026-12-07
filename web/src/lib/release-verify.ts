@@ -172,6 +172,11 @@ export async function verifyReleaseRecords(release: PublicRelease, fetcher: Fetc
   });
   await attempt("founder approval", async () => {
     const body = await founderComment(release.founderApproval);
+    // Grandfathered beta v0.1.0-beta.1 pre-dated the explicit RELEASE line; every subsequent
+    // release binds the exact tag and source SHA alongside the 13 APPROVE hashes.
+    if (release.tag !== "v0.1.0-beta.1" && !hasLine(body, `RELEASE ${release.tag} ${release.sourceSha}`)) {
+      errors.push(`founder approval doesn't have the line "RELEASE ${release.tag} ${release.sourceSha}"`);
+    }
     for (const [key, p] of Object.entries(release.platforms)) {
       if (!hasLine(body, `APPROVE ${p.sha256}`)) errors.push(`founder approval doesn't have the line "APPROVE <${key} installer SHA-256>"`);
     }

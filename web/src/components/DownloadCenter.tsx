@@ -70,19 +70,23 @@ function signingNoteAr(signing: SigningState, group: DownloadGroup, key?: Instal
 }
 
 function ShaCopy({ sha, label, itemLabel, isAr }: { sha: string; label?: string; itemLabel?: string; isAr: boolean }) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   async function copy() {
     try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(sha);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
+      setStatus("copied");
+      setTimeout(() => setStatus("idle"), 1600);
     } catch {
-      setCopied(false);
+      setStatus("failed");
+      setTimeout(() => setStatus("idle"), 2600);
     }
   }
-  const copyIdle = isAr ? "نسخ SHA-256" : "Copy SHA-256";
-  const copyDone = isAr ? "تم النسخ" : "Copied";
-  const copyText = copied ? copyDone : copyIdle;
+  const copyText = {
+    idle: isAr ? "نسخ SHA-256" : "Copy SHA-256",
+    copied: isAr ? "تم النسخ" : "Copied",
+    failed: isAr ? "تعذر النسخ — حدّد البصمة" : "Copy unavailable — select hash",
+  }[status];
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
       <code className="mono" style={{ fontSize: "0.74rem", wordBreak: "break-all", color: "var(--ink-2)" }} data-ltr="true">
@@ -108,7 +112,7 @@ function ShaCopy({ sha, label, itemLabel, isAr }: { sha: string; label?: string;
           flexShrink: 0,
         }}
       >
-        {copied ? <Check size={13} /> : <CopyIcon size={13} />}
+        {status === "copied" ? <Check size={13} /> : <CopyIcon size={13} />}
         <span>{copyText}</span>
       </button>
     </div>
@@ -393,16 +397,16 @@ export function DownloadCenter({ locale = "en" }: { locale?: "en" | "ar" }) {
         <div className="surface-card">
           <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
             <Lock size={16} />
-            <h3 className="h3">{isAr ? "التحقق من البصمة وتشغيل البناء التجريبي" : "Verify SHA-256 & run unsigned beta installers"}</h3>
+            <h3 className="h3">{isAr ? "التحقق من البصمة وإثبات البناء SLSA" : "Verify SHA-256 & SLSA build provenance"}</h3>
           </div>
           <p className="body">
             {isAr
-              ? "مبنيات المرحلة التجريبية الهندسية لا تحمل شهادة تجارية مدفوعة بعد (كما توضح بوابات الإصدار العلنية). تحقق من البصمة دائماً قبل التشغيل."
-              : "Engineering Beta binaries use ad-hoc macOS signing and unsigned Windows/Linux packaging while commercial Store/EV signing gates stay open cleanly. Always check the SHA-256 first."}
+              ? "تحقق دائماً من بصمة SHA-256 أو شهادة SLSA v1 قبل التشغيل. تبقى بوابات التوقيع التجاري مفتوحة بصراحة دون شهادات مدفوعة."
+              : "Always verify the SHA-256 digest or GitHub SLSA v1 provenance before running unsigned Windows/Linux or ad-hoc macOS packages."}
           </p>
           <div className={styles.codeBox}>
             <pre className={styles.codeBody} data-ltr="true">
-              <code>{`# Windows (PowerShell)\nGet-FileHash .\\MedScale_0.1.0_x64-setup.exe -Algorithm SHA256\n\n# macOS / Linux\nsha256sum -c SHA256SUMS`}</code>
+              <code>{`# Windows (PowerShell)\nGet-FileHash .\\${primary?.file.fileName ?? "MedScale_0.1.0_x64-setup.exe"} -Algorithm SHA256\n\n# macOS / Linux + GitHub SLSA provenance\nsha256sum -c SHA256SUMS\ngh attestation verify ${primary?.file.fileName ?? "MedScale_0.1.0_x64-setup.exe"} -R AbdulazizShehri/MedScale`}</code>
             </pre>
           </div>
         </div>
@@ -434,6 +438,41 @@ export function DownloadCenter({ locale = "en" }: { locale?: "en" | "ar" }) {
             </a>
           </p>
         </div>
+      </div>
+
+      {/* Download Error Handling & Fallback */}
+      <div className="notice">
+        <strong>
+          {isAr ? "استكشاف أخطاء التنزيل والتشغيل الأول" : "Download recovery & first-launch troubleshooting"}
+        </strong>
+        <span>
+          {isAr ? (
+            <>
+              إذا انقطع التنزيل أو لم تطابق بصمة SHA-256 الملف الموثق، احذف الملف الجزئي وأعد التنزيل مباشرةً من{" "}
+              <a href={`https://github.com/AbdulazizShehri/MedScale/releases/tag/${rel.tag}`} target="_blank" rel="noopener noreferrer" className="text-link">
+                صفحة الإصدار <bdi dir="ltr">{rel.tag}</bdi> على GitHub
+              </a>
+              . في حال منع Smart App Control تشغيل المثبّت غير الموقّع أو استمرار فشل التحقق، راجع{" "}
+              <a href={docs.issues} target="_blank" rel="noopener noreferrer" className="text-link">
+                الإبلاغ عن مشكلة
+              </a>
+              .
+            </>
+          ) : (
+            <>
+              If a download stalls or its SHA-256 digest does not match this table, discard the partial file and re-fetch directly from{" "}
+              <a href={`https://github.com/AbdulazizShehri/MedScale/releases/tag/${rel.tag}`} target="_blank" rel="noopener noreferrer" className="text-link">
+                GitHub Release {rel.tag}
+              </a>
+              . Windows 11 Smart App Control blocks unsigned installers (do not disable OS protections); macOS requires{" "}
+              <strong>System Settings &rarr; Privacy &amp; Security &rarr; Open Anyway</strong> once. For broken assets or hash mismatches,{" "}
+              <a href={docs.issues} target="_blank" rel="noopener noreferrer" className="text-link">
+                open an issue
+              </a>
+              .
+            </>
+          )}
+        </span>
       </div>
     </div>
   );

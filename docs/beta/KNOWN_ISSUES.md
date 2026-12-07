@@ -1,30 +1,31 @@
-# MedScale Beta: known issues
+# MedScale Beta & `v0.1.0` Release Candidate: known issues
 
-This list reflects the `0.1.0-beta.1` release candidate ([RELEASE_CANDIDATE_0.1.0-beta.1.md](../release/RELEASE_CANDIDATE_0.1.0-beta.1.md), built from `main@80c67d2d` in run `45916049004`, artifact `15164819520`) incorporating all engineering fixes merged on `main` through PR `#532`.
+This list reflects both the **published immutable engineering beta** [`v0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1) (`id: 464747000`, tag commit `3341ddb9f9d0ce15d6cee1326dd3ad2dabd8105d`, CI run [`46553394643`](https://github.com/AbdulazizShehri/MedScale/actions/runs/46553394643), live on [`https://medscale.si/download/`](https://medscale.si/download/)) and the **qualified unpublished `v0.1.0` draft candidate** (Draft ID `471725312`, CI run [`47714486421`](https://github.com/AbdulazizShehri/MedScale/actions/runs/47714486421) from `main@03526a25d93506eb38c52823ee1cf19bb59cbb9e`, awaiting explicit founder authorization on [#566](https://github.com/AbdulazizShehri/MedScale/issues/566)).
 
-`RELEASE_READY=false`, `REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`, `TAURI_WEBVIEW_PRIVACY_QUALIFICATION=OPEN`. Nothing has been published, signed or notarized. Passing the Beta checks is not clinical validation or a full privacy assurance. Real patient data is not authorized.
+`RELEASE_READY=false`, `REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`, `CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`, `TAURI_WEBVIEW_PRIVACY_QUALIFICATION=OPEN`. `v0.1.0-beta.1` is unsigned (Windows/Linux/CLI) and ad-hoc signed / not notarized (macOS), and passing Beta or `v0.1.0` CI checks is not clinical validation or a full privacy assurance. Real patient data is not authorized.
 
 Found something not on this list? [Open an issue](https://github.com/AbdulazizShehri/MedScale/issues/new/choose). For security problems, use [private reporting](https://github.com/AbdulazizShehri/MedScale/security/advisories/new).
 
 ## Platforms
 
-- **Windows x64:** the installer and portable zip are unsigned. SmartScreen warns (More info → Run anyway) and Windows 11 Smart App Control blocks unsigned executables.
-- **macOS (Apple Silicon and Intel):** DMGs are ad-hoc signed only, with no Developer ID and no notarization, so Gatekeeper requires System Settings → Privacy & Security → Open Anyway once. VoiceOver has not been run, and the full interactive journey has only run on test builds (not the installed DMG). The signing/notarization workflow exists but has never run.
+- **Windows x64:** the installer and portable zip are unsigned. SmartScreen warns (More info → Run anyway) and Windows 11 Smart App Control blocks unsigned executables until founder Store MSIX ([#507](https://github.com/AbdulazizShehri/MedScale/issues/507)) or SignPath Foundation onboarding is completed.
+- **macOS (Apple Silicon and Intel):** DMGs are ad-hoc signed only, with no Developer ID and no notarization, so Gatekeeper requires System Settings → Privacy & Security → Open Anyway once. VoiceOver has not been run, and the full interactive journey has only run on test builds (DMGs pass real mount, install, launch, quit, reopen, and removal checks).
 - **Linux desktop (x64 and arm64):** unsigned `.deb` and AppImage built on Ubuntu 22.04 in CI, verified for install, launch, reinstall-keeping-data, and removal on disposable runners; arm64 requires ARMv8.2-A with FP16.
 - **Not tested:** sudden power loss on real hardware, broad end-user desktop hardware diversity, and upgrades between two different released versions.
 
 ## Build and release
 
-- The builds are not reproducible. Nobody has rebuilt byte-for-byte identical installers independently.
-- No automatic updates: users install a newer version over the old one (back up the vault first).
-- The staged `0.1.0-beta.1` candidate artifact (`medscale-release-candidate-0.1.0-beta.1`, run `45916049004`, artifact ID `15164819520`, built from `main@80c67d2d`) expires on **2027-02-25** (`2027-02-25T00:19:31Z`) and includes all hardening PRs through `#532`.
+- The builds are not byte-reproducible across independent rebuilds without locked CI artifacts.
+- No automatic updates: users install a newer version over the old one (back up the vault first via `Settings -> Back up vault`).
+- The published [`v0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1) release (`464747000`) is immutable (`35` assets, SLSA `attestations/74436760`).
+- The staged `v0.1.0` release candidate artifact (`medscale-release-candidate-0.1.0`, run `47714486421`, artifact ID `16021449707`, SLSA `attestations/77264890`) expires on **2027-03-07** (`2027-03-07T01:54:49Z`) and remains unpublished Draft `471725312` pending [#566](https://github.com/AbdulazizShehri/MedScale/issues/566).
 
 ## App behaviour
 
-- **Updating between versions is only partly tested.** Reinstall-keeping-data passes, but no earlier public release exists yet to test cross-version upgrades.
-- **Model digests** for all 5 allowlisted Whisper models are unchanged since passing 15/15 digest/signature verification. They are verified against pinned digests on every download and activation, and damaged caches can now be cleared from the UI (**Remove saved model…**, `#528`, closing `#459`).
-- **Recovery codes (`#457`):** shown-once recovery codes now trigger a window-close warning while visible (`#528`) and can be replaced at any time from Settings or the CLI (`medscale vault replace-recovery-codes`, `#512`) using the current passphrase.
-- **WebView2 InPrivate privacy gate (`#460`):** five consecutive Windows installed-journey runs since 2026-11-07 (including `0.1.0-beta.1` RC run `45916049004` on `main@80c67d2d`, with `#531`'s hard residue assertions active) reported `INPRIVATE true` on all five launches, `PREF_ON_DISK first=0 second=0`, and `WEBVIEW_RESIDUE {"scanned":149,"hits":0,"unreadable":0}` after a passing positive control. `TAURI_WEBVIEW_PRIVACY_QUALIFICATION` stays `OPEN` pending independent human security review.
+- **Updating between versions is only partly tested.** Reinstall-keeping-data passes; `v0.1.0` introduces live upgrade continuity once published after `v0.1.0-beta.1`.
+- **Model digests** for all 5 allowlisted Whisper models are unchanged since passing 15/15 digest/signature verification. They are verified against pinned digests on every download and activation, and damaged caches can be cleared from the UI (**Remove saved model…**).
+- **Recovery codes (`#457`):** shown-once recovery codes trigger a window-close warning while visible and can be replaced at any time from Settings or the CLI (`medscale vault replace-recovery-codes`) using the current passphrase.
+- **WebView2 InPrivate privacy gate (`#460`):** `v0.1.0` RC run [`47714486421`](https://github.com/AbdulazizShehri/MedScale/actions/runs/47714486421) (Windows installed NSIS journey, `26/26` PASS) verified live `ICoreWebView2_13::Profile()?.IsInPrivateModeEnabled == true` across all `7/7` launches (`PREF_ON_DISK first=0 second=0`, `webview_residue.hits=0` after a passing positive control). `TAURI_WEBVIEW_PRIVACY_QUALIFICATION` stays `OPEN` pending cross-platform interactive macOS/Linux residue coverage and independent human security review; see [`docs/qualification/WEBVIEW_PRIVACY_QUALIFICATION_EVIDENCE.md`](../qualification/WEBVIEW_PRIVACY_QUALIFICATION_EVIDENCE.md).
 
 ## Security
 
