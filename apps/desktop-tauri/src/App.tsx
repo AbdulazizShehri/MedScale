@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { ACTIVITY_EVENTS, shouldAutoLock } from "./lib/auto-lock";
+import { clearCopiedSecretIfTracked } from "./lib/clipboard-hygiene";
 import { gateView, type GateRequest } from "./lib/first-launch";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { call, type CmdError } from "./lib/ipc";
@@ -176,6 +177,7 @@ export function App() {
     setInspectorOpen(false);
   }, []);
   const vaultClosed = useCallback(async () => {
+    void clearCopiedSecretIfTracked();
     setProjectState(null);
     setInspectorOpen(false);
     setGate("access");
@@ -183,6 +185,7 @@ export function App() {
     await refreshWorkspace();
   }, [refreshWorkspace]);
   const lock = useCallback(async () => {
+    void clearCopiedSecretIfTracked();
     setLockError(null);
     setLocking(true);
     try {

@@ -237,24 +237,36 @@ export function SearchField({
   );
 }
 
-export function CopyButton({ text, label = "Copy", ariaLabel }: { text: string; label?: string; ariaLabel?: string }) {
+export function CopyButton({ text, label = "Copy", ariaLabel, onCopied }: { text: string; label?: string; ariaLabel?: string; onCopied?: () => void }) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<number | null>(null);
-  useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
+  const mounted = useRef(true);
+  useEffect(() => () => {
+    mounted.current = false;
+    if (timer.current) window.clearTimeout(timer.current);
+  }, []);
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
+      onCopied?.();
+      if (!mounted.current) return;
       setStatus("copied");
     } catch {
+      if (!mounted.current) return;
       setStatus("failed");
     }
     if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setStatus("idle"), 1800);
+    timer.current = window.setTimeout(() => {
+      if (mounted.current) setStatus("idle");
+    }, 1800);
   }
+  const labelText = { idle: label, copied: "Copied", failed: "Copy failed" }[status];
+  const iconName = ({ idle: "copy", copied: "check", failed: "close" } as const)[status];
+  const clsSuffix = status === "idle" ? "" : status;
   return (
-    <button type="button" className={`copy-btn ${status === "copied" ? "copied" : status === "failed" ? "failed" : ""}`} aria-label={ariaLabel ?? label} onClick={() => void copy()}>
-      <Icon name={status === "copied" ? "check" : status === "failed" ? "close" : "copy"} size={12} />
-      <span aria-live="polite">{status === "copied" ? "Copied" : status === "failed" ? "Copy failed" : label}</span>
+    <button type="button" className={`copy-btn ${clsSuffix}`.trim()} aria-label={ariaLabel ?? label} onClick={() => void copy()}>
+      <Icon name={iconName} size={12} />
+      <span aria-live="polite">{labelText}</span>
     </button>
   );
 }

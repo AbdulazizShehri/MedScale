@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useApp } from "../lib/app";
 import { isReturningToSample } from "../lib/first-launch";
 import { inPrivateStatusText, t } from "../lib/i18n";
 import { call, useAction, type CmdError } from "../lib/ipc";
 import { ACTIVITY_EVENTS, AUTO_LOCK_MINUTES, shouldAutoLock } from "../lib/auto-lock";
+import { clearCopiedSecretIfTracked, markSecretCopied } from "../lib/clipboard-hygiene";
 import { Logo } from "../components/brand";
 import { MOD } from "../components/shell";
 import { Glyph, useToast } from "../components/ui";
@@ -213,12 +214,20 @@ export function Access({ onBack, onRecoveryCodes }: { onBack: () => void; onReco
   useEffect(() => {
     if (exists && createFailed) setMode("unlock");
   }, [exists, createFailed]);
+  const codesActiveRef = useRef(false);
+  codesActiveRef.current = !!codes;
   async function copyCodes() {
     try {
       await navigator.clipboard.writeText((codes ?? []).join("\n"));
+      markSecretCopied();
+      // If recovery codes were dismissed/locked while writeText was pending, scrub immediately.
+      if (!codesActiveRef.current) {
+        void clearCopiedSecretIfTracked();
+        return;
+      }
       setCopy("copied");
     } catch {
-      setCopy("failed");
+      if (codesActiveRef.current) setCopy("failed");
     }
   }
   const { pending, run } = useAction();
@@ -256,6 +265,7 @@ export function Access({ onBack, onRecoveryCodes }: { onBack: () => void; onReco
       setCopy("idle");
       setCodesHidden(true);
       setMode("unlock");
+      void clearCopiedSecretIfTracked();
       try { await call("workspace_lock"); } catch { /* the refreshed status shows what is open */ }
       onRecoveryCodes(false);
       await refreshWorkspace();
@@ -273,8 +283,8 @@ export function Access({ onBack, onRecoveryCodes }: { onBack: () => void; onReco
       window.clearInterval(timer);
     };
   }, [codes, onRecoveryCodes, refreshWorkspace]);
-  // Clear secrets from React state if this screen unmounts.
-  useEffect(() => () => { setPass(""); setConfirm(""); setCodes(null); }, []);
+  // Clear secrets from React state and any tracked clipboard copy if this screen unmounts.
+  useEffect(() => () => { setPass(""); setConfirm(""); setCodes(null); void clearCopiedSecretIfTracked(); }, []);
   const compact = exists && mode === "unlock" && !codes;
 
   const confirmMismatch = mode === "create" && confirm.length > 0 && pass !== confirm;
@@ -432,7 +442,7 @@ export function Access({ onBack, onRecoveryCodes }: { onBack: () => void; onReco
                   {copy === "failed" && <span className="t-sm i2" role="status">Couldn&apos;t copy. Select the codes and press {MOD}+C.</span>}
                 </div>
                 <p className="t-sm i3" style={{ margin: 0 }}>Copied codes can stay in OS clipboard history; writing them down is safer. You can replace these codes anytime in Settings → Passphrase and recovery codes.</p>
-                <div><button type="button" className="btn btn-p lg" onClick={() => void refreshWorkspace().finally(() => onRecoveryCodes(false))}>I saved them · continue</button></div>
+                <div><button type="button" className="btn btn-p lg" onClick={() => { void clearCopiedSecretIfTracked(); void refreshWorkspace().finally(() => onRecoveryCodes(false)); }}>I saved them · continue</button></div>
               </div>
             ) : (
               <form onSubmit={submit} className="stack" style={{ width: 420, maxWidth: "100%", gap: 20 }}>

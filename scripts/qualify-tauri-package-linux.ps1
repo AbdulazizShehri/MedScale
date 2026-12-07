@@ -39,6 +39,29 @@ if ($result.INSTALL -eq 'PASS') {
     if ($app.Count -gt 0) { $result.LAUNCH = 'PASS' }
     & pkill -f $exe 2>$null; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 2
+
+    # Read-only WebKitGTK persistence telemetry (aggregate counts only; never prints paths, names, or file contents).
+    $wkFiles = 0
+    $wkPersistentFiles = 0
+    $wkRootsObserved = 0
+    foreach ($wkRoot in @(
+        "$HOME/.cache/org.medscale.desktop.preview",
+        "$HOME/.local/share/webkitgtk",
+        "$HOME/.local/share/org.medscale.desktop.preview/webkitgtk"
+    )) {
+        if (Test-Path -LiteralPath $wkRoot) {
+            $wkRootsObserved++
+            $files = @(Get-ChildItem -LiteralPath $wkRoot -Recurse -File -ErrorAction SilentlyContinue | Where-Object { -not $_.Attributes.HasFlag([IO.FileAttributes]::ReparsePoint) })
+            $wkFiles += $files.Count
+            $wkPersistentFiles += @($files | Where-Object { $_.FullName -match '(?i)(cookies|localstorage|indexeddb)' }).Count
+        }
+    }
+    $result.webview_privacy_telemetry = [ordered]@{
+        roots_observed_count = $wkRootsObserved
+        webkit_storage_files = $wkFiles
+        webkit_persistent_storage_files = $wkPersistentFiles
+    }
+    "WEBKIT_PRIVACY_TELEMETRY roots=$wkRootsObserved files=$wkFiles persistent=$wkPersistentFiles"
 }
 
 # Reinstalling the same package over itself (the path a manual update takes)

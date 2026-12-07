@@ -1,6 +1,7 @@
-import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useApp } from "../lib/app";
+import { clearCopiedSecretIfTracked, markSecretCopied } from "../lib/clipboard-hygiene";
 import { inPrivateStatusText, t, type Locale, type WebViewInPrivateInfo } from "../lib/i18n";
 import { call, useAction, useCommand, type CmdError } from "../lib/ipc";
 import { ProjectScope } from "../components/project";
@@ -921,9 +922,12 @@ function VaultKeys() {
   const [confirm, setConfirm] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [codes, setCodes] = useState<string[]>([]);
+  const codesActiveRef = useRef(false);
+  codesActiveRef.current = codes.length > 0;
   const mismatch = mode === "passphrase" && confirm.length > 0 && next !== confirm;
   function clearSecrets() { setCurrent(""); setNext(""); setConfirm(""); setShowPass(false); }
   function reset() { setMode(null); clearSecrets(); }
+  useEffect(() => () => { codesActiveRef.current = false; void clearCopiedSecretIfTracked(); }, []);
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (mode === "passphrase") {
@@ -942,11 +946,19 @@ function VaultKeys() {
       <div className="viz-frame" style={{ margin: "12px 0" }}>
         <div className="viz-head">
           <span className="viz-title">New recovery codes · shown once</span>
-          <CopyButton text={codes.join("\n")} label="Copy codes" />
+          <CopyButton
+            text={codes.join("\n")}
+            label="Copy codes"
+            onCopied={() => {
+              markSecretCopied();
+              if (!codesActiveRef.current) void clearCopiedSecretIfTracked();
+            }}
+          />
         </div>
         <p className="t-sm i2" style={{ marginBottom: 10 }}>Every earlier code no longer opens this vault. Backups made before now still open with the codes they had.</p>
         <div className="codes" aria-label="New recovery codes">{codes.map((c) => <span key={c}>{c}</span>)}</div>
-        <div style={{ marginTop: 12 }}><button type="button" className="btn btn-p btn-inline" onClick={() => setCodes([])}>I saved them</button></div>
+        <p className="t-sm i3" style={{ margin: "8px 0 0" }}>Copied codes can stay in OS clipboard history; writing them down is safer.</p>
+        <div style={{ marginTop: 12 }}><button type="button" className="btn btn-p btn-inline" onClick={() => { codesActiveRef.current = false; setCodes([]); void clearCopiedSecretIfTracked(); }}>I saved them</button></div>
       </div>
     );
   }
