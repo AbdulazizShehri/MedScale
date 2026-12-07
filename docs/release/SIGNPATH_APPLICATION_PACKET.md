@@ -18,7 +18,7 @@
 | **Project / Product Name** | `MedScale` (`projectSlug: medscale`) |
 | **Source Repository** | `https://github.com/AbdulazizShehri/MedScale` |
 | **Project Website / Download Page** | `https://medscale.si` · `https://medscale.si/download/` |
-| **Already Released Artifacts** | `https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1` (`35` assets incl. `SHA256SUMS`, CycloneDX 1.5 SBOMs, third-party notices/MPL source bundles, SLSA v1 provenance `attestations/74436760`) |
+| **Already Released Artifacts** | `https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1` (`35` assets incl. `SHA256SUMS`, CycloneDX 1.5 SBOMs, third-party notices/MPL source bundles, SLSA v1 provenance `attestations/74436760`); `v0.1.0` candidate staged as draft `471725312` (`run 47714486421`, SLSA v1 `attestations/77264890`) |
 | **Public Code Signing Policy URL** | `https://github.com/AbdulazizShehri/MedScale/blob/main/docs/release/CODE_SIGNING_POLICY.md` |
 | **First-Party License** | `Apache-2.0` (`LICENSE`), no commercial dual-licensing or proprietary runtime components |
 | **Third-Party License / Data Asset Disclosure** | All third-party notices and MPL source archives ship in `*-notices.zip` & `THIRD_PARTY_NOTICES.md`. Rust crate `webpki-roots` carries `CDLA-Permissive-2.0` (certificate authority root data license rather than an OSI software license) and is explicitly disclosed for SignPath Foundation data-asset exception review. Typography (`Inter`, `JetBrains Mono`) uses `OFL-1.1`. |

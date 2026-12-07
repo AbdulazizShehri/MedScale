@@ -92,6 +92,15 @@ SignPath Foundation signs open-source Windows binaries for free with a certifica
 
 MedScale has **not** applied, and nothing here implies SignPath approval. macOS has no equivalent free notarization path without a paid Apple Developer membership.
 
+### Zero-Cost Signing Channel Evaluation (Windows & macOS)
+
+| Option / Program | Platform | Cost | Status & Verdict for MedScale |
+| --- | --- | --- | --- |
+| **Microsoft Store Individual Account (MSIX)** | Windows | `$0` (registration fee eliminated for individual developers) | **Prepared (`#507`, `store_published: false`).** Store-distributed MSIX packages are countersigned by Microsoft, satisfying SmartScreen and Smart App Control once certified by Partner Center. |
+| **SignPath Foundation Open-Source Signing** | Windows | `$0` (approved OSS projects only) | **Prepared (`PREPARED_NOT_ACTIVE`).** All public pre-application prerequisites are satisfied; `webpki-roots` (`CDLA-Permissive-2.0`) is explicitly disclosed for exception review during founder application at `https://signpath.org/apply`. |
+| **Azure Trusted Signing** | Windows | Paid ($9.99+/month) | **Excluded** under the project's strict zero-cost rule (`No mandatory paid services`). |
+| **Apple Developer Program Fee Waiver** | macOS | `$0` only for eligible 501(c)(3) / accredited educational / government entities | **Unavailable to individual OSS developers** (standard individual Apple Developer membership is `$99/year`). Unsigned/ad-hoc `.dmg` builds remain openly documented with SHA-256, SLSA v1 provenance (`gh attestation verify`), and Gatekeeper **Open Anyway** instructions. |
+
 ## 6. Free Windows Store evaluation: Microsoft Store Individual Account
 
 Microsoft eliminated the individual developer registration fee for Windows apps in the Microsoft Store, and Store-distributed MSIX packages are countersigned by Microsoft (satisfying both SmartScreen and Windows 11 Smart App Control).

@@ -102,7 +102,9 @@ export function manifestFromInventory(inventory: Inventory, input: GeneratorInpu
       sourceSha: inventory.source_sha,
       founderApproval: input.founderApproval,
       notes: [
-        "Unsigned beta: Windows SmartScreen warns, and Smart App Control blocks it; macOS needs Open Anyway once.",
+        version.includes("-beta.")
+          ? "Unsigned beta: Windows SmartScreen warns, and Smart App Control blocks it; macOS needs Open Anyway once."
+          : "Unsigned release: Windows SmartScreen warns, and Smart App Control blocks it; macOS needs Open Anyway once.",
         "Synthetic workspaces and licensed nonpatient audio only. Real patient data and clinical decisions are not authorized.",
       ],
       platforms,

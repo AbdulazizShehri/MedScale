@@ -122,6 +122,21 @@ if wait_for_window; then say "REOPEN=PASS"; else say "REOPEN=FAIL"; exit 1; fi
 quit_app || stop_test_app
 sleep 3
 
+# Read-only WKWebView persistence telemetry across standard macOS container locations.
+# Emits fixed aggregate counts only; never prints user paths, filenames, or content.
+webkit_files=0
+webkit_cookies=0
+for wk_dir in "$HOME/Library/WebKit/$identifier" "$HOME/Library/Caches/$identifier" "$HOME/Library/HTTPStorages/$identifier"; do
+  if [ -d "$wk_dir" ]; then
+    count="$({ find "$wk_dir" -type f 2>/dev/null || true; } | wc -l | tr -d ' ')"
+    cookies="$({ find "$wk_dir" -type f \( -name '*.binarycookies' -o -name '*Cookies*' -o -name '*.localstorage*' \) 2>/dev/null || true; } | wc -l | tr -d ' ')"
+    webkit_files=$((webkit_files + ${count:-0}))
+    webkit_cookies=$((webkit_cookies + ${cookies:-0}))
+  fi
+done
+say "WKWEBVIEW_STORAGE_FILES=$webkit_files"
+say "WKWEBVIEW_PERSISTENT_COOKIES=$webkit_cookies"
+
 # What Gatekeeper does with the build as downloaded. Recorded, not asserted.
 xattr -w com.apple.quarantine "$saved_quarantine" "$app"
 open_output="$(bounded 30 open "$app" 2>&1)" && open_code=0 || open_code=$?

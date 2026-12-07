@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DownloadCenter } from "@/components/DownloadCenter";
+import { publicRelease } from "@/lib/release";
 import { pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta(
@@ -10,6 +11,8 @@ export const metadata = pageMeta(
 );
 
 export default function ArabicDownloadPage() {
+  const activeTag = publicRelease?.tag ?? "v0.1.0-beta.1";
+  const isBeta = publicRelease?.version.includes("-beta.") ?? true;
   return (
     <main id="main">
       <section className="page-hero">
@@ -20,9 +23,11 @@ export default function ArabicDownloadPage() {
             <span>التنزيل</span>
           </div>
           <span className="eyebrow">تنزيل مباشر · مفتوح المصدر ومجاني</span>
-          <h1 className="display display-sub">احصل على إصدار MedScale التجريبي.</h1>
+          <h1 className="display display-sub">
+            {isBeta ? "احصل على إصدار MedScale التجريبي." : <>احصل على <bdi dir="ltr">MedScale {activeTag}</bdi>.</>}
+          </h1>
           <p className="lede" style={{ marginBlockStart: "14px" }}>
-            حزم تثبيت رسمية من البناء غير القابل للتعديل <code className="mono-inline" data-ltr="true">v0.1.0-beta.1</code> لأنظمة{" "}
+            حزم تثبيت رسمية من البناء غير القابل للتعديل <code className="mono-inline" data-ltr="true">{activeTag}</code> لأنظمة{" "}
             <bdi dir="ltr">Windows</bdi> و <bdi dir="ltr">macOS</bdi> و <bdi dir="ltr">Linux</bdi> وأدوات <bdi dir="ltr">CLI</bdi>، مرفقة كاملةً ببصمات التحقق.
           </p>
         </div>

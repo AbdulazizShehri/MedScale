@@ -46,7 +46,21 @@ export default function ChangelogPage() {
       </section>
 
       <section className="sec">
-        <div className="shell">
+        <div className="shell stack" style={{ gap: "18px" }}>
+          <div className="surface-card" style={{ gap: "14px", borderColor: "var(--line-strong)" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+              <span className="pill pill-orange mono" data-ltr="true">v0.1.0 · Staged Draft 471725312 (Awaiting Founder Approval #566)</span>
+              <a href={`${github}/issues/566`} target="_blank" rel="noopener noreferrer" className="text-link">
+                Release Authorization Issue #566
+              </a>
+            </div>
+            <h2 className="h2">MedScale v0.1.0 Release Candidate (Qualified, Unpublished Draft)</h2>
+            <ul className="factList">
+              <li>Qualified from <code className="mono-inline" data-ltr="true">main@03526a25d93506eb38c52823ee1cf19bb59cbb9e</code> in RC workflow run <a href={`${github}/actions/runs/47714486421`} target="_blank" rel="noopener noreferrer" className="text-link">47714486421</a> (<code className="mono-inline" data-ltr="true">15/15</code> jobs green; Windows installed journey <code className="mono-inline" data-ltr="true">26/26</code> PASS, <code className="mono-inline" data-ltr="true">7/7</code> InPrivate launches, <code className="mono-inline" data-ltr="true">0</code> WebView residue).</li>
+              <li>ClamAV <code className="mono-inline" data-ltr="true">1.5.4</code> reported <code className="mono-inline" data-ltr="true">0</code> infected across <code className="mono-inline" data-ltr="true">34</code> candidate files, GitHub SLSA v1 provenance attested <code className="mono-inline" data-ltr="true">34/34</code> subjects (<a href={`${github}/attestations/77264890`} target="_blank" rel="noopener noreferrer" className="text-link">attestations/77264890</a>), and all <code className="mono-inline" data-ltr="true">35</code> draft assets remain unpublished pending explicit founder sign-off on Issue #566.</li>
+            </ul>
+          </div>
+
           <div className="surface-card" style={{ gap: "14px" }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
               <span className="pill pill-blue mono" data-ltr="true">v0.1.0-beta.1 · Release ID 464747000</span>

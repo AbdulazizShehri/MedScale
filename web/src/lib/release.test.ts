@@ -280,7 +280,7 @@ function records(over: { release?: object; tagSha?: string; approvalBy?: string;
     [`commits/${TAG}`]: { sha: over.tagSha ?? release.sourceSha },
     "issues/comments/1": {
       user: { login: over.approvalBy ?? "AbdulazizShehri", id: over.approvalId ?? 222180173 },
-      body: over.approvalBody ?? `GO.\nAPPROVE ${w.sha256}\nSIGNING windows unsigned`,
+      body: over.approvalBody ?? `GO.\nRELEASE ${release.tag} ${release.sourceSha}\nAPPROVE ${w.sha256}\nSIGNING windows unsigned`,
       created_at: "2026-11-08T10:00:00Z",
       updated_at: over.edited ? "2026-11-08T11:00:00Z" : "2026-11-08T10:00:00Z",
       issue_url: `https://api.github.com/repos/AbdulazizShehri/MedScale/issues/${over.issue ?? "436"}`,
@@ -320,7 +320,9 @@ test("approval and qualification are checked against GitHub, not by URL shape", 
   assert.match(await check({ issue: "999" }), /different issue/);
   assert.match(await check({ approvalBody: "GO for something else" }), /APPROVE <windows installer SHA-256>/);
   const w = records().release.platforms.windows!;
-  assert.match(await check({ approvalBody: `do NOT ship ${w.sha256}\nSIGNING windows unsigned` }), /APPROVE </, "naming the bytes is not approving them");
+  assert.match(await check({ approvalBody: `do NOT ship ${w.sha256}\nSIGNING windows unsigned` }), /RELEASE v0\.0\.0-beta\.0/);
+  assert.match(await check({ approvalBody: `RELEASE ${records().release.tag} ${"2".repeat(40)}\nAPPROVE ${w.sha256}\nSIGNING windows unsigned` }), /doesn't have the line "RELEASE/);
+  assert.match(await check({ approvalBody: `RELEASE ${records().release.tag} ${records().release.sourceSha}\ndo NOT ship ${w.sha256}\nSIGNING windows unsigned` }), /APPROVE </, "naming the bytes is not approving them");
   assert.match(await check({ decisionBody: "signed" }), /doesn't name the state unsigned/);
   assert.match(await check({ run: { conclusion: "failure" } }), /concluded failure/);
   assert.match(await check({ run: { name: "other" } }), /run is from other/);
@@ -417,7 +419,7 @@ test("a download without a package manifest needs its SBOM and notices in the ch
 test("verifyReleaseRecords deduplicates shared comment and qualification run requests", async () => {
   const baseWin = records().release.platforms.windows!;
   const { release, fetcher } = records({
-    approvalBody: `GO.\nAPPROVE ${baseWin.sha256}\nAPPROVE ${"c".repeat(64)}\nSIGNING windows unsigned\nSIGNING windows-portable unsigned`,
+    approvalBody: `GO.\nRELEASE ${TAG} ${records().release.sourceSha}\nAPPROVE ${baseWin.sha256}\nAPPROVE ${"c".repeat(64)}\nSIGNING windows unsigned\nSIGNING windows-portable unsigned`,
   });
   release.platforms["windows-portable"] = {
     ...baseWin,
@@ -435,4 +437,29 @@ test("verifyReleaseRecords deduplicates shared comment and qualification run req
   for (const [url, count] of counts.entries()) {
     assert.equal(count, 1, `expected deduplicated single fetch for ${url}, saw ${count}`);
   }
+});
+
+test("v0.1.0 requires an explicit RELEASE tag + sourceSha binding line while published v0.1.0-beta.1 stays grandfathered", async () => {
+  const remapTagFetcher = (inner: (url: string) => Promise<Response>, fakeTag: string) =>
+    (async (url: string) => inner(url.replaceAll(fakeTag, TAG))) as typeof fetch;
+
+  const beta = records({
+    approvalBody: `GO.\nAPPROVE ${records().release.platforms.windows!.sha256}\nSIGNING windows unsigned`,
+  });
+  beta.release.tag = "v0.1.0-beta.1";
+  beta.release.version = "0.1.0-beta.1";
+  beta.release.platforms.windows!.url = "https://github.com/AbdulazizShehri/MedScale/releases/download/v0.1.0-beta.1/MedScale_0.1.0_x64-setup.exe";
+  assert.deepEqual(await verifyReleaseRecords(beta.release, remapTagFetcher(beta.fetcher, "v0.1.0-beta.1")), []);
+
+  const missingRel = records({
+    approvalBody: `GO.\nAPPROVE ${records().release.platforms.windows!.sha256}\nSIGNING windows unsigned`,
+  });
+  missingRel.release.tag = "v0.1.0";
+  missingRel.release.version = "0.1.0";
+  missingRel.release.platforms.windows!.fileName = "MedScale_0.1.0_x64-setup.exe";
+  missingRel.release.platforms.windows!.url = "https://github.com/AbdulazizShehri/MedScale/releases/download/v0.1.0/MedScale_0.1.0_x64-setup.exe";
+  assert.deepEqual(
+    await verifyReleaseRecords(missingRel.release, remapTagFetcher(missingRel.fetcher, "v0.1.0")),
+    [`founder approval doesn't have the line "RELEASE v0.1.0 ${missingRel.release.sourceSha}"`],
+  );
 });
