@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { areas, routes, searchRoutes, type Route, type RouteId } from "../routes";
 import { useApp } from "../lib/app";
-import { areaLabel, inPrivateStatusText, routeDescription, routeLabel, t, type Locale } from "../lib/i18n";
+import { areaLabel, inPrivateGlyphKind, inPrivateStatusText, routeDescription, routeLabel, t, type Locale } from "../lib/i18n";
 import { DEFAULT_CLOSED, navGroupOpen } from "../lib/nav-groups";
 import { Logo, Mark } from "./brand";
 import { Glyph, Icon, type IconName } from "./ui";
@@ -20,7 +20,7 @@ const AREA_ENTRY: Record<string, RouteId> = {
 };
 
 export function Sidebar() {
-  const { ws, nav, navigate, openPalette, lock, sidebarCollapsed, toggleSidebar, locale } = useApp();
+  const { ws, nav, navigate, openPalette, lock, vaultClosed, sidebarCollapsed, toggleSidebar, locale } = useApp();
   const open = !!ws?.open;
   const counts: Partial<Record<RouteId, number>> = open && ws?.workspace ? { Patients: ws.workspace.subjects, Documents: ws.workspace.sources } : {};
   const main = routes.filter((r) => r.area !== "Utility");
@@ -109,10 +109,19 @@ export function Sidebar() {
           </span>
         </button>
         {foot.map((r) => <NavItem key={r.id} route={r} locale={locale} active={nav.route === r.id} collapsed={sidebarCollapsed} onClick={() => navigate(r.id)} />)}
-        {open && (
+        {open ? (
           <button type="button" className="nav" aria-label={t(locale, "lockWorkspace")} onClick={() => void lock()} title={`${t(locale, "lockWorkspace")} (${MOD} Shift L)`}>
             <Icon name="privacy" />
             <span>{t(locale, "lockWorkspace")}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="nav"
+            onClick={() => (ws?.encrypted_vault_exists ? void vaultClosed() : navigate("Home"))}
+          >
+            <Icon name="privacy" />
+            <span>{ws?.encrypted_vault_exists ? t(locale, "unlockWorkspace") : t(locale, "openWorkspace")}</span>
           </button>
         )}
       </div>
@@ -184,7 +193,7 @@ export function Header({ crumbs }: { crumbs: string[] }) {
         </button>
       )}
       <span className="synth vault" title={inPrivateStatusText(locale, ws?.webview_inprivate)}>
-        <Glyph kind={ws?.webview_inprivate?.active ? "available" : !ws?.webview_inprivate || ws.webview_inprivate.status === "pending" ? "pending" : "limited"} />
+        <Glyph kind={inPrivateGlyphKind(ws?.webview_inprivate)} />
         {inPrivateStatusText(locale, ws?.webview_inprivate)}
       </span>
       {ws?.workspace?.kind === "synthetic" && <span className="synth"><span className="g g-synthetic" />{t(locale, "syntheticWorkspaceChip")}</span>}

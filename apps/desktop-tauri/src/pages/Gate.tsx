@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { open } from "@tauri-apps/plugin-dialog";
 import { useApp } from "../lib/app";
 import { isReturningToSample } from "../lib/first-launch";
-import { inPrivateStatusText, t } from "../lib/i18n";
+import { inPrivateGlyphKind, inPrivateStatusText, t } from "../lib/i18n";
 import { call, useAction, type CmdError } from "../lib/ipc";
 import { ACTIVITY_EVENTS, AUTO_LOCK_MINUTES, shouldAutoLock } from "../lib/auto-lock";
 import { clearCopiedSecretIfTracked, markSecretCopied } from "../lib/clipboard-hygiene";
@@ -10,6 +10,7 @@ import { Logo } from "../components/brand";
 import { MOD } from "../components/shell";
 import { Glyph, useToast } from "../components/ui";
 import { DELETE_SET_ASIDE_DIALOG, MOVE_SESSION_ASIDE_DIALOG, RECOVERED_SEED_NOTICE, SET_ASIDE_DIALOG, SET_ASIDE_EXISTS_NOTICE, recoveredInterruptedSeed, vaultOpenNotice, seedFailureGuidance, setAsideOffered } from "../lib/seed-failure";
+import { useRecoverySecretGuard } from "../lib/recovery-guard";
 import { ConfirmPanel } from "../components/confirm";
 
 /** Spec 108 step 2: one announced alert per failure. With a known reason the
@@ -188,7 +189,7 @@ export function Welcome({ onContinue }: { onContinue: () => void }) {
         </div>
         <div className="gate-welcome-foot">
           <span className="st weak"><Glyph kind="available" />{t(locale, "betaSyntheticFoot")}<span className="sr-only">. </span></span>
-          <span className="st weak"><Glyph kind={ws?.webview_inprivate?.active ? "available" : !ws?.webview_inprivate || ws.webview_inprivate.status === "pending" ? "pending" : "limited"} />{inPrivateStatusText(locale, ws?.webview_inprivate)}<span className="sr-only">. </span></span>
+          <span className="st weak"><Glyph kind={inPrivateGlyphKind(ws?.webview_inprivate)} />{inPrivateStatusText(locale, ws?.webview_inprivate)}<span className="sr-only">. </span></span>
           <span>{ws?.network_default_deny ? t(locale, "noNetworkFoot") : t(locale, "networkUnknownFoot")}<span className="sr-only">. </span></span>
           <span className="mono">v{ws?.version}</span>
         </div>
@@ -233,25 +234,7 @@ export function Access({ onBack, onRecoveryCodes }: { onBack: () => void; onReco
   const { pending, run } = useAction();
   const holdingCodes = !!codes || pending === "create";
   // A reload would restart the app with the vault open and the codes gone.
-  useEffect(() => {
-    if (!holdingCodes) return;
-    const block = (e: KeyboardEvent) => {
-      if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r")) e.preventDefault();
-    };
-    const noMenu = (e: MouseEvent) => e.preventDefault();
-    const warnUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("keydown", block, true);
-    window.addEventListener("contextmenu", noMenu, true);
-    window.addEventListener("beforeunload", warnUnload);
-    return () => {
-      window.removeEventListener("keydown", block, true);
-      window.removeEventListener("contextmenu", noMenu, true);
-      window.removeEventListener("beforeunload", warnUnload);
-    };
-  }, [holdingCodes]);
+  useRecoverySecretGuard(holdingCodes);
   // The new vault is open while its codes are on screen, so this screen locks
   // like the rest of the app: after the idle limit, or on Ctrl+Shift+L.
   useEffect(() => {

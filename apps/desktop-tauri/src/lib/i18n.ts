@@ -17,9 +17,20 @@ export function dirForLocale(locale: Locale): "ltr" | "rtl" {
   return locale === "ar" ? "rtl" : "ltr";
 }
 
+export function inPrivateGlyphKind(info?: WebViewInPrivateInfo | null): "available" | "pending" | "limited" {
+  if (!info || info.status === "pending") return "pending";
+  if (info.active && info.verified_by_runtime_probe !== false) return "available";
+  return "limited";
+}
+
 export function inPrivateStatusText(locale: Locale, info?: WebViewInPrivateInfo | null): string {
   if (!info || info.status === "pending") {
     return locale === "ar" ? "جارٍ التحقق من وضع InPrivate…" : "Verifying WebView InPrivate…";
+  }
+  if (info.active && info.verified_by_runtime_probe === false) {
+    return locale === "ar"
+      ? "تمت تهيئة الجلسة المؤقتة (دون فحص وقت التشغيل)"
+      : "Ephemeral WebView configured (runtime probe unsupported)";
   }
   if (info.active) {
     return locale === "ar" ? "وضع التصفح الخاص InPrivate نشط" : "InPrivate active";
@@ -192,6 +203,8 @@ const EN = {
   reduceMotionLabel: "Reduce motion",
   followsSystem: "Follows system",
   lockNow: "Lock now",
+  unlockWorkspace: "Unlock workspace",
+  openWorkspace: "Open workspace",
 
   // Models, Audio, Governance & Clinical UX
   anyLanguage: "Any language",
@@ -357,7 +370,21 @@ const AR: Record<I18nKey, string> = {
   confirmRemovePackTitle: "إزالة الحزمة المحلية؟",
   confirmRemovePackBody: "تُزال الحزمة من الجلسة النشطة للنواة وتُحذف مجلدتها المحلية عند حفظها داخل بيانات التطبيق. يمكنك إعادة تنزيلها أو اعتمادها لاحقًا.",
   noLocalPacks: "لا توجد مجلدات حزم محلية مستقلة محفوظة حاليًا.",
+  unlockWorkspace: "فتح قفل مساحة العمل",
+  openWorkspace: "فتح مساحة العمل",
 };
+
+/** Extracts up to two uppercase initial characters, stripping Unicode combining
+ *  marks (such as Arabic harakat) before tokenizing words. */
+export function patientInitials(name: string): string {
+  const parts = name
+    .replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\s]/gu, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return (parts.length ? parts.slice(0, 2).map((p) => Array.from(p)[0] ?? "") : ["?"]).join("").toUpperCase();
+}
 
 export const I18N_KEYS = Object.keys(EN) as readonly I18nKey[];
 

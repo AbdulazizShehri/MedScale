@@ -18,6 +18,7 @@ export const SEED_REASONS = [
   "seed_recovery_refused",
   "work_session_check_failed",
   "work_session_blocked",
+  "idle_locked",
   "seed_stale_sidecar",
   "set_aside_slot_occupied",
   "set_aside_incomplete",
@@ -126,6 +127,12 @@ export function seedFailureGuidance(reason: SeedReason | undefined): SeedGuidanc
         category: "retry",
         title: "Your last session could not be moved aside.",
         detail: "Something is holding its file. Nothing was changed. The vault will open once that clears, so close other programs or restart your computer, then try again.",
+      };
+    case "idle_locked":
+      return {
+        category: "stopped",
+        title: "Encrypted vault locked after inactivity.",
+        detail: "Your encrypted workspace closed after 15 minutes without activity to keep records sealed. Unlock to continue.",
       };
     case "core_integrity_error":
       return {

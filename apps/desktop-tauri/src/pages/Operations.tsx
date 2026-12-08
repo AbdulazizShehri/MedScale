@@ -506,6 +506,7 @@ function AudioBody({ projectId }: { projectId: string }) {
   const toast = useToast();
 
   const [downloadPollError, setDownloadPollError] = useState<string | null>(null);
+  const [pollRetryTick, setPollRetryTick] = useState(0);
 
   // Check download status once on mount, and poll every 1500ms only while a download or verification is active.
   const downloadActive = downloadStatus?.state === "downloading" || downloadStatus?.state === "verifying";
@@ -523,11 +524,12 @@ function AudioBody({ projectId }: { projectId: string }) {
         }
       } catch (err) {
         consecutiveFailures += 1;
-        if (mounted && downloadActive) {
+        if (mounted && (downloadActive || pollRetryTick > 0)) {
           const message = (err as { message?: string })?.message ?? "Failed to read model download status";
           setDownloadPollError(message);
           if (consecutiveFailures >= 3 && timer !== undefined) {
             window.clearInterval(timer);
+            timer = undefined;
           }
         }
       }
@@ -536,7 +538,7 @@ function AudioBody({ projectId }: { projectId: string }) {
     if (!downloadActive) return () => { mounted = false; };
     timer = window.setInterval(() => { void refresh(); }, 1500);
     return () => { mounted = false; if (timer !== undefined) window.clearInterval(timer); };
-  }, [downloadActive]);
+  }, [downloadActive, pollRetryTick]);
 
   useEffect(() => {
     if (downloadStatus?.state !== "ready" || !downloadStatus.model_id || asr.state.status !== "ready") return;
@@ -936,7 +938,13 @@ function AudioBody({ projectId }: { projectId: string }) {
                   </ConfirmPanel>
                 )}
                 {downloadPollError && (
-                  <ErrorState error={{ kind: "unavailable", message: downloadPollError }} />
+                  <ErrorState
+                    error={{ kind: "unavailable", message: downloadPollError }}
+                    onRetry={() => {
+                      setDownloadPollError(null);
+                      setPollRetryTick((n) => n + 1);
+                    }}
+                  />
                 )}
                 {downloadStatus?.state && downloadStatus.state !== "idle" && (
                   <div className="stack" style={{ gap: 6 }}>

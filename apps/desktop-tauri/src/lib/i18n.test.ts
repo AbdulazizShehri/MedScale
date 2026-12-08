@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allLocaleKeysMatch, areaLabel, dirForLocale, I18N_KEYS, inPrivateStatusText, isRtl, routeLabel, t } from "./i18n.ts";
+import { allLocaleKeysMatch, areaLabel, dirForLocale, I18N_KEYS, inPrivateStatusText, isRtl, patientInitials, routeLabel, t } from "./i18n.ts";
 
 test("English and Arabic translation tables maintain exact 1:1 key parity and non-empty values", () => {
   assert.equal(allLocaleKeysMatch(), true);
@@ -18,6 +18,9 @@ test("RTL helpers map Arabic cleanly and English remains unchanged", () => {
   assert.equal(routeLabel("Patients", "Patients", "en"), "Patients");
   assert.equal(routeLabel("Patients", "Patients", "ar"), "المرضى");
   assert.equal(areaLabel("Clinical", "ar"), "السريري");
+  assert.equal(patientInitials("Ada Lovelace"), "AL");
+  assert.equal(patientInitials("مُحَمَّد علي"), "مع");
+  assert.equal(patientInitials("—"), "?");
 });
 
 test("InPrivate status formatter exposes InPrivate token on verified runtime", () => {
@@ -50,6 +53,16 @@ test("InPrivate status formatter exposes InPrivate token on verified runtime", (
     }),
     /^InPrivate active$/,
   );
+  const unprobedEn = inPrivateStatusText("en", {
+    configured: true,
+    active: true,
+    status: "active",
+    backend: "ephemeral_webview",
+    verified_by_runtime_probe: false,
+    qualified: false,
+  });
+  assert.doesNotMatch(unprobedEn, /^InPrivate active$/);
+  assert.match(unprobedEn, /probe unsupported/i);
   const webdriverEn = inPrivateStatusText("en", {
     configured: false,
     active: false,

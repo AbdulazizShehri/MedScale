@@ -4,6 +4,7 @@ import { clearCopiedSecretIfTracked } from "./lib/clipboard-hygiene";
 import { gateView, type GateRequest } from "./lib/first-launch";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { call, type CmdError } from "./lib/ipc";
+import { IDLE_LOCKED_EVENT } from "./lib/idle-lock";
 import { parseDensity, parseLocale, parseTheme } from "./lib/ui-preferences";
 import { dirForLocale, routeLabel, t, type Locale, type WebViewInPrivateInfo } from "./lib/i18n";
 import { App as AppContext, readPref, writePref, type AppCtx, type Density, type Nav, type Theme, type WorkspaceStatus } from "./lib/app";
@@ -95,11 +96,13 @@ export function App() {
   const [hasInspector, setHasInspector] = useState(false);
   const [lockError, setLockError] = useState<CmdError | null>(null);
   const [locking, setLocking] = useState(false);
+  const [idleLockNotice, setIdleLockNotice] = useState<string | null>(null);
 
   const refreshWorkspace = useCallback(async () => {
     try {
       const status = await call<WorkspaceStatus>("workspace_status");
       setWs(status);
+      if (status.open) setIdleLockNotice(null);
       if (status.webview_inprivate && status.webview_inprivate.status !== "pending") {
         setLivePrivacy(status.webview_inprivate);
       }
@@ -184,6 +187,15 @@ export function App() {
     setNav({ route: "Home" });
     await refreshWorkspace();
   }, [refreshWorkspace]);
+  useEffect(() => {
+    const onIdleLocked = (e: Event) => {
+      const detail = (e as CustomEvent<{ message?: string }>).detail;
+      setIdleLockNotice(detail?.message ?? "Encrypted vault locked after 15 minutes of inactivity. Unlock to continue.");
+      void vaultClosed();
+    };
+    window.addEventListener(IDLE_LOCKED_EVENT, onIdleLocked);
+    return () => window.removeEventListener(IDLE_LOCKED_EVENT, onIdleLocked);
+  }, [vaultClosed]);
   const lock = useCallback(async () => {
     void clearCopiedSecretIfTracked();
     setLockError(null);
@@ -278,7 +290,17 @@ export function App() {
   } else if (view === "welcome") {
     body = <Welcome onContinue={() => setGate("access")} />;
   } else if (view === "unlock" || view === "create") {
-    body = <Access onBack={() => setGate("welcome")} onRecoveryCodes={setRecoveryCodesShown} />;
+    body = (
+      <>
+        {idleLockNotice && (
+          <div className="notice" role="status" style={{ margin: "12px var(--pad-page-x) 0" }}>
+            <Glyph kind="limited" />
+            <span>{idleLockNotice}</span>
+          </div>
+        )}
+        <Access onBack={() => { setIdleLockNotice(null); setGate("welcome"); }} onRecoveryCodes={setRecoveryCodesShown} />
+      </>
+    );
   } else {
     body = (
       <div className="app">

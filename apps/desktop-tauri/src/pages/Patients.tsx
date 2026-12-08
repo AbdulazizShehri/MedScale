@@ -1,5 +1,6 @@
 import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useApp } from "../lib/app";
+import { patientInitials } from "../lib/i18n";
 import { useCommand } from "../lib/ipc";
 import {
   Authority, CopyButton, Disclosure, Empty, ErrorState, Glyph, Icon, KV, Notice, PageHead,
@@ -73,8 +74,7 @@ function labelForField(key: string): string {
 }
 
 function initials(name: string) {
-  const parts = name.replace(/[^A-Za-z ]/g, " ").trim().split(/\s+/).filter(Boolean);
-  return (parts.length ? parts.slice(0, 2).map((p) => p[0]) : ["?"]).join("").toUpperCase();
+  return patientInitials(name);
 }
 
 function value(f: Field): string {

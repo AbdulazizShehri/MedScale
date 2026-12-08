@@ -1191,3 +1191,63 @@ button.sb-group svg { flex: none; }
   background: var(--bg-hover);
 }
 
+@media (forced-colors: active) {
+  .g, .gt {
+    forced-color-adjust: none;
+  }
+  .g {
+    border-color: CanvasText;
+  }
+  .g-available, .g-completed {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .g-partial {
+    border: 1.5px solid CanvasText;
+    background: linear-gradient(90deg, CanvasText 50%, Canvas 50%);
+  }
+  .g-running {
+    border-color: Highlight;
+    background: linear-gradient(90deg, Highlight 50%, Canvas 50%);
+  }
+  .g-blocked {
+    border: 1.5px solid CanvasText;
+    background: linear-gradient(-45deg, transparent 42%, CanvasText 42% 58%, transparent 58%);
+  }
+  .g-failed {
+    border: 1.5px solid Highlight;
+    background:
+      linear-gradient(45deg, transparent 42%, Highlight 42% 58%, transparent 58%),
+      linear-gradient(-45deg, transparent 42%, Highlight 42% 58%, transparent 58%);
+  }
+  .g-unavailable {
+    border: 1.5px dashed GrayText;
+    background: Canvas;
+  }
+  .g-synthetic {
+    border: 1.5px solid Highlight;
+    background: repeating-linear-gradient(135deg, Highlight 0 1px, Canvas 1px 3px);
+  }
+  .g-unknown {
+    border: 1.5px dashed GrayText;
+    background: Canvas;
+  }
+  .g-absent {
+    border: 1.5px solid CanvasText;
+    background: Canvas;
+  }
+  .gt path {
+    stroke: CanvasText;
+  }
+  .nav.on::after,
+  .settings-link.on,
+  .tb tbody tr.sel td:first-child,
+  .lr.sel {
+    outline: 1px solid Highlight;
+  }
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+}
+

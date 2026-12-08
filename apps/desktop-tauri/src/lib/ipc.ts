@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { dispatchIdleLockedIfNeeded } from "./idle-lock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { visibleCommandState, type CommandLoadable, type KeyedLoadable } from "./command-state";
 import { createSingleFlightGate } from "./action-gate";
@@ -43,7 +44,9 @@ export async function call<T>(command: string, args?: Record<string, unknown>): 
   try {
     return await invoke<T>(command, args);
   } catch (raw) {
-    throw toCmdError(raw);
+    const err = toCmdError(raw);
+    dispatchIdleLockedIfNeeded(err);
+    throw err;
   }
 }
 

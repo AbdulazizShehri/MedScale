@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseShellStatus } from "./ipc.ts";
+import { dispatchIdleLockedIfNeeded, IDLE_LOCKED_EVENT, IDLE_LOCKED_REASON } from "./lib/idle-lock.ts";
 import { readFileSync } from "node:fs";
 
 const idle = { schemaVersion: 2, coreConnection: "idle", detail: "No workspace is open.", syntheticOnly: true };
@@ -86,6 +87,31 @@ test("every Tauri native handler has an exactly matching build manifest and main
     ["dialog:allow-open"],
     "native window may not silently acquire unrelated plugin privileges",
   );
+});
+
+test("dispatchIdleLockedIfNeeded emits idle-lock event only for idle_locked reason", () => {
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const fired: Array<{ type: string; detail?: unknown }> = [];
+  (globalThis as { window?: unknown }).window = {
+    dispatchEvent(evt: { type: string; detail?: unknown }) {
+      fired.push(evt);
+      return true;
+    },
+  };
+  try {
+    dispatchIdleLockedIfNeeded({ kind: "denied", message: "Wrong passphrase", reason: "other" });
+    assert.equal(fired.length, 0);
+    dispatchIdleLockedIfNeeded({
+      kind: "unavailable",
+      message: "Encrypted vault locked after 15 minutes of inactivity",
+      reason: IDLE_LOCKED_REASON,
+    });
+    assert.equal(fired.length, 1);
+    assert.equal(fired[0]?.type, IDLE_LOCKED_EVENT);
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = prevWindow;
+  }
 });
 
 test("project-scoped React subtree remounts when selected project changes", () => {
