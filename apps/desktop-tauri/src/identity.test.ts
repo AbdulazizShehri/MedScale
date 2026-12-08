@@ -140,7 +140,7 @@ test("legacy reference presentation uses MedScale labels for the evidence worksp
 });
 test("MedScale cache and CLI display labels avoid superseded product-source names", () => {
   const commands = read("apps/desktop-tauri/src-tauri/src/cmd_ops.rs");
-  assert.match(commands, /medscale-model-catalog-v3\.jsonl/);
+  assert.match(commands, /bundled_catalog_metadata|BUNDLED_CATALOG_SENTINEL/);
   assert.doesNotMatch(commands, /\.join\("openmed-v3\.0\.0-models\.jsonl"\)/);
   const cli = read("crates/medscale-cli/src/main.rs");
   assert.match(cli, /"medscale_research_artifact: present=/);
@@ -157,8 +157,11 @@ test("renamed MedScale model-catalog path preserves original pinned bytes and le
     assert.equal(createHash("sha256").update(readFileSync(join(repo, target, file))).digest("hex"), hash);
   }
   const commands = read("apps/desktop-tauri/src-tauri/src/cmd_ops.rs");
-  assert.match(commands, /third_party\/medscale-model-catalog-v3\/models\.jsonl/);
+  assert.match(commands, /bundled_catalog_metadata/);
   assert.doesNotMatch(commands, /third_party\/openmed-v3\.0\.0/);
+  const coreCatalog = read("crates/medscale-core/src/model_catalog.rs");
+  assert.match(coreCatalog, /third_party\/medscale-model-catalog-v3\/models\.jsonl/);
+  assert.doesNotMatch(coreCatalog, /third_party\/openmed-v3\.0\.0/);
   const packager = read("scripts/package-tauri-preview.ps1");
   assert.match(packager, /licenses\/medscale-model-catalog-v3/);
   assert.doesNotMatch(packager, /licenses\/openmed-v3\.0\.0/);

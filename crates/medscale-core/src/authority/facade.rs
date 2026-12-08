@@ -935,12 +935,16 @@ impl CoreFacade {
                 .unload_lru_unpinned()
                 .is_some(),
             "candle_text_generation" => self.prepared_generators().unload_lru_unpinned().is_some(),
+            medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID => self
+                .prepared_t5_generators()
+                .unload_lru_unpinned()
+                .is_some(),
             _ => false,
         }
     }
 
     fn evict_one_unpinned_from_sibling_pools(&self, target_pool: &str) -> bool {
-        const POOLS: [&str; 7] = [
+        const POOLS: [&str; 8] = [
             "privacy_gate",
             "tract_onnx",
             "candle_token_classifier",
@@ -948,19 +952,12 @@ impl CoreFacade {
             "tract_onnx_sequence_classifier",
             "candle_gliner",
             "candle_text_generation",
+            medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID,
         ];
         for pool in POOLS {
             if pool != target_pool && self.evict_one_unpinned_from_pool(pool) {
                 return true;
             }
-        }
-        if target_pool != medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID
-            && self
-                .prepared_t5_generators()
-                .unload_lru_unpinned()
-                .is_some()
-        {
-            return true;
         }
         false
     }

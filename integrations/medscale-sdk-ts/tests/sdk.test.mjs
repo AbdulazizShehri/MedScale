@@ -31,10 +31,18 @@ test("MedScaleClient rejects blank baseUrl", () => {
   assert.throws(() => new MedScaleClient({ baseUrl: "   ", fetch: async () => new Response("{}") }));
 });
 
-test("MedScaleClient rejects cleartext non-loopback http baseUrl when authorization is set", () => {
-  const fetchFn = async () => new Response("{}");
+test("MedScaleClient rejects cleartext non-loopback http baseUrl when authorization is set", async () => {
+  let called = false;
+  const fetchFn = async () => {
+    called = true;
+    return new Response("{}");
+  };
   assert.throws(
     () => new MedScaleClient({ baseUrl: "http://api.example.test", authToken: "secret-tok", fetch: fetchFn }),
+    /cleartext http:\/\//i,
+  );
+  assert.throws(
+    () => new MedScaleClient({ baseUrl: "http://127.attacker.test", authToken: "secret-tok", fetch: fetchFn }),
     /cleartext http:\/\//i,
   );
   assert.throws(
@@ -53,8 +61,14 @@ test("MedScaleClient rejects cleartext non-loopback http baseUrl when authorizat
     () => new MedScaleClient({ baseUrl: "http://127.0.0.1:8000", authToken: "secret-tok", fetch: fetchFn }),
   );
   assert.doesNotThrow(
-    () => new MedScaleClient({ baseUrl: "http://api.example.test", fetch: fetchFn }),
+    () => new MedScaleClient({ baseUrl: "http://127.0.1.5:8080", authToken: "secret-tok", fetch: fetchFn }),
   );
+  const unauth = new MedScaleClient({ baseUrl: "http://api.example.test", fetch: fetchFn });
+  await assert.rejects(
+    () => unauth.analyze({ text: "x" }, { headers: { Authorization: "Bearer per-call" } }),
+    /cleartext http:\/\//i,
+  );
+  assert.equal(called, false);
 });
 
 test("MedScaleClient merges authToken and mixed-case per-call headers without duplicating", async () => {
