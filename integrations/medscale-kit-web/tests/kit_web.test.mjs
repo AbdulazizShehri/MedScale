@@ -201,6 +201,17 @@ test("catalog identity parity and model-loader alias resolution preserve offline
     assert.equal(post.highest_tier, "runtime_compatible");
     assert.equal(post.execution_status, "DISCOVERABLE");
 
+    for (const lic of ["mpl-2.0", "bsd-3-clause"]) {
+      const gated = qualifyCatalogEntry({
+        sourceRepoId: "OpenMed/OpenMed-NER-AnatomyDetect-ElectraMed-33M-v1-onnx-android",
+        formats: ["onnx"],
+        license: lic,
+        task: "token-classification",
+      });
+      assert.equal(gated.rights_permissive, false);
+      assert.equal(gated.execution_status, "RIGHTS_PENDING");
+    }
+
     await disposeDefaultPipelines();
   } finally {
     mods.cleanup();

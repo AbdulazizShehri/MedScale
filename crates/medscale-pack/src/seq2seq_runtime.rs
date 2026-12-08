@@ -179,7 +179,11 @@ pub(crate) fn prepare_t5_from_bytes(
     #[cfg(not(target_os = "macos"))]
     let device = Device::Cpu;
     let vb = VarBuilder::from_buffered_safetensors(weights, DType::F32, &device).map_err(prep)?;
-    let model = t5::T5ForConditionalGeneration::load(vb, &cfg).map_err(prep)?;
+    let model = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        t5::T5ForConditionalGeneration::load(vb, &cfg)
+    }))
+    .map_err(|_| Seq2SeqRuntimeError::Prepare("candle T5 load panicked".into()))?
+    .map_err(prep)?;
 
     Ok(PreparedT5ConditionalGenerator {
         content_digest,
@@ -238,39 +242,42 @@ impl PreparedT5ConditionalGenerator {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         model.clear_kv_cache();
         let exec = |_| Seq2SeqRuntimeError::ModelExecution;
-        let run = (|| -> Result<(Vec<u32>, StopReason), Seq2SeqRuntimeError> {
-            let input_ids = Tensor::new(prompt_ids, &self.device)
-                .and_then(|t| t.unsqueeze(0))
-                .map_err(exec)?;
-            let encoder_output = model.encode(&input_ids).map_err(exec)?;
-            let mut decoder_tokens = vec![self.decoder_start_token_id];
-            let mut generated = Vec::with_capacity(max_new_tokens);
-            for step in 0..max_new_tokens {
-                if cancel.load(Ordering::Relaxed) {
-                    return Err(Seq2SeqRuntimeError::Cancelled);
-                }
-                let step_slice = if step == 0 {
-                    &decoder_tokens[..]
-                } else {
-                    &decoder_tokens[decoder_tokens.len() - 1..]
-                };
-                let dec_in = Tensor::new(step_slice, &self.device)
+        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            (|| -> Result<(Vec<u32>, StopReason), Seq2SeqRuntimeError> {
+                let input_ids = Tensor::new(prompt_ids, &self.device)
                     .and_then(|t| t.unsqueeze(0))
                     .map_err(exec)?;
-                let logits = model.decode(&dec_in, &encoder_output).map_err(exec)?;
-                let next = logits
-                    .squeeze(0)
-                    .and_then(|t| t.argmax(D::Minus1))
-                    .and_then(|t| t.to_scalar::<u32>())
-                    .map_err(exec)?;
-                if next == self.eos_token_id {
-                    return Ok((generated, StopReason::EndOfSequence));
+                let encoder_output = model.encode(&input_ids).map_err(exec)?;
+                let mut decoder_tokens = vec![self.decoder_start_token_id];
+                let mut generated = Vec::with_capacity(max_new_tokens);
+                for step in 0..max_new_tokens {
+                    if cancel.load(Ordering::Relaxed) {
+                        return Err(Seq2SeqRuntimeError::Cancelled);
+                    }
+                    let step_slice = if step == 0 {
+                        &decoder_tokens[..]
+                    } else {
+                        &decoder_tokens[decoder_tokens.len() - 1..]
+                    };
+                    let dec_in = Tensor::new(step_slice, &self.device)
+                        .and_then(|t| t.unsqueeze(0))
+                        .map_err(exec)?;
+                    let logits = model.decode(&dec_in, &encoder_output).map_err(exec)?;
+                    let next = logits
+                        .squeeze(0)
+                        .and_then(|t| t.argmax(D::Minus1))
+                        .and_then(|t| t.to_scalar::<u32>())
+                        .map_err(exec)?;
+                    if next == self.eos_token_id {
+                        return Ok((generated, StopReason::EndOfSequence));
+                    }
+                    decoder_tokens.push(next);
+                    generated.push(next);
                 }
-                decoder_tokens.push(next);
-                generated.push(next);
-            }
-            Ok((generated, StopReason::TokenBudget))
-        })();
+                Ok((generated, StopReason::TokenBudget))
+            })()
+        }))
+        .unwrap_or(Err(Seq2SeqRuntimeError::ModelExecution));
         model.clear_kv_cache();
         drop(model);
 
@@ -299,6 +306,62 @@ impl PreparedT5ConditionalGenerator {
             evidence_only: true,
             pack_id: pack_id.clone(),
         })
+    }
+}
+
+#[cfg(feature = "synthetic-fixtures")]
+#[doc(hidden)]
+pub mod fixtures {
+    use candle_core::{DType, Device};
+    use candle_nn::{VarBuilder, VarMap};
+    use candle_transformers::models::t5;
+    use serde_json::{Value, json};
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    pub use crate::generation_runtime::fixtures::tiny_tokenizer;
+
+    #[must_use]
+    pub fn tiny_t5_config() -> Value {
+        json!({
+            "model_type": "t5",
+            "vocab_size": 12,
+            "d_model": 8,
+            "d_kv": 4,
+            "d_ff": 16,
+            "num_layers": 1,
+            "num_decoder_layers": 1,
+            "num_heads": 2,
+            "relative_attention_num_buckets": 4,
+            "relative_attention_max_distance": 16,
+            "dropout_rate": 0.0,
+            "layer_norm_epsilon": 1e-6,
+            "initializer_factor": 1.0,
+            "feed_forward_proj": "relu",
+            "tie_word_embeddings": true,
+            "is_encoder_decoder": true,
+            "use_cache": true,
+            "pad_token_id": 0,
+            "eos_token_id": 2,
+            "decoder_start_token_id": 0
+        })
+    }
+
+    #[must_use]
+    pub fn tiny_t5_weights(config: &Value) -> Vec<u8> {
+        let varmap = VarMap::new();
+        let vb = VarBuilder::from_varmap(&varmap, DType::F32, &Device::Cpu);
+        let cfg: t5::Config = serde_json::from_value(config.clone()).unwrap();
+        t5::T5ForConditionalGeneration::load(vb, &cfg).unwrap();
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let path = std::env::temp_dir().join(format!(
+            "medscale-wavee-t5-{}-{}.safetensors",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        varmap.save(&path).unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let _ = std::fs::remove_file(path);
+        bytes
     }
 }
 

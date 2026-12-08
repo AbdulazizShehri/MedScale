@@ -96,6 +96,17 @@ func TestDeriveCatalogIdentityCanonicalParity(t *testing.T) {
 	if q.HighestTier != "runtime_compatible" || q.ExecutionStatus != "DISCOVERABLE" {
 		t.Fatalf("unexpected qualification posture: %+v", q)
 	}
+	for _, lic := range []string{"mpl-2.0", "bsd-3-clause"} {
+		gated := medscale.QualifyCatalogEntry(
+			"OpenMed/OpenMed-NER-AnatomyDetect-ElectraMed-33M-v1-onnx-android",
+			[]string{"onnx"},
+			lic,
+			"token-classification",
+		)
+		if gated.RightsPermissive || gated.ExecutionStatus != "RIGHTS_PENDING" {
+			t.Fatalf("expected non-allowlisted license %s to be RIGHTS_PENDING, got %+v", lic, gated)
+		}
+	}
 	summary := medscale.DescribeCatalogModel(
 		"OpenMed/OpenMed-ZeroShot-NER-Anatomy-Medium-209M",
 		[]string{"onnx"},

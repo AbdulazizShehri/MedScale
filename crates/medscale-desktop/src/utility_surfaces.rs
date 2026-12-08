@@ -185,7 +185,8 @@ impl UtilitySurfacesVm {
         ];
 
         Self {
-            synthetic_only: true,
+            synthetic_only: !report.real_phi_authorized
+                && disclosures.iter().all(|d| d.synthetic_only),
             audit_boundary: "Audit Trail shows admitted synthetic disclosure records in this demo. It is not a replacement for the Core Host canonical action-audit store."
                 .to_owned(),
             export_boundary: "Exports surface the trusted FHIR support matrix and loss-awareness posture. No full FHIR conformance, live partner send, or clinical interpretation is implied."
@@ -316,5 +317,16 @@ mod tests {
             vm.integration_rows.iter().all(|row| row.label != "MESC"),
             "separate MESC project must not appear as a MedScale integration"
         );
+    }
+
+    #[test]
+    fn utility_surfaces_reflects_non_synthetic_report_and_disclosures() {
+        let mut report = build_doctor_report(None, false, privacy_proof_artifact_present());
+        let mut non_synth_disc = synthetic_disclosures();
+        non_synth_disc[0].synthetic_only = false;
+        assert!(!UtilitySurfacesVm::from_doctor(&report, &non_synth_disc).synthetic_only);
+
+        report.real_phi_authorized = true;
+        assert!(!UtilitySurfacesVm::from_doctor(&report, &synthetic_disclosures()).synthetic_only);
     }
 }

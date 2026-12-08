@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
 use thiserror::Error;
+use zeroize::Zeroizing;
 
 /// Product service name for platform credential entries.
 pub const OS_KEYRING_SERVICE: &str = "medscale";
@@ -57,7 +58,7 @@ impl MobileKeyStorePolicy {
 /// In-process mock / CI store.
 #[derive(Debug, Default)]
 pub struct MemoryKeyStore {
-    inner: Mutex<HashMap<String, Vec<u8>>>,
+    inner: Mutex<HashMap<String, Zeroizing<Vec<u8>>>>,
 }
 
 impl MemoryKeyStore {
@@ -80,7 +81,7 @@ impl KeyStore for MemoryKeyStore {
         self.inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(account.to_owned(), secret.to_vec());
+            .insert(account.to_owned(), Zeroizing::new(secret.to_vec()));
         Ok(())
     }
 
@@ -89,7 +90,7 @@ impl KeyStore for MemoryKeyStore {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get(account)
-            .cloned()
+            .map(|v| v.to_vec())
             .ok_or(KeyStoreError::NotFound)
     }
 

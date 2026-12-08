@@ -233,4 +233,15 @@ test("deriveMedScaleCatalogIdentity matches canonical 2266-model parity digest",
   });
   assert.equal(rightsPending.highest_tier, "cataloged");
   assert.equal(rightsPending.execution_status, "RIGHTS_PENDING");
+
+  for (const lic of ["mpl-2.0", "bsd-3-clause"]) {
+    const gated = qualifyCatalogEntry({
+      sourceRepoId: "OpenMed/OpenMed-NER-AnatomyDetect-ElectraMed-33M-v1-onnx-android",
+      formats: ["onnx"],
+      license: lic,
+      task: "token-classification",
+    });
+    assert.equal(gated.rights_permissive, false);
+    assert.equal(gated.execution_status, "RIGHTS_PENDING");
+  }
 });

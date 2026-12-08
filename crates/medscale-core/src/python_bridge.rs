@@ -215,15 +215,7 @@ impl PythonWorkerClient {
         reject_pkg_symlink(&pkg_dir)?;
         reject_pkg_symlink(&init_py)?;
         reject_pkg_symlink(&worker_entry)?;
-        if let Ok(entries) = std::fs::read_dir(&pkg_dir) {
-            for entry in entries.flatten() {
-                if let Ok(meta) = std::fs::symlink_metadata(entry.path())
-                    && meta.file_type().is_symlink()
-                {
-                    return Err(PythonBridgeError::InvalidPackageRoot(src_root.clone()));
-                }
-            }
-        }
+        reject_symlinks_recursive(&pkg_dir, src_root)?;
         let canon_src_root = std::fs::canonicalize(src_root)
             .map_err(|_| PythonBridgeError::InvalidPackageRoot(src_root.clone()))?;
         let canon_worker_entry = std::fs::canonicalize(&worker_entry)
@@ -378,6 +370,47 @@ fn find_default_package_src_root() -> Option<PathBuf> {
     None
 }
 
+fn reject_symlinks_recursive(
+    root: &std::path::Path,
+    src_root: &std::path::Path,
+) -> Result<(), PythonBridgeError> {
+    const MAX_WALK_DEPTH: usize = 16;
+    const MAX_WALK_ENTRIES: usize = 4_096;
+    let mut stack = vec![(root.to_path_buf(), 0usize)];
+    let mut seen = 0usize;
+    while let Some((dir, depth)) = stack.pop() {
+        if depth > MAX_WALK_DEPTH {
+            return Err(PythonBridgeError::InvalidPackageRoot(
+                src_root.to_path_buf(),
+            ));
+        }
+        let entries = std::fs::read_dir(&dir)
+            .map_err(|_| PythonBridgeError::InvalidPackageRoot(src_root.to_path_buf()))?;
+        for entry in entries {
+            seen += 1;
+            if seen > MAX_WALK_ENTRIES {
+                return Err(PythonBridgeError::InvalidPackageRoot(
+                    src_root.to_path_buf(),
+                ));
+            }
+            let entry =
+                entry.map_err(|_| PythonBridgeError::InvalidPackageRoot(src_root.to_path_buf()))?;
+            let path = entry.path();
+            let meta = std::fs::symlink_metadata(&path)
+                .map_err(|_| PythonBridgeError::InvalidPackageRoot(src_root.to_path_buf()))?;
+            if meta.file_type().is_symlink() {
+                return Err(PythonBridgeError::InvalidPackageRoot(
+                    src_root.to_path_buf(),
+                ));
+            }
+            if meta.is_dir() {
+                stack.push((path, depth + 1));
+            }
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -502,5 +535,31 @@ mod tests {
             client.execute(&PythonWorkerOp::Ping, &pre_cancelled),
             Err(PythonBridgeError::Cancelled)
         ));
+    }
+
+    #[test]
+    fn recursive_symlink_walk_rejects_nested_symlinks_and_allows_plain_subdirs() {
+        let dir =
+            std::env::temp_dir().join(format!("medscale-pybridge-walk-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let nested = dir.join("medscale_clinical").join("nested");
+        std::fs::create_dir_all(&nested).unwrap();
+        let target = dir.join("outside.py");
+        std::fs::write(&target, b"# target\n").unwrap();
+        std::fs::write(nested.join("plain.py"), b"# ok\n").unwrap();
+        assert!(reject_symlinks_recursive(&dir.join("medscale_clinical"), &dir).is_ok());
+
+        let link = nested.join("evil_link.py");
+        #[cfg(unix)]
+        let link_res = std::os::unix::fs::symlink(&target, &link);
+        #[cfg(windows)]
+        let link_res = std::os::windows::fs::symlink_file(&target, &link);
+        if link_res.is_ok() {
+            assert!(matches!(
+                reject_symlinks_recursive(&dir.join("medscale_clinical"), &dir),
+                Err(PythonBridgeError::InvalidPackageRoot(_))
+            ));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

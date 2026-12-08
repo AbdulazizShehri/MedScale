@@ -289,14 +289,6 @@ export interface CatalogQualificationPosture {
 const PERMISSIVE_LICENSES = new Set([
   "apache-2.0",
   "mit",
-  "bsd-2-clause",
-  "bsd-3-clause",
-  "isc",
-  "cc0-1.0",
-  "cc-by-3.0",
-  "cc-by-4.0",
-  "unlicense",
-  "mpl-2.0",
 ]);
 
 const BENCHMARKED_ENTITY_F1_REPOS = new Set([

@@ -133,6 +133,9 @@ pub use onnx_runtime::{
     PreparedOnnxSequenceClassifier,
 };
 pub use runtime::{FixtureRuntime, PackRuntimeAdapter, RuntimeOutput};
+#[cfg(feature = "synthetic-fixtures")]
+#[doc(hidden)]
+pub use seq2seq_runtime::fixtures as seq2seq_fixtures;
 pub use seq2seq_runtime::{
     CANDLE_SEQ2SEQ_T5_RUNTIME_ID, MAX_SEQ2SEQ_NEW_TOKENS, PreparedT5ConditionalGenerator,
     Seq2SeqRuntimeError, prepare_t5_conditional_generator,

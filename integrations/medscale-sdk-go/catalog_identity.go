@@ -341,16 +341,8 @@ type CatalogQualificationPosture struct {
 }
 
 var permissiveCatalogLicenses = map[string]bool{
-	"apache-2.0":   true,
-	"mit":          true,
-	"bsd-2-clause": true,
-	"bsd-3-clause": true,
-	"isc":          true,
-	"cc0-1.0":      true,
-	"cc-by-3.0":    true,
-	"cc-by-4.0":    true,
-	"unlicense":    true,
-	"mpl-2.0":      true,
+	"apache-2.0": true,
+	"mit":        true,
 }
 
 var benchmarkedEntityF1Repos = map[string]bool{

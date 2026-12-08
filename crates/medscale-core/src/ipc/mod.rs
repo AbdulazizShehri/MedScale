@@ -12,6 +12,7 @@ mod framing;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
@@ -57,7 +58,7 @@ pub struct HostIpcServer {
     listener: Listener,
     endpoint: String,
     vault_root: PathBuf,
-    token: Arc<String>,
+    token: Arc<medscale_keys::Zeroizing<String>>,
 }
 
 impl HostIpcServer {
@@ -73,10 +74,12 @@ impl HostIpcServer {
             .name(name)
             .create_sync()
             .map_err(HostIpcError::Io)?;
-        let token: String = medscale_keys::generate_key32()
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect();
+        let token = medscale_keys::Zeroizing::new(
+            medscale_keys::generate_key32()
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>(),
+        );
         write_token(&vault_root.join(IPC_TOKEN_FILE), &token)?;
         Ok(Self {
             facade: Arc::new(CoreFacade::new()),
@@ -121,16 +124,35 @@ impl HostIpcServer {
         serve_stream_limited(&self.facade, stream, Some(allowed), None)
     }
 
-    /// Move this server into a background accept loop (one connection handler thread each).
+    /// Move this server into a background accept loop (bounded worker pool).
     pub fn into_background(self) -> (String, Arc<CoreFacade>, JoinHandle<()>) {
+        const MAX_IPC_WORKERS: usize = 32;
+        struct WorkerSlot(Arc<AtomicUsize>);
+        impl Drop for WorkerSlot {
+            fn drop(&mut self) {
+                self.0.fetch_sub(1, Ordering::AcqRel);
+            }
+        }
         let endpoint = self.endpoint.clone();
         let facade = Arc::clone(&self.facade);
+        let active_workers = Arc::new(AtomicUsize::new(0));
         let handle = thread::spawn(move || {
             while let Ok(stream) = self.listener.accept() {
+                if active_workers
+                    .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+                        (n < MAX_IPC_WORKERS).then_some(n + 1)
+                    })
+                    .is_err()
+                {
+                    drop(stream);
+                    continue;
+                }
+                let slot = WorkerSlot(Arc::clone(&active_workers));
                 let facade = Arc::clone(&self.facade);
                 let token = Arc::clone(&self.token);
                 let _ = thread::spawn(move || {
-                    let _ = serve_stream(&facade, stream, &token);
+                    let _slot = slot;
+                    let _ = serve_stream(&facade, stream, token.as_str());
                 });
             }
         });
@@ -141,14 +163,34 @@ impl HostIpcServer {
 impl Drop for HostIpcServer {
     fn drop(&mut self) {
         let path = self.vault_root.join(IPC_TOKEN_FILE);
-        if std::fs::read_to_string(&path).is_ok_and(|t| t == *self.token) {
+        if std::fs::read_to_string(&path)
+            .map(medscale_keys::Zeroizing::new)
+            .is_ok_and(|t| t.as_str() == self.token.as_str())
+        {
             let _ = std::fs::remove_file(path);
         }
     }
 }
 
 fn write_token(path: &Path, token: &str) -> Result<(), HostIpcError> {
-    std::fs::write(path, token)?;
+    if let Ok(meta) = std::fs::symlink_metadata(path)
+        && meta.file_type().is_symlink()
+    {
+        return Err(HostIpcError::Io(std::io::Error::other(
+            "refusing symlink .host-ipc-token target",
+        )));
+    }
+    use std::io::Write;
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut file = opts.open(path)?;
+    file.write_all(token.as_bytes())?;
+    file.sync_all()?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -227,8 +269,10 @@ impl HostIpcClient {
     /// Connect to a full endpoint, presenting the token its server wrote in
     /// `vault_root`.
     pub fn connect_authenticated(endpoint: &str, vault_root: &Path) -> Result<Self, HostIpcError> {
-        let token = std::fs::read_to_string(vault_root.join(IPC_TOKEN_FILE))
-            .map_err(|_| HostIpcError::TokenUnavailable)?;
+        let token = medscale_keys::Zeroizing::new(
+            std::fs::read_to_string(vault_root.join(IPC_TOKEN_FILE))
+                .map_err(|_| HostIpcError::TokenUnavailable)?,
+        );
         let mut client = Self::connect(endpoint)?;
         write_frame(&mut client.stream, token.trim().as_bytes())?;
         Ok(client)

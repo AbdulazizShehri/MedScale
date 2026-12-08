@@ -672,7 +672,7 @@ pub fn handle_dicom_deidentify(
             .uid_hmac_secret
             .clone()
             .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| "medscale-local-dicom-uid-v1".to_owned()),
+            .unwrap_or_default(),
         date_shift_days: req.date_shift_days,
         blackout_rects: req
             .blackout_rects

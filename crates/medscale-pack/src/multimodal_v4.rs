@@ -958,6 +958,7 @@ pub fn scrub_tabular_csv(raw: &str, scrubber: &dyn Fn(&str) -> String) -> Tabula
         })
         .collect();
 
+    let row_hmac_key = medscale_keys::generate_key32();
     let mut out_lines = Vec::new();
     out_lines.push(headers.join(&delim.to_string()));
     for row in lines {
@@ -970,8 +971,8 @@ pub fn scrub_tabular_csv(raw: &str, scrubber: &dyn Fn(&str) -> String) -> Tabula
             let spec = columns.get(idx);
             let out_cell = match spec.map(|s| s.action.as_str()) {
                 Some("hash") => {
-                    let h = Sha256::digest(cell.as_bytes());
-                    format!("ID_NUM_{}", &hex_lower(&h)[..8])
+                    let mac = crate::dicom_v4::hmac_sha256(&row_hmac_key, cell.as_bytes());
+                    format!("ID_NUM_{}", &hex_lower(&mac)[..16])
                 }
                 Some("mask") => {
                     let name = spec
@@ -1010,6 +1011,7 @@ pub fn scrub_chatlog_jsonl(raw: &str, scrubber: &dyn Fn(&str) -> String) -> Stri
         "user_id",
         "name",
     ];
+    let speaker_hmac_key = medscale_keys::generate_key32();
     let mut out = Vec::new();
     for line in raw.lines() {
         let trimmed = line.trim();
@@ -1021,10 +1023,10 @@ pub fn scrub_chatlog_jsonl(raw: &str, scrubber: &dyn Fn(&str) -> String) -> Stri
         {
             for k in speaker_keys {
                 if let Some(serde_json::Value::String(orig)) = obj.get(k).cloned() {
-                    let digest = Sha256::digest(orig.as_bytes());
+                    let mac = crate::dicom_v4::hmac_sha256(&speaker_hmac_key, orig.as_bytes());
                     obj.insert(
                         k.to_owned(),
-                        serde_json::Value::String(format!("USERNAME_{}", &hex_lower(&digest)[..8])),
+                        serde_json::Value::String(format!("USERNAME_{}", &hex_lower(&mac)[..16])),
                     );
                 }
             }
@@ -2249,7 +2251,16 @@ pub fn scrub_jpeg_metadata(jpeg: &[u8]) -> Result<BinaryScrubReport, MultimodalE
             ));
         }
         let seg_end = pos + 2 + seg_len;
-        if marker == 0xE1 || marker == 0xFE {
+        let is_icc_profile = marker == 0xE2
+            && jpeg
+                .get(pos + 4..seg_end)
+                .is_some_and(|payload| payload.starts_with(b"ICC_PROFILE\0"));
+        if marker == 0xFE
+            || ((0xE0..=0xEF).contains(&marker)
+                && marker != 0xE0
+                && marker != 0xEE
+                && !is_icc_profile)
+        {
             removed.push(format!("0xFF{:02X}", marker));
         } else {
             out.extend_from_slice(&jpeg[pos..seg_end]);
@@ -2383,6 +2394,12 @@ pub fn run_sanitized_local_tesseract(
         .filter(|s| !s.trim().is_empty() && !s.starts_with('-'))
         .unwrap_or("tesseract");
     let mut cmd = Command::new(bin);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
     cmd.env_clear();
     for env_key in ["PATH", "TESSDATA_PREFIX", "SYSTEMROOT", "WINDIR"] {
         if let Some(val) = std::env::var_os(env_key) {
@@ -2406,21 +2423,58 @@ pub fn run_sanitized_local_tesseract(
             };
         }
     };
+    const MAX_TESSERACT_STDOUT_BYTES: u64 = 1024 * 1024;
+    const TESSERACT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
     let writer = child.stdin.take().map(|mut stdin| {
         let payload = image_bytes.to_vec();
         std::thread::spawn(move || {
             let _ = stdin.write_all(&payload);
         })
     });
-    let output = child.wait_with_output();
+    let stdout_handle = child.stdout.take().map(|stdout| {
+        std::thread::spawn(move || {
+            let mut buf = Vec::new();
+            let _ = stdout
+                .take(MAX_TESSERACT_STDOUT_BYTES)
+                .read_to_end(&mut buf);
+            buf
+        })
+    });
+    let start = std::time::Instant::now();
+    let exit_status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Ok(status),
+            Ok(None) => {
+                if start.elapsed() >= TESSERACT_TIMEOUT {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    break Err("tesseract_timeout");
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                break Err("tesseract_execution_failed");
+            }
+        }
+    };
     if let Some(handle) = writer {
         let _ = handle.join();
     }
-    match output {
-        Ok(out) if out.status.success() => LocalOcrResult {
+    let stdout_bytes = stdout_handle
+        .and_then(|h| h.join().ok())
+        .unwrap_or_default();
+    match exit_status {
+        Ok(status) if status.success() => LocalOcrResult {
             available: true,
-            extracted_text: String::from_utf8_lossy(&out.stdout).trim().to_owned(),
+            extracted_text: String::from_utf8_lossy(&stdout_bytes).trim().to_owned(),
             reason: "ok".to_owned(),
+        },
+        Err(reason) => LocalOcrResult {
+            available: false,
+            extracted_text: String::new(),
+            reason: reason.to_owned(),
         },
         _ => LocalOcrResult {
             available: false,
