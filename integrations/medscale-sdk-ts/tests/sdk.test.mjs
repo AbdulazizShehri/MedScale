@@ -31,6 +31,25 @@ test("MedScaleClient rejects blank baseUrl", () => {
   assert.throws(() => new MedScaleClient({ baseUrl: "   ", fetch: async () => new Response("{}") }));
 });
 
+test("MedScaleClient merges authToken and mixed-case per-call headers without duplicating", async () => {
+  const seen = [];
+  const client = new MedScaleClient({
+    baseUrl: BASE_URL,
+    authToken: "default-tok",
+    fetch: async (_url, init) => {
+      seen.push(init.headers);
+      return new Response(JSON.stringify({ status: "ok", service: "medscale-local" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+  });
+  await client.analyze({ text: "hello" }, { headers: { Authorization: "Bearer override-tok", Accept: "application/json" } });
+  const keys = Object.keys(seen[0]).map((k) => k.toLowerCase());
+  assert.equal(keys.filter((k) => k === "authorization").length, 1);
+  assert.equal(seen[0].authorization ?? seen[0].Authorization, "Bearer override-tok");
+});
+
 test("MedScaleClient analyze, deidentify, journeyWorkflow, and API error decoding", async () => {
   const calls = [];
   const client = new MedScaleClient({

@@ -884,57 +884,52 @@ impl CoreFacade {
         total
     }
 
-    fn evict_one_unpinned_from_sibling_pools(&self, target_pool: &str) -> bool {
-        if target_pool != "privacy_gate"
-            && self
-                .privacy_model_cache
-                .0
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .evict_one_oldest()
-                > 0
-        {
-            return true;
-        }
-        if target_pool != "tract_onnx" && self.prepared_models().unload_lru_unpinned().is_some() {
-            return true;
-        }
-        if target_pool != "candle_token_classifier"
-            && self
+    fn evict_one_unpinned_from_pool(&self, pool_name: &str) -> bool {
+        match pool_name {
+            "privacy_gate" => {
+                self.privacy_model_cache
+                    .0
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .evict_one_oldest()
+                    > 0
+            }
+            "tract_onnx" => self.prepared_models().unload_lru_unpinned().is_some(),
+            "candle_token_classifier" => self
                 .prepared_candle_models()
                 .unload_lru_unpinned()
-                .is_some()
-        {
-            return true;
-        }
-        if target_pool != "candle_sequence_classifier"
-            && self
+                .is_some(),
+            "candle_sequence_classifier" => self
                 .prepared_candle_seq_models()
                 .unload_lru_unpinned()
-                .is_some()
-        {
-            return true;
-        }
-        if target_pool != "tract_onnx_sequence_classifier"
-            && self
+                .is_some(),
+            "tract_onnx_sequence_classifier" => self
                 .prepared_onnx_seq_models()
                 .unload_lru_unpinned()
-                .is_some()
-        {
-            return true;
-        }
-        if target_pool != "candle_gliner"
-            && self
+                .is_some(),
+            "candle_gliner" => self
                 .prepared_gliner_models()
                 .unload_lru_unpinned()
-                .is_some()
-        {
-            return true;
+                .is_some(),
+            "candle_text_generation" => self.prepared_generators().unload_lru_unpinned().is_some(),
+            _ => false,
         }
-        if target_pool != "candle_text_generation"
-            && self.prepared_generators().unload_lru_unpinned().is_some()
-        {
-            return true;
+    }
+
+    fn evict_one_unpinned_from_sibling_pools(&self, target_pool: &str) -> bool {
+        const POOLS: [&str; 7] = [
+            "privacy_gate",
+            "tract_onnx",
+            "candle_token_classifier",
+            "candle_sequence_classifier",
+            "tract_onnx_sequence_classifier",
+            "candle_gliner",
+            "candle_text_generation",
+        ];
+        for pool in POOLS {
+            if pool != target_pool && self.evict_one_unpinned_from_pool(pool) {
+                return true;
+            }
         }
         false
     }
@@ -969,7 +964,9 @@ impl CoreFacade {
             if total.saturating_add(incoming_bytes) <= limit_bytes {
                 return (guard, true);
             }
-            if !self.evict_one_unpinned_from_sibling_pools(target_pool) {
+            if !self.evict_one_unpinned_from_sibling_pools(target_pool)
+                && !self.evict_one_unpinned_from_pool(target_pool)
+            {
                 break;
             }
         }
@@ -1232,64 +1229,52 @@ impl CoreFacade {
                 message: "max_tokens is not representable".to_owned(),
             })?;
         let cancel = std::sync::atomic::AtomicBool::new(false);
-        let has_req = |id: &str| manifest.runtime_requirements.split(';').any(|r| r == id);
-        let candle = medscale_pack::pack_runtime_kind(&manifest)
-            == Some(medscale_pack::PackRuntimeKind::CandleSafetensors);
+        let route = self.resolve_pack_eval_route(path, &manifest)?;
 
-        let (runtime_id, prepared_cache_hit, provenance, batch_items) = if candle
-            && has_req(medscale_pack::CANDLE_SEQUENCE_CLASSIFIER_RUNTIME_ID)
-        {
-            if request.decoding.is_some() || request.zero_shot_labels.is_some() {
-                return Err(AuthorityError::InvalidArgument {
-                    message:
-                        "sequence classifiers do not accept token decoding or zero-shot labels"
-                            .to_owned(),
-                });
+        let (runtime_id, prepared_cache_hit, provenance, batch_items) = match route {
+            PackEvalRoute::CandleSequence => {
+                if request.decoding.is_some() || request.zero_shot_labels.is_some() {
+                    return Err(AuthorityError::InvalidArgument {
+                        message:
+                            "sequence classifiers do not accept token decoding or zero-shot labels"
+                                .to_owned(),
+                    });
+                }
+                let (prepared, hit) = self.prepare_candle_seq_cached(path, &manifest)?;
+                let items = prepared
+                    .run_batch_cancellable(&manifest.pack_id, &request.inputs, &cancel)
+                    .map_err(|err| AuthorityError::InvalidArgument {
+                        message: format!("pack batch evaluation failed: {err}"),
+                    })?;
+                (
+                    medscale_pack::CANDLE_SEQUENCE_CLASSIFIER_RUNTIME_ID.to_owned(),
+                    hit,
+                    prepared.provenance().clone(),
+                    items,
+                )
             }
-            let (prepared, hit) = self.prepare_candle_seq_cached(path, &manifest)?;
-            let items = prepared
-                .run_batch_cancellable(&manifest.pack_id, &request.inputs, &cancel)
-                .map_err(|err| AuthorityError::InvalidArgument {
-                    message: format!("pack batch evaluation failed: {err}"),
-                })?;
-            (
-                medscale_pack::CANDLE_SEQUENCE_CLASSIFIER_RUNTIME_ID.to_owned(),
-                hit,
-                prepared.provenance().clone(),
-                items,
-            )
-        } else if !candle && has_req(medscale_pack::ONNX_SEQUENCE_CLASSIFIER_RUNTIME_ID) {
-            if request.decoding.is_some() || request.zero_shot_labels.is_some() {
-                return Err(AuthorityError::InvalidArgument {
-                    message:
-                        "sequence classifiers do not accept token decoding or zero-shot labels"
-                            .to_owned(),
-                });
+            PackEvalRoute::OnnxSequence => {
+                if request.decoding.is_some() || request.zero_shot_labels.is_some() {
+                    return Err(AuthorityError::InvalidArgument {
+                        message:
+                            "sequence classifiers do not accept token decoding or zero-shot labels"
+                                .to_owned(),
+                    });
+                }
+                let (prepared, hit) = self.prepare_onnx_seq_cached(path, &manifest, max_tokens)?;
+                let items = prepared
+                    .run_batch_cancellable(&manifest.pack_id, &request.inputs, &cancel)
+                    .map_err(|err| AuthorityError::InvalidArgument {
+                        message: format!("pack batch evaluation failed: {err}"),
+                    })?;
+                (
+                    medscale_pack::ONNX_SEQUENCE_CLASSIFIER_RUNTIME_ID.to_owned(),
+                    hit,
+                    prepared.provenance().clone(),
+                    items,
+                )
             }
-            let (prepared, hit) = self.prepare_onnx_seq_cached(path, &manifest, max_tokens)?;
-            let items = prepared
-                .run_batch_cancellable(&manifest.pack_id, &request.inputs, &cancel)
-                .map_err(|err| AuthorityError::InvalidArgument {
-                    message: format!("pack batch evaluation failed: {err}"),
-                })?;
-            (
-                medscale_pack::ONNX_SEQUENCE_CLASSIFIER_RUNTIME_ID.to_owned(),
-                hit,
-                prepared.provenance().clone(),
-                items,
-            )
-        } else if candle {
-            let resident_key = manifest.content_digest.to_hex();
-            let resident_gliner = self.prepared_gliner_models().get(&resident_key).is_some();
-            let resident_candle = self.prepared_candle_models().get(&resident_key).is_some();
-            let zero_shot = resident_gliner
-                || (!resident_candle
-                    && medscale_pack::pack_is_gliner_span(path, &manifest).map_err(|err| {
-                        AuthorityError::InvalidArgument {
-                            message: format!("pack runtime preparation failed: {err}"),
-                        }
-                    })?);
-            if zero_shot {
+            PackEvalRoute::CandleGliner => {
                 if request.decoding.is_some() {
                     return Err(AuthorityError::InvalidArgument {
                         message: "decoding applies only to token-classification Packs".to_owned(),
@@ -1362,7 +1347,8 @@ impl CoreFacade {
                     prepared.provenance().clone(),
                     items,
                 )
-            } else {
+            }
+            PackEvalRoute::CandleToken => {
                 if request.zero_shot_labels.is_some() {
                     return Err(AuthorityError::InvalidArgument {
                         message: "zero_shot_labels apply only to zero-shot Packs".to_owned(),
@@ -1420,101 +1406,104 @@ impl CoreFacade {
                     items,
                 )
             }
-        } else {
-            if request.zero_shot_labels.is_some() {
-                return Err(AuthorityError::InvalidArgument {
-                    message: "zero_shot_labels apply only to zero-shot Packs".to_owned(),
-                });
-            }
-            let runtime =
-                medscale_pack::OnnxTokenClassifierRuntime::new(max_tokens).map_err(|err| {
-                    AuthorityError::InvalidArgument {
-                        message: format!("pack runtime configuration denied: {err}"),
-                    }
-                })?;
-            let key = manifest.content_digest.to_hex();
-            let cached = self
-                .prepared_models()
-                .get(&key)
-                .filter(|p| p.matches_runtime_contract(&manifest))
-                .cloned();
-            let (prepared, hit) = if let Some(p) = cached {
-                if p.fixed_sequence_length() > max_tokens {
+            PackEvalRoute::OnnxToken => {
+                if request.zero_shot_labels.is_some() {
                     return Err(AuthorityError::InvalidArgument {
-                        message:
-                            "pack runtime token ceiling is below the prepared model requirement"
-                                .to_owned(),
+                        message: "zero_shot_labels apply only to zero-shot Packs".to_owned(),
                     });
                 }
-                (p, true)
-            } else {
-                let candidate = Arc::new(runtime.prepare(path, &manifest).map_err(|err| {
-                    AuthorityError::InvalidArgument {
-                        message: format!("pack runtime preparation failed: {err}"),
-                    }
-                })?);
-                let resident_bytes = Self::resident_artifact_bytes(
-                    path,
-                    &manifest,
-                    medscale_contracts::packs::PackArtifactKind::OnnxModel,
-                );
-                let (_res_guard, fits) =
-                    self.reserve_aggregate_residency(resident_bytes, "tract_onnx");
-                let mut cache = self.prepared_models();
-                if let Some(existing) = cache
+                let runtime =
+                    medscale_pack::OnnxTokenClassifierRuntime::new(max_tokens).map_err(|err| {
+                        AuthorityError::InvalidArgument {
+                            message: format!("pack runtime configuration denied: {err}"),
+                        }
+                    })?;
+                let key = manifest.content_digest.to_hex();
+                let cached = self
+                    .prepared_models()
                     .get(&key)
                     .filter(|p| p.matches_runtime_contract(&manifest))
-                    .cloned()
-                {
-                    (existing, true)
+                    .cloned();
+                let (prepared, hit) = if let Some(p) = cached {
+                    if p.fixed_sequence_length() > max_tokens {
+                        return Err(AuthorityError::InvalidArgument {
+                            message:
+                                "pack runtime token ceiling is below the prepared model requirement"
+                                    .to_owned(),
+                        });
+                    }
+                    (p, true)
                 } else {
-                    if fits {
-                        let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
-                    }
-                    (candidate, false)
-                }
-            };
-            let items = medscale_pack::evaluate_texts_ordered_cancellable(
-                &request.inputs,
-                &cancel,
-                AuthorityError::InvalidArgument {
-                    message: "pack batch evaluation cancelled".to_owned(),
-                },
-                |text| {
-                    let ev = match request.decoding {
-                        None => prepared.run(&manifest.pack_id, text),
-                        Some(decoding) => {
-                            let (aggregation, pii_semantic_merge) =
-                                decoding_options(decoding, prepared.provenance());
-                            prepared.run_document(
-                                &manifest.pack_id,
-                                text,
-                                medscale_pack::DocumentRunOptions {
-                                    aggregation,
-                                    pii_semantic_merge,
-                                    ..medscale_pack::DocumentRunOptions::default()
-                                },
-                            )
+                    let candidate = Arc::new(runtime.prepare(path, &manifest).map_err(|err| {
+                        AuthorityError::InvalidArgument {
+                            message: format!("pack runtime preparation failed: {err}"),
                         }
+                    })?);
+                    let resident_bytes = Self::resident_artifact_bytes(
+                        path,
+                        &manifest,
+                        medscale_contracts::packs::PackArtifactKind::OnnxModel,
+                    );
+                    let (_res_guard, fits) =
+                        self.reserve_aggregate_residency(resident_bytes, "tract_onnx");
+                    let mut cache = self.prepared_models();
+                    if let Some(existing) = cache
+                        .get(&key)
+                        .filter(|p| p.matches_runtime_contract(&manifest))
+                        .cloned()
+                    {
+                        (existing, true)
+                    } else {
+                        if fits {
+                            let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                        }
+                        (candidate, false)
                     }
-                    .map_err(|err| AuthorityError::InvalidArgument {
-                        message: format!("pack runtime evaluation failed: {err}"),
-                    })?;
-                    Ok(ev.output.proposal_payload)
-                },
-            )
-            .map_err(|err| match err {
-                Ok(e) => e,
-                Err(e) => AuthorityError::InvalidArgument {
-                    message: e.to_string(),
-                },
-            })?;
-            (
-                medscale_pack::ONNX_TOKEN_CLASSIFIER_RUNTIME_ID.to_owned(),
-                hit,
-                prepared.provenance().clone(),
-                items,
-            )
+                };
+                let items = medscale_pack::evaluate_texts_ordered_cancellable(
+                    &request.inputs,
+                    &cancel,
+                    AuthorityError::InvalidArgument {
+                        message: "pack batch evaluation cancelled".to_owned(),
+                    },
+                    |text| {
+                        let ev = match request.decoding {
+                            None => prepared.run(&manifest.pack_id, text),
+                            Some(decoding) => {
+                                let (aggregation, pii_semantic_merge) =
+                                    decoding_options(decoding, prepared.provenance());
+                                prepared.run_document(
+                                    &manifest.pack_id,
+                                    text,
+                                    medscale_pack::DocumentRunOptions {
+                                        aggregation,
+                                        pii_semantic_merge,
+                                        ..medscale_pack::DocumentRunOptions::default()
+                                    },
+                                )
+                            }
+                        }
+                        .map_err(|err| {
+                            AuthorityError::InvalidArgument {
+                                message: format!("pack runtime evaluation failed: {err}"),
+                            }
+                        })?;
+                        Ok(ev.output.proposal_payload)
+                    },
+                )
+                .map_err(|err| match err {
+                    Ok(e) => e,
+                    Err(e) => AuthorityError::InvalidArgument {
+                        message: e.to_string(),
+                    },
+                })?;
+                (
+                    medscale_pack::ONNX_TOKEN_CLASSIFIER_RUNTIME_ID.to_owned(),
+                    hit,
+                    prepared.provenance().clone(),
+                    items,
+                )
+            }
         };
 
         let item_count = batch_items.len();
@@ -3351,30 +3340,19 @@ impl CoreFacade {
                         message: "max_tokens is not representable".to_owned(),
                     }
                 })?;
-                let candle = medscale_pack::pack_runtime_kind(&manifest)
-                    == Some(medscale_pack::PackRuntimeKind::CandleSafetensors);
-                // A resident prepared model already answers which head the Pack
-                // holds; only a cold Pack re-reads its verified config.json.
-                // Each pool lock is released before any file is read.
-                let resident_key = manifest.content_digest.to_hex();
-                let resident_gliner = self.prepared_gliner_models().get(&resident_key).is_some();
-                let resident_candle = self.prepared_candle_models().get(&resident_key).is_some();
-                let zero_shot = candle
-                    && (resident_gliner
-                        || (!resident_candle
-                            && medscale_pack::pack_is_gliner_span(path, &manifest).map_err(
-                                |err| AuthorityError::InvalidArgument {
-                                    message: format!("pack runtime preparation failed: {err}"),
-                                },
-                            )?));
-                match (zero_shot, &request.zero_shot_labels) {
-                    (true, Some(_)) if request.decoding.is_some() => {
-                        return Err(AuthorityError::InvalidArgument {
-                            message: "decoding applies only to token-classification Packs"
-                                .to_owned(),
-                        });
-                    }
-                    (true, Some(labels)) => {
+                match self.resolve_pack_eval_route(path, &manifest)? {
+                    PackEvalRoute::CandleGliner => {
+                        if request.decoding.is_some() {
+                            return Err(AuthorityError::InvalidArgument {
+                                message: "decoding applies only to token-classification Packs"
+                                    .to_owned(),
+                            });
+                        }
+                        let labels = request.zero_shot_labels.as_ref().ok_or_else(|| {
+                            AuthorityError::InvalidArgument {
+                                message: "zero-shot Pack requires zero_shot_labels".to_owned(),
+                            }
+                        })?;
                         return self.evaluate_gliner_pack(
                             path,
                             &manifest,
@@ -3384,24 +3362,13 @@ impl CoreFacade {
                             req.authority_scope_id,
                         );
                     }
-                    (true, None) => {
-                        return Err(AuthorityError::InvalidArgument {
-                            message: "zero-shot Pack requires zero_shot_labels".to_owned(),
-                        });
-                    }
-                    (false, Some(_)) => {
-                        return Err(AuthorityError::InvalidArgument {
-                            message: "zero_shot_labels apply only to zero-shot Packs".to_owned(),
-                        });
-                    }
-                    (false, None) => {}
-                }
-                if candle {
-                    if manifest
-                        .runtime_requirements
-                        .split(';')
-                        .any(|r| r == medscale_pack::CANDLE_SEQUENCE_CLASSIFIER_RUNTIME_ID)
-                    {
+                    PackEvalRoute::CandleSequence => {
+                        if request.zero_shot_labels.is_some() {
+                            return Err(AuthorityError::InvalidArgument {
+                                message: "zero_shot_labels apply only to zero-shot Packs"
+                                    .to_owned(),
+                            });
+                        }
                         if request.decoding.is_some() {
                             return Err(AuthorityError::InvalidArgument {
                                 message: "decoding applies only to token-classification Packs"
@@ -3416,34 +3383,52 @@ impl CoreFacade {
                             req.authority_scope_id,
                         );
                     }
-                    return self.evaluate_candle_pack(
-                        path,
-                        &manifest,
-                        &request.input,
-                        request.decoding,
-                        req.realm_id,
-                        req.authority_scope_id,
-                    );
-                }
-                if manifest
-                    .runtime_requirements
-                    .split(';')
-                    .any(|r| r == medscale_pack::ONNX_SEQUENCE_CLASSIFIER_RUNTIME_ID)
-                {
-                    if request.decoding.is_some() {
-                        return Err(AuthorityError::InvalidArgument {
-                            message: "decoding applies only to token-classification Packs"
-                                .to_owned(),
-                        });
+                    PackEvalRoute::OnnxSequence => {
+                        if request.zero_shot_labels.is_some() {
+                            return Err(AuthorityError::InvalidArgument {
+                                message: "zero_shot_labels apply only to zero-shot Packs"
+                                    .to_owned(),
+                            });
+                        }
+                        if request.decoding.is_some() {
+                            return Err(AuthorityError::InvalidArgument {
+                                message: "decoding applies only to token-classification Packs"
+                                    .to_owned(),
+                            });
+                        }
+                        return self.evaluate_onnx_seq_pack(
+                            path,
+                            &manifest,
+                            &request.input,
+                            max_tokens,
+                            req.realm_id,
+                            req.authority_scope_id,
+                        );
                     }
-                    return self.evaluate_onnx_seq_pack(
-                        path,
-                        &manifest,
-                        &request.input,
-                        max_tokens,
-                        req.realm_id,
-                        req.authority_scope_id,
-                    );
+                    PackEvalRoute::CandleToken => {
+                        if request.zero_shot_labels.is_some() {
+                            return Err(AuthorityError::InvalidArgument {
+                                message: "zero_shot_labels apply only to zero-shot Packs"
+                                    .to_owned(),
+                            });
+                        }
+                        return self.evaluate_candle_pack(
+                            path,
+                            &manifest,
+                            &request.input,
+                            request.decoding,
+                            req.realm_id,
+                            req.authority_scope_id,
+                        );
+                    }
+                    PackEvalRoute::OnnxToken => {
+                        if request.zero_shot_labels.is_some() {
+                            return Err(AuthorityError::InvalidArgument {
+                                message: "zero_shot_labels apply only to zero-shot Packs"
+                                    .to_owned(),
+                            });
+                        }
+                    }
                 }
                 let runtime =
                     medscale_pack::OnnxTokenClassifierRuntime::new(max_tokens).map_err(|err| {
@@ -8098,6 +8083,60 @@ fn resident_rows<T>(pool: &medscale_pack::ResidencyPool<T>) -> Vec<(String, u64,
         .collect()
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PackEvalRoute {
+    CandleGliner,
+    CandleSequence,
+    OnnxSequence,
+    CandleToken,
+    OnnxToken,
+}
+
+impl CoreFacade {
+    fn resolve_pack_eval_route(
+        &self,
+        path: &std::path::Path,
+        manifest: &medscale_contracts::packs::PackManifestV0,
+    ) -> Result<PackEvalRoute, AuthorityError> {
+        match medscale_pack::pack_runtime_kind(manifest) {
+            Some(medscale_pack::PackRuntimeKind::GlinerZeroShot) => Ok(PackEvalRoute::CandleGliner),
+            Some(medscale_pack::PackRuntimeKind::CandleSequence) => {
+                Ok(PackEvalRoute::CandleSequence)
+            }
+            Some(medscale_pack::PackRuntimeKind::TractOnnxSequence) => {
+                Ok(PackEvalRoute::OnnxSequence)
+            }
+            Some(medscale_pack::PackRuntimeKind::CandleSafetensors) => {
+                let resident_key = manifest.content_digest.to_hex();
+                let resident_gliner = self.prepared_gliner_models().contains(&resident_key);
+                let resident_candle = self.prepared_candle_models().contains(&resident_key);
+                let zero_shot = resident_gliner
+                    || (!resident_candle
+                        && medscale_pack::pack_is_gliner_span(path, manifest).map_err(|err| {
+                            AuthorityError::InvalidArgument {
+                                message: format!("pack runtime preparation failed: {err}"),
+                            }
+                        })?);
+                if zero_shot {
+                    Ok(PackEvalRoute::CandleGliner)
+                } else {
+                    Ok(PackEvalRoute::CandleToken)
+                }
+            }
+            Some(medscale_pack::PackRuntimeKind::TractOnnx) => Ok(PackEvalRoute::OnnxToken),
+            Some(other) => Err(AuthorityError::InvalidArgument {
+                message: format!(
+                    "pack runtime `{}` is not valid for evaluation",
+                    other.runtime_id()
+                ),
+            }),
+            None => Err(AuthorityError::InvalidArgument {
+                message: "pack must declare exactly one supported evaluation runtime".to_owned(),
+            }),
+        }
+    }
+}
+
 /// Unloads `target` (a content-digest key) or, for `None`, every unpinned
 /// entry. Pinned entries are kept. Returns the keys unloaded.
 fn unload_from<T>(pool: &mut medscale_pack::ResidencyPool<T>, target: Option<&str>) -> Vec<String> {
@@ -8383,5 +8422,96 @@ mod residency_budget_tests {
         ));
         assert!(f1.packs().get(&pack_id).is_none());
         assert_eq!(f1.aggregate_resident_bytes(), 0);
+    }
+
+    #[test]
+    fn same_pool_lru_eviction_and_explicit_candle_seq_and_gliner_routes_work() {
+        let facade = CoreFacade::new_legacy_lease_only_engineering();
+        let gen_a = tiny_prepared_generator("samepool-a");
+        let gen_b = tiny_prepared_generator("samepool-b");
+        {
+            let mut gens = facade.prepared_generators();
+            let _ = gens.load("same-a", 400, gen_a);
+            let _ = gens.load("same-b", 400, gen_b);
+            // Touch same-a so same-b becomes LRU inside the same target pool.
+            assert!(gens.get("same-a").is_some());
+        }
+        {
+            let (_guard, fits) =
+                facade.reserve_aggregate_residency_with_limit(500, "candle_text_generation", 1_000);
+            assert!(fits, "same-pool LRU eviction must free room up to budget");
+        }
+        assert!(facade.aggregate_resident_bytes() <= 500);
+        assert!(facade.prepared_generators().get("same-a").is_some());
+        assert!(facade.prepared_generators().get("same-b").is_none());
+
+        let base_manifest = |reqs: &str| medscale_contracts::packs::PackManifestV0 {
+            pack_id: OpaqueId::new("route-pack"),
+            version: "1.0.0".to_owned(),
+            pack_epoch: 1,
+            content_digest: medscale_contracts::objects::DigestSha256::of(reqs.as_bytes()),
+            artifacts: Vec::new(),
+            rights_uri: "https://example.invalid/rights".to_owned(),
+            sbom_ref: "sbom://test".to_owned(),
+            runtime_requirements: reqs.to_owned(),
+            benchmark_links: Vec::new(),
+            promotion_state: medscale_contracts::packs::PackPromotionState::Candidate,
+            trust_root_id: "test-root".to_owned(),
+            signature_hex: "00".to_owned(),
+        };
+        let dummy_path = std::path::Path::new(".");
+        assert_eq!(
+            facade
+                .resolve_pack_eval_route(
+                    dummy_path,
+                    &base_manifest(medscale_pack::CANDLE_SEQUENCE_CLASSIFIER_RUNTIME_ID),
+                )
+                .unwrap(),
+            PackEvalRoute::CandleSequence
+        );
+        assert_eq!(
+            facade
+                .resolve_pack_eval_route(
+                    dummy_path,
+                    &base_manifest(medscale_pack::GLINER_ZERO_SHOT_RUNTIME_ID),
+                )
+                .unwrap(),
+            PackEvalRoute::CandleGliner
+        );
+        assert_eq!(
+            facade
+                .resolve_pack_eval_route(
+                    dummy_path,
+                    &base_manifest(medscale_pack::ONNX_SEQUENCE_CLASSIFIER_RUNTIME_ID),
+                )
+                .unwrap(),
+            PackEvalRoute::OnnxSequence
+        );
+        // Ambiguous (multi-runtime), unknown, and non-eval runtimes must fail closed.
+        assert!(
+            facade
+                .resolve_pack_eval_route(
+                    dummy_path,
+                    &base_manifest(&format!(
+                        "{};{}",
+                        medscale_pack::CANDLE_SEQUENCE_CLASSIFIER_RUNTIME_ID,
+                        medscale_pack::ONNX_TOKEN_CLASSIFIER_RUNTIME_ID
+                    )),
+                )
+                .is_err()
+        );
+        assert!(
+            facade
+                .resolve_pack_eval_route(dummy_path, &base_manifest("unknown_runtime_v9"))
+                .is_err()
+        );
+        assert!(
+            facade
+                .resolve_pack_eval_route(
+                    dummy_path,
+                    &base_manifest(medscale_pack::CANDLE_TEXT_GENERATION_RUNTIME_ID),
+                )
+                .is_err()
+        );
     }
 }

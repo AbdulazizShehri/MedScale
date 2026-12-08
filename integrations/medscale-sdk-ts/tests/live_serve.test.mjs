@@ -42,7 +42,7 @@ test("MedScaleClient round-trips live medscale serve with Bearer auth and Keep-A
       "--bind",
       "127.0.0.1:0",
       "--max-requests",
-      "5",
+      "9",
       "--auth-token",
       token,
       "--json",
@@ -77,12 +77,15 @@ test("MedScaleClient round-trips live medscale serve with Bearer auth and Keep-A
     const baseUrl = `http://${listen.listening}`;
     const client = new MedScaleClient({
       baseUrl,
-      fetch: (input, init = {}) => {
-        const headers = new Headers(init.headers ?? {});
-        headers.set("Authorization", `Bearer ${token}`);
-        return fetch(input, { ...init, headers });
-      },
+      authToken: token,
     });
+
+    // Unauthenticated client must receive HTTP 401 unauthorized on protected endpoints.
+    const unauthClient = new MedScaleClient({ baseUrl });
+    await assert.rejects(
+      unauthClient.readyz(),
+      (err) => err?.status === 401,
+    );
 
     const health = await client.health();
     assert.equal(health.status, "ok");
@@ -90,17 +93,37 @@ test("MedScaleClient round-trips live medscale serve with Bearer auth and Keep-A
     const ready = await client.readyz();
     assert.equal(ready.status, "ready");
 
+    const loaded = await client.loadedModels();
+    assert.ok(Array.isArray(loaded.models));
+    assert.equal(loaded.count, 0);
+
+    const skills = await client.skills();
+    assert.ok(skills);
+
     const deid = await client.deidentify({
       text: "Synthetic SSN 123-45-6789 email jane@example.invalid.",
       policy: "saudi_pdpl",
     });
     assert.equal(deid.receipt_verified, true);
-    assert.ok(!deid.redacted_text.includes("123-45-6789"));
+    assert.ok(deid.redacted_text && !deid.redacted_text.includes("123-45-6789"));
 
     const analyzed = await client.analyze({
       text: "ASSESSMENT: No acute fever or cough.",
     });
     assert.ok(Array.isArray(analyzed.sections));
+
+    const gov = await client.governAgent({
+      operation: "validate_graph",
+      nodes: [{ action_id: "step-1", tool_id: "tool:medscale.clinical/extract@1.0.0", depends_on: [] }],
+    });
+    assert.ok(gov);
+
+    const ac = new AbortController();
+    ac.abort();
+    await assert.rejects(
+      client.analyze({ text: "aborted" }, { signal: ac.signal }),
+      (err) => err?.name === "AbortError",
+    );
 
     const wf = await client.workflowPreflight({
       schema_version: "medscale.service.workflow_request.v1",
