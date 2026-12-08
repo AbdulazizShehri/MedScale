@@ -407,4 +407,30 @@ fn fhir_deid_enforces_age90_cap_temporal_fields_and_bulk_salt_consistency() {
         id_a0, id_b0,
         "separate Bulk NDJSON batches must use independent run salts"
     );
+
+    // Non-ISO strings in temporal fields must fall back to the text scrubber even when
+    // date_shift_days != 0, and zero-shift uncapped birthDate values must pass through
+    // date-masking scrubbers (while 90+ caps stay YYYY-01-01).
+    let mixed_dates = json!({
+        "resourceType": "Patient",
+        "id": "p-date-fallback",
+        "birthDate": "1980-05-19",
+        "authoredOn": "jane@example.org"
+    });
+    let date_mask_scrub = |txt: &str| {
+        if txt == "1980-05-19" {
+            "***".to_owned()
+        } else {
+            synth_scrub(txt)
+        }
+    };
+    let rep_zero_shift =
+        fhir_deidentify_resource(&mixed_dates, 0, &date_mask_scrub).expect("zero shift");
+    assert_eq!(rep_zero_shift.resource["birthDate"], "***");
+    assert_eq!(rep_zero_shift.resource["authoredOn"], "[EMAIL]");
+
+    let rep_nonzero_shift =
+        fhir_deidentify_resource(&mixed_dates, 5, &date_mask_scrub).expect("nonzero shift");
+    assert_eq!(rep_nonzero_shift.resource["birthDate"], "1980-05-24");
+    assert_eq!(rep_nonzero_shift.resource["authoredOn"], "[EMAIL]");
 }

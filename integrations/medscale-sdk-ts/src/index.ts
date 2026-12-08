@@ -909,6 +909,26 @@ export class MedScaleClient {
     if (token && !defaultHeaders.has("authorization")) {
       defaultHeaders.set("authorization", `Bearer ${token}`);
     }
+    if (defaultHeaders.has("authorization")) {
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(baseUrl);
+      } catch {
+        throw new Error("MedScaleClient requires a valid URL when credentials are configured.");
+      }
+      const host = parsedUrl.hostname.toLowerCase().replace(/\.$/, "");
+      const isLoopback =
+        host === "localhost" ||
+        host === "127.0.0.1" ||
+        host.startsWith("127.") ||
+        host === "::1" ||
+        host === "[::1]";
+      if (parsedUrl.protocol === "http:" && !isLoopback) {
+        throw new Error(
+          "MedScaleClient refuses to send bearer credentials over cleartext http:// for non-loopback hosts; use https://.",
+        );
+      }
+    }
 
     this.baseUrl = baseUrl;
     const rawFetch = options.fetch ?? (fetchImpl.bind(globalThis) as FetchLike);

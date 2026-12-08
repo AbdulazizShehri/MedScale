@@ -31,6 +31,32 @@ test("MedScaleClient rejects blank baseUrl", () => {
   assert.throws(() => new MedScaleClient({ baseUrl: "   ", fetch: async () => new Response("{}") }));
 });
 
+test("MedScaleClient rejects cleartext non-loopback http baseUrl when authorization is set", () => {
+  const fetchFn = async () => new Response("{}");
+  assert.throws(
+    () => new MedScaleClient({ baseUrl: "http://api.example.test", authToken: "secret-tok", fetch: fetchFn }),
+    /cleartext http:\/\//i,
+  );
+  assert.throws(
+    () =>
+      new MedScaleClient({
+        baseUrl: "http://api.example.test",
+        headers: { Authorization: "Bearer hdr-tok" },
+        fetch: fetchFn,
+      }),
+    /cleartext http:\/\//i,
+  );
+  assert.doesNotThrow(
+    () => new MedScaleClient({ baseUrl: "https://api.example.test", authToken: "secret-tok", fetch: fetchFn }),
+  );
+  assert.doesNotThrow(
+    () => new MedScaleClient({ baseUrl: "http://127.0.0.1:8000", authToken: "secret-tok", fetch: fetchFn }),
+  );
+  assert.doesNotThrow(
+    () => new MedScaleClient({ baseUrl: "http://api.example.test", fetch: fetchFn }),
+  );
+});
+
 test("MedScaleClient merges authToken and mixed-case per-call headers without duplicating", async () => {
   const seen = [];
   const client = new MedScaleClient({

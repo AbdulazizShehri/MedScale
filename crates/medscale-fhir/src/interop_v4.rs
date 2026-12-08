@@ -381,10 +381,17 @@ fn deidentify_fhir_node(
         Value::String(s) => {
             if parent_key == "birthDate" {
                 let (capped, was_capped) = cap_hipaa_safe_harbor_birthdate(s);
-                let result = if !was_capped && date_shift_days != 0 {
-                    shift_iso_date(&capped, date_shift_days)
-                } else {
+                let result = if was_capped {
                     capped
+                } else if date_shift_days != 0 {
+                    let shifted = shift_iso_date(&capped, date_shift_days);
+                    if shifted == capped {
+                        scrubber(&capped)
+                    } else {
+                        shifted
+                    }
+                } else {
+                    scrubber(&capped)
                 };
                 if result != *s {
                     *modified_paths += 1;
@@ -392,10 +399,11 @@ fn deidentify_fhir_node(
                 Value::String(result)
             } else if is_fhir_temporal_key(parent_key) && date_shift_days != 0 {
                 let shifted = shift_iso_date(s, date_shift_days);
-                if shifted != *s {
+                let result = if shifted == *s { scrubber(s) } else { shifted };
+                if result != *s {
                     *modified_paths += 1;
                 }
-                Value::String(shifted)
+                Value::String(result)
             } else if parent_key == "value" && in_identifier_or_telecom {
                 let salted = format!("{run_salt}:{s}");
                 let hashed = format!("ID_{}", &sha256_hex(salted.as_bytes())[..12]);
