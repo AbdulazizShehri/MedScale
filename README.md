@@ -57,6 +57,10 @@ For Desktop development and bundling instructions, see [`apps/desktop-tauri/READ
 - [Start contributing](CONTRIBUTING.md) · [Community governance](GOVERNANCE.md) · [Getting help](SUPPORT.md)
 - [Report a security vulnerability privately](SECURITY.md) — please never upload real patient records anywhere in issues, screenshots, or logs.
 
+## Development support
+
+Inference supported by [bf16.ai](https://bf16.ai) through an offered development-only API credit grant (activation pending). No real patient data or clinical workloads are sent to this service.
+
 ## Security, attribution and license
 
 MedScale first-party code is licensed under the **[Apache License 2.0](LICENSE)**. Bundled third-party components, model catalog metadata, typography (`Inter` / `JetBrains Mono` OFL-1.1), and datasets preserve their own original licenses and notices (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)).
