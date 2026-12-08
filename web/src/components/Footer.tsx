@@ -136,6 +136,9 @@ export function Footer({ locale = "en" }: { locale?: "en" | "ar" }) {
             <a className="footer-link" href={sponsors} target="_blank" rel="noopener noreferrer">
               {isAr ? "الرعاية والدعم" : "Sponsors"}
             </a>
+            <a className="footer-link" href="https://bf16.ai" target="_blank" rel="noopener noreferrer">
+              {isAr ? "دعم الاستدلال من bf16.ai (للتطوير فقط؛ التفعيل قيد الانتظار)" : "Inference supported by bf16.ai (development only; activation pending)"}
+            </a>
           </div>
         </div>
 
