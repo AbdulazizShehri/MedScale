@@ -5,7 +5,9 @@
 //! through the normal `PacksInstallLocal` capability.
 
 use std::collections::BTreeMap;
+use std::ops::Deref;
 use std::path::Path;
+use std::sync::OnceLock;
 
 use medscale_contracts::model_catalog::{CatalogQualificationCounts, ModelQualificationFlags};
 use medscale_pack::{
@@ -19,6 +21,9 @@ use medscale_pack::{
 use serde::Serialize;
 
 pub use medscale_pack::{CatalogError, ModelCatalog, SnapshotError};
+
+/// Sentinel snapshot path denoting Core's compiled-in `OnceLock`-cached catalog.
+pub const BUNDLED_CATALOG_SENTINEL: &str = "bundled://medscale-model-catalog-v3";
 
 /// Query over a catalog snapshot (all fields optional).
 #[derive(Debug, Default, Clone)]
@@ -220,7 +225,11 @@ pub fn query_catalog_snapshot_with_local_packs(
     query: &CatalogQuery,
     local_states: &BTreeMap<String, String>,
 ) -> Result<CatalogQueryView, ModelCatalogError> {
-    let catalog = load(manifest, repository, commit)?;
+    let catalog = resolve_catalog(
+        (!manifest.as_os_str().is_empty()).then_some(manifest),
+        Some(repository),
+        Some(commit),
+    )?;
     let filter = CatalogFilter {
         text: query.text.clone(),
         task: query.task.clone(),
@@ -575,27 +584,98 @@ mod tests {
 struct BundledSourceJson {
     repository: String,
     commit: String,
+    manifest_sha256: String,
 }
 
-fn bundled_source_ids() -> Result<BundledSourceJson, ModelCatalogError> {
-    const SRC: &str = include_str!("../../../third_party/medscale-model-catalog-v3/source.json");
-    serde_json::from_str(SRC).map_err(|e| ModelCatalogError::Io(e.to_string()))
+struct BundledCatalogData {
+    source: BundledSourceJson,
+    catalog: ModelCatalog,
 }
 
-fn load_or_bundled(
-    snapshot_path: Option<&str>,
+enum CatalogRef<'a> {
+    Borrowed(&'a ModelCatalog),
+    Owned(ModelCatalog),
+}
+
+impl Deref for CatalogRef<'_> {
+    type Target = ModelCatalog;
+    fn deref(&self) -> &Self::Target {
+        match self {
+            Self::Borrowed(c) => c,
+            Self::Owned(c) => c,
+        }
+    }
+}
+
+const BUNDLED_SOURCE_JSON: &str =
+    include_str!("../../../third_party/medscale-model-catalog-v3/source.json");
+const BUNDLED_CATALOG_JSONL: &[u8] =
+    include_bytes!("../../../third_party/medscale-model-catalog-v3/models.jsonl");
+
+fn bundled_catalog() -> Result<&'static BundledCatalogData, ModelCatalogError> {
+    static CACHE: OnceLock<Result<BundledCatalogData, String>> = OnceLock::new();
+    CACHE
+        .get_or_init(|| {
+            let source: BundledSourceJson =
+                serde_json::from_str(BUNDLED_SOURCE_JSON).map_err(|e| e.to_string())?;
+            if source.repository.trim().is_empty()
+                || source.commit.len() != 40
+                || !source.commit.bytes().all(|b| b.is_ascii_hexdigit())
+                || source.manifest_sha256.len() != 64
+                || !source
+                    .manifest_sha256
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit())
+            {
+                return Err("invalid bundled catalog metadata".to_owned());
+            }
+            let catalog =
+                ModelCatalog::import(&source.repository, &source.commit, BUNDLED_CATALOG_JSONL)
+                    .map_err(|e| e.to_string())?;
+            if catalog.source.manifest_sha256 != source.manifest_sha256 {
+                return Err("bundled catalog manifest_sha256 mismatch".to_owned());
+            }
+            Ok(BundledCatalogData { source, catalog })
+        })
+        .as_ref()
+        .map_err(|e| ModelCatalogError::Io(e.clone()))
+}
+
+/// Returns `(repository, commit, manifest_sha256)` for the cached bundled catalog.
+pub fn bundled_catalog_metadata() -> Result<(String, String, String), ModelCatalogError> {
+    let data = bundled_catalog()?;
+    Ok((
+        data.source.repository.clone(),
+        data.source.commit.clone(),
+        data.source.manifest_sha256.clone(),
+    ))
+}
+
+fn resolve_catalog<'a>(
+    snapshot_path: Option<&Path>,
     repository: Option<&str>,
     commit: Option<&str>,
-) -> Result<ModelCatalog, ModelCatalogError> {
-    const BUNDLED_JSONL: &[u8] =
-        include_bytes!("../../../third_party/medscale-model-catalog-v3/models.jsonl");
-    let bundled = bundled_source_ids()?;
-    let repo = repository.unwrap_or(&bundled.repository);
-    let rev = commit.unwrap_or(&bundled.commit);
-    match snapshot_path {
-        Some(path) => load(Path::new(path), repo, rev),
-        None => Ok(ModelCatalog::import(repo, rev, BUNDLED_JSONL)?),
+) -> Result<CatalogRef<'a>, ModelCatalogError> {
+    let is_bundled = snapshot_path
+        .map(|p| p.as_os_str().is_empty() || p == Path::new(BUNDLED_CATALOG_SENTINEL))
+        .unwrap_or(true);
+    let data = bundled_catalog()?;
+    if is_bundled {
+        let repo = repository.unwrap_or(&data.source.repository);
+        let rev = commit.unwrap_or(&data.source.commit);
+        if repo == data.source.repository && rev == data.source.commit {
+            return Ok(CatalogRef::Borrowed(&data.catalog));
+        }
+        return Ok(CatalogRef::Owned(ModelCatalog::import(
+            repo,
+            rev,
+            BUNDLED_CATALOG_JSONL,
+        )?));
     }
+    let path = snapshot_path.expect("checked non-bundled path");
+    let repo = repository.unwrap_or(&data.source.repository);
+    let rev = commit.unwrap_or(&data.source.commit);
+    Ok(CatalogRef::Owned(load(path, repo, rev)?))
 }
 
 /// MedScale v4: hardware-tier recommendation query across local or bundled catalog.
@@ -603,8 +683,8 @@ pub fn catalog_recommend(
     request: &medscale_contracts::model_catalog::ModelCatalogRecommendRequest,
 ) -> Result<medscale_contracts::model_catalog::ModelCatalogRecommendResponse, ModelCatalogError> {
     let tier = DeviceTier::parse(&request.device_tier)?;
-    let catalog = load_or_bundled(
-        request.snapshot_path.as_deref(),
+    let catalog = resolve_catalog(
+        request.snapshot_path.as_deref().map(Path::new),
         request.repository.as_deref(),
         request.commit.as_deref(),
     )?;
@@ -638,8 +718,8 @@ pub fn catalog_recommend(
 pub fn catalog_model_card(
     request: &medscale_contracts::model_catalog::ModelCatalogCardRequest,
 ) -> Result<medscale_contracts::model_catalog::ModelCatalogCardResponse, ModelCatalogError> {
-    let catalog = load_or_bundled(
-        request.snapshot_path.as_deref(),
+    let catalog = resolve_catalog(
+        request.snapshot_path.as_deref().map(Path::new),
         request.repository.as_deref(),
         request.commit.as_deref(),
     )?;
@@ -674,6 +754,7 @@ pub fn catalog_preflight(
         let probe = request
             .snapshot_path
             .as_deref()
+            .filter(|p| !p.is_empty() && *p != BUNDLED_CATALOG_SENTINEL)
             .map(Path::new)
             .unwrap_or_else(|| Path::new("."));
         let (host_ram, host_disk, host_tier) =
@@ -703,8 +784,8 @@ pub fn catalog_preflight(
             DeviceTier::parse(&request.device_tier)?,
         )
     };
-    let catalog = load_or_bundled(
-        request.snapshot_path.as_deref(),
+    let catalog = resolve_catalog(
+        request.snapshot_path.as_deref().map(Path::new),
         request.repository.as_deref(),
         request.commit.as_deref(),
     )?;

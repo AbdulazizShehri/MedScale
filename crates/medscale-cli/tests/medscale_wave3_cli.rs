@@ -202,7 +202,14 @@ fn cli_wave_e_mcp_consent_enforcement_and_hardened_sdk_serve() {
     // 1. MCP stdio lists 16 tools, denies consent-gated tool without receipt, allows with issued receipt
     use std::io::BufRead;
     let mut mcp = Command::new(bin)
-        .args(["mcp", "--stdio", "--max-requests", "6", "--json"])
+        .args([
+            "mcp",
+            "--stdio",
+            "--allow-stdio-consent-issue",
+            "--max-requests",
+            "6",
+            "--json",
+        ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -324,7 +331,15 @@ fn cli_wave_e_mcp_consent_enforcement_and_hardened_sdk_serve() {
     assert!(r3.contains("application/x-ndjson"));
     assert!(r3.contains("receipt_verified"));
 
-    let r4_body = "{\"workflow_id\":\"wf-clinical-draft\",\"run_id\":\"run-srv-1\",\"text\":\"Synthetic note for review.\"}";
+    let r4_body = serde_json::json!({
+        "schema_version": "medscale.service.workflow_request.v1",
+        "run_id": "run_00000000000000000000000000000099",
+        "workflow_id": "workflow:medscale.clinical/draft@1.0.0",
+        "action_digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "expected_state_digest": Value::Null,
+        "request_id": Value::Null
+    })
+    .to_string();
     let r4 = send_http(&format!(
         "POST /v1/workflows/preflight HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nAuthorization: Bearer wave-e-secret-token-16c\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
         r4_body.len(),
@@ -887,4 +902,133 @@ fn cli_wave_g_skills_python_worker_batch_and_keepalive_serve() {
     );
     assert!(h_rep.starts_with("HTTP/1.1 403"), "{h_rep}");
     assert!(wf_srv.wait().expect("wait wf_srv").success());
+}
+
+#[test]
+fn cli_wave_e_hardens_mcp_consent_default_frame_bounds_and_legacy_workflow_rejection() {
+    use std::io::BufRead;
+    let bin = env!("CARGO_BIN_EXE_medscale");
+
+    // 1. Default `mcp --stdio` refuses `consent/issue` (-32001) and rejects >4 MiB frames (-32600).
+    let mut mcp = Command::new(bin)
+        .args(["mcp", "--stdio", "--max-requests", "4", "--json"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("spawn hardened mcp");
+    let mut mcp_stdin = mcp.stdin.take().expect("mcp stdin");
+    let mut mcp_reader = std::io::BufReader::new(mcp.stdout.take().expect("mcp stdout"));
+
+    writeln!(
+        mcp_stdin,
+        "{}",
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "consent/issue",
+            "params": {"tool": "medscale.eval.fairness", "arguments": {}}
+        })
+    )
+    .unwrap();
+    mcp_stdin.flush().unwrap();
+    let mut line = String::new();
+    mcp_reader.read_line(&mut line).expect("read deny reply");
+    let deny_rep: Value = serde_json::from_str(&line).expect("parse deny reply");
+    assert_eq!(deny_rep["error"]["code"], -32001);
+
+    let big_pad = "x".repeat(4 * 1024 * 1024 + 64);
+    writeln!(
+        mcp_stdin,
+        "{{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/list\",\"pad\":\"{big_pad}\"}}"
+    )
+    .unwrap();
+    mcp_stdin.flush().unwrap();
+    line.clear();
+    mcp_reader
+        .read_line(&mut line)
+        .expect("read oversize reply");
+    let oversize_rep: Value = serde_json::from_str(&line).expect("parse oversize reply");
+    assert_eq!(oversize_rep["error"]["code"], -32600);
+
+    writeln!(mcp_stdin, "{{not-valid-json").unwrap();
+    mcp_stdin.flush().unwrap();
+    line.clear();
+    mcp_reader
+        .read_line(&mut line)
+        .expect("read parse error reply");
+    let parse_rep: Value = serde_json::from_str(&line).expect("parse jsonrpc error");
+    assert_eq!(parse_rep["error"]["code"], -32700);
+
+    writeln!(
+        mcp_stdin,
+        "{}",
+        serde_json::json!({"jsonrpc": "2.0", "id": 12, "method": "tools/list"})
+    )
+    .unwrap();
+    mcp_stdin.flush().unwrap();
+    line.clear();
+    mcp_reader.read_line(&mut line).expect("read list reply");
+    let list_rep: Value = serde_json::from_str(&line).expect("parse list reply");
+    assert_eq!(list_rep["result"]["tools"].as_array().unwrap().len(), 16);
+    drop(mcp_stdin);
+    assert!(mcp.wait().expect("wait hardened mcp").success());
+
+    // 2. Serve rejects legacy workflow payloads lacking `medscale.service.workflow_request.v1` (400)
+    //    and shares a single CliSession across requests.
+    let mut srv = Command::new(bin)
+        .args([
+            "serve",
+            "--bind",
+            "127.0.0.1:0",
+            "--max-requests",
+            "2",
+            "--json",
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("spawn serve");
+    let mut stdout = srv.stdout.take().expect("srv stdout");
+    let mut first_line = Vec::new();
+    let mut byte = [0u8; 1];
+    while stdout.read_exact(&mut byte).is_ok() {
+        first_line.push(byte[0]);
+        if byte[0] == b'\n' {
+            break;
+        }
+    }
+    let listen: Value = serde_json::from_slice(&first_line).expect("listen json");
+    let addr = listen["listening"].as_str().expect("listening");
+
+    let send_post = |path: &str, body: &Value| -> String {
+        let mut s = std::net::TcpStream::connect(addr).expect("connect");
+        let txt = body.to_string();
+        let req = format!(
+            "POST {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{txt}",
+            txt.len()
+        );
+        s.write_all(req.as_bytes()).expect("write");
+        let mut resp = String::new();
+        s.read_to_string(&mut resp).expect("read");
+        resp
+    };
+
+    let legacy_resp = send_post(
+        "/v1/workflows/preflight",
+        &serde_json::json!({"run_id": "legacy-1", "text": "legacy"}),
+    );
+    assert!(
+        legacy_resp.starts_with("HTTP/1.1 400 Bad Request"),
+        "{legacy_resp}"
+    );
+    assert!(
+        legacy_resp.contains("workflow_invalid_schema"),
+        "{legacy_resp}"
+    );
+
+    let tok_resp = send_post(
+        "/v1/agent/govern",
+        &serde_json::json!({"operation": "issue_token", "action_digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}),
+    );
+    assert!(tok_resp.starts_with("HTTP/1.1 200 OK"), "{tok_resp}");
+    assert!(srv.wait().expect("wait serve").success());
 }

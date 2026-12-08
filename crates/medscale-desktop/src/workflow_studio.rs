@@ -50,6 +50,11 @@ pub struct WorkflowStudioVm {
 impl WorkflowStudioVm {
     #[must_use]
     pub fn from_outbox(entries: &[OutboxEntry]) -> Self {
+        Self::from_outbox_with_scope(entries, true)
+    }
+
+    #[must_use]
+    pub fn from_outbox_with_scope(entries: &[OutboxEntry], synthetic_only: bool) -> Self {
         let pending = entries
             .iter()
             .filter(|entry| entry.effect_state == EffectState::Pending)
@@ -75,14 +80,16 @@ impl WorkflowStudioVm {
         let messages = entries.iter().map(message_from_outbox).collect::<Vec<_>>();
 
         Self {
-            synthetic_only: true,
+            synthetic_only,
             workflow_name: "Evidence review → controlled action".to_owned(),
             workflow_state: if unknown > 0 {
                 "Blocked by UNKNOWN effect — reconcile before any retry".to_owned()
             } else if failed > 0 {
                 "Review failed effects before explicit restart".to_owned()
-            } else {
+            } else if synthetic_only {
                 "Review-first synthetic workflow preview".to_owned()
+            } else {
+                "Review-first workflow preview".to_owned()
             },
             outbox_summary: format!(
                 "{pending} pending · {sent} sent · {confirmed} confirmed · {failed} failed · {unknown} unknown"
@@ -305,5 +312,11 @@ mod tests {
         assert!(detail.contains("no action was committed by Desktop"));
         let missing = vm.review_detail("missing");
         assert!(missing.contains("No action was committed by Desktop"));
+    }
+
+    #[test]
+    fn workflow_studio_respects_explicit_scope_flag() {
+        let vm = WorkflowStudioVm::from_outbox_with_scope(&synthetic_outbox(), false);
+        assert!(!vm.synthetic_only);
     }
 }

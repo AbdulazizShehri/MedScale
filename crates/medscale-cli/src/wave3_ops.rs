@@ -217,6 +217,9 @@ pub struct McpArgs {
     pub stdio: bool,
     #[arg(long, default_value_t = 64)]
     pub max_requests: usize,
+    /// Opt-in synthetic test harness flag enabling stdio `consent/issue` (disabled by default).
+    #[arg(long, default_value_t = false)]
+    pub allow_stdio_consent_issue: bool,
     #[arg(long)]
     pub json: bool,
 }
@@ -1249,12 +1252,92 @@ pub fn run_mcp(args: McpArgs) -> anyhow::Result<()> {
             })
             .unwrap_or_default();
 
-        for line in stdin.lock().lines().take(args.max_requests) {
-            let line = line?;
+        const MAX_MCP_FRAME_BYTES: usize = 4 * 1024 * 1024;
+        fn read_bounded_mcp_line<R: std::io::BufRead>(
+            reader: &mut R,
+            max_bytes: usize,
+        ) -> std::io::Result<Option<Result<String, usize>>> {
+            let mut buf = Vec::new();
+            let mut total = 0usize;
+            let mut overflow = false;
+            loop {
+                let chunk = reader.fill_buf()?;
+                if chunk.is_empty() {
+                    if total == 0 {
+                        return Ok(None);
+                    }
+                    break;
+                }
+                let newline_pos = chunk.iter().position(|&b| b == b'\n');
+                let take_len = newline_pos.map_or(chunk.len(), |i| i + 1);
+                total = total.saturating_add(take_len);
+                if !overflow {
+                    let trimmed = chunk[..take_len]
+                        .strip_suffix(b"\n")
+                        .unwrap_or(&chunk[..take_len]);
+                    if buf.len().saturating_add(trimmed.len()) > max_bytes.saturating_add(1) {
+                        overflow = true;
+                        buf.clear();
+                    } else {
+                        buf.extend_from_slice(trimmed);
+                    }
+                }
+                reader.consume(take_len);
+                if newline_pos.is_some() {
+                    break;
+                }
+            }
+            if buf.last() == Some(&b'\r') {
+                buf.pop();
+            }
+            if buf.len() > max_bytes {
+                overflow = true;
+                buf.clear();
+            }
+            if overflow {
+                Ok(Some(Err(total)))
+            } else {
+                let s = String::from_utf8(buf)
+                    .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+                Ok(Some(Ok(s)))
+            }
+        }
+
+        let mut stdin_reader = std::io::BufReader::new(stdin.lock());
+        for _ in 0..args.max_requests {
+            let line = match read_bounded_mcp_line(&mut stdin_reader, MAX_MCP_FRAME_BYTES)? {
+                None => break,
+                Some(Err(total)) => {
+                    let err_reply = json!({
+                        "jsonrpc": "2.0",
+                        "id": Value::Null,
+                        "error": {
+                            "code": -32600,
+                            "message": format!("request frame of {total} bytes exceeds {MAX_MCP_FRAME_BYTES} byte limit")
+                        }
+                    });
+                    writeln!(stdout, "{err_reply}")?;
+                    stdout.flush()?;
+                    continue;
+                }
+                Some(Ok(line)) => line,
+            };
             if line.trim().is_empty() {
                 continue;
             }
-            let req: Value = serde_json::from_str(&line).unwrap_or(Value::Null);
+            let req: Value = match serde_json::from_str(&line) {
+                Ok(val) => val,
+                Err(_) => {
+                    let err_reply = json!({
+                        "jsonrpc": "2.0",
+                        "id": Value::Null,
+                        "error": {"code": -32700, "message": "parse error: invalid JSON"}
+                    });
+                    writeln!(stdout, "{err_reply}")?;
+                    stdout.flush()?;
+                    continue;
+                }
+            };
             let id = req.get("id").cloned().unwrap_or(Value::Null);
             let method = req.get("method").and_then(Value::as_str).unwrap_or("");
             let reply = match method {
@@ -1265,26 +1348,37 @@ pub fn run_mcp(args: McpArgs) -> anyhow::Result<()> {
                 }),
                 "tools/list" => json!({"jsonrpc": "2.0", "id": id, "result": list_resp.result}),
                 "consent/issue" => {
-                    let params = req.get("params").cloned().unwrap_or(Value::Null);
-                    let tool = params
-                        .get("tool")
-                        .and_then(Value::as_str)
-                        .map(str::to_owned);
-                    let arguments = params.get("arguments").cloned().unwrap_or(Value::Null);
-                    let client = params
-                        .get("client")
-                        .and_then(Value::as_str)
-                        .map(str::to_owned);
-                    match session.mcp_v4_policy_check(McpV4PolicyCheckRequest {
-                        operation: "issue_consent".to_owned(),
-                        client,
-                        tool,
-                        arguments,
-                        ..McpV4PolicyCheckRequest::default()
-                    }) {
-                        Ok(r) => json!({"jsonrpc": "2.0", "id": id, "result": r.result}),
-                        Err(e) => {
-                            json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32602, "message": format!("{e:?}")}})
+                    if !args.allow_stdio_consent_issue {
+                        json!({
+                            "jsonrpc": "2.0",
+                            "id": id,
+                            "error": {
+                                "code": -32001,
+                                "message": "consent/issue over stdio is disabled by default; pass --allow-stdio-consent-issue for synthetic/test harnesses"
+                            }
+                        })
+                    } else {
+                        let params = req.get("params").cloned().unwrap_or(Value::Null);
+                        let tool = params
+                            .get("tool")
+                            .and_then(Value::as_str)
+                            .map(str::to_owned);
+                        let arguments = params.get("arguments").cloned().unwrap_or(Value::Null);
+                        let client = params
+                            .get("client")
+                            .and_then(Value::as_str)
+                            .map(str::to_owned);
+                        match session.mcp_v4_policy_check(McpV4PolicyCheckRequest {
+                            operation: "issue_consent".to_owned(),
+                            client,
+                            tool,
+                            arguments,
+                            ..McpV4PolicyCheckRequest::default()
+                        }) {
+                            Ok(r) => json!({"jsonrpc": "2.0", "id": id, "result": r.result}),
+                            Err(e) => {
+                                json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32602, "message": format!("{e:?}")}})
+                            }
                         }
                     }
                 }
@@ -1768,18 +1862,19 @@ impl ServeWorkflowState {
         if self.used_workflow_tokens.contains(token_digest) {
             return Err("approval receipt token already consumed");
         }
-        let Some(issued_action) = self.issued_tokens.remove(token_digest) else {
+        let Some(issued_action) = self.issued_tokens.get(token_digest) else {
             return Err("approval receipt token was not issued by authority");
         };
         let norm_issued = issued_action
             .strip_prefix("sha256:")
-            .unwrap_or(&issued_action);
+            .unwrap_or(issued_action);
         let norm_req = action_digest
             .strip_prefix("sha256:")
             .unwrap_or(action_digest);
         if norm_issued != norm_req {
             return Err("approval receipt token does not bind requested action_digest");
         }
+        self.issued_tokens.remove(token_digest);
         while self.used_tokens_order.len() >= 4096 {
             let Some(old) = self.used_tokens_order.pop_front() else {
                 break;
@@ -1847,10 +1942,9 @@ pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
     }
     let _ = std::io::stdout().flush();
 
-    let sessions: Vec<CliSession> = (0..SERVE_WORKERS)
-        .map(|idx| CliSession::connect_serve_studio(&format!("ephemeral-serve-{idx}")))
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| cli_fail(&e, args.json))?;
+    let shared_session = std::sync::Arc::new(std::sync::Mutex::new(
+        CliSession::connect_serve_studio("ephemeral-serve").map_err(|e| cli_fail(&e, args.json))?,
+    ));
     let workflow_state = std::sync::Arc::new(std::sync::Mutex::new(ServeWorkflowState {
         workflow_runs: BTreeMap::new(),
         workflow_run_order: VecDeque::new(),
@@ -1869,7 +1963,8 @@ pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
     std::thread::scope(|scope| {
         let (tx, rx) = std::sync::mpsc::sync_channel::<std::net::TcpStream>(32);
         let shared_rx = std::sync::Arc::new(std::sync::Mutex::new(rx));
-        for mut session in sessions {
+        for _ in 0..SERVE_WORKERS {
+            let worker_session = std::sync::Arc::clone(&shared_session);
             let worker_rx = std::sync::Arc::clone(&shared_rx);
             let worker_wf = std::sync::Arc::clone(&workflow_state);
             let worker_handled = std::sync::Arc::clone(&handled);
@@ -1998,14 +2093,19 @@ pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
                                             close_after,
                                         )
                                     } else if let Ok(body_str) = std::str::from_utf8(&req.body) {
-                                        let (st, ct, bytes) = serve_route(
-                                            &mut session,
-                                            &worker_wf,
-                                            &req.method,
-                                            &req.path,
-                                            body_str,
-                                            is_loopback,
-                                        );
+                                        let (st, ct, bytes) = {
+                                            let mut session_guard = worker_session
+                                                .lock()
+                                                .unwrap_or_else(std::sync::PoisonError::into_inner);
+                                            serve_route(
+                                                &mut session_guard,
+                                                &worker_wf,
+                                                &req.method,
+                                                &req.path,
+                                                body_str,
+                                                is_loopback,
+                                            )
+                                        };
                                         (st, ct, bytes, close_after)
                                     } else {
                                         (
@@ -2674,63 +2774,13 @@ fn serve_route(
                 }
                 return json_resp(200, snapshot);
             }
-            let run_id = val
-                .get("run_id")
-                .and_then(Value::as_str)
-                .unwrap_or("run-1")
-                .to_owned();
-            {
-                let wf_guard = workflow_state
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                if path == "/v1/workflows/status"
-                    && let Some(existing) = wf_guard.workflow_runs.get(&run_id)
-                {
-                    return json_resp(200, existing.clone());
-                }
-            }
-            let wf_id = val
-                .get("workflow_id")
-                .and_then(Value::as_str)
-                .unwrap_or("wf-clinical-draft")
-                .to_owned();
-            let note = val
-                .get("text")
-                .and_then(Value::as_str)
-                .unwrap_or("Synthetic clinical note pending clinician review.")
-                .to_owned();
-            let receipt_digest = if path == "/v1/workflows/review-receipts" {
-                let Some(dig) = val.get("receipt_digest").and_then(Value::as_str) else {
-                    return json_resp(
-                        400,
-                        error_envelope("invalid_argument", "receipt_digest required"),
-                    );
-                };
-                Some(dig.to_owned())
-            } else {
-                None
-            };
-            let cancel = path == "/v1/workflows/cancel";
-            match session.agent_v4_govern(AgentV4GovernRequest {
-                operation: "workflow_snapshot".to_owned(),
-                workflow_id: Some(wf_id),
-                run_id: Some(run_id.clone()),
-                text: Some(note),
-                receipt_digest,
-                cancel,
-                ..AgentV4GovernRequest::default()
-            }) {
-                Ok(resp) => {
-                    let mut wf_guard = workflow_state
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner);
-                    if let Err(env) = wf_guard.insert_workflow_run(run_id, resp.result.clone()) {
-                        return json_resp(503, env);
-                    }
-                    json_resp(200, resp.result)
-                }
-                Err(e) => json_resp(400, error_envelope("invalid_argument", format!("{e:?}"))),
-            }
+            json_resp(
+                400,
+                error_envelope(
+                    "workflow_invalid_schema",
+                    "workflow endpoints require schema_version medscale.service.workflow_request.v1",
+                ),
+            )
         }
         _ => json_resp(
             404,

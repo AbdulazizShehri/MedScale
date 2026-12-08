@@ -72,55 +72,9 @@ pub fn models_admit_fixture_pack(host: tauri::State<'_, Host>) -> CmdResult<Valu
     Ok(json!(result))
 }
 
-/// MedScale's offline catalog bundle. The pinned source metadata stays in the
-/// technical catalog directory; no external catalog is a MedScale identity.
-const CATALOG_JSONL: &[u8] =
-    include_bytes!("../../../../third_party/medscale-model-catalog-v3/models.jsonl");
-const CATALOG_SOURCE_JSON: &str =
-    include_str!("../../../../third_party/medscale-model-catalog-v3/source.json");
-
-#[derive(Debug, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BundledCatalogSource {
-    repository: String,
-    commit: String,
-    manifest_sha256: String,
-}
-
-fn bundled_catalog_source() -> CmdResult<BundledCatalogSource> {
-    let source: BundledCatalogSource = serde_json::from_str(CATALOG_SOURCE_JSON)
-        .map_err(|_| CmdError::unavailable("Unavailable: invalid MedScale catalog metadata"))?;
-    if source.repository.trim().is_empty()
-        || source.commit.len() != 40
-        || !source.commit.bytes().all(|b| b.is_ascii_hexdigit())
-        || source.manifest_sha256.len() != 64
-        || !source
-            .manifest_sha256
-            .bytes()
-            .all(|b| b.is_ascii_hexdigit())
-    {
-        return Err(CmdError::unavailable(
-            "Unavailable: invalid MedScale catalog source identity",
-        ));
-    }
-    Ok(source)
-}
-
-fn catalog_path(state: &State) -> CmdResult<String> {
-    let path = state
-        .data_dir()?
-        .join("catalog")
-        .join("medscale-model-catalog-v3.jsonl");
-    let current = std::fs::metadata(&path)
-        .map(|m| m.len() == CATALOG_JSONL.len() as u64)
-        .unwrap_or(false);
-    if !current {
-        std::fs::create_dir_all(path.parent().expect("catalog folder"))
-            .map_err(|_| CmdError::unavailable("Unavailable: catalog folder"))?;
-        std::fs::write(&path, CATALOG_JSONL)
-            .map_err(|_| CmdError::unavailable("Unavailable: catalog not writable"))?;
-    }
-    Ok(path.display().to_string())
+fn bundled_catalog_source() -> CmdResult<(String, String, String)> {
+    medscale_core::model_catalog::bundled_catalog_metadata()
+        .map_err(|e| CmdError::unavailable(format!("Unavailable: {e}")))
 }
 
 fn filter(value: Option<String>) -> CmdResult<Option<String>> {
@@ -145,13 +99,12 @@ pub fn models_catalog(
     offset: Option<u32>,
 ) -> CmdResult<Value> {
     let mut state = lock(&host)?;
-    let snapshot_path = catalog_path(&state)?;
-    let source = bundled_catalog_source()?;
+    let (repository, commit, manifest_sha256) = bundled_catalog_source()?;
     let page = state.session()?.model_catalog_query(
         medscale_contracts::model_catalog::ModelCatalogQueryRequest {
-            snapshot_path,
-            repository: source.repository,
-            commit: source.commit,
+            snapshot_path: medscale_core::model_catalog::BUNDLED_CATALOG_SENTINEL.to_owned(),
+            repository,
+            commit,
             text: filter(text)?,
             task: filter(task)?,
             family: filter(family)?,
@@ -163,7 +116,7 @@ pub fn models_catalog(
             ..Default::default()
         },
     )?;
-    if page.manifest_sha256 != source.manifest_sha256 {
+    if page.manifest_sha256 != manifest_sha256 {
         return Err(CmdError::unavailable(
             "Unavailable: bundled MedScale catalog hash mismatch",
         ));
@@ -253,13 +206,12 @@ pub fn models_recommend(
 ) -> CmdResult<Value> {
     let device_tier = host::bounded_text(&device_tier, 32)?;
     let mut state = lock(&host)?;
-    let snapshot_path = catalog_path(&state)?;
-    let source = bundled_catalog_source()?;
+    let (repository, commit, _) = bundled_catalog_source()?;
     let rec = state.session()?.model_catalog_recommend(
         medscale_contracts::model_catalog::ModelCatalogRecommendRequest {
-            snapshot_path: Some(snapshot_path),
-            repository: Some(source.repository),
-            commit: Some(source.commit),
+            snapshot_path: None,
+            repository: Some(repository),
+            commit: Some(commit),
             device_tier,
             task: filter(task)?,
             language: filter(language)?,
@@ -274,13 +226,12 @@ pub fn models_recommend(
 pub fn models_card(host: tauri::State<'_, Host>, repo_id: String) -> CmdResult<Value> {
     let repo_id = host::bounded_text(&repo_id, 200)?;
     let mut state = lock(&host)?;
-    let snapshot_path = catalog_path(&state)?;
-    let source = bundled_catalog_source()?;
+    let (repository, commit, _) = bundled_catalog_source()?;
     let card = state.session()?.model_catalog_card(
         medscale_contracts::model_catalog::ModelCatalogCardRequest {
-            snapshot_path: Some(snapshot_path),
-            repository: Some(source.repository),
-            commit: Some(source.commit),
+            snapshot_path: None,
+            repository: Some(repository),
+            commit: Some(commit),
             repo_id,
         },
     )?;
@@ -309,13 +260,12 @@ pub fn models_preflight(
         .filter(|v| v.is_finite() && *v > 0.0)
         .unwrap_or(0.0);
     let mut state = lock(&host)?;
-    let snapshot_path = catalog_path(&state)?;
-    let source = bundled_catalog_source()?;
+    let (repository, commit, _) = bundled_catalog_source()?;
     let preflight = state.session()?.model_catalog_preflight(
         medscale_contracts::model_catalog::ModelCatalogPreflightRequest {
-            snapshot_path: Some(snapshot_path),
-            repository: Some(source.repository),
-            commit: Some(source.commit),
+            snapshot_path: None,
+            repository: Some(repository),
+            commit: Some(commit),
             repo_id,
             device_tier,
             available_ram_mb: ram,
@@ -1482,8 +1432,9 @@ pub fn collab_complete_task(
 #[tauri::command(async)]
 pub fn workflow_overview(host: tauri::State<'_, Host>) -> CmdResult<Value> {
     let mut state = lock(&host)?;
+    let synthetic_only = !crate::cmd_core::doctor(&state).real_phi_authorized;
     let entries = state.session()?.outbox()?;
-    let vm = WorkflowStudioVm::from_outbox(&entries);
+    let vm = WorkflowStudioVm::from_outbox_with_scope(&entries, synthetic_only);
     Ok(json!({
         "synthetic_only": vm.synthetic_only,
         "workflow_name": vm.workflow_name,

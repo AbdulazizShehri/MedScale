@@ -409,14 +409,21 @@ pub fn prepare_gliner_span_model(
     )?;
     let provenance: ModelSourceProvenance = serde_json::from_slice(&provenance_bytes)
         .map_err(|_| GlinerRuntimeError::InvalidProvenance)?;
-    prepare_gliner_from_bytes(
-        pack.content_digest.clone(),
-        provenance,
-        &config,
-        weights,
-        &tokenizer,
-        Device::Cpu,
-    )
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        prepare_gliner_from_bytes(
+            pack.content_digest.clone(),
+            provenance,
+            &config,
+            weights,
+            &tokenizer,
+            Device::Cpu,
+        )
+    }))
+    .unwrap_or_else(|_| {
+        Err(GlinerRuntimeError::Prepare(
+            "candle GLiNER load panicked".into(),
+        ))
+    })
 }
 
 impl PreparedGlinerSpanModel {
@@ -530,101 +537,106 @@ impl PreparedGlinerSpanModel {
             return Ok(Vec::new());
         }
         let device = &self.device;
-        let input = Tensor::from_slice(ids, (1, ids.len()), device).map_err(exec)?;
-        let mask = Tensor::ones((1, ids.len()), DType::U32, device).map_err(exec)?;
-        let hidden = self
-            .deberta
-            .forward(&input, None, Some(mask))
-            .and_then(|h| h.i(0))
-            .map_err(exec)?;
-        if cancel.load(std::sync::atomic::Ordering::Relaxed) {
-            return Err(GlinerRuntimeError::Cancelled);
-        }
-        let take = |positions: &[u32]| -> candle_core::Result<Tensor> {
-            let index = Tensor::from_slice(positions, positions.len(), device)?;
-            hidden.index_select(&index, 0)
-        };
-        let words_rep = take(&word_positions)
-            .and_then(|w| self.token_projection.forward(&w))
-            .map_err(exec)?;
-        let prompts_rep = take(&marker_positions)
-            .and_then(|p| self.token_projection.forward(&p))
-            .and_then(|p| self.prompt_rep.forward(&p))
-            .map_err(exec)?;
-        // `BidirectionalLSTM` over the text words (single example, no padding).
-        let forward = self.forward_lstm.forward(&words_rep).map_err(exec)?;
-        let reversed_index: Vec<u32> = (0..n_words as u32).rev().collect();
-        let reverse = Tensor::from_slice(&reversed_index, n_words, device).map_err(exec)?;
-        let backward = words_rep
-            .index_select(&reverse, 0)
-            .and_then(|r| self.backward_lstm.forward(&r))
-            .and_then(|b| b.index_select(&reverse, 0))
-            .map_err(exec)?;
-        let words_rep = Tensor::cat(&[forward, backward], D::Minus1).map_err(exec)?;
-        // `SpanMarkerV0` over every candidate span up to `max_width` words.
-        let mut starts = Vec::new();
-        let mut ends = Vec::new();
-        for start in 0..n_words {
-            for width in 0..self.max_width {
-                let end = start + width;
-                if end < n_words {
-                    starts.push(start as u32);
-                    ends.push(end as u32);
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            (|| -> Result<Vec<ZeroShotEntity>, GlinerRuntimeError> {
+                let input = Tensor::from_slice(ids, (1, ids.len()), device).map_err(exec)?;
+                let mask = Tensor::ones((1, ids.len()), DType::U32, device).map_err(exec)?;
+                let hidden = self
+                    .deberta
+                    .forward(&input, None, Some(mask))
+                    .and_then(|h| h.i(0))
+                    .map_err(exec)?;
+                if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                    return Err(GlinerRuntimeError::Cancelled);
                 }
-            }
-        }
-        let start_rep = self.project_start.forward(&words_rep).map_err(exec)?;
-        let end_rep = self.project_end.forward(&words_rep).map_err(exec)?;
-        let pick = |rep: &Tensor, index: &[u32]| -> candle_core::Result<Tensor> {
-            rep.index_select(&Tensor::from_slice(index, index.len(), device)?, 0)
-        };
-        let span_rep = Tensor::cat(
-            &[
-                pick(&start_rep, &starts).map_err(exec)?,
-                pick(&end_rep, &ends).map_err(exec)?,
-            ],
-            D::Minus1,
-        )
-        .and_then(|t| t.relu())
-        .and_then(|t| self.out_project.forward(&t))
-        .map_err(exec)?;
-        let scores = span_rep
-            .matmul(&prompts_rep.t().map_err(exec)?)
-            .and_then(|l| candle_nn::ops::sigmoid(&l))
-            .and_then(|s| s.to_vec2::<f32>())
-            .map_err(exec)?;
-        let mut entities = Vec::new();
-        for (span, row) in scores.iter().enumerate() {
-            let (start_word, end_word) = (starts[span] as usize, ends[span] as usize);
-            let (start, end) = (
-                word_spans[word_index[start_word]].0,
-                word_spans[word_index[end_word]].1,
-            );
-            for (label_index, score) in row.iter().enumerate() {
-                if !score.is_finite() {
-                    return Err(GlinerRuntimeError::ModelExecution);
+                let take = |positions: &[u32]| -> candle_core::Result<Tensor> {
+                    let index = Tensor::from_slice(positions, positions.len(), device)?;
+                    hidden.index_select(&index, 0)
+                };
+                let words_rep = take(&word_positions)
+                    .and_then(|w| self.token_projection.forward(&w))
+                    .map_err(exec)?;
+                let prompts_rep = take(&marker_positions)
+                    .and_then(|p| self.token_projection.forward(&p))
+                    .and_then(|p| self.prompt_rep.forward(&p))
+                    .map_err(exec)?;
+                // `BidirectionalLSTM` over the text words (single example, no padding).
+                let forward = self.forward_lstm.forward(&words_rep).map_err(exec)?;
+                let reversed_index: Vec<u32> = (0..n_words as u32).rev().collect();
+                let reverse = Tensor::from_slice(&reversed_index, n_words, device).map_err(exec)?;
+                let backward = words_rep
+                    .index_select(&reverse, 0)
+                    .and_then(|r| self.backward_lstm.forward(&r))
+                    .and_then(|b| b.index_select(&reverse, 0))
+                    .map_err(exec)?;
+                let words_rep = Tensor::cat(&[forward, backward], D::Minus1).map_err(exec)?;
+                // `SpanMarkerV0` over every candidate span up to `max_width` words.
+                let mut starts = Vec::new();
+                let mut ends = Vec::new();
+                for start in 0..n_words {
+                    for width in 0..self.max_width {
+                        let end = start + width;
+                        if end < n_words {
+                            starts.push(start as u32);
+                            ends.push(end as u32);
+                        }
+                    }
                 }
-                if *score >= threshold {
-                    entities.push(ZeroShotEntity {
-                        label: labels[label_index].to_owned(),
-                        score: *score,
-                        start,
-                        end,
-                        text: text[chars[start]..chars[end]].to_owned(),
-                    });
+                let start_rep = self.project_start.forward(&words_rep).map_err(exec)?;
+                let end_rep = self.project_end.forward(&words_rep).map_err(exec)?;
+                let pick = |rep: &Tensor, index: &[u32]| -> candle_core::Result<Tensor> {
+                    rep.index_select(&Tensor::from_slice(index, index.len(), device)?, 0)
+                };
+                let span_rep = Tensor::cat(
+                    &[
+                        pick(&start_rep, &starts).map_err(exec)?,
+                        pick(&end_rep, &ends).map_err(exec)?,
+                    ],
+                    D::Minus1,
+                )
+                .and_then(|t| t.relu())
+                .and_then(|t| self.out_project.forward(&t))
+                .map_err(exec)?;
+                let scores = span_rep
+                    .matmul(&prompts_rep.t().map_err(exec)?)
+                    .and_then(|l| candle_nn::ops::sigmoid(&l))
+                    .and_then(|s| s.to_vec2::<f32>())
+                    .map_err(exec)?;
+                let mut entities = Vec::new();
+                for (span, row) in scores.iter().enumerate() {
+                    let (start_word, end_word) = (starts[span] as usize, ends[span] as usize);
+                    let (start, end) = (
+                        word_spans[word_index[start_word]].0,
+                        word_spans[word_index[end_word]].1,
+                    );
+                    for (label_index, score) in row.iter().enumerate() {
+                        if !score.is_finite() {
+                            return Err(GlinerRuntimeError::ModelExecution);
+                        }
+                        if *score >= threshold {
+                            entities.push(ZeroShotEntity {
+                                label: labels[label_index].to_owned(),
+                                score: *score,
+                                start,
+                                end,
+                                text: text[chars[start]..chars[end]].to_owned(),
+                            });
+                        }
+                    }
                 }
-            }
-        }
-        if flat_ner {
-            return Ok(suppress_overlaps(entities));
-        }
-        entities.sort_by(|a, b| {
-            a.start
-                .cmp(&b.start)
-                .then(a.end.cmp(&b.end))
-                .then(a.label.cmp(&b.label))
-        });
-        Ok(entities)
+                if flat_ner {
+                    return Ok(suppress_overlaps(entities));
+                }
+                entities.sort_by(|a, b| {
+                    a.start
+                        .cmp(&b.start)
+                        .then(a.end.cmp(&b.end))
+                        .then(a.label.cmp(&b.label))
+                });
+                Ok(entities)
+            })()
+        }))
+        .unwrap_or(Err(GlinerRuntimeError::ModelExecution))
     }
 
     /// Runs [`Self::predict_cancellable`] over an ordered batch of inputs,

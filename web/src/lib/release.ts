@@ -89,9 +89,9 @@ export function platformLabel(platform: Platform): string {
 
 /** Today's truthful status for each platform, independent of any release fetch. */
 export const platformStatus = {
-  windows: { surface: "Desktop app + CLI", arch: "x64", state: "Not released yet", note: "CI builds and tests an unsigned per-user installer and a portable zip. Nothing is published until a release is approved." },
-  macos: { surface: "Desktop app + CLI", arch: "Apple silicon and Intel", state: "Not released yet", note: "CI builds and tests DMGs that are ad-hoc signed and not notarized. Nothing is published until a release is approved." },
-  linux: { surface: "Desktop app + CLI", arch: "x86_64 and arm64", state: "Not released yet", note: "CI builds and tests .deb packages and AppImages. Nothing is published until a release is approved." },
+  windows: { surface: "Desktop app + CLI", arch: "x64", state: "Beta available (v0.1.0-beta.1)", note: "Unsigned per-user installer, portable zip, and CLI binary verified with SHA-256 checksums. Windows SmartScreen warns; no code signing or GA claimed." },
+  macos: { surface: "Desktop app + CLI", arch: "Apple silicon and Intel", state: "Beta available (v0.1.0-beta.1)", note: "Ad-hoc signed Apple silicon and Intel DMGs plus CLI binaries verified with SHA-256 checksums. Not notarized; macOS requires Open Anyway once." },
+  linux: { surface: "Desktop app + CLI", arch: "x86_64 and arm64", state: "Beta available (v0.1.0-beta.1)", note: "Unsigned .deb packages, AppImages, and CLI binaries verified with SHA-256 checksums across x86_64 and arm64." },
 } as const;
 
 // Direct downloads. The site is static: release-manifest.json is reviewed and built

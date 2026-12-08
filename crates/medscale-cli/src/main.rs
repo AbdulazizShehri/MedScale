@@ -1012,7 +1012,7 @@ fn capability_rows() -> Vec<CliCapabilityRow> {
         },
         CliCapabilityRow {
             surface: "Packs & Catalog",
-            path: "packs install|list|catalog|variants|recommend|card|admit-snapshot",
+            path: "packs install|list|catalog|variants|recommend|card|acquire|admit-snapshot",
             authority: "Pack admission & catalog contracts",
             status: "CLI authority path",
         },
@@ -1036,7 +1036,7 @@ fn capability_rows() -> Vec<CliCapabilityRow> {
         },
         CliCapabilityRow {
             surface: "Interop & Eval v4",
-            path: "interop process; eval run; batch",
+            path: "interop run; eval dua-check|terminology-check|leakage-check; batch",
             authority: "Core Wave 3 FHIR/HL7/CDA/X12/OMOP & eval engine",
             status: "CLI + Desktop",
         },
@@ -3166,5 +3166,49 @@ mod tests {
             .expect("json error");
         let card_parsed: serde_json::Value = serde_json::from_str(&card_json.0).unwrap();
         assert_eq!(card_parsed["code"], "card_failed");
+    }
+
+    #[test]
+    fn capability_rows_only_name_real_cli_subcommands() {
+        use clap::CommandFactory;
+        let root = Cli::command();
+        for row in capability_rows() {
+            if row.path == "underlying patient/evidence reads" {
+                continue;
+            }
+            for clause in row.path.split(';') {
+                for branch in clause.split(" | ") {
+                    let branch = branch.trim();
+                    if branch.is_empty() {
+                        continue;
+                    }
+                    let mut tokens = branch.split_whitespace();
+                    let top = tokens.next().expect("top-level token");
+                    if let Some(sub_spec) = tokens.next() {
+                        if sub_spec == "..." {
+                            assert!(
+                                root.find_subcommand(top).is_some(),
+                                "unknown top-level subcommand `{top}` in `{branch}`"
+                            );
+                            continue;
+                        }
+                        let cmd = root
+                            .find_subcommand(top)
+                            .unwrap_or_else(|| panic!("unknown top-level subcommand `{top}`"));
+                        for sub in sub_spec.split('|') {
+                            assert!(
+                                cmd.find_subcommand(sub).is_some(),
+                                "unknown nested subcommand `{top} {sub}` in `{branch}`"
+                            );
+                        }
+                    } else {
+                        assert!(
+                            root.find_subcommand(top).is_some(),
+                            "unknown top-level subcommand `{top}` in `{branch}`"
+                        );
+                    }
+                }
+            }
+        }
     }
 }

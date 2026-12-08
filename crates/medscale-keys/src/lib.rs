@@ -27,3 +27,4 @@ pub use provider::{
     KeyProvider, RECOVERY_CODE_COUNT, UnlockMethod, VaultDek, VaultKeyHeader,
 };
 pub use recovery::{RecoveryCodeSet, generate_recovery_codes};
+pub use zeroize::Zeroizing;

@@ -45,7 +45,7 @@ pub struct PixelBlackoutRect {
     pub height: u32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct DicomDeidentifyOptions {
     pub uid_hmac_secret: String,
     pub date_shift_days: i64,
@@ -53,17 +53,6 @@ pub struct DicomDeidentifyOptions {
     pub blackout_rects: Vec<PixelBlackoutRect>,
     #[serde(default)]
     pub retain_safe_private_creators: Vec<String>,
-}
-
-impl Default for DicomDeidentifyOptions {
-    fn default() -> Self {
-        Self {
-            uid_hmac_secret: "medscale-local-dicom-uid-v1".to_owned(),
-            date_shift_days: 0,
-            blackout_rects: Vec::new(),
-            retain_safe_private_creators: Vec::new(),
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,7 +75,7 @@ pub struct DicomDeidentifyReport {
     pub scrubbed_bytes: Vec<u8>,
 }
 
-fn hmac_sha256(key: &[u8], msg: &[u8]) -> [u8; 32] {
+pub(crate) fn hmac_sha256(key: &[u8], msg: &[u8]) -> [u8; 32] {
     let mut key_block = [0u8; 64];
     if key.len() > 64 {
         let digest = Sha256::digest(key);
@@ -708,7 +697,13 @@ pub fn deidentify_dicom_part10(
     let mut sr_items_scrubbed = 0usize;
     let mut waveform_items_scrubbed = 0usize;
     let mut blackout_regions_applied = 0usize;
-    let secret = options.uid_hmac_secret.as_bytes();
+    let ephemeral_secret;
+    let secret: &[u8] = if options.uid_hmac_secret.is_empty() {
+        ephemeral_secret = medscale_keys::generate_key32();
+        &ephemeral_secret
+    } else {
+        options.uid_hmac_secret.as_bytes()
+    };
 
     // Update meta elements (MediaStorageSOPInstanceUID).
     for el in &mut meta_elems {
@@ -807,8 +802,17 @@ pub fn deidentify_dicom_part10(
             }
             (0x0040, 0xA730) => {
                 if let ElementValue::Sequence(ref mut items) = el.value {
-                    sr_items_scrubbed +=
-                        scrub_sr_sequence(items, text_scrubber, secret, &mut tags_scrubbed);
+                    sr_items_scrubbed += scrub_sr_sequence(
+                        items,
+                        text_scrubber,
+                        secret,
+                        options.date_shift_days,
+                        &allowed_private_blocks,
+                        &mut tags_scrubbed,
+                        &mut uids_remapped,
+                        &mut safe_private_tags_retained,
+                        0,
+                    )?;
                 }
             }
             (0x5400, 0x0100) => {
@@ -821,6 +825,21 @@ pub fn deidentify_dicom_part10(
                         &allowed_private_blocks,
                         &mut tags_scrubbed,
                     );
+                }
+            }
+            _ if matches!(el.value, ElementValue::Sequence(_)) => {
+                if let ElementValue::Sequence(ref mut items) = el.value {
+                    scrub_generic_sequence(
+                        items,
+                        text_scrubber,
+                        secret,
+                        options.date_shift_days,
+                        &allowed_private_blocks,
+                        &mut tags_scrubbed,
+                        &mut uids_remapped,
+                        &mut safe_private_tags_retained,
+                        0,
+                    )?;
                 }
             }
             (0x7FE0, 0x0010) if !options.blackout_rects.is_empty() => {
@@ -980,44 +999,74 @@ pub fn deidentify_dicom_part10(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn scrub_sr_sequence(
     items: &mut [Vec<Element>],
     scrubber: &dyn Fn(&str) -> String,
     secret: &[u8],
+    date_shift_days: i64,
+    allowed_private_blocks: &BTreeSet<(u16, u8)>,
     scrubbed_tags: &mut BTreeSet<String>,
-) -> usize {
+    uids_remapped: &mut usize,
+    safe_private_tags_retained: &mut usize,
+    depth: usize,
+) -> Result<usize, MultimodalError> {
+    if depth >= MAX_SQ_DEPTH {
+        return Err(MultimodalError::new(
+            MultimodalErrorKind::MalformedDocument,
+            "DICOM sequence nesting exceeds maximum depth",
+        ));
+    }
     let mut count = 0usize;
     for item in items {
+        retain_sequence_item_elements(
+            item,
+            allowed_private_blocks,
+            scrubbed_tags,
+            safe_private_tags_retained,
+        );
         for el in item {
-            if el.tag == DicomTag::new(0x0040, 0xA160)
-                && let ElementValue::Bytes(ref mut b) = el.value
-            {
-                let orig = String::from_utf8_lossy(b);
-                let clean = scrubber(orig.trim_end_matches('\0'));
-                *b = pad_dicom_bytes(clean.into_bytes(), b' ');
-                scrubbed_tags.insert(el.tag.code());
-                count += 1;
-            } else if el.tag == DicomTag::new(0x0040, 0xA123) {
-                el.value = ElementValue::Bytes(pad_dicom_bytes(b"ANONYMIZED".to_vec(), b' '));
-                scrubbed_tags.insert(el.tag.code());
-                count += 1;
-            } else if el.tag == DicomTag::new(0x0008, 0x1155)
-                && let ElementValue::Bytes(ref mut b) = el.value
-            {
-                let orig = String::from_utf8_lossy(b).into_owned();
-                *b = pad_dicom_bytes(remap_dicom_uid(secret, &orig).into_bytes(), b'\0');
-                scrubbed_tags.insert(el.tag.code());
-                count += 1;
-            } else if el.tag == DicomTag::new(0x0040, 0xA730)
+            if el.tag == DicomTag::new(0x0040, 0xA730)
                 && let ElementValue::Sequence(ref mut sub) = el.value
             {
-                count += scrub_sr_sequence(sub, scrubber, secret, scrubbed_tags);
-            } else if matches!(el.value, ElementValue::Encapsulated(_)) {
+                count += scrub_sr_sequence(
+                    sub,
+                    scrubber,
+                    secret,
+                    date_shift_days,
+                    allowed_private_blocks,
+                    scrubbed_tags,
+                    uids_remapped,
+                    safe_private_tags_retained,
+                    depth + 1,
+                )?;
+                continue;
+            }
+            if matches!(el.value, ElementValue::Encapsulated(_)) {
                 scrubbed_tags.insert(el.tag.code());
+                continue;
+            }
+            let track_sr_count = matches!(
+                (el.tag.group, el.tag.element),
+                (0x0040, 0xA160) | (0x0040, 0xA123) | (0x0008, 0x1155)
+            );
+            if scrub_sequence_element(
+                el,
+                scrubber,
+                secret,
+                date_shift_days,
+                allowed_private_blocks,
+                scrubbed_tags,
+                uids_remapped,
+                safe_private_tags_retained,
+                depth,
+            )? && track_sr_count
+            {
+                count += 1;
             }
         }
     }
-    count
+    Ok(count)
 }
 
 fn scrub_waveform_sequence(
@@ -1140,6 +1189,178 @@ fn scrub_waveform_sequence(
         }
     }
     count
+}
+
+fn retain_sequence_item_elements(
+    item: &mut Vec<Element>,
+    allowed_private_blocks: &BTreeSet<(u16, u8)>,
+    scrubbed_tags: &mut BTreeSet<String>,
+    safe_private_tags_retained: &mut usize,
+) {
+    item.retain(|el| {
+        let is_allowed_private = is_odd_private_tag(el.tag)
+            && (((0x0010..=0x00FF).contains(&el.tag.element)
+                && allowed_private_blocks.contains(&(el.tag.group, el.tag.element as u8)))
+                || (el.tag.element >= 0x1000
+                    && allowed_private_blocks
+                        .contains(&(el.tag.group, (el.tag.element >> 8) as u8))));
+        if is_ps315_remove_tag(el.tag) || (is_odd_private_tag(el.tag) && !is_allowed_private) {
+            scrubbed_tags.insert(el.tag.code());
+            false
+        } else {
+            if is_allowed_private {
+                *safe_private_tags_retained += 1;
+            }
+            true
+        }
+    });
+}
+
+#[allow(clippy::too_many_arguments)]
+fn scrub_sequence_element(
+    el: &mut Element,
+    scrubber: &dyn Fn(&str) -> String,
+    secret: &[u8],
+    date_shift_days: i64,
+    allowed_private_blocks: &BTreeSet<(u16, u8)>,
+    scrubbed_tags: &mut BTreeSet<String>,
+    uids_remapped: &mut usize,
+    safe_private_tags_retained: &mut usize,
+    depth: usize,
+) -> Result<bool, MultimodalError> {
+    if is_uid_remap_tag(el.tag) || (el.tag.group == 0x0008 && el.tag.element == 0x1155) {
+        if let ElementValue::Bytes(ref mut b) = el.value {
+            let orig = String::from_utf8_lossy(b).into_owned();
+            *b = pad_dicom_bytes(remap_dicom_uid(secret, &orig).into_bytes(), b'\0');
+            scrubbed_tags.insert(el.tag.code());
+            *uids_remapped += 1;
+            return Ok(true);
+        }
+        return Ok(false);
+    }
+    match (el.tag.group, el.tag.element) {
+        (0x0010, 0x0010)
+        | (0x0008, 0x0080)
+        | (0x0008, 0x0090)
+        | (0x0008, 0x1030)
+        | (0x0040, 0xA123) => {
+            el.value = ElementValue::Bytes(pad_dicom_bytes(b"ANONYMIZED".to_vec(), b' '));
+            scrubbed_tags.insert(el.tag.code());
+            Ok(true)
+        }
+        (0x0010, 0x0020) | (0x0008, 0x0050) => {
+            if let ElementValue::Bytes(ref b) = el.value {
+                let orig = String::from_utf8_lossy(b);
+                let mac = hmac_sha256(secret, orig.trim().as_bytes());
+                let id = format!(
+                    "ANON_{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}",
+                    mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]
+                );
+                el.value = ElementValue::Bytes(pad_dicom_bytes(id.into_bytes(), b' '));
+                scrubbed_tags.insert(el.tag.code());
+                return Ok(true);
+            }
+            Ok(false)
+        }
+        (0x0010, 0x0030)
+        | (0x0008, 0x0020)
+        | (0x0008, 0x0021)
+        | (0x0008, 0x0022)
+        | (0x0008, 0x0023)
+        | (0x0008, 0x002A)
+        | (0x0040, 0xA120)
+        | (0x0040, 0xA121) => {
+            if let ElementValue::Bytes(ref b) = el.value {
+                let shifted = if b.len() >= 8 {
+                    shift_da_date(&b[..8], date_shift_days)
+                } else {
+                    Vec::new()
+                };
+                el.value = ElementValue::Bytes(pad_dicom_bytes(shifted, b' '));
+                scrubbed_tags.insert(el.tag.code());
+                return Ok(true);
+            }
+            Ok(false)
+        }
+        (0x0008, 0x0030)
+        | (0x0008, 0x0031)
+        | (0x0008, 0x0032)
+        | (0x0008, 0x0033)
+        | (0x0040, 0xA122) => {
+            el.value = ElementValue::Bytes(Vec::new());
+            scrubbed_tags.insert(el.tag.code());
+            Ok(true)
+        }
+        (0x0040, 0xA160) | (0x0008, 0x0104) => {
+            if let ElementValue::Bytes(ref mut b) = el.value {
+                let orig = String::from_utf8_lossy(b);
+                let trimmed = orig.trim_end_matches(&['\0', ' '][..]);
+                let clean = scrubber(trimmed);
+                *b = pad_dicom_bytes(clean.into_bytes(), b' ');
+                scrubbed_tags.insert(el.tag.code());
+                return Ok(true);
+            }
+            Ok(false)
+        }
+        _ => {
+            if let ElementValue::Sequence(ref mut sub) = el.value {
+                scrub_generic_sequence(
+                    sub,
+                    scrubber,
+                    secret,
+                    date_shift_days,
+                    allowed_private_blocks,
+                    scrubbed_tags,
+                    uids_remapped,
+                    safe_private_tags_retained,
+                    depth + 1,
+                )?;
+            }
+            Ok(false)
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn scrub_generic_sequence(
+    items: &mut [Vec<Element>],
+    scrubber: &dyn Fn(&str) -> String,
+    secret: &[u8],
+    date_shift_days: i64,
+    allowed_private_blocks: &BTreeSet<(u16, u8)>,
+    scrubbed_tags: &mut BTreeSet<String>,
+    uids_remapped: &mut usize,
+    safe_private_tags_retained: &mut usize,
+    depth: usize,
+) -> Result<(), MultimodalError> {
+    if depth >= MAX_SQ_DEPTH {
+        return Err(MultimodalError::new(
+            MultimodalErrorKind::MalformedDocument,
+            "DICOM sequence nesting exceeds maximum depth",
+        ));
+    }
+    for item in items {
+        retain_sequence_item_elements(
+            item,
+            allowed_private_blocks,
+            scrubbed_tags,
+            safe_private_tags_retained,
+        );
+        for el in item {
+            let _ = scrub_sequence_element(
+                el,
+                scrubber,
+                secret,
+                date_shift_days,
+                allowed_private_blocks,
+                scrubbed_tags,
+                uids_remapped,
+                safe_private_tags_retained,
+                depth,
+            )?;
+        }
+    }
+    Ok(())
 }
 
 fn verify_dicom_residual(

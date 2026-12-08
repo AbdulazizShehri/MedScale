@@ -58,6 +58,9 @@ pub struct CoreFacade {
     /// Spec 105: prepared text generators, with the same budget.
     prepared_generators:
         Mutex<medscale_pack::ResidencyPool<Arc<medscale_pack::PreparedTextGenerator>>>,
+    /// Wave C: prepared T5 seq2seq generators, sharing the aggregate budget.
+    prepared_t5_generators:
+        Mutex<medscale_pack::ResidencyPool<Arc<medscale_pack::PreparedT5ConditionalGenerator>>>,
     /// Per-facade Privacy Gate recognizer cache sharing the aggregate 2 GiB budget.
     privacy_model_cache: super::privacy_gate::PrivacyModelCacheBox,
     /// Serializes aggregate budget check + sibling eviction + pool insertion across pools.
@@ -153,6 +156,9 @@ impl CoreFacade {
                 PREPARED_MODEL_BUDGET_BYTES,
             )),
             prepared_generators: Mutex::new(medscale_pack::ResidencyPool::new(
+                PREPARED_MODEL_BUDGET_BYTES,
+            )),
+            prepared_t5_generators: Mutex::new(medscale_pack::ResidencyPool::new(
                 PREPARED_MODEL_BUDGET_BYTES,
             )),
             privacy_model_cache: super::privacy_gate::PrivacyModelCacheBox::default(),
@@ -689,6 +695,10 @@ impl CoreFacade {
                 "candle_text_generation",
                 resident_rows(&self.prepared_generators()),
             ),
+            (
+                medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID,
+                resident_rows(&self.prepared_t5_generators()),
+            ),
         ] {
             rows.extend(
                 entries
@@ -797,6 +807,17 @@ impl CoreFacade {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    fn prepared_t5_generators(
+        &self,
+    ) -> std::sync::MutexGuard<
+        '_,
+        medscale_pack::ResidencyPool<Arc<medscale_pack::PreparedT5ConditionalGenerator>>,
+    > {
+        self.prepared_t5_generators
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     pub(crate) fn get_cached_privacy_onnx(
         &self,
         pack_id: &OpaqueId,
@@ -871,6 +892,7 @@ impl CoreFacade {
             || pool_pinned(&self.prepared_onnx_seq_models(), target_hex)
             || pool_pinned(&self.prepared_gliner_models(), target_hex)
             || pool_pinned(&self.prepared_generators(), target_hex)
+            || pool_pinned(&self.prepared_t5_generators(), target_hex)
     }
 
     fn aggregate_resident_bytes(&self) -> u64 {
@@ -881,6 +903,7 @@ impl CoreFacade {
         total = total.saturating_add(self.prepared_onnx_seq_models().used_bytes());
         total = total.saturating_add(self.prepared_gliner_models().used_bytes());
         total = total.saturating_add(self.prepared_generators().used_bytes());
+        total = total.saturating_add(self.prepared_t5_generators().used_bytes());
         total
     }
 
@@ -912,12 +935,16 @@ impl CoreFacade {
                 .unload_lru_unpinned()
                 .is_some(),
             "candle_text_generation" => self.prepared_generators().unload_lru_unpinned().is_some(),
+            medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID => self
+                .prepared_t5_generators()
+                .unload_lru_unpinned()
+                .is_some(),
             _ => false,
         }
     }
 
     fn evict_one_unpinned_from_sibling_pools(&self, target_pool: &str) -> bool {
-        const POOLS: [&str; 7] = [
+        const POOLS: [&str; 8] = [
             "privacy_gate",
             "tract_onnx",
             "candle_token_classifier",
@@ -925,6 +952,7 @@ impl CoreFacade {
             "tract_onnx_sequence_classifier",
             "candle_gliner",
             "candle_text_generation",
+            medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID,
         ];
         for pool in POOLS {
             if pool != target_pool && self.evict_one_unpinned_from_pool(pool) {
@@ -1748,56 +1776,100 @@ impl CoreFacade {
         authority_scope_id: medscale_contracts::objects::AuthorityScopeId,
     ) -> Result<ResponseBody, AuthorityError> {
         let key = manifest.content_digest.to_hex();
-        let cached = self.prepared_generators().get(&key).cloned();
-        let (prepared, prepared_cache_hit) = if let Some(prepared) = cached {
-            (prepared, true)
-        } else {
-            let prep_res = match medscale_pack::pack_runtime_kind(manifest) {
-                Some(medscale_pack::PackRuntimeKind::CandleGgufGeneration) => {
-                    medscale_pack::prepare_gguf_text_generator(path, manifest)
-                }
-                _ => medscale_pack::prepare_text_generator(path, manifest),
-            };
-            let candidate = Arc::new(prep_res.map_err(|err| AuthorityError::InvalidArgument {
-                message: format!("pack runtime preparation failed: {err}"),
-            })?);
-            let resident_bytes = manifest
-                .artifacts
-                .iter()
-                .filter(|a| {
-                    matches!(
-                        a.kind,
-                        medscale_contracts::packs::PackArtifactKind::SafetensorsModel
-                            | medscale_contracts::packs::PackArtifactKind::GgufModel
-                    )
-                })
-                .filter_map(|a| std::fs::metadata(path.join(&a.relative_path)).ok())
-                .map(|m| m.len())
-                .sum::<u64>()
-                .max(1);
-            let (_res_guard, fits) =
-                self.reserve_aggregate_residency(resident_bytes, "candle_text_generation");
-            let mut cache = self.prepared_generators();
-            if let Some(existing) = cache.get(&key).cloned() {
-                (existing, true)
+        let runtime_kind = medscale_pack::pack_runtime_kind(manifest);
+        let resident_bytes = manifest
+            .artifacts
+            .iter()
+            .filter(|a| {
+                matches!(
+                    a.kind,
+                    medscale_contracts::packs::PackArtifactKind::SafetensorsModel
+                        | medscale_contracts::packs::PackArtifactKind::GgufModel
+                )
+            })
+            .filter_map(|a| std::fs::metadata(path.join(&a.relative_path)).ok())
+            .map(|m| m.len())
+            .sum::<u64>()
+            .max(1);
+        let (output, prepared_cache_hit, runtime_id, provenance) =
+            if runtime_kind == Some(medscale_pack::PackRuntimeKind::CandleT5Seq2Seq) {
+                let cached = self.prepared_t5_generators().get(&key).cloned();
+                let (prepared, hit) = if let Some(prepared) = cached {
+                    (prepared, true)
+                } else {
+                    let candidate = Arc::new(
+                        medscale_pack::prepare_t5_conditional_generator(path, manifest).map_err(
+                            |err| AuthorityError::InvalidArgument {
+                                message: format!("pack runtime preparation failed: {err}"),
+                            },
+                        )?,
+                    );
+                    let (_res_guard, fits) = self.reserve_aggregate_residency(
+                        resident_bytes,
+                        medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID,
+                    );
+                    let mut cache = self.prepared_t5_generators();
+                    if let Some(existing) = cache.get(&key).cloned() {
+                        (existing, true)
+                    } else {
+                        if fits {
+                            let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                        }
+                        (candidate, false)
+                    }
+                };
+                let budget = max_new_tokens.clamp(1, medscale_pack::MAX_SEQ2SEQ_NEW_TOKENS);
+                let out = prepared
+                    .generate(&manifest.pack_id, input, budget)
+                    .map_err(|err| AuthorityError::InvalidArgument {
+                        message: format!("pack generation failed: {err}"),
+                    })?;
+                (
+                    out,
+                    hit,
+                    medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID,
+                    prepared.provenance().clone(),
+                )
             } else {
-                if fits {
-                    let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
-                }
-                (candidate, false)
-            }
-        };
-        let output = prepared
-            .generate(&manifest.pack_id, input, max_new_tokens)
-            .map_err(|err| AuthorityError::InvalidArgument {
-                message: format!("pack generation failed: {err}"),
-            })?;
-        let runtime_id = match medscale_pack::pack_runtime_kind(manifest) {
-            Some(medscale_pack::PackRuntimeKind::CandleGgufGeneration) => {
-                medscale_pack::CANDLE_GGUF_GENERATION_RUNTIME_ID
-            }
-            _ => medscale_pack::CANDLE_TEXT_GENERATION_RUNTIME_ID,
-        };
+                let cached = self.prepared_generators().get(&key).cloned();
+                let (prepared, hit) = if let Some(prepared) = cached {
+                    (prepared, true)
+                } else {
+                    let prep_res = match runtime_kind {
+                        Some(medscale_pack::PackRuntimeKind::CandleGgufGeneration) => {
+                            medscale_pack::prepare_gguf_text_generator(path, manifest)
+                        }
+                        _ => medscale_pack::prepare_text_generator(path, manifest),
+                    };
+                    let candidate =
+                        Arc::new(prep_res.map_err(|err| AuthorityError::InvalidArgument {
+                            message: format!("pack runtime preparation failed: {err}"),
+                        })?);
+                    let (_res_guard, fits) =
+                        self.reserve_aggregate_residency(resident_bytes, "candle_text_generation");
+                    let mut cache = self.prepared_generators();
+                    if let Some(existing) = cache.get(&key).cloned() {
+                        (existing, true)
+                    } else {
+                        if fits {
+                            let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                        }
+                        (candidate, false)
+                    }
+                };
+                let out = prepared
+                    .generate(&manifest.pack_id, input, max_new_tokens)
+                    .map_err(|err| AuthorityError::InvalidArgument {
+                        message: format!("pack generation failed: {err}"),
+                    })?;
+                let rt = match runtime_kind {
+                    Some(medscale_pack::PackRuntimeKind::CandleGgufGeneration) => {
+                        medscale_pack::CANDLE_GGUF_GENERATION_RUNTIME_ID
+                    }
+                    _ => medscale_pack::CANDLE_TEXT_GENERATION_RUNTIME_ID,
+                };
+                (out, hit, rt, prepared.provenance().clone())
+            };
         let grounding_passed = output
             .proposal_payload
             .get("generated_text")
@@ -1845,7 +1917,7 @@ impl CoreFacade {
                 prepared_cache_hit,
                 evidence_only: output.evidence_only,
                 proposal_payload: output.proposal_payload,
-                provenance: prepared.provenance().clone(),
+                provenance,
                 audit_id,
             },
         })
@@ -3176,6 +3248,10 @@ impl CoreFacade {
                         Some(target_hex.as_str()),
                     );
                     let _ = unload_from(&mut self.prepared_generators(), Some(target_hex.as_str()));
+                    let _ = unload_from(
+                        &mut self.prepared_t5_generators(),
+                        Some(target_hex.as_str()),
+                    );
                 }
                 let mut store = self.store();
                 let audit_id = store.alloc_id("audit");
@@ -3282,6 +3358,10 @@ impl CoreFacade {
                 {
                     let mut generators = self.prepared_generators();
                     unloaded.extend(unload_from(&mut generators, target.as_deref()));
+                }
+                {
+                    let mut t5_generators = self.prepared_t5_generators();
+                    unloaded.extend(unload_from(&mut t5_generators, target.as_deref()));
                 }
                 let unloaded: Vec<medscale_contracts::objects::DigestSha256> = unloaded
                     .into_iter()
@@ -8513,5 +8593,197 @@ mod residency_budget_tests {
                 )
                 .is_err()
         );
+    }
+
+    #[test]
+    fn facade_generate_local_routes_and_caches_t5_seq2seq_packs() {
+        use medscale_contracts::objects::{AuthorityScopeId, RealmId, VaultId};
+        use medscale_contracts::packs::{PackArtifactEntry, PackArtifactKind, PackPromotionState};
+
+        let root = std::env::temp_dir().join(format!("ms-t5-route-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+
+        let cfg_bytes =
+            serde_json::to_vec(&medscale_pack::seq2seq_fixtures::tiny_t5_config()).unwrap();
+        let tok_bytes = medscale_pack::seq2seq_fixtures::tiny_tokenizer().into_bytes();
+        let w_bytes = medscale_pack::seq2seq_fixtures::tiny_t5_weights(
+            &medscale_pack::seq2seq_fixtures::tiny_t5_config(),
+        );
+        let meta_bytes = serde_json::to_vec(&serde_json::json!({
+            "source_kind": "synthetic_fixture",
+            "repository": "synthetic/tiny-t5",
+            "revision": "0".repeat(40),
+            "original_file": "model.safetensors",
+            "source_sha256": "0".repeat(64),
+            "transform": "none",
+            "fixed_sequence_length": 64,
+            "task": "text2text-generation",
+            "export_format": "safetensors",
+            "runtime_family": medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID,
+            "license_id": "Apache-2.0",
+            "upstream_rights_uri": "https://example.invalid/synthetic"
+        }))
+        .unwrap();
+        std::fs::write(root.join("config.json"), &cfg_bytes).unwrap();
+        std::fs::write(root.join("tokenizer.json"), &tok_bytes).unwrap();
+        std::fs::write(root.join("model.safetensors"), &w_bytes).unwrap();
+        std::fs::write(root.join("model.meta.json"), &meta_bytes).unwrap();
+
+        let artifact = |rel: &str, kind: PackArtifactKind, bytes: &[u8]| PackArtifactEntry {
+            relative_path: rel.to_owned(),
+            kind,
+            digest: medscale_contracts::objects::DigestSha256::of(bytes),
+        };
+        let mut artifacts = vec![
+            artifact(
+                "model.safetensors",
+                PackArtifactKind::SafetensorsModel,
+                &w_bytes,
+            ),
+            artifact("config.json", PackArtifactKind::ModelMetadata, &cfg_bytes),
+            artifact(
+                "model.meta.json",
+                PackArtifactKind::ModelMetadata,
+                &meta_bytes,
+            ),
+            artifact(
+                "tokenizer.json",
+                PackArtifactKind::TokenizerMeta,
+                &tok_bytes,
+            ),
+        ];
+        artifacts.sort_by(|a, b| a.relative_path.cmp(&b.relative_path));
+        let mut concat = String::new();
+        for a in &artifacts {
+            concat.push_str(&a.digest.to_hex());
+            concat.push('\n');
+        }
+        let content_digest = medscale_contracts::objects::DigestSha256::of(concat.as_bytes());
+        let manifest = medscale_contracts::packs::PackManifestV0 {
+            pack_id: OpaqueId::new("synthetic-tiny-t5-pack"),
+            version: "0.1.0".to_owned(),
+            pack_epoch: 1,
+            content_digest,
+            artifacts,
+            rights_uri: "https://example.invalid/rights".to_owned(),
+            sbom_ref: "sbom://tiny-t5".to_owned(),
+            runtime_requirements: format!(
+                "{};synthetic_only=true",
+                medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID
+            ),
+            benchmark_links: Vec::new(),
+            promotion_state: PackPromotionState::Candidate,
+            trust_root_id: medscale_keys::SYNTHETIC_PACK_TRUST_ROOT_ID.to_owned(),
+            signature_hex: String::new(),
+        };
+        let payload = medscale_keys::pack_signing_payload(
+            manifest.pack_id.as_str(),
+            &manifest.version,
+            manifest.pack_epoch,
+            &manifest.content_digest.to_hex(),
+            &manifest.rights_uri,
+            &manifest.sbom_ref,
+        );
+        let sig_hex = medscale_keys::sign_pack_payload(&payload);
+        let wire_artifacts: Vec<_> = manifest
+            .artifacts
+            .iter()
+            .map(|a| {
+                serde_json::json!({
+                    "relative_path": a.relative_path,
+                    "kind": a.kind,
+                    "digest": a.digest.to_hex(),
+                })
+            })
+            .collect();
+        std::fs::write(
+            root.join("pack.manifest.json"),
+            serde_json::to_vec(&serde_json::json!({
+                "pack_id": manifest.pack_id.as_str(),
+                "version": manifest.version,
+                "pack_epoch": manifest.pack_epoch,
+                "content_digest": manifest.content_digest.to_hex(),
+                "artifacts": wire_artifacts,
+                "rights_uri": manifest.rights_uri,
+                "sbom_ref": manifest.sbom_ref,
+                "runtime_requirements": manifest.runtime_requirements,
+                "benchmark_links": manifest.benchmark_links,
+                "promotion_state": manifest.promotion_state,
+                "trust_root_id": manifest.trust_root_id,
+                "signature_hex": sig_hex,
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+
+        let facade = CoreFacade::new_legacy_lease_only_engineering();
+        let vault_id = VaultId::new("vault-t5");
+        let realm_id = RealmId::new("realm-t5");
+        let scope_id = AuthorityScopeId::new("scope-t5");
+        facade
+            .dispatch(AuthorityRequest::new(
+                OpaqueId::new("req-lease"),
+                vault_id.clone(),
+                realm_id.clone(),
+                scope_id.clone(),
+                Capability::AcquireLease,
+                RequestBody::AcquireLease {
+                    client_id: OpaqueId::new("c1"),
+                    holder_id_hint: Some(OpaqueId::new("h1")),
+                },
+            ))
+            .result
+            .unwrap();
+        facade
+            .dispatch(AuthorityRequest::new(
+                OpaqueId::new("req-install"),
+                vault_id.clone(),
+                realm_id.clone(),
+                scope_id.clone(),
+                Capability::PacksInstallLocal,
+                RequestBody::PacksInstallLocal {
+                    local_path: root.display().to_string(),
+                },
+            ))
+            .result
+            .unwrap();
+
+        let call_gen = |req_id: &str| {
+            facade
+                .dispatch(AuthorityRequest::new(
+                    OpaqueId::new(req_id),
+                    vault_id.clone(),
+                    realm_id.clone(),
+                    scope_id.clone(),
+                    Capability::PacksEvaluateLocal,
+                    RequestBody::PacksGenerateLocal {
+                        request: medscale_contracts::packs::PackGenerationRequest {
+                            pack_id: manifest.pack_id.clone(),
+                            local_path: root.display().to_string(),
+                            prompt: "patient has fever".to_owned(),
+                            max_new_tokens: 4,
+                            synthetic_only: true,
+                        },
+                    },
+                ))
+                .result
+                .unwrap()
+        };
+
+        let first = call_gen("req-gen-1");
+        let ResponseBody::PackEvaluation { result: r1 } = first else {
+            panic!("expected PackEvaluation");
+        };
+        assert_eq!(r1.runtime_id, medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID);
+        assert_eq!(r1.proposal_payload["kind"], "candle_seq2seq_t5_v1");
+        assert!(!r1.prepared_cache_hit);
+
+        let second = call_gen("req-gen-2");
+        let ResponseBody::PackEvaluation { result: r2 } = second else {
+            panic!("expected PackEvaluation");
+        };
+        assert!(r2.prepared_cache_hit);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

@@ -887,6 +887,32 @@ export class MedScaleApiError extends Error {
   }
 }
 
+function isStrictLoopbackHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.$/, "");
+  if (host === "localhost" || host === "::1" || host === "[::1]") {
+    return true;
+  }
+  const ipv4Match = /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  return ipv4Match !== null && ipv4Match.slice(1).every((oct) => Number(oct) <= 255);
+}
+
+function assertTransportAllowsCredentials(urlString: string, headers: Headers): void {
+  if (!headers.has("authorization")) {
+    return;
+  }
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(urlString);
+  } catch {
+    throw new Error("MedScaleClient requires a valid URL when credentials are configured.");
+  }
+  if (parsedUrl.protocol === "http:" && !isStrictLoopbackHost(parsedUrl.hostname)) {
+    throw new Error(
+      "MedScaleClient refuses to send bearer credentials over cleartext http:// for non-loopback hosts; use https://.",
+    );
+  }
+}
+
 export class MedScaleClient {
   private readonly baseUrl: string;
   private readonly fetchImpl: FetchLike;
@@ -909,6 +935,7 @@ export class MedScaleClient {
     if (token && !defaultHeaders.has("authorization")) {
       defaultHeaders.set("authorization", `Bearer ${token}`);
     }
+    assertTransportAllowsCredentials(baseUrl, defaultHeaders);
 
     this.baseUrl = baseUrl;
     const rawFetch = options.fetch ?? (fetchImpl.bind(globalThis) as FetchLike);
@@ -917,6 +944,7 @@ export class MedScaleClient {
       const merged = new Headers(this.defaultHeaders);
       const override = new Headers(init?.headers);
       override.forEach((value, key) => merged.set(key, value));
+      assertTransportAllowsCredentials(input, merged);
       return rawFetch(input, {
         ...init,
         headers: headersToRecord(merged),

@@ -324,9 +324,10 @@ impl SqliteMetaStore {
                 if exported.try_exists()? {
                     std::fs::remove_file(&exported)?;
                 }
+                let key_hex = key_material_hex(key32);
                 conn.execute(
                     "ATTACH DATABASE ?1 AS encrypted KEY ?2",
-                    params![exported.to_string_lossy(), key_material_hex(key32)],
+                    params![exported.to_string_lossy(), key_hex.as_str()],
                 )?;
                 conn.query_row("SELECT sqlcipher_export('encrypted')", [], |_| Ok(()))?;
                 conn.execute_batch("DETACH DATABASE encrypted")?;
@@ -1344,13 +1345,19 @@ fn parse_hex(name: &str) -> DigestSha256 {
     DigestSha256::from_bytes(bytes)
 }
 
-fn key_material_hex(key32: &[u8; 32]) -> String {
-    key32.iter().map(|b| format!("{b:02x}")).collect()
+fn key_material_hex(key32: &[u8; 32]) -> zeroize::Zeroizing<String> {
+    use std::fmt::Write;
+    let mut s = zeroize::Zeroizing::new(String::with_capacity(64));
+    for b in key32 {
+        let _ = write!(&mut *s, "{b:02x}");
+    }
+    s
 }
 
 fn apply_sqlcipher_key(conn: &Connection, key32: &[u8; 32]) -> Result<(), MetaError> {
     // Passphrase-style key material (hex of VaultDek). Never logged.
-    conn.pragma_update(None, "key", key_material_hex(key32))?;
+    let key_hex = key_material_hex(key32);
+    conn.pragma_update(None, "key", key_hex.as_str())?;
     // On macOS a commit is otherwise not durable across power loss. No effect
     // on Windows or Linux.
     conn.pragma_update(None, "fullfsync", "ON")?;

@@ -833,3 +833,124 @@ fn pdf_hex_octal_metadata_and_aecg_attributes_and_implicit_waveform_are_scrubbed
         "all frames must receive pixel blackout"
     );
 }
+
+#[test]
+fn wave_e_dicom_secret_sequence_and_media_scrubber_hardening() {
+    use medscale_pack::multimodal_v4::scrub_jpeg_metadata;
+
+    // 1. Default DICOM de-identification uses a fresh per-run OS-entropy UID secret,
+    //    and scrubs generic non-SR/non-waveform nested sequences (e.g. ReferencedStudySequence 0008,1110).
+    let mut dcm = vec![0u8; 128];
+    dcm.extend_from_slice(b"DICM");
+    push_evr_short(
+        &mut dcm,
+        0x0002,
+        0x0010,
+        b"UI",
+        b"1.2.840.10008.1.2.1".to_vec(),
+    );
+    push_evr_short(&mut dcm, 0x0008, 0x0018, b"UI", b"1.2.840.999.10".to_vec());
+
+    let mut nested_item = Vec::new();
+    push_evr_short(
+        &mut nested_item,
+        0x0008,
+        0x1155,
+        b"UI",
+        b"1.2.840.999.20".to_vec(),
+    );
+    push_evr_short(
+        &mut nested_item,
+        0x0010,
+        0x0010,
+        b"PN",
+        b"Example^Nested".to_vec(),
+    );
+    push_evr_short(
+        &mut nested_item,
+        0x0010,
+        0x1040,
+        b"LO",
+        b"99 Secret Rd".to_vec(),
+    );
+    let mut sq = Vec::new();
+    sq.extend_from_slice(&0xFFFEu16.to_le_bytes());
+    sq.extend_from_slice(&0xE000u16.to_le_bytes());
+    sq.extend_from_slice(&(nested_item.len() as u32).to_le_bytes());
+    sq.extend_from_slice(&nested_item);
+    push_evr_long(&mut dcm, 0x0008, 0x1110, b"SQ", &sq);
+
+    let rep_a = deidentify_dicom_part10(&dcm, &DicomDeidentifyOptions::default(), &synth_scrub)
+        .expect("default run a");
+    let rep_b = deidentify_dicom_part10(&dcm, &DicomDeidentifyOptions::default(), &synth_scrub)
+        .expect("default run b");
+    assert!(rep_a.residual_clean && rep_b.residual_clean);
+    assert_ne!(
+        rep_a.output_sha256, rep_b.output_sha256,
+        "per-run random UID secret must produce distinct outputs"
+    );
+    let lossy_a = String::from_utf8_lossy(&rep_a.scrubbed_bytes);
+    assert!(!lossy_a.contains("Example^Nested"), "{lossy_a}");
+    assert!(!lossy_a.contains("99 Secret Rd"), "{lossy_a}");
+    assert!(rep_a.uids_remapped >= 2);
+
+    // 2. Tabular CSV and chatlog JSONL use per-run keyed HMAC-SHA256 (16 hex chars, consistent within one call, distinct across calls).
+    let csv = "patient_id,glucose\nMRN-42,105\nMRN-42,106\n";
+    let csv_a = scrub_tabular_csv(csv, &synth_scrub);
+    let csv_b = scrub_tabular_csv(csv, &synth_scrub);
+    let rows_a: Vec<&str> = csv_a.scrubbed_csv.lines().collect();
+    let tok_a1 = rows_a[1].split(',').next().unwrap();
+    let tok_a2 = rows_a[2].split(',').next().unwrap();
+    assert_eq!(
+        tok_a1, tok_a2,
+        "same run must map identical ID consistently"
+    );
+    assert!(tok_a1.starts_with("ID_NUM_") && tok_a1.len() == "ID_NUM_".len() + 16);
+    assert_ne!(csv_a.scrubbed_csv, csv_b.scrubbed_csv);
+
+    let chat = "{\"speaker\":\"Dr. A\",\"content\":\"note 1\"}\n{\"speaker\":\"Dr. A\",\"content\":\"note 2\"}\n";
+    let chat_a = scrub_chatlog_jsonl(chat, &synth_scrub);
+    let chat_b = scrub_chatlog_jsonl(chat, &synth_scrub);
+    let chat_lines_a: Vec<&str> = chat_a.lines().collect();
+    let v1: Value = serde_json::from_str(chat_lines_a[0]).unwrap();
+    let v2: Value = serde_json::from_str(chat_lines_a[1]).unwrap();
+    let u1 = v1["speaker"].as_str().unwrap();
+    assert_eq!(u1, v2["speaker"].as_str().unwrap());
+    assert!(u1.starts_with("USERNAME_") && u1.len() == "USERNAME_".len() + 16);
+    assert_ne!(chat_a, chat_b);
+
+    // 3. JPEG scrubber removes APP1, non-ICC APP2, APP13 IPTC, and COM while keeping APP0, ICC APP2, and APP14.
+    let seg = |marker: u8, payload: &[u8]| -> Vec<u8> {
+        let mut s = vec![0xFF, marker];
+        let len = (payload.len() + 2) as u16;
+        s.extend_from_slice(&len.to_be_bytes());
+        s.extend_from_slice(payload);
+        s
+    };
+    let mut jpeg = vec![0xFF, 0xD8];
+    jpeg.extend(seg(0xE0, b"JFIF\0\x01\x01"));
+    jpeg.extend(seg(0xE1, b"Exif\0\0SecretEXIF"));
+    jpeg.extend(seg(0xE2, b"MPF\0NonIccApp2"));
+    jpeg.extend(seg(0xE2, b"ICC_PROFILE\0\x01\x01iccdata"));
+    jpeg.extend(seg(0xED, b"Photoshop 3.0\0IPTC_PHI"));
+    jpeg.extend(seg(0xEE, b"Adobe\0"));
+    jpeg.extend(seg(0xFE, b"CommentPHI"));
+    jpeg.extend([0xFF, 0xD9]);
+    jpeg.extend(b"TrailingPostEoiPHI");
+    let jpeg_rep = scrub_jpeg_metadata(&jpeg).expect("jpeg scrub");
+    assert_eq!(
+        jpeg_rep.removed_segments,
+        vec!["0xFFE1", "0xFFE2", "0xFFED", "0xFFFE"]
+    );
+    let clean = &jpeg_rep.clean_bytes;
+    assert!(!clean.windows(18).any(|w| w == b"TrailingPostEoiPHI"));
+    assert!(!clean.windows(10).any(|w| w == b"SecretEXIF"));
+    assert!(
+        !clean.windows(11).any(|w| w == b"NonIccApp2\0")
+            && !clean.windows(10).any(|w| w == b"NonIccApp2")
+    );
+    assert!(!clean.windows(8).any(|w| w == b"IPTC_PHI"));
+    assert!(!clean.windows(10).any(|w| w == b"CommentPHI"));
+    assert!(clean.windows(11).any(|w| w == b"ICC_PROFILE"));
+    assert!(clean.windows(5).any(|w| w == b"Adobe"));
+}

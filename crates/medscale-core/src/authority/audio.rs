@@ -334,6 +334,126 @@ const MIN_PITCH_SEPARATION: f64 = 0.1;
 /// Mean cepstral embedding (c1..c12 of the mean log-mel spectrum of voiced
 /// frames, gain-invariant) plus log pitch, for one span of 16 kHz samples.
 /// `None` when the span has no voiced frame.
+fn voice_fft_400_power(frame: &[f64; 400]) -> [f64; 201] {
+    struct Tables400 {
+        hann: [f64; 400],
+        w25: [(f64, f64); 25],
+        w5: [(f64, f64); 5],
+        w400: [[(f64, f64); 25]; 16],
+        w16: [(f64, f64); 16],
+    }
+    static TABLES: std::sync::OnceLock<Tables400> = std::sync::OnceLock::new();
+    let tbl = TABLES.get_or_init(|| {
+        let mut hann = [0.0; 400];
+        for (i, slot) in hann.iter_mut().enumerate() {
+            *slot = 0.5 - 0.5 * (2.0 * std::f64::consts::PI * i as f64 / 400.0).cos();
+        }
+        let mut w25 = [(0.0, 0.0); 25];
+        for (k, slot) in w25.iter_mut().enumerate() {
+            let a = -2.0 * std::f64::consts::PI * k as f64 / 25.0;
+            *slot = (a.cos(), a.sin());
+        }
+        let mut w5 = [(0.0, 0.0); 5];
+        for (k, slot) in w5.iter_mut().enumerate() {
+            let a = -2.0 * std::f64::consts::PI * k as f64 / 5.0;
+            *slot = (a.cos(), a.sin());
+        }
+        let mut w400 = [[(0.0, 0.0); 25]; 16];
+        for (n2, row) in w400.iter_mut().enumerate() {
+            for (k1, slot) in row.iter_mut().enumerate() {
+                let a = -2.0 * std::f64::consts::PI * (n2 * k1) as f64 / 400.0;
+                *slot = (a.cos(), a.sin());
+            }
+        }
+        let mut w16 = [(0.0, 0.0); 16];
+        for (k, slot) in w16.iter_mut().enumerate() {
+            let a = -2.0 * std::f64::consts::PI * k as f64 / 16.0;
+            *slot = (a.cos(), a.sin());
+        }
+        Tables400 {
+            hann,
+            w25,
+            w5,
+            w400,
+            w16,
+        }
+    });
+
+    #[inline(always)]
+    fn cmul(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
+        (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0)
+    }
+
+    // 400 = 25 * 16: n = 16 * n1 + n2, k = 25 * k2 + k1.
+    // Stage 1: for each n2 in 0..16, compute 25-pt real-input DFT (5x5 Cooley-Tukey)
+    // and multiply by twiddle W_400^(n2 * k1).
+    let mut mid = [[(0.0, 0.0); 16]; 25];
+    for n2 in 0..16 {
+        let mut g = [(0.0, 0.0); 25];
+        // 5 length-5 real DFTs across n1 = 5*a + b (b fixed, a = 0..5)
+        for b in 0..5 {
+            let x0 = frame[16 * b + n2] * tbl.hann[16 * b + n2];
+            let x1 = frame[16 * (5 + b) + n2] * tbl.hann[16 * (5 + b) + n2];
+            let x2 = frame[16 * (10 + b) + n2] * tbl.hann[16 * (10 + b) + n2];
+            let x3 = frame[16 * (15 + b) + n2] * tbl.hann[16 * (15 + b) + n2];
+            let x4 = frame[16 * (20 + b) + n2] * tbl.hann[16 * (20 + b) + n2];
+            for p in 0..5 {
+                let mut acc = (x0, 0.0);
+                for (a, x) in [x1, x2, x3, x4].into_iter().enumerate() {
+                    let tw = tbl.w5[((a + 1) * p) % 5];
+                    acc.0 += x * tw.0;
+                    acc.1 += x * tw.1;
+                }
+                let idx = (b * p) % 25;
+                g[5 * p + b] = cmul(acc, tbl.w25[idx]);
+            }
+        }
+        // 5 length-5 complex DFTs across b = 0..5 for each p = 0..5
+        for p in 0..5 {
+            for q in 0..5 {
+                let mut acc = g[5 * p];
+                for b in 1..5 {
+                    let term = cmul(g[5 * p + b], tbl.w5[(b * q) % 5]);
+                    acc.0 += term.0;
+                    acc.1 += term.1;
+                }
+                let k1 = 5 * q + p;
+                mid[k1][n2] = cmul(acc, tbl.w400[n2][k1]);
+            }
+        }
+    }
+
+    // Stage 2: for each k1 in 0..25, compute 16-pt radix-2 DIT FFT over n2 -> k2.
+    const BITREV16: [usize; 16] = [0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15];
+    let mut power = [0.0; 201];
+    for (k1, row) in mid.iter().enumerate() {
+        let mut buf = [(0.0, 0.0); 16];
+        for (i, &rev) in BITREV16.iter().enumerate() {
+            buf[i] = row[rev];
+        }
+        for stage in 0..4 {
+            let half = 1usize << stage;
+            let step = half << 1;
+            let tw_stride = 16 / step;
+            for base in (0..16).step_by(step) {
+                for j in 0..half {
+                    let u = buf[base + j];
+                    let v = cmul(buf[base + j + half], tbl.w16[j * tw_stride]);
+                    buf[base + j] = (u.0 + v.0, u.1 + v.1);
+                    buf[base + j + half] = (u.0 - v.0, u.1 - v.1);
+                }
+            }
+        }
+        for (k2, &(re, im)) in buf.iter().enumerate() {
+            let k = 25 * k2 + k1;
+            if k < 201 {
+                power[k] = re * re + im * im;
+            }
+        }
+    }
+    power
+}
+
 fn voice_embedding(samples: &[f64], filters: &[f32]) -> Option<Vec<f64>> {
     const FRAME: usize = 400;
     const HOP: usize = 160;
@@ -341,16 +461,6 @@ fn voice_embedding(samples: &[f64], filters: &[f32]) -> Option<Vec<f64>> {
     if samples.len() < FRAME {
         return None;
     }
-    let hann: Vec<f64> = (0..FRAME)
-        .map(|i| 0.5 - 0.5 * (2.0 * std::f64::consts::PI * i as f64 / FRAME as f64).cos())
-        .collect();
-    let (cos, sin): (Vec<f64>, Vec<f64>) = (0..BINS * FRAME)
-        .map(|k| {
-            let (b, n) = (k / FRAME, k % FRAME);
-            let a = 2.0 * std::f64::consts::PI * (b * n) as f64 / FRAME as f64;
-            (a.cos(), a.sin())
-        })
-        .unzip();
     let frames: Vec<&[f64]> = samples.windows(FRAME).step_by(HOP).collect();
     let energies: Vec<f64> = frames
         .iter()
@@ -367,17 +477,8 @@ fn voice_embedding(samples: &[f64], filters: &[f32]) -> Option<Vec<f64>> {
             continue;
         }
         voiced += 1;
-        let x: Vec<f64> = w.iter().zip(&hann).map(|(s, h)| s * h).collect();
-        let power: Vec<f64> = (0..BINS)
-            .map(|b| {
-                let (mut re, mut im) = (0.0, 0.0);
-                for (n, v) in x.iter().enumerate() {
-                    re += v * cos[b * FRAME + n];
-                    im -= v * sin[b * FRAME + n];
-                }
-                re * re + im * im
-            })
-            .collect();
+        let frame_arr: &[f64; FRAME] = (*w).try_into().expect("400-sample window");
+        let power = voice_fft_400_power(frame_arr);
         for (m, slot) in mean.iter_mut().enumerate() {
             let band: f64 = (0..BINS)
                 .map(|b| f64::from(filters[m * BINS + b]) * power[b])
@@ -1569,5 +1670,32 @@ mod tests {
             .unwrap();
         assert_eq!(out.len(), 2);
         assert!(out[0].as_deref().unwrap().starts_with("[fixture segment 1"));
+    }
+
+    #[test]
+    fn voice_fft_400_matches_naive_dft_to_machine_precision() {
+        let mut frame = [0.0f64; 400];
+        for (n, slot) in frame.iter_mut().enumerate() {
+            let t = n as f64 / 16_000.0;
+            *slot = 0.6 * (2.0 * std::f64::consts::PI * 220.0 * t).sin()
+                + 0.35 * (2.0 * std::f64::consts::PI * 1_150.0 * t).cos()
+                + 0.1 * ((n % 17) as f64 - 8.0) / 8.0;
+        }
+        let fast = voice_fft_400_power(&frame);
+        for (b, &got) in fast.iter().enumerate() {
+            let (mut re, mut im) = (0.0, 0.0);
+            for (n, &s) in frame.iter().enumerate() {
+                let hann = 0.5 - 0.5 * (2.0 * std::f64::consts::PI * n as f64 / 400.0).cos();
+                let x = s * hann;
+                let a = 2.0 * std::f64::consts::PI * (b * n) as f64 / 400.0;
+                re += x * a.cos();
+                im -= x * a.sin();
+            }
+            let expected = re * re + im * im;
+            assert!(
+                (got - expected).abs() < 1e-10,
+                "bin {b}: got {got}, expected {expected}"
+            );
+        }
     }
 }

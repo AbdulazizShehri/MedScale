@@ -31,6 +31,46 @@ test("MedScaleClient rejects blank baseUrl", () => {
   assert.throws(() => new MedScaleClient({ baseUrl: "   ", fetch: async () => new Response("{}") }));
 });
 
+test("MedScaleClient rejects cleartext non-loopback http baseUrl when authorization is set", async () => {
+  let called = false;
+  const fetchFn = async () => {
+    called = true;
+    return new Response("{}");
+  };
+  assert.throws(
+    () => new MedScaleClient({ baseUrl: "http://api.example.test", authToken: "secret-tok", fetch: fetchFn }),
+    /cleartext http:\/\//i,
+  );
+  assert.throws(
+    () => new MedScaleClient({ baseUrl: "http://127.attacker.test", authToken: "secret-tok", fetch: fetchFn }),
+    /cleartext http:\/\//i,
+  );
+  assert.throws(
+    () =>
+      new MedScaleClient({
+        baseUrl: "http://api.example.test",
+        headers: { Authorization: "Bearer hdr-tok" },
+        fetch: fetchFn,
+      }),
+    /cleartext http:\/\//i,
+  );
+  assert.doesNotThrow(
+    () => new MedScaleClient({ baseUrl: "https://api.example.test", authToken: "secret-tok", fetch: fetchFn }),
+  );
+  assert.doesNotThrow(
+    () => new MedScaleClient({ baseUrl: "http://127.0.0.1:8000", authToken: "secret-tok", fetch: fetchFn }),
+  );
+  assert.doesNotThrow(
+    () => new MedScaleClient({ baseUrl: "http://127.0.1.5:8080", authToken: "secret-tok", fetch: fetchFn }),
+  );
+  const unauth = new MedScaleClient({ baseUrl: "http://api.example.test", fetch: fetchFn });
+  await assert.rejects(
+    () => unauth.analyze({ text: "x" }, { headers: { Authorization: "Bearer per-call" } }),
+    /cleartext http:\/\//i,
+  );
+  assert.equal(called, false);
+});
+
 test("MedScaleClient merges authToken and mixed-case per-call headers without duplicating", async () => {
   const seen = [];
   const client = new MedScaleClient({
@@ -233,4 +273,15 @@ test("deriveMedScaleCatalogIdentity matches canonical 2266-model parity digest",
   });
   assert.equal(rightsPending.highest_tier, "cataloged");
   assert.equal(rightsPending.execution_status, "RIGHTS_PENDING");
+
+  for (const lic of ["mpl-2.0", "bsd-3-clause"]) {
+    const gated = qualifyCatalogEntry({
+      sourceRepoId: "OpenMed/OpenMed-NER-AnatomyDetect-ElectraMed-33M-v1-onnx-android",
+      formats: ["onnx"],
+      license: lic,
+      task: "token-classification",
+    });
+    assert.equal(gated.rights_permissive, false);
+    assert.equal(gated.execution_status, "RIGHTS_PENDING");
+  }
 });
