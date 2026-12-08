@@ -215,7 +215,7 @@ impl PythonWorkerClient {
         reject_pkg_symlink(&pkg_dir)?;
         reject_pkg_symlink(&init_py)?;
         reject_pkg_symlink(&worker_entry)?;
-        reject_symlinks_recursive(&pkg_dir, src_root)?;
+        reject_symlinks_recursive(src_root, src_root)?;
         let canon_src_root = std::fs::canonicalize(src_root)
             .map_err(|_| PythonBridgeError::InvalidPackageRoot(src_root.clone()))?;
         let canon_worker_entry = std::fs::canonicalize(&worker_entry)

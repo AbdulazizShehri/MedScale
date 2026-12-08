@@ -1275,7 +1275,7 @@ pub fn run_mcp(args: McpArgs) -> anyhow::Result<()> {
                     let trimmed = chunk[..take_len]
                         .strip_suffix(b"\n")
                         .unwrap_or(&chunk[..take_len]);
-                    if buf.len().saturating_add(trimmed.len()) > max_bytes {
+                    if buf.len().saturating_add(trimmed.len()) > max_bytes.saturating_add(1) {
                         overflow = true;
                         buf.clear();
                     } else {
@@ -1287,12 +1287,16 @@ pub fn run_mcp(args: McpArgs) -> anyhow::Result<()> {
                     break;
                 }
             }
+            if buf.last() == Some(&b'\r') {
+                buf.pop();
+            }
+            if buf.len() > max_bytes {
+                overflow = true;
+                buf.clear();
+            }
             if overflow {
                 Ok(Some(Err(total)))
             } else {
-                if buf.last() == Some(&b'\r') {
-                    buf.pop();
-                }
                 let s = String::from_utf8(buf)
                     .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
                 Ok(Some(Ok(s)))
@@ -1321,7 +1325,19 @@ pub fn run_mcp(args: McpArgs) -> anyhow::Result<()> {
             if line.trim().is_empty() {
                 continue;
             }
-            let req: Value = serde_json::from_str(&line).unwrap_or(Value::Null);
+            let req: Value = match serde_json::from_str(&line) {
+                Ok(val) => val,
+                Err(_) => {
+                    let err_reply = json!({
+                        "jsonrpc": "2.0",
+                        "id": Value::Null,
+                        "error": {"code": -32700, "message": "parse error: invalid JSON"}
+                    });
+                    writeln!(stdout, "{err_reply}")?;
+                    stdout.flush()?;
+                    continue;
+                }
+            };
             let id = req.get("id").cloned().unwrap_or(Value::Null);
             let method = req.get("method").and_then(Value::as_str).unwrap_or("");
             let reply = match method {
@@ -1846,18 +1862,19 @@ impl ServeWorkflowState {
         if self.used_workflow_tokens.contains(token_digest) {
             return Err("approval receipt token already consumed");
         }
-        let Some(issued_action) = self.issued_tokens.remove(token_digest) else {
+        let Some(issued_action) = self.issued_tokens.get(token_digest) else {
             return Err("approval receipt token was not issued by authority");
         };
         let norm_issued = issued_action
             .strip_prefix("sha256:")
-            .unwrap_or(&issued_action);
+            .unwrap_or(issued_action);
         let norm_req = action_digest
             .strip_prefix("sha256:")
             .unwrap_or(action_digest);
         if norm_issued != norm_req {
             return Err("approval receipt token does not bind requested action_digest");
         }
+        self.issued_tokens.remove(token_digest);
         while self.used_tokens_order.len() >= 4096 {
             let Some(old) = self.used_tokens_order.pop_front() else {
                 break;

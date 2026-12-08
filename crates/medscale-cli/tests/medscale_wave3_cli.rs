@@ -911,7 +911,7 @@ fn cli_wave_e_hardens_mcp_consent_default_frame_bounds_and_legacy_workflow_rejec
 
     // 1. Default `mcp --stdio` refuses `consent/issue` (-32001) and rejects >4 MiB frames (-32600).
     let mut mcp = Command::new(bin)
-        .args(["mcp", "--stdio", "--max-requests", "3", "--json"])
+        .args(["mcp", "--stdio", "--max-requests", "4", "--json"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -949,6 +949,15 @@ fn cli_wave_e_hardens_mcp_consent_default_frame_bounds_and_legacy_workflow_rejec
         .expect("read oversize reply");
     let oversize_rep: Value = serde_json::from_str(&line).expect("parse oversize reply");
     assert_eq!(oversize_rep["error"]["code"], -32600);
+
+    writeln!(mcp_stdin, "{{not-valid-json").unwrap();
+    mcp_stdin.flush().unwrap();
+    line.clear();
+    mcp_reader
+        .read_line(&mut line)
+        .expect("read parse error reply");
+    let parse_rep: Value = serde_json::from_str(&line).expect("parse jsonrpc error");
+    assert_eq!(parse_rep["error"]["code"], -32700);
 
     writeln!(
         mcp_stdin,

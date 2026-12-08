@@ -936,12 +936,14 @@ fn wave_e_dicom_secret_sequence_and_media_scrubber_hardening() {
     jpeg.extend(seg(0xEE, b"Adobe\0"));
     jpeg.extend(seg(0xFE, b"CommentPHI"));
     jpeg.extend([0xFF, 0xD9]);
+    jpeg.extend(b"TrailingPostEoiPHI");
     let jpeg_rep = scrub_jpeg_metadata(&jpeg).expect("jpeg scrub");
     assert_eq!(
         jpeg_rep.removed_segments,
         vec!["0xFFE1", "0xFFE2", "0xFFED", "0xFFFE"]
     );
     let clean = &jpeg_rep.clean_bytes;
+    assert!(!clean.windows(18).any(|w| w == b"TrailingPostEoiPHI"));
     assert!(!clean.windows(10).any(|w| w == b"SecretEXIF"));
     assert!(
         !clean.windows(11).any(|w| w == b"NonIccApp2\0")

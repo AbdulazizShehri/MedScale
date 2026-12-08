@@ -150,10 +150,12 @@ impl HostIpcServer {
                 let slot = WorkerSlot(Arc::clone(&active_workers));
                 let facade = Arc::clone(&self.facade);
                 let token = Arc::clone(&self.token);
-                let _ = thread::spawn(move || {
-                    let _slot = slot;
-                    let _ = serve_stream(&facade, stream, token.as_str());
-                });
+                let _ = thread::Builder::new()
+                    .name("medscale-ipc-worker".to_owned())
+                    .spawn(move || {
+                        let _slot = slot;
+                        let _ = serve_stream(&facade, stream, token.as_str());
+                    });
             }
         });
         (endpoint, facade, handle)
@@ -180,22 +182,30 @@ fn write_token(path: &Path, token: &str) -> Result<(), HostIpcError> {
             "refusing symlink .host-ipc-token target",
         )));
     }
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let tmp_path = parent.join(format!("{IPC_TOKEN_FILE}.{}.tmp", std::process::id()));
+    let _ = std::fs::remove_file(&tmp_path);
     use std::io::Write;
     let mut opts = std::fs::OpenOptions::new();
-    opts.write(true).create(true).truncate(true);
+    opts.write(true).create_new(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
         opts.mode(0o600);
     }
-    let mut file = opts.open(path)?;
+    let mut file = opts.open(&tmp_path)?;
     file.write_all(token.as_bytes())?;
     file.sync_all()?;
+    drop(file);
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+        std::fs::set_permissions(&tmp_path, std::fs::Permissions::from_mode(0o600))?;
     }
+    std::fs::rename(&tmp_path, path)?;
     Ok(())
 }
 

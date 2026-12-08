@@ -2226,10 +2226,61 @@ pub fn scrub_jpeg_metadata(jpeg: &[u8]) -> Result<BinaryScrubReport, MultimodalE
                 "malformed JPEG marker",
             ));
         }
+        // Skip optional JPEG 0xFF fill bytes preceding a marker.
+        while pos + 1 < jpeg.len() && jpeg[pos + 1] == 0xFF {
+            pos += 1;
+        }
+        if pos + 1 >= jpeg.len() {
+            return Err(MultimodalError::new(
+                MultimodalErrorKind::MalformedDocument,
+                "truncated JPEG marker",
+            ));
+        }
         let marker = jpeg[pos + 1];
-        if marker == 0xD9 || marker == 0xDA {
-            // EOI or SOS (scan entropy follows to end)
-            out.extend_from_slice(&jpeg[pos..]);
+        if marker == 0xD9 {
+            // EOI: strip any post-EOI trailing payload.
+            out.extend_from_slice(&[0xFF, 0xD9]);
+            break;
+        }
+        if marker == 0xDA {
+            // SOS: copy entropy-coded scan until EOI (0xFFD9) if present, stripping post-EOI bytes.
+            if pos + 4 > jpeg.len() {
+                return Err(MultimodalError::new(
+                    MultimodalErrorKind::MalformedDocument,
+                    "truncated JPEG SOS header",
+                ));
+            }
+            let seg_len = u16::from_be_bytes([jpeg[pos + 2], jpeg[pos + 3]]) as usize;
+            if seg_len < 2 || pos + 2 + seg_len > jpeg.len() {
+                return Err(MultimodalError::new(
+                    MultimodalErrorKind::MalformedDocument,
+                    "invalid JPEG SOS header length",
+                ));
+            }
+            let mut scan = pos + 2 + seg_len;
+            let mut eoi_end = None;
+            while scan + 1 < jpeg.len() {
+                if jpeg[scan] != 0xFF {
+                    scan += 1;
+                    continue;
+                }
+                while scan + 1 < jpeg.len() && jpeg[scan + 1] == 0xFF {
+                    scan += 1;
+                }
+                if scan + 1 >= jpeg.len() {
+                    break;
+                }
+                let next = jpeg[scan + 1];
+                if next == 0x00 || (0xD0..=0xD7).contains(&next) {
+                    scan += 2;
+                } else if next == 0xD9 {
+                    eoi_end = Some(scan + 2);
+                    break;
+                } else {
+                    scan += 2;
+                }
+            }
+            out.extend_from_slice(&jpeg[pos..eoi_end.unwrap_or(jpeg.len())]);
             break;
         }
         if (0xD0..=0xD7).contains(&marker) || marker == 0x01 || marker == 0x00 {
@@ -2435,7 +2486,7 @@ pub fn run_sanitized_local_tesseract(
         std::thread::spawn(move || {
             let mut buf = Vec::new();
             let _ = stdout
-                .take(MAX_TESSERACT_STDOUT_BYTES)
+                .take(MAX_TESSERACT_STDOUT_BYTES + 1)
                 .read_to_end(&mut buf);
             buf
         })
@@ -2465,6 +2516,13 @@ pub fn run_sanitized_local_tesseract(
     let stdout_bytes = stdout_handle
         .and_then(|h| h.join().ok())
         .unwrap_or_default();
+    if stdout_bytes.len() as u64 > MAX_TESSERACT_STDOUT_BYTES {
+        return LocalOcrResult {
+            available: false,
+            extracted_text: String::new(),
+            reason: "tesseract_output_too_large".to_owned(),
+        };
+    }
     match exit_status {
         Ok(status) if status.success() => LocalOcrResult {
             available: true,
