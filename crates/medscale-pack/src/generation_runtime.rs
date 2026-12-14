@@ -188,6 +188,7 @@ fn check_llama_layers(vb: &VarBuilder, cfg: &llama::Config) -> Result<(), Genera
 /// the start of each call); no prompt is retained between calls.
 pub struct PreparedTextGenerator {
     content_digest: DigestSha256,
+    runtime_contract_digest: DigestSha256,
     provenance: ModelSourceProvenance,
     runtime_id: &'static str,
     model_type: String,
@@ -358,6 +359,7 @@ pub(crate) fn prepare_generator_from_bytes(
     ))
     .map_err(|_| GenerationRuntimeError::Prepare("model preparation panicked".into()))??;
     Ok(PreparedTextGenerator {
+        runtime_contract_digest: content_digest.clone(),
         content_digest,
         provenance,
         runtime_id: CANDLE_TEXT_GENERATION_RUNTIME_ID,
@@ -406,14 +408,17 @@ pub fn prepare_text_generator(
     if provenance.runtime_family != CANDLE_TEXT_GENERATION_RUNTIME_ID {
         return Err(GenerationRuntimeError::RuntimeNotAdmitted);
     }
-    prepare_generator_from_bytes(
+    let mut prepared = prepare_generator_from_bytes(
         pack.content_digest.clone(),
         provenance,
         &config,
         weights,
         &tokenizer,
         default_candle_device(),
-    )
+    )?;
+    prepared.runtime_contract_digest = crate::onnx_runtime::runtime_contract_digest(pack)
+        .map_err(|_| GenerationRuntimeError::RuntimeNotAdmitted)?;
+    Ok(prepared)
 }
 
 /// Prepares an admitted quantized GGUF text-generation Pack (Metal on macOS when available, else CPU).
@@ -452,14 +457,17 @@ pub fn prepare_gguf_text_generator(
     if provenance.runtime_family != CANDLE_GGUF_GENERATION_RUNTIME_ID {
         return Err(GenerationRuntimeError::RuntimeNotAdmitted);
     }
-    prepare_gguf_from_bytes(
+    let mut prepared = prepare_gguf_from_bytes(
         pack.content_digest.clone(),
         provenance,
         &config,
         gguf_bytes,
         &tokenizer,
         default_candle_device(),
-    )
+    )?;
+    prepared.runtime_contract_digest = crate::onnx_runtime::runtime_contract_digest(pack)
+        .map_err(|_| GenerationRuntimeError::RuntimeNotAdmitted)?;
+    Ok(prepared)
 }
 
 /// Prepares a quantized GGUF generator (`llama`, `qwen2`, or `phi3`) from verified bytes.
@@ -550,6 +558,7 @@ pub(crate) fn prepare_gguf_from_bytes(
     ))
     .map_err(|_| GenerationRuntimeError::Prepare("GGUF preparation panicked".into()))??;
     Ok(PreparedTextGenerator {
+        runtime_contract_digest: content_digest.clone(),
         content_digest,
         provenance,
         runtime_id: CANDLE_GGUF_GENERATION_RUNTIME_ID,
@@ -563,6 +572,13 @@ pub(crate) fn prepare_gguf_from_bytes(
 }
 
 impl PreparedTextGenerator {
+    #[must_use]
+    pub fn matches_runtime_contract(&self, pack: &PackManifestV0) -> bool {
+        crate::onnx_runtime::runtime_contract_digest(pack)
+            .map(|digest| digest == self.runtime_contract_digest)
+            .unwrap_or(false)
+    }
+
     #[must_use]
     pub fn provenance(&self) -> &ModelSourceProvenance {
         &self.provenance

@@ -68,7 +68,35 @@ test("MedScaleClient rejects cleartext non-loopback http baseUrl when authorizat
     () => unauth.analyze({ text: "x" }, { headers: { Authorization: "Bearer per-call" } }),
     /cleartext http:\/\//i,
   );
+  assert.throws(
+    () =>
+      new MedScaleClient({
+        baseUrl: "http://api.example.test",
+        headers: { Cookie: "session=secret" },
+        fetch: fetchFn,
+      }),
+    /cleartext http:\/\//i,
+  );
+  await assert.rejects(
+    () => unauth.analyze({ text: "x" }, { headers: { "X-API-Key": "secret-key" } }),
+    /cleartext http:\/\//i,
+  );
   assert.equal(called, false);
+
+  const redirectsSeen = [];
+  const redirectChecked = new MedScaleClient({
+    baseUrl: BASE_URL,
+    authToken: "secret-tok",
+    fetch: async (_url, init) => {
+      redirectsSeen.push(init.redirect);
+      return new Response(JSON.stringify({ entities: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+  });
+  await redirectChecked.analyze({ text: "hello" });
+  assert.equal(redirectsSeen[0], "manual");
 });
 
 test("MedScaleClient merges authToken and mixed-case per-call headers without duplicating", async () => {

@@ -132,8 +132,81 @@ fn days_to_civil(z: i64) -> (i32, u32, u32) {
     (yr as i32, m as u32, d as u32)
 }
 
+fn is_valid_iso_time_suffix(suffix: &str) -> bool {
+    if suffix.is_empty() {
+        return true;
+    }
+    let b = suffix.as_bytes();
+    if !matches!(b[0], b'T' | b't' | b' ') {
+        return false;
+    }
+    // At least `THH:MM`
+    if b.len() < 6
+        || !b[1..3].iter().all(u8::is_ascii_digit)
+        || b[3] != b':'
+        || !b[4..6].iter().all(u8::is_ascii_digit)
+    {
+        return false;
+    }
+    let hh: u8 = suffix[1..3].parse().unwrap_or(99);
+    let mm: u8 = suffix[4..6].parse().unwrap_or(99);
+    if hh > 23 || mm > 59 {
+        return false;
+    }
+    let mut idx = 6usize;
+    if idx < b.len() && b[idx] == b':' {
+        if b.len() < idx + 3 || !b[idx + 1..idx + 3].iter().all(u8::is_ascii_digit) {
+            return false;
+        }
+        let ss: u8 = suffix[idx + 1..idx + 3].parse().unwrap_or(99);
+        if ss > 60 {
+            return false;
+        }
+        idx += 3;
+        if idx < b.len() && matches!(b[idx], b'.' | b',') {
+            idx += 1;
+            let frac_start = idx;
+            while idx < b.len() && b[idx].is_ascii_digit() {
+                idx += 1;
+            }
+            if idx == frac_start {
+                return false;
+            }
+        }
+    }
+    if idx == b.len() {
+        return true;
+    }
+    if matches!(b[idx], b'Z' | b'z') {
+        return idx + 1 == b.len();
+    }
+    if matches!(b[idx], b'+' | b'-') {
+        let rest = &b[idx + 1..];
+        if rest.len() == 5
+            && rest[0..2].iter().all(u8::is_ascii_digit)
+            && rest[2] == b':'
+            && rest[3..5].iter().all(u8::is_ascii_digit)
+        {
+            let oh = (rest[0] - b'0') * 10 + (rest[1] - b'0');
+            let om = (rest[3] - b'0') * 10 + (rest[4] - b'0');
+            return oh <= 23 && om <= 59;
+        }
+        if rest.len() == 4 && rest.iter().all(u8::is_ascii_digit) {
+            let oh = (rest[0] - b'0') * 10 + (rest[1] - b'0');
+            let om = (rest[2] - b'0') * 10 + (rest[3] - b'0');
+            return oh <= 23 && om <= 59;
+        }
+        return false;
+    }
+    false
+}
+
 fn shift_iso_date(raw: &str, days: i64) -> String {
     if days == 0 || raw.len() < 10 || !raw.is_char_boundary(10) {
+        return raw.to_owned();
+    }
+    let suffix = &raw[10..];
+    if !is_valid_iso_time_suffix(suffix) {
         return raw.to_owned();
     }
     let head = &raw[..10];
@@ -154,7 +227,7 @@ fn shift_iso_date(raw: &str, days: i64) -> String {
         && (1..=31).contains(&d)
     {
         let (sy, sm, sd) = days_to_civil(civil_to_days(y, m, d) + days);
-        return format!("{sy:04}-{sm:02}-{sd:02}{}", &raw[10..]);
+        return format!("{sy:04}-{sm:02}-{sd:02}{suffix}");
     }
     raw.to_owned()
 }
@@ -222,6 +295,7 @@ fn is_fhir_temporal_key(key: &str) -> bool {
     matches!(
         key,
         "birthDate"
+            | "deceasedDateTime"
             | "date"
             | "dateTime"
             | "effectiveDateTime"
@@ -244,6 +318,142 @@ fn is_fhir_temporal_key(key: &str) -> bool {
     )
 }
 
+fn deidentify_fhir_coding_item(
+    node: &Value,
+    run_salt: &str,
+    date_shift_days: i64,
+    scrubber: &dyn Fn(&str) -> String,
+    modified_paths: &mut usize,
+) -> Value {
+    let Some(map) = node.as_object() else {
+        return node.clone();
+    };
+    let mut out = Map::with_capacity(map.len());
+    for (k, v) in map {
+        if k == "display"
+            && let Value::String(s) = v
+        {
+            let clean = scrubber(s);
+            if clean != *s {
+                *modified_paths += 1;
+            }
+            out.insert(k.clone(), Value::String(clean));
+        } else if matches!(k.as_str(), "system" | "version" | "code" | "userSelected") {
+            out.insert(k.clone(), v.clone());
+        } else if let Value::String(s) = v {
+            let clean = scrubber(s);
+            if clean != *s {
+                *modified_paths += 1;
+            }
+            out.insert(k.clone(), Value::String(clean));
+        } else {
+            out.insert(
+                k.clone(),
+                deidentify_fhir_node(
+                    v,
+                    &[],
+                    k,
+                    run_salt,
+                    date_shift_days,
+                    scrubber,
+                    modified_paths,
+                ),
+            );
+        }
+    }
+    Value::Object(out)
+}
+
+fn deidentify_fhir_coding(
+    node: &Value,
+    run_salt: &str,
+    date_shift_days: i64,
+    scrubber: &dyn Fn(&str) -> String,
+    modified_paths: &mut usize,
+) -> Value {
+    match node {
+        Value::Array(arr) => Value::Array(
+            arr.iter()
+                .map(|item| {
+                    deidentify_fhir_coding_item(
+                        item,
+                        run_salt,
+                        date_shift_days,
+                        scrubber,
+                        modified_paths,
+                    )
+                })
+                .collect(),
+        ),
+        Value::Object(_) => {
+            deidentify_fhir_coding_item(node, run_salt, date_shift_days, scrubber, modified_paths)
+        }
+        other => other.clone(),
+    }
+}
+
+fn deidentify_fhir_meta(
+    node: &Value,
+    run_salt: &str,
+    date_shift_days: i64,
+    scrubber: &dyn Fn(&str) -> String,
+    modified_paths: &mut usize,
+) -> Value {
+    let Some(map) = node.as_object() else {
+        return node.clone();
+    };
+    let mut out = Map::with_capacity(map.len());
+    for (k, v) in map {
+        match (k.as_str(), v) {
+            ("source", Value::String(s)) => {
+                let clean = scrubber(s);
+                if clean != *s {
+                    *modified_paths += 1;
+                    out.insert(k.clone(), Value::String("urn:medscale:redacted".to_owned()));
+                } else {
+                    out.insert(k.clone(), Value::String(clean));
+                }
+            }
+            ("lastUpdated", Value::String(s)) => {
+                let next = if date_shift_days != 0 {
+                    let shifted = shift_iso_date(s, date_shift_days);
+                    if shifted == *s { scrubber(s) } else { shifted }
+                } else {
+                    scrubber(s)
+                };
+                if next != *s {
+                    *modified_paths += 1;
+                }
+                out.insert(k.clone(), Value::String(next));
+            }
+            ("tag" | "security", _) => {
+                out.insert(
+                    k.clone(),
+                    deidentify_fhir_coding(v, run_salt, date_shift_days, scrubber, modified_paths),
+                );
+            }
+            ("versionId" | "profile", _) => {
+                out.insert(k.clone(), v.clone());
+            }
+            _ => {
+                out.insert(
+                    k.clone(),
+                    deidentify_fhir_node(
+                        v,
+                        &[],
+                        k,
+                        run_salt,
+                        date_shift_days,
+                        scrubber,
+                        modified_paths,
+                    ),
+                );
+            }
+        }
+    }
+    Value::Object(out)
+}
+
 fn deidentify_fhir_node(
     node: &Value,
     path: &[&str],
@@ -263,8 +473,30 @@ fn deidentify_fhir_node(
         Value::Object(map) => {
             let mut out = Map::with_capacity(map.len());
             for (k, v) in map {
-                if k == "coding" || k == "meta" {
-                    out.insert(k.clone(), v.clone());
+                if k == "coding" {
+                    out.insert(
+                        k.clone(),
+                        deidentify_fhir_coding(
+                            v,
+                            run_salt,
+                            date_shift_days,
+                            scrubber,
+                            modified_paths,
+                        ),
+                    );
+                    continue;
+                }
+                if k == "meta" {
+                    out.insert(
+                        k.clone(),
+                        deidentify_fhir_meta(
+                            v,
+                            run_salt,
+                            date_shift_days,
+                            scrubber,
+                            modified_paths,
+                        ),
+                    );
                     continue;
                 }
                 if in_attachment && matches!(k.as_str(), "data" | "title" | "url") {
@@ -1703,7 +1935,14 @@ pub fn project_dhis2_payload(
                 if let Some(dt) = obj.get_mut("eventDate")
                     && let Some(raw) = dt.as_str()
                 {
-                    *dt = Value::String(shift_iso_date(raw, date_shift_days));
+                    let shifted = shift_iso_date(raw, date_shift_days);
+                    if date_shift_days != 0 && shifted == raw {
+                        return Err(InteropError::new(
+                            InteropErrorKind::InvalidInput,
+                            "DHIS2 eventDate must be a valid ISO date or dateTime when date shifting is enabled",
+                        ));
+                    }
+                    *dt = Value::String(shifted);
                 }
                 values_retained += 1;
             }

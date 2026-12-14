@@ -84,8 +84,8 @@ export default function ProductPage() {
               <h2 className="h2">Verify every screen, CLI verb, MCP tool, and skill.</h2>
             </div>
             <p className="lede">
-              Search and filter live tables across all 26 Desktop views, 52 CLI commands, 16 MCP tools, 11 loopback
-              endpoints, and {PROOF.clinicalSkills} Clinical Skills.
+              Search and filter live tables across all 26 Desktop views, 52 CLI commands, 16 MCP tools, 14 loopback
+              handlers, and {PROOF.clinicalSkills} Clinical Skills.
             </p>
           </div>
           <CapabilityExplorer />

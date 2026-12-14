@@ -13,7 +13,7 @@ export const metadata = pageMeta(
 
 const SURFACES = [
   { href: "/developers/cli/", badge: "52 Commands", title: "Native Rust CLI", desc: "Zero Python runtime needed, ~36 ms cold start, SQLCipher vault access, JSON contracts & exit codes." },
-  { href: "/developers/api-mcp/", badge: "16 MCP + 11 HTTP", title: "Loopback API & MCP Server", desc: "Run medscale serve on 127.0.0.1 or expose 16 read/ConsentReceipt MCP tools over stdio." },
+  { href: "/developers/api-mcp/", badge: "16 MCP + 14 HTTP", title: "Loopback API & MCP Server", desc: "Run medscale serve on 127.0.0.1 or expose 16 read/ConsentReceipt MCP tools over stdio." },
   { href: "/developers/sdks/", badge: "7 Languages", title: "SDKs & Cross-Platform Kits", desc: "Python, TypeScript, stdlib Go, @medscale/kit-web ONNX, Swift, Kotlin, Flutter & React Native." },
   { href: "/benchmarks/", badge: "Measured", title: "Performance Benchmarks", desc: "Reproducible CLI, pure-Rust vs ORT/Python, throughput & Whisper speech measurements." },
 ] as const;

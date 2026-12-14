@@ -116,6 +116,7 @@ struct ModernBertTokenClassifier {
 /// retained between runs.
 pub struct PreparedCandleTokenClassifier {
     content_digest: DigestSha256,
+    runtime_contract_digest: DigestSha256,
     provenance: ModelSourceProvenance,
     model_type: String,
     tokenizer: Tokenizer,
@@ -597,7 +598,7 @@ pub fn prepare_candle_token_classifier_with(
     if provenance.runtime_family != CANDLE_TOKEN_CLASSIFIER_RUNTIME_ID {
         return Err(CandleRuntimeError::RuntimeNotAdmitted);
     }
-    prepare_from_bytes(
+    let mut prepared = prepare_from_bytes(
         pack.content_digest.clone(),
         provenance,
         &config_bytes,
@@ -605,7 +606,10 @@ pub fn prepare_candle_token_classifier_with(
         &tokenizer_bytes,
         &labels_bytes,
         preference,
-    )
+    )?;
+    prepared.runtime_contract_digest = crate::onnx_runtime::runtime_contract_digest(pack)
+        .map_err(|_| CandleRuntimeError::RuntimeNotAdmitted)?;
+    Ok(prepared)
 }
 
 /// Prepares from already verified bytes.
@@ -636,6 +640,7 @@ pub(crate) fn prepare_from_bytes(
     let (device, device_name, device_fallback) = select_device(preference);
     let (model_type, window, encoder, classifier) = build(&config, weights, labels.len(), &device)?;
     Ok(PreparedCandleTokenClassifier {
+        runtime_contract_digest: content_digest.clone(),
         content_digest,
         provenance,
         model_type,
@@ -671,6 +676,13 @@ impl PreparedCandleTokenClassifier {
     #[must_use]
     pub fn device_fallback(&self) -> Option<&str> {
         self.device_fallback.as_deref()
+    }
+
+    #[must_use]
+    pub fn matches_runtime_contract(&self, pack: &PackManifestV0) -> bool {
+        crate::onnx_runtime::runtime_contract_digest(pack)
+            .map(|digest| digest == self.runtime_contract_digest)
+            .unwrap_or(false)
     }
 
     #[must_use]
@@ -927,7 +939,7 @@ pub fn prepare_candle_sequence_classifier_with(
     {
         return Err(CandleRuntimeError::RuntimeNotAdmitted);
     }
-    prepare_sequence_from_bytes(
+    let mut prepared = prepare_sequence_from_bytes(
         pack.content_digest.clone(),
         provenance,
         &config_bytes,
@@ -935,7 +947,10 @@ pub fn prepare_candle_sequence_classifier_with(
         &tokenizer_bytes,
         &labels_bytes,
         preference,
-    )
+    )?;
+    prepared.inner.runtime_contract_digest = crate::onnx_runtime::runtime_contract_digest(pack)
+        .map_err(|_| CandleRuntimeError::RuntimeNotAdmitted)?;
+    Ok(prepared)
 }
 
 pub(crate) fn prepare_sequence_from_bytes(
@@ -966,6 +981,7 @@ pub(crate) fn prepare_sequence_from_bytes(
         build_internal(&config, weights, labels.len(), &device, true)?;
     Ok(PreparedCandleSequenceClassifier {
         inner: PreparedCandleTokenClassifier {
+            runtime_contract_digest: content_digest.clone(),
             content_digest,
             provenance,
             model_type,
@@ -983,6 +999,11 @@ pub(crate) fn prepare_sequence_from_bytes(
 }
 
 impl PreparedCandleSequenceClassifier {
+    #[must_use]
+    pub fn matches_runtime_contract(&self, pack: &PackManifestV0) -> bool {
+        self.inner.matches_runtime_contract(pack)
+    }
+
     #[must_use]
     pub fn provenance(&self) -> &ModelSourceProvenance {
         self.inner.provenance()

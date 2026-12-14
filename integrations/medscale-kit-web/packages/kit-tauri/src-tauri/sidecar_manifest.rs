@@ -429,7 +429,7 @@ impl SidecarBundle {
         let manifest = SidecarManifest::parse(&self.manifest)?;
         manifest.check_compatibility(&self.target)?;
 
-        let sidecar_metadata = fs::metadata(&self.sidecar_path)
+        let sidecar_metadata = fs::symlink_metadata(&self.sidecar_path)
             .map_err(|_| SidecarArtifactError::missing("sidecar_missing"))?;
         if !sidecar_metadata.is_file() {
             return Err(SidecarArtifactError::missing("sidecar_missing"));
@@ -438,7 +438,7 @@ impl SidecarBundle {
             return Err(SidecarArtifactError::mismatch("sidecar_size_mismatch"));
         }
 
-        let root_metadata = fs::metadata(&self.model_root)
+        let root_metadata = fs::symlink_metadata(&self.model_root)
             .map_err(|_| SidecarArtifactError::missing("model_root_missing"))?;
         if !root_metadata.is_dir() {
             return Err(SidecarArtifactError::missing("model_root_missing"));
@@ -455,7 +455,7 @@ impl SidecarBundle {
             }
         }
         for file in &manifest.model.files {
-            let metadata = fs::metadata(join_relative(&self.model_root, &file.path))
+            let metadata = fs::symlink_metadata(join_relative(&self.model_root, &file.path))
                 .map_err(|_| SidecarArtifactError::missing("model_file_missing"))?;
             if !metadata.is_file() {
                 return Err(SidecarArtifactError::missing("model_file_missing"));

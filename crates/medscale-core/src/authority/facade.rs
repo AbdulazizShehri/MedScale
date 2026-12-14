@@ -667,7 +667,7 @@ impl CoreFacade {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// Spec 103: every prepared model in the three runtime pools.
+    /// Spec 103: every prepared model across the runtime pools.
     fn residency_view(
         &self,
         unloaded: Vec<medscale_contracts::objects::DigestSha256>,
@@ -962,22 +962,87 @@ impl CoreFacade {
         false
     }
 
+    fn is_pack_admitted_in(
+        packs: &medscale_pack::PackStore,
+        manifest: &medscale_contracts::packs::PackManifestV0,
+    ) -> bool {
+        packs.get(&manifest.pack_id).is_some_and(|s| {
+            s.content_digest == manifest.content_digest
+                && s.pack_epoch == manifest.pack_epoch
+                && s.version == manifest.version
+        })
+    }
+
+    fn resident_bytes_in_pool(&self, target_pool: &str, key: &str) -> u64 {
+        fn pool_key_bytes<T>(pool: &medscale_pack::ResidencyPool<T>, key: &str) -> u64 {
+            pool.resident()
+                .into_iter()
+                .find(|(k, _, _)| *k == key)
+                .map_or(0, |(_, bytes, _)| bytes)
+        }
+        match target_pool {
+            "tract_onnx" => pool_key_bytes(&self.prepared_models(), key),
+            "candle_token_classifier" => pool_key_bytes(&self.prepared_candle_models(), key),
+            "candle_sequence_classifier" => pool_key_bytes(&self.prepared_candle_seq_models(), key),
+            "tract_onnx_sequence_classifier" => {
+                pool_key_bytes(&self.prepared_onnx_seq_models(), key)
+            }
+            "candle_gliner" => pool_key_bytes(&self.prepared_gliner_models(), key),
+            "candle_text_generation" => pool_key_bytes(&self.prepared_generators(), key),
+            medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID => {
+                pool_key_bytes(&self.prepared_t5_generators(), key)
+            }
+            _ => 0,
+        }
+    }
+
     fn reserve_aggregate_residency(
         &self,
         incoming_bytes: u64,
         target_pool: &str,
     ) -> (std::sync::MutexGuard<'_, ()>, bool) {
-        self.reserve_aggregate_residency_with_limit(
+        self.reserve_aggregate_residency_for_key_with_limit(
             incoming_bytes,
             target_pool,
+            None,
             PREPARED_MODEL_BUDGET_BYTES,
         )
     }
 
+    fn reserve_aggregate_residency_for_key(
+        &self,
+        incoming_bytes: u64,
+        target_pool: &str,
+        replace_key: Option<&str>,
+    ) -> (std::sync::MutexGuard<'_, ()>, bool) {
+        self.reserve_aggregate_residency_for_key_with_limit(
+            incoming_bytes,
+            target_pool,
+            replace_key,
+            PREPARED_MODEL_BUDGET_BYTES,
+        )
+    }
+
+    #[cfg(test)]
     fn reserve_aggregate_residency_with_limit(
         &self,
         incoming_bytes: u64,
         target_pool: &str,
+        limit_bytes: u64,
+    ) -> (std::sync::MutexGuard<'_, ()>, bool) {
+        self.reserve_aggregate_residency_for_key_with_limit(
+            incoming_bytes,
+            target_pool,
+            None,
+            limit_bytes,
+        )
+    }
+
+    fn reserve_aggregate_residency_for_key_with_limit(
+        &self,
+        incoming_bytes: u64,
+        target_pool: &str,
+        replace_key: Option<&str>,
         limit_bytes: u64,
     ) -> (std::sync::MutexGuard<'_, ()>, bool) {
         let guard = self
@@ -987,9 +1052,15 @@ impl CoreFacade {
         if incoming_bytes > limit_bytes {
             return (guard, false);
         }
-        for _ in 0..64 {
+        loop {
             let total = self.aggregate_resident_bytes();
-            if total.saturating_add(incoming_bytes) <= limit_bytes {
+            let replaced_bytes =
+                replace_key.map_or(0, |k| self.resident_bytes_in_pool(target_pool, k));
+            if total
+                .saturating_sub(replaced_bytes)
+                .saturating_add(incoming_bytes)
+                <= limit_bytes
+            {
                 return (guard, true);
             }
             if !self.evict_one_unpinned_from_sibling_pools(target_pool)
@@ -998,8 +1069,10 @@ impl CoreFacade {
                 break;
             }
         }
+        let replaced_bytes = replace_key.map_or(0, |k| self.resident_bytes_in_pool(target_pool, k));
         let fits = self
             .aggregate_resident_bytes()
+            .saturating_sub(replaced_bytes)
             .saturating_add(incoming_bytes)
             <= limit_bytes;
         (guard, fits)
@@ -1054,7 +1127,12 @@ impl CoreFacade {
         manifest: &medscale_contracts::packs::PackManifestV0,
     ) -> Result<(Arc<medscale_pack::PreparedCandleSequenceClassifier>, bool), AuthorityError> {
         let key = manifest.content_digest.to_hex();
-        if let Some(cached) = self.prepared_candle_seq_models().get(&key).cloned() {
+        if let Some(cached) = self
+            .prepared_candle_seq_models()
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
             return Ok((cached, true));
         }
         let candidate = Arc::new(
@@ -1064,18 +1142,34 @@ impl CoreFacade {
                 }
             })?,
         );
+        if let Some(existing) = self
+            .prepared_candle_seq_models()
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            return Ok((existing, true));
+        }
         let resident_bytes = Self::resident_artifact_bytes(
             path,
             manifest,
             medscale_contracts::packs::PackArtifactKind::SafetensorsModel,
         );
-        let (_res_guard, fits) =
-            self.reserve_aggregate_residency(resident_bytes, "candle_sequence_classifier");
+        let packs_guard = self.packs();
+        let (_res_guard, fits) = self.reserve_aggregate_residency_for_key(
+            resident_bytes,
+            "candle_sequence_classifier",
+            Some(&key),
+        );
         let mut cache = self.prepared_candle_seq_models();
-        if let Some(existing) = cache.get(&key).cloned() {
+        if let Some(existing) = cache
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
             Ok((existing, true))
         } else {
-            if fits {
+            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
                 let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
             }
             Ok((candidate, false))
@@ -1088,6 +1182,18 @@ impl CoreFacade {
         manifest: &medscale_contracts::packs::PackManifestV0,
         max_tokens: usize,
     ) -> Result<(Arc<medscale_pack::PreparedOnnxSequenceClassifier>, bool), AuthorityError> {
+        let check_seq_len = |prepared: &medscale_pack::PreparedOnnxSequenceClassifier| {
+            if usize::try_from(prepared.provenance().fixed_sequence_length).unwrap_or(usize::MAX)
+                > max_tokens
+            {
+                Err(AuthorityError::InvalidArgument {
+                    message: "pack runtime token ceiling is below the prepared model requirement"
+                        .to_owned(),
+                })
+            } else {
+                Ok(())
+            }
+        };
         let runtime =
             medscale_pack::OnnxSequenceClassifierRuntime::new(max_tokens).map_err(|err| {
                 AuthorityError::InvalidArgument {
@@ -1095,15 +1201,13 @@ impl CoreFacade {
                 }
             })?;
         let key = manifest.content_digest.to_hex();
-        if let Some(prepared) = self.prepared_onnx_seq_models().get(&key).cloned() {
-            if usize::try_from(prepared.provenance().fixed_sequence_length).unwrap_or(usize::MAX)
-                > max_tokens
-            {
-                return Err(AuthorityError::InvalidArgument {
-                    message: "pack runtime token ceiling is below the prepared model requirement"
-                        .to_owned(),
-                });
-            }
+        if let Some(prepared) = self
+            .prepared_onnx_seq_models()
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            check_seq_len(&prepared)?;
             return Ok((prepared, true));
         }
         let candidate = Arc::new(runtime.prepare(path, manifest).map_err(|err| {
@@ -1111,18 +1215,213 @@ impl CoreFacade {
                 message: format!("pack runtime preparation failed: {err}"),
             }
         })?);
+        if let Some(existing) = self
+            .prepared_onnx_seq_models()
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            check_seq_len(&existing)?;
+            return Ok((existing, true));
+        }
         let resident_bytes = Self::resident_artifact_bytes(
             path,
             manifest,
             medscale_contracts::packs::PackArtifactKind::OnnxModel,
         );
-        let (_res_guard, fits) =
-            self.reserve_aggregate_residency(resident_bytes, "tract_onnx_sequence_classifier");
+        let packs_guard = self.packs();
+        let (_res_guard, fits) = self.reserve_aggregate_residency_for_key(
+            resident_bytes,
+            "tract_onnx_sequence_classifier",
+            Some(&key),
+        );
         let mut cache = self.prepared_onnx_seq_models();
-        if let Some(existing) = cache.get(&key).cloned() {
+        if let Some(existing) = cache
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            check_seq_len(&existing)?;
             Ok((existing, true))
         } else {
-            if fits {
+            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
+                let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+            }
+            Ok((candidate, false))
+        }
+    }
+
+    fn prepare_candle_token_cached(
+        &self,
+        path: &std::path::Path,
+        manifest: &medscale_contracts::packs::PackManifestV0,
+    ) -> Result<(Arc<medscale_pack::PreparedCandleTokenClassifier>, bool), AuthorityError> {
+        let key = manifest.content_digest.to_hex();
+        if let Some(cached) = self
+            .prepared_candle_models()
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            return Ok((cached, true));
+        }
+        let candidate = Arc::new(
+            medscale_pack::prepare_candle_token_classifier(path, manifest).map_err(|err| {
+                AuthorityError::InvalidArgument {
+                    message: format!("pack runtime preparation failed: {err}"),
+                }
+            })?,
+        );
+        if let Some(existing) = self
+            .prepared_candle_models()
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            return Ok((existing, true));
+        }
+        let resident_bytes = Self::resident_artifact_bytes(
+            path,
+            manifest,
+            medscale_contracts::packs::PackArtifactKind::SafetensorsModel,
+        );
+        let packs_guard = self.packs();
+        let (_res_guard, fits) = self.reserve_aggregate_residency_for_key(
+            resident_bytes,
+            "candle_token_classifier",
+            Some(&key),
+        );
+        let mut cache = self.prepared_candle_models();
+        if let Some(existing) = cache
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            Ok((existing, true))
+        } else {
+            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
+                let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+            }
+            Ok((candidate, false))
+        }
+    }
+
+    fn prepare_gliner_cached(
+        &self,
+        path: &std::path::Path,
+        manifest: &medscale_contracts::packs::PackManifestV0,
+    ) -> Result<(Arc<medscale_pack::PreparedGlinerSpanModel>, bool), AuthorityError> {
+        let key = manifest.content_digest.to_hex();
+        if let Some(cached) = self
+            .prepared_gliner_models()
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            return Ok((cached, true));
+        }
+        let candidate = Arc::new(
+            medscale_pack::prepare_gliner_span_model(path, manifest).map_err(|err| {
+                AuthorityError::InvalidArgument {
+                    message: format!("pack runtime preparation failed: {err}"),
+                }
+            })?,
+        );
+        if let Some(existing) = self
+            .prepared_gliner_models()
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            return Ok((existing, true));
+        }
+        let resident_bytes = Self::resident_artifact_bytes(
+            path,
+            manifest,
+            medscale_contracts::packs::PackArtifactKind::SafetensorsModel,
+        );
+        let packs_guard = self.packs();
+        let (_res_guard, fits) =
+            self.reserve_aggregate_residency_for_key(resident_bytes, "candle_gliner", Some(&key));
+        let mut cache = self.prepared_gliner_models();
+        if let Some(existing) = cache
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            Ok((existing, true))
+        } else {
+            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
+                let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+            }
+            Ok((candidate, false))
+        }
+    }
+
+    fn prepare_onnx_token_cached(
+        &self,
+        path: &std::path::Path,
+        manifest: &medscale_contracts::packs::PackManifestV0,
+        max_tokens: usize,
+    ) -> Result<(Arc<medscale_pack::PreparedOnnxTokenClassifier>, bool), AuthorityError> {
+        let check_seq_len = |prepared: &medscale_pack::PreparedOnnxTokenClassifier| {
+            if prepared.fixed_sequence_length() > max_tokens {
+                Err(AuthorityError::InvalidArgument {
+                    message: "pack runtime token ceiling is below the prepared model requirement"
+                        .to_owned(),
+                })
+            } else {
+                Ok(())
+            }
+        };
+        let runtime =
+            medscale_pack::OnnxTokenClassifierRuntime::new(max_tokens).map_err(|err| {
+                AuthorityError::InvalidArgument {
+                    message: format!("pack runtime configuration denied: {err}"),
+                }
+            })?;
+        let key = manifest.content_digest.to_hex();
+        if let Some(prepared) = self
+            .prepared_models()
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            check_seq_len(&prepared)?;
+            return Ok((prepared, true));
+        }
+        let candidate = Arc::new(runtime.prepare(path, manifest).map_err(|err| {
+            AuthorityError::InvalidArgument {
+                message: format!("pack runtime preparation failed: {err}"),
+            }
+        })?);
+        if let Some(existing) = self
+            .prepared_models()
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            check_seq_len(&existing)?;
+            return Ok((existing, true));
+        }
+        let resident_bytes = Self::resident_artifact_bytes(
+            path,
+            manifest,
+            medscale_contracts::packs::PackArtifactKind::OnnxModel,
+        );
+        let packs_guard = self.packs();
+        let (_res_guard, fits) =
+            self.reserve_aggregate_residency_for_key(resident_bytes, "tract_onnx", Some(&key));
+        let mut cache = self.prepared_models();
+        if let Some(existing) = cache
+            .get(&key)
+            .filter(|p| p.matches_runtime_contract(manifest))
+            .cloned()
+        {
+            check_seq_len(&existing)?;
+            Ok((existing, true))
+        } else {
+            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
                 let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
             }
             Ok((candidate, false))
@@ -1313,35 +1612,7 @@ impl CoreFacade {
                         message: "zero-shot Pack requires zero_shot_labels".to_owned(),
                     }
                 })?;
-                let key = manifest.content_digest.to_hex();
-                let cached = self.prepared_gliner_models().get(&key).cloned();
-                let (prepared, hit) = if let Some(p) = cached {
-                    (p, true)
-                } else {
-                    let candidate = Arc::new(
-                        medscale_pack::prepare_gliner_span_model(path, &manifest).map_err(
-                            |err| AuthorityError::InvalidArgument {
-                                message: format!("pack runtime preparation failed: {err}"),
-                            },
-                        )?,
-                    );
-                    let resident_bytes = Self::resident_artifact_bytes(
-                        path,
-                        &manifest,
-                        medscale_contracts::packs::PackArtifactKind::SafetensorsModel,
-                    );
-                    let (_res_guard, fits) =
-                        self.reserve_aggregate_residency(resident_bytes, "candle_gliner");
-                    let mut cache = self.prepared_gliner_models();
-                    if let Some(existing) = cache.get(&key).cloned() {
-                        (existing, true)
-                    } else {
-                        if fits {
-                            let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
-                        }
-                        (candidate, false)
-                    }
-                };
+                let (prepared, hit) = self.prepare_gliner_cached(path, &manifest)?;
                 let label_refs: Vec<&str> = labels.iter().map(String::as_str).collect();
                 let items = medscale_pack::evaluate_texts_ordered_cancellable(
                     &request.inputs,
@@ -1382,35 +1653,7 @@ impl CoreFacade {
                         message: "zero_shot_labels apply only to zero-shot Packs".to_owned(),
                     });
                 }
-                let key = manifest.content_digest.to_hex();
-                let cached = self.prepared_candle_models().get(&key).cloned();
-                let (prepared, hit) = if let Some(p) = cached {
-                    (p, true)
-                } else {
-                    let candidate = Arc::new(
-                        medscale_pack::prepare_candle_token_classifier(path, &manifest).map_err(
-                            |err| AuthorityError::InvalidArgument {
-                                message: format!("pack runtime preparation failed: {err}"),
-                            },
-                        )?,
-                    );
-                    let resident_bytes = Self::resident_artifact_bytes(
-                        path,
-                        &manifest,
-                        medscale_contracts::packs::PackArtifactKind::SafetensorsModel,
-                    );
-                    let (_res_guard, fits) =
-                        self.reserve_aggregate_residency(resident_bytes, "candle_token_classifier");
-                    let mut cache = self.prepared_candle_models();
-                    if let Some(existing) = cache.get(&key).cloned() {
-                        (existing, true)
-                    } else {
-                        if fits {
-                            let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
-                        }
-                        (candidate, false)
-                    }
-                };
+                let (prepared, hit) = self.prepare_candle_token_cached(path, &manifest)?;
                 let (aggregation, pii_semantic_merge) =
                     decoding_options(request.decoding.unwrap_or_default(), prepared.provenance());
                 let items = prepared
@@ -1440,54 +1683,8 @@ impl CoreFacade {
                         message: "zero_shot_labels apply only to zero-shot Packs".to_owned(),
                     });
                 }
-                let runtime =
-                    medscale_pack::OnnxTokenClassifierRuntime::new(max_tokens).map_err(|err| {
-                        AuthorityError::InvalidArgument {
-                            message: format!("pack runtime configuration denied: {err}"),
-                        }
-                    })?;
-                let key = manifest.content_digest.to_hex();
-                let cached = self
-                    .prepared_models()
-                    .get(&key)
-                    .filter(|p| p.matches_runtime_contract(&manifest))
-                    .cloned();
-                let (prepared, hit) = if let Some(p) = cached {
-                    if p.fixed_sequence_length() > max_tokens {
-                        return Err(AuthorityError::InvalidArgument {
-                            message:
-                                "pack runtime token ceiling is below the prepared model requirement"
-                                    .to_owned(),
-                        });
-                    }
-                    (p, true)
-                } else {
-                    let candidate = Arc::new(runtime.prepare(path, &manifest).map_err(|err| {
-                        AuthorityError::InvalidArgument {
-                            message: format!("pack runtime preparation failed: {err}"),
-                        }
-                    })?);
-                    let resident_bytes = Self::resident_artifact_bytes(
-                        path,
-                        &manifest,
-                        medscale_contracts::packs::PackArtifactKind::OnnxModel,
-                    );
-                    let (_res_guard, fits) =
-                        self.reserve_aggregate_residency(resident_bytes, "tract_onnx");
-                    let mut cache = self.prepared_models();
-                    if let Some(existing) = cache
-                        .get(&key)
-                        .filter(|p| p.matches_runtime_contract(&manifest))
-                        .cloned()
-                    {
-                        (existing, true)
-                    } else {
-                        if fits {
-                            let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
-                        }
-                        (candidate, false)
-                    }
-                };
+                let (prepared, hit) =
+                    self.prepare_onnx_token_cached(path, &manifest, max_tokens)?;
                 let items = medscale_pack::evaluate_texts_ordered_cancellable(
                     &request.inputs,
                     &cancel,
@@ -1583,38 +1780,7 @@ impl CoreFacade {
         realm_id: medscale_contracts::objects::RealmId,
         authority_scope_id: medscale_contracts::objects::AuthorityScopeId,
     ) -> Result<ResponseBody, AuthorityError> {
-        let key = manifest.content_digest.to_hex();
-        let cached = self.prepared_candle_models().get(&key).cloned();
-        let (prepared, prepared_cache_hit) = if let Some(prepared) = cached {
-            (prepared, true)
-        } else {
-            let candidate = Arc::new(
-                medscale_pack::prepare_candle_token_classifier(path, manifest).map_err(|err| {
-                    AuthorityError::InvalidArgument {
-                        message: format!("pack runtime preparation failed: {err}"),
-                    }
-                })?,
-            );
-            let resident_bytes = manifest
-                .artifacts
-                .iter()
-                .filter(|a| a.kind == medscale_contracts::packs::PackArtifactKind::SafetensorsModel)
-                .filter_map(|a| std::fs::metadata(path.join(&a.relative_path)).ok())
-                .map(|m| m.len())
-                .sum::<u64>()
-                .max(1);
-            let (_res_guard, fits) =
-                self.reserve_aggregate_residency(resident_bytes, "candle_token_classifier");
-            let mut cache = self.prepared_candle_models();
-            if let Some(existing) = cache.get(&key).cloned() {
-                (existing, true)
-            } else {
-                if fits {
-                    let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
-                }
-                (candidate, false)
-            }
-        };
+        let (prepared, prepared_cache_hit) = self.prepare_candle_token_cached(path, manifest)?;
         let (aggregation, pii_semantic_merge) =
             decoding_options(decoding.unwrap_or_default(), prepared.provenance());
         let output = prepared
@@ -1682,38 +1848,7 @@ impl CoreFacade {
         realm_id: medscale_contracts::objects::RealmId,
         authority_scope_id: medscale_contracts::objects::AuthorityScopeId,
     ) -> Result<ResponseBody, AuthorityError> {
-        let key = manifest.content_digest.to_hex();
-        let cached = self.prepared_gliner_models().get(&key).cloned();
-        let (prepared, prepared_cache_hit) = if let Some(prepared) = cached {
-            (prepared, true)
-        } else {
-            let candidate = Arc::new(
-                medscale_pack::prepare_gliner_span_model(path, manifest).map_err(|err| {
-                    AuthorityError::InvalidArgument {
-                        message: format!("pack runtime preparation failed: {err}"),
-                    }
-                })?,
-            );
-            let resident_bytes = manifest
-                .artifacts
-                .iter()
-                .filter(|a| a.kind == medscale_contracts::packs::PackArtifactKind::SafetensorsModel)
-                .filter_map(|a| std::fs::metadata(path.join(&a.relative_path)).ok())
-                .map(|m| m.len())
-                .sum::<u64>()
-                .max(1);
-            let (_res_guard, fits) =
-                self.reserve_aggregate_residency(resident_bytes, "candle_gliner");
-            let mut cache = self.prepared_gliner_models();
-            if let Some(existing) = cache.get(&key).cloned() {
-                (existing, true)
-            } else {
-                if fits {
-                    let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
-                }
-                (candidate, false)
-            }
-        };
+        let (prepared, prepared_cache_hit) = self.prepare_gliner_cached(path, manifest)?;
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
         let output = prepared
             .run(
@@ -1777,23 +1912,29 @@ impl CoreFacade {
     ) -> Result<ResponseBody, AuthorityError> {
         let key = manifest.content_digest.to_hex();
         let runtime_kind = medscale_pack::pack_runtime_kind(manifest);
-        let resident_bytes = manifest
-            .artifacts
-            .iter()
-            .filter(|a| {
-                matches!(
-                    a.kind,
-                    medscale_contracts::packs::PackArtifactKind::SafetensorsModel
-                        | medscale_contracts::packs::PackArtifactKind::GgufModel
-                )
-            })
-            .filter_map(|a| std::fs::metadata(path.join(&a.relative_path)).ok())
-            .map(|m| m.len())
-            .sum::<u64>()
-            .max(1);
+        let gen_resident_bytes = || {
+            manifest
+                .artifacts
+                .iter()
+                .filter(|a| {
+                    matches!(
+                        a.kind,
+                        medscale_contracts::packs::PackArtifactKind::SafetensorsModel
+                            | medscale_contracts::packs::PackArtifactKind::GgufModel
+                    )
+                })
+                .filter_map(|a| std::fs::metadata(path.join(&a.relative_path)).ok())
+                .map(|m| m.len())
+                .sum::<u64>()
+                .max(1)
+        };
         let (output, prepared_cache_hit, runtime_id, provenance) =
             if runtime_kind == Some(medscale_pack::PackRuntimeKind::CandleT5Seq2Seq) {
-                let cached = self.prepared_t5_generators().get(&key).cloned();
+                let cached = self
+                    .prepared_t5_generators()
+                    .get(&key)
+                    .filter(|p| p.matches_runtime_contract(manifest))
+                    .cloned();
                 let (prepared, hit) = if let Some(prepared) = cached {
                     (prepared, true)
                 } else {
@@ -1804,18 +1945,34 @@ impl CoreFacade {
                             },
                         )?,
                     );
-                    let (_res_guard, fits) = self.reserve_aggregate_residency(
-                        resident_bytes,
-                        medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID,
-                    );
-                    let mut cache = self.prepared_t5_generators();
-                    if let Some(existing) = cache.get(&key).cloned() {
+                    if let Some(existing) = self
+                        .prepared_t5_generators()
+                        .get(&key)
+                        .filter(|p| p.matches_runtime_contract(manifest))
+                        .cloned()
+                    {
                         (existing, true)
                     } else {
-                        if fits {
-                            let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                        let resident_bytes = gen_resident_bytes();
+                        let packs_guard = self.packs();
+                        let (_res_guard, fits) = self.reserve_aggregate_residency_for_key(
+                            resident_bytes,
+                            medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID,
+                            Some(&key),
+                        );
+                        let mut cache = self.prepared_t5_generators();
+                        if let Some(existing) = cache
+                            .get(&key)
+                            .filter(|p| p.matches_runtime_contract(manifest))
+                            .cloned()
+                        {
+                            (existing, true)
+                        } else {
+                            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
+                                let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                            }
+                            (candidate, false)
                         }
-                        (candidate, false)
                     }
                 };
                 let budget = max_new_tokens.clamp(1, medscale_pack::MAX_SEQ2SEQ_NEW_TOKENS);
@@ -1831,7 +1988,11 @@ impl CoreFacade {
                     prepared.provenance().clone(),
                 )
             } else {
-                let cached = self.prepared_generators().get(&key).cloned();
+                let cached = self
+                    .prepared_generators()
+                    .get(&key)
+                    .filter(|p| p.matches_runtime_contract(manifest))
+                    .cloned();
                 let (prepared, hit) = if let Some(prepared) = cached {
                     (prepared, true)
                 } else {
@@ -1845,16 +2006,34 @@ impl CoreFacade {
                         Arc::new(prep_res.map_err(|err| AuthorityError::InvalidArgument {
                             message: format!("pack runtime preparation failed: {err}"),
                         })?);
-                    let (_res_guard, fits) =
-                        self.reserve_aggregate_residency(resident_bytes, "candle_text_generation");
-                    let mut cache = self.prepared_generators();
-                    if let Some(existing) = cache.get(&key).cloned() {
+                    if let Some(existing) = self
+                        .prepared_generators()
+                        .get(&key)
+                        .filter(|p| p.matches_runtime_contract(manifest))
+                        .cloned()
+                    {
                         (existing, true)
                     } else {
-                        if fits {
-                            let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                        let resident_bytes = gen_resident_bytes();
+                        let packs_guard = self.packs();
+                        let (_res_guard, fits) = self.reserve_aggregate_residency_for_key(
+                            resident_bytes,
+                            "candle_text_generation",
+                            Some(&key),
+                        );
+                        let mut cache = self.prepared_generators();
+                        if let Some(existing) = cache
+                            .get(&key)
+                            .filter(|p| p.matches_runtime_contract(manifest))
+                            .cloned()
+                        {
+                            (existing, true)
+                        } else {
+                            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
+                                let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
+                            }
+                            (candidate, false)
                         }
-                        (candidate, false)
                     }
                 };
                 let out = prepared
@@ -3229,6 +3408,10 @@ impl CoreFacade {
                         message: msg.to_owned(),
                     })?;
                 if !other_shares_digest {
+                    let _res_guard = self
+                        .residency_coord
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
                     self.evict_privacy_model_cache(Some(&target_digest_obj));
                     let _ = unload_from(&mut self.prepared_models(), Some(target_hex.as_str()));
                     let _ = unload_from(
@@ -3510,74 +3693,8 @@ impl CoreFacade {
                         }
                     }
                 }
-                let runtime =
-                    medscale_pack::OnnxTokenClassifierRuntime::new(max_tokens).map_err(|err| {
-                        AuthorityError::InvalidArgument {
-                            message: format!("pack runtime configuration denied: {err}"),
-                        }
-                    })?;
-                let key = manifest.content_digest.to_hex();
-                let cached = self
-                    .prepared_models()
-                    .get(&key)
-                    .filter(|prepared| prepared.matches_runtime_contract(&manifest))
-                    .cloned();
-                let (prepared, prepared_cache_hit) = if let Some(prepared) = cached {
-                    if prepared.fixed_sequence_length() > max_tokens {
-                        return Err(AuthorityError::InvalidArgument {
-                            message:
-                                "pack runtime token ceiling is below the prepared model requirement"
-                                    .to_owned(),
-                        });
-                    }
-                    (prepared, true)
-                } else {
-                    // Preparation can be expensive. Never hold the shared cache mutex while
-                    // parsing/optimizing model bytes. Re-check after preparation to handle a
-                    // concurrent request that may have populated the same digest.
-                    let candidate = Arc::new(runtime.prepare(path, &manifest).map_err(|err| {
-                        AuthorityError::InvalidArgument {
-                            message: format!("pack runtime preparation failed: {err}"),
-                        }
-                    })?);
-                    let resident_bytes = manifest
-                        .artifacts
-                        .iter()
-                        .filter(|a| {
-                            a.kind == medscale_contracts::packs::PackArtifactKind::OnnxModel
-                        })
-                        .filter_map(|a| std::fs::metadata(path.join(&a.relative_path)).ok())
-                        .map(|m| m.len())
-                        .sum::<u64>()
-                        .max(1);
-                    let mut cache = self.prepared_models();
-                    if let Some(existing) = cache
-                        .get(&key)
-                        .filter(|prepared| prepared.matches_runtime_contract(&manifest))
-                        .cloned()
-                    {
-                        (existing, true)
-                    } else {
-                        drop(cache);
-                        let (_res_guard, fits) =
-                            self.reserve_aggregate_residency(resident_bytes, "tract_onnx");
-                        let mut cache = self.prepared_models();
-                        // A model larger than the whole budget or blocked by pinned sibling entries
-                        // still runs; it is simply not kept resident.
-                        if let Some(existing) = cache
-                            .get(&key)
-                            .filter(|prepared| prepared.matches_runtime_contract(&manifest))
-                            .cloned()
-                        {
-                            (existing, true)
-                        } else {
-                            if fits {
-                                let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
-                            }
-                            (candidate, false)
-                        }
-                    }
-                };
+                let (prepared, prepared_cache_hit) =
+                    self.prepare_onnx_token_cached(path, &manifest, max_tokens)?;
                 // Without `decoding`, the established single-window run; with
                 // it, the whole input in overlapping windows.
                 let evaluation = match request.decoding {
@@ -8593,6 +8710,59 @@ mod residency_budget_tests {
                 )
                 .is_err()
         );
+    }
+
+    #[test]
+    fn residency_replacement_uses_net_bytes_and_handles_over_64_tiny_entries() {
+        let facade = CoreFacade::new_legacy_lease_only_engineering();
+        let gen_model = tiny_prepared_generator("netdelta");
+        {
+            let mut gens = facade.prepared_generators();
+            let _ = gens.load("replace-me", 400, Arc::clone(&gen_model));
+            let _ = gens.load("keep-sibling", 400, Arc::clone(&gen_model));
+            gens.set_pinned("keep-sibling", true).unwrap();
+        }
+        // Replacing `replace-me` (400 -> 600) with pinned sibling (400) equals net 1_000 and must fit.
+        {
+            let (_guard, fits) = facade.reserve_aggregate_residency_for_key_with_limit(
+                600,
+                "candle_text_generation",
+                Some("replace-me"),
+                1_000,
+            );
+            assert!(
+                fits,
+                "replacement must subtract existing entry bytes instead of double-counting"
+            );
+            assert!(
+                facade.prepared_generators().get("replace-me").is_some(),
+                "replacement target must remain resident across its own reservation"
+            );
+        }
+
+        // Loading >64 tiny entries must all be evictable without hitting a 64-step ceiling.
+        facade
+            .prepared_generators()
+            .set_pinned("keep-sibling", false)
+            .unwrap();
+        facade.prepared_generators().unload_all_unpinned();
+        {
+            let mut gens = facade.prepared_generators();
+            for i in 0..70u32 {
+                let _ = gens.load(&format!("tiny-{i:03}"), 10, Arc::clone(&gen_model));
+            }
+        }
+        assert_eq!(facade.aggregate_resident_bytes(), 700);
+        {
+            let (_guard, fits) = facade.reserve_aggregate_residency_for_key_with_limit(
+                950,
+                "candle_text_generation",
+                None,
+                1_000,
+            );
+            assert!(fits, "unbounded eviction loop must evict >64 tiny entries");
+        }
+        assert!(facade.aggregate_resident_bytes() <= 50);
     }
 
     #[test]

@@ -14,7 +14,7 @@ const SITE_GUIDES = [
   { href: "/product/", title: "Platform Overview", desc: "Explore the 9 core capabilities and 26 Desktop screens." },
   { href: "/product/desktop/", title: "MedScale Desktop Guide", desc: "Workspaces, keyboard shortcuts, light/dark modes, SQLCipher vaults." },
   { href: "/developers/cli/", title: "CLI Reference (52 verbs)", desc: "Deterministic --json outputs, exit codes & vault env vars." },
-  { href: "/developers/api-mcp/", title: "Loopback API & MCP Server", desc: "16 MCP tools (read vs HMAC ConsentReceipt) and 11 HTTP routes." },
+  { href: "/developers/api-mcp/", title: "Loopback API & MCP Server", desc: "16 MCP tools (read vs HMAC ConsentReceipt) and 14 HTTP handlers." },
   { href: "/developers/sdks/", title: "SDKs & Cross-Platform", desc: "Python, TypeScript, Go, @medscale/kit-web, Swift, Kotlin, Flutter & RN." },
   { href: "/models/", title: `Model Catalog (${PROOF.catalogModels.toLocaleString()})`, desc: "Searchable catalog across 35 languages & 7 runtime families." },
   { href: "/privacy/", title: "Privacy Engineering", desc: "HIPAA / GDPR / Saudi PDPL policies, RTL FSI/PDI & k-anonymity risk." },

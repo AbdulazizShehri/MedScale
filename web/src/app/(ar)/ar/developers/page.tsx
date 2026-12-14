@@ -13,7 +13,7 @@ export const metadata = pageMeta(
 
 const SURFACES_AR = [
   { href: "/ar/developers/cli/", badge: "52 أمراً", title: "أداة CLI أصلية بلغة Rust", desc: "دون الحاجة إلى مفسّر Python، زمن إقلاع ~36 مللي ثانية، وصول آمن لخزائن SQLCipher وعقود JSON حتمية." },
-  { href: "/ar/developers/api-mcp/", badge: "16 MCP + 11 HTTP", title: "API المحلي وخادم MCP", desc: "شغّل medscale serve على 127.0.0.1 أو اعرض 16 أداة MCP للقراءة وإيصالات ConsentReceipt عبر stdio." },
+  { href: "/ar/developers/api-mcp/", badge: "16 MCP + 14 HTTP", title: "API المحلي وخادم MCP", desc: "شغّل medscale serve على 127.0.0.1 أو اعرض 16 أداة MCP للقراءة وإيصالات ConsentReceipt عبر stdio." },
   { href: "/ar/developers/sdks/", badge: "7 لغات ومنصات", title: "حزم SDKs والمنصات المتعددة", desc: "Python وTypeScript وGo (stdlib) و@medscale/kit-web ONNX وSwift وKotlin وFlutter وReact Native." },
   { href: "/ar/benchmarks/", badge: "نتائج مقاسة", title: "اختبارات الأداء والقياسات", desc: "مقارنات قابلة للتكرار لأداة CLI وRust الخالص مقابل ORT وPython وجودة تفريغ Whisper." },
 ] as const;

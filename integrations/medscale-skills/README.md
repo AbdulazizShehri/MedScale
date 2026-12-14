@@ -22,7 +22,7 @@ Or target one agent:
 | **OpenCode** | `./install-skills.sh opencode` | `~/.config/opencode/skills/` |
 | **Cross-client convention** | `./install-skills.sh agents` | `~/.agents/skills/` |
 
-No clone? Copy the folders directly with `cp -r skills/*/ ~/.claude/skills/` (swap the path per agent). Claude Code users can also install as a plugin, no clone needed:
+No clone? Copy the folders directly from `integrations/medscale-skills/*/`: `cp -r integrations/medscale-skills/*/ ~/.claude/skills/` (swap the path per agent). Claude Code users can also install as a plugin, no clone needed:
 
 ```text
 /plugin marketplace add AbdulazizShehri/MedScale

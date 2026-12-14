@@ -897,7 +897,12 @@ function isStrictLoopbackHost(hostname: string): boolean {
 }
 
 function assertTransportAllowsCredentials(urlString: string, headers: Headers): void {
-  if (!headers.has("authorization")) {
+  const hasSensitiveCredential =
+    headers.has("authorization") ||
+    headers.has("cookie") ||
+    headers.has("x-api-key") ||
+    headers.has("proxy-authorization");
+  if (!hasSensitiveCredential) {
     return;
   }
   let parsedUrl: URL;
@@ -908,7 +913,7 @@ function assertTransportAllowsCredentials(urlString: string, headers: Headers): 
   }
   if (parsedUrl.protocol === "http:" && !isStrictLoopbackHost(parsedUrl.hostname)) {
     throw new Error(
-      "MedScaleClient refuses to send bearer credentials over cleartext http:// for non-loopback hosts; use https://.",
+      "MedScaleClient refuses to send bearer credentials, API keys, or cookies over cleartext http:// for non-loopback hosts; use https://.",
     );
   }
 }
@@ -947,6 +952,7 @@ export class MedScaleClient {
       assertTransportAllowsCredentials(input, merged);
       return rawFetch(input, {
         ...init,
+        redirect: init?.redirect ?? "manual",
         headers: headersToRecord(merged),
       });
     };

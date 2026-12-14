@@ -1027,6 +1027,7 @@ pub struct OnnxSequenceClassifierRuntime {
 
 pub struct PreparedOnnxSequenceClassifier {
     content_digest: DigestSha256,
+    runtime_contract_digest: DigestSha256,
     provenance: ModelSourceProvenance,
     tokenizer: Tokenizer,
     labels: Vec<String>,
@@ -1063,6 +1064,7 @@ impl OnnxSequenceClassifierRuntime {
         pack_dir: &Path,
         pack: &PackManifestV0,
     ) -> Result<PreparedOnnxSequenceClassifier, OnnxRuntimeError> {
+        let runtime_contract_digest = runtime_contract_digest(pack)?;
         let declared = pack
             .runtime_requirements
             .split(';')
@@ -1181,6 +1183,7 @@ impl OnnxSequenceClassifierRuntime {
         })??;
         Ok(PreparedOnnxSequenceClassifier {
             content_digest: pack.content_digest.clone(),
+            runtime_contract_digest,
             provenance,
             tokenizer,
             labels,
@@ -1194,6 +1197,13 @@ impl OnnxSequenceClassifierRuntime {
 }
 
 impl PreparedOnnxSequenceClassifier {
+    #[must_use]
+    pub fn matches_runtime_contract(&self, pack: &PackManifestV0) -> bool {
+        runtime_contract_digest(pack)
+            .map(|digest| digest == self.runtime_contract_digest)
+            .unwrap_or(false)
+    }
+
     #[must_use]
     pub fn provenance(&self) -> &ModelSourceProvenance {
         &self.provenance
@@ -1508,7 +1518,9 @@ fn store_cached_plan(
     }
 }
 
-fn runtime_contract_digest(pack: &PackManifestV0) -> Result<DigestSha256, OnnxRuntimeError> {
+pub(crate) fn runtime_contract_digest(
+    pack: &PackManifestV0,
+) -> Result<DigestSha256, OnnxRuntimeError> {
     let bytes = serde_json::to_vec(&(pack.runtime_requirements.as_str(), &pack.artifacts))
         .map_err(|_| OnnxRuntimeError::RuntimeNotAdmitted)?;
     Ok(DigestSha256::of(&bytes))

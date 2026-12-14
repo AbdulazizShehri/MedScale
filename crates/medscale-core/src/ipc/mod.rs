@@ -186,8 +186,12 @@ fn write_token(path: &Path, token: &str) -> Result<(), HostIpcError> {
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
-    let tmp_path = parent.join(format!("{IPC_TOKEN_FILE}.{}.tmp", std::process::id()));
-    let _ = std::fs::remove_file(&tmp_path);
+    let nonce = medscale_keys::Zeroizing::new(medscale_keys::generate_key32());
+    let nonce_hex: String = nonce[..8].iter().map(|b| format!("{b:02x}")).collect();
+    let tmp_path = parent.join(format!(
+        "{IPC_TOKEN_FILE}.{}.{nonce_hex}.tmp",
+        std::process::id()
+    ));
     use std::io::Write;
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create_new(true);

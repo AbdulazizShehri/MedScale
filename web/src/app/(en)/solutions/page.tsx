@@ -22,7 +22,7 @@ const SOLUTIONS = [
     eyebrow: "02 · Biomedical Data Science",
     title: "Read-only SQL cohort analytics & R Workspace staging",
     summary:
-      "Query immutable CSV, Parquet, JSONL, FHIR, and Arrow snapshots locally with deterministic receipts, subgroup fairness scoring, and clean handoff into external R sessions.",
+      "Query immutable CSV, TSV, JSONL, JSON, and FHIR snapshots locally through a read-only SQLite engine with deterministic receipts, subgroup fairness scoring, and clean handoff into external R sessions.",
     links: [{ href: "/research/", label: "Inspect Research & Analytics" }, { href: "/benchmarks/", label: "Performance Benchmarks" }],
   },
   {

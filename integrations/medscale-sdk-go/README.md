@@ -107,7 +107,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println(deid.DeidentifiedText)
+	if deid.DeidentifiedText != "" {
+		fmt.Println(deid.DeidentifiedText) // Python FastAPI service
+	} else {
+		fmt.Println(deid.RedactedText) // Rust `medscale serve`
+	}
 
 	// Read one bounded, minimum-necessary Journey resource page.
 	facts, err := client.JourneyResources(ctx, medscale.JourneyResourceQuery{
@@ -277,6 +281,15 @@ non-nil redirect policy when that forwarding behavior is deliberate.
 
 ## Endpoint coverage
 
+> **Loopback Rust server (`medscale serve`) vs. optional Python REST service (`medscale_clinical.service`):**
+> Native `medscale serve` implements `GET /healthz` (`/health`, `/livez`), `GET /readyz`, `GET /models/loaded`,
+> **Rust `medscale serve` route behavior note**: On the loopback Rust HTTP server (`medscale serve`), `POST /pii/deidentify`, `POST /pii/extract`, and `POST /pii/extract/stream` dispatch to `privacy_v4_deidentify` (returning `{ redacted_text, detected_spans, ... }`, so `Deidentify` populates `RedactedText` rather than Python FastAPI's `DeidentifiedText`, and `ExtractPII` `{ text, entities }` is empty), and `POST /cohort/resolve` dispatches to `clinical_v4` analyze (returning summary/entity fields rather than `{ patients }` expected by `ResolveCohort`). Go callers targeting Rust `medscale serve` should read `RedactedText` on `Deidentify` and use `Health`, `Skills`, and `Analyze` compatibly, or run the Python FastAPI service (`medscale-clinical-evidence[service,interop]`) for `DeidentifiedText` and `ExtractPII` schema compatibility (note: Go `CohortResolveResponse` exposes `SchemaVersion`, `Advisory`, `PatientIDs`, `Evidence`, and `Provenance` only, omitting the Python service's `review_required` and `warnings` fields).
+>
+> `GET /v1/skills`, `POST /v1/skills/execute`, `POST /v1/privacy/deidentify` (`/pii/deidentify`, `/pii/extract`),
+> `POST /pii/deidentify/stream` (`/pii/extract/stream`), `POST /v1/clinical/analyze` (`/analyze`, `/ground`, `/brief`, `/cohort/resolve`),
+> `POST /v1/agent/govern`, and `/v1/workflows/{preflight,preview,status,review-receipts,cancel}` (`14` handlers).
+> Additional FastAPI / workflow routes covered in `client.go` (such as `/privacy-gateway/complete`, `/models/unload`, `/v1/decisions`, `/v1/systemone`, `/v1/journey/resources`, `/jobs`, `/fhir/smart-backend/ingestions`, plus `/v1/skills`, `/v1/agent/govern`, and `/v1/workflows/*`) target either the Python FastAPI service or governed workflow extensions (`medscale serve` returns `404` for Python-only endpoints).
+
 | Method | Endpoint |
 | --- | --- |
 | `Analyze` | `POST /analyze` |
@@ -299,17 +312,13 @@ non-nil redirect policy when that forwarding behavior is deliberate.
 | `SMARTBackendIngestionStatus` | `GET /fhir/smart-backend/ingestions/{job_id}` |
 | `SMARTBackendIngestionSummary` | `GET /fhir/smart-backend/ingestions/{job_id}/summary` |
 
-A Python parity test (`tests/unit/service/test_go_client_parity.py`) guards
-against drift: it asserts that every OpenAPI HTTP operation maps to an exported
-Go method and that request fields, requiredness, and explicit-zero semantics
-stay aligned with the committed schemas.
-
-## Development
+Client contract and schema alignment tests (`client_test.go`, including custom
+`UnmarshalJSON`, carrier-route coverage, and loopback/HTTPS transport guards) run via `go test`:
 
 ```bash
-cd clients/go
+cd integrations/medscale-sdk-go
 go vet ./...
-go test ./...
+go test -v -race ./...
 gofmt -l .   # must print nothing
 ```
 

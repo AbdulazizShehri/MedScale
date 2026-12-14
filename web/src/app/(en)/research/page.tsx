@@ -14,7 +14,7 @@ export const metadata = pageMeta(
 const PLANES = [
   { name: "Projects & Experiments", detail: "Group snapshots, parameter definitions, notes, and references inside versioned local workspaces." },
   { name: "Knowledge Canvas", detail: "Bipartite argument mapping linking claims to exact citations (supports / contradicts / questions) and highlighting gaps." },
-  { name: "Read-Only Analytics", detail: "Execute audited SQL queries over CSV, Parquet, JSONL, Arrow, and FHIR tables without mutating underlying records." },
+  { name: "Read-Only Analytics", detail: "Execute audited SQLite queries over CSV, TSV, JSONL, JSON, and FHIR tables without mutating underlying records." },
   { name: "R Workspace Stage", detail: "Export deterministic immutable snapshots to external R IDE sessions with explicit publication receipts." },
   { name: "Compute & Extensions", detail: "Declarative compute budgets and signed packs with zero arbitrary extension code execution." },
   { name: "Offline Federation", detail: "Move signed research bundles between institutions out of band; raw PHI never federates." },

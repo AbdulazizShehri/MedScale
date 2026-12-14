@@ -253,13 +253,20 @@ pub fn models_preflight(
         .map(|t| host::bounded_text(&t, 32))
         .transpose()?
         .unwrap_or_else(|| "auto".to_owned());
+    let mut state = lock(&host)?;
+    let probe = state
+        .data_dir()
+        .map(std::path::Path::to_path_buf)
+        .unwrap_or_else(|_| std::path::PathBuf::from("."));
+    let detected = medscale_pack::detect_host_preflight_context(&probe).ok();
     let ram = available_ram_mb
         .filter(|v| v.is_finite() && *v > 0.0)
+        .or_else(|| detected.as_ref().map(|(ram_mb, _, _)| *ram_mb))
         .unwrap_or(0.0);
     let disk = free_disk_mb
         .filter(|v| v.is_finite() && *v > 0.0)
+        .or_else(|| detected.as_ref().map(|(_, disk_mb, _)| *disk_mb))
         .unwrap_or(0.0);
-    let mut state = lock(&host)?;
     let (repository, commit, _) = bundled_catalog_source()?;
     let preflight = state.session()?.model_catalog_preflight(
         medscale_contracts::model_catalog::ModelCatalogPreflightRequest {

@@ -105,7 +105,7 @@ export default function BenchmarksPage() {
               }}
               data-ltr="true"
             >
-              <code>{`medscale packs evaluate-batch --vault-id study-01 --pack-id <pack-id> ./synthetic-note.txt`}</code>
+              <code>{`medscale packs evaluate-batch --vault-id study-01 --pack-id <pack-id> --synthetic-only --input "Synthetic patient noted with fever." ./models/medscale-ner-pack`}</code>
             </pre>
           </div>
         </div>

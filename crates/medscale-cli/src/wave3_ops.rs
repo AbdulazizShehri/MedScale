@@ -241,6 +241,9 @@ pub struct ServeArgs {
     /// Opt-in allowance for non-loopback bind addresses (only accepted alongside a >=16 char token).
     #[arg(long, default_value_t = false)]
     pub allow_non_loopback: bool,
+    /// Opt-in allowance for `POST /v1/agent/govern` (`operation=issue_token`) without `--auth-token` (synthetic/test harnesses only).
+    #[arg(long, default_value_t = false)]
+    pub allow_serve_token_issue: bool,
     #[arg(long)]
     pub json: bool,
 }
@@ -1253,10 +1256,15 @@ pub fn run_mcp(args: McpArgs) -> anyhow::Result<()> {
             .unwrap_or_default();
 
         const MAX_MCP_FRAME_BYTES: usize = 4 * 1024 * 1024;
+        enum McpLineError {
+            TooLarge(usize),
+            InvalidUtf8,
+        }
+
         fn read_bounded_mcp_line<R: std::io::BufRead>(
             reader: &mut R,
             max_bytes: usize,
-        ) -> std::io::Result<Option<Result<String, usize>>> {
+        ) -> std::io::Result<Option<Result<String, McpLineError>>> {
             let mut buf = Vec::new();
             let mut total = 0usize;
             let mut overflow = false;
@@ -1295,11 +1303,12 @@ pub fn run_mcp(args: McpArgs) -> anyhow::Result<()> {
                 buf.clear();
             }
             if overflow {
-                Ok(Some(Err(total)))
+                Ok(Some(Err(McpLineError::TooLarge(total))))
             } else {
-                let s = String::from_utf8(buf)
-                    .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-                Ok(Some(Ok(s)))
+                match String::from_utf8(buf) {
+                    Ok(s) => Ok(Some(Ok(s))),
+                    Err(_) => Ok(Some(Err(McpLineError::InvalidUtf8))),
+                }
             }
         }
 
@@ -1307,13 +1316,26 @@ pub fn run_mcp(args: McpArgs) -> anyhow::Result<()> {
         for _ in 0..args.max_requests {
             let line = match read_bounded_mcp_line(&mut stdin_reader, MAX_MCP_FRAME_BYTES)? {
                 None => break,
-                Some(Err(total)) => {
+                Some(Err(McpLineError::TooLarge(total))) => {
                     let err_reply = json!({
                         "jsonrpc": "2.0",
                         "id": Value::Null,
                         "error": {
                             "code": -32600,
                             "message": format!("request frame of {total} bytes exceeds {MAX_MCP_FRAME_BYTES} byte limit")
+                        }
+                    });
+                    writeln!(stdout, "{err_reply}")?;
+                    stdout.flush()?;
+                    continue;
+                }
+                Some(Err(McpLineError::InvalidUtf8)) => {
+                    let err_reply = json!({
+                        "jsonrpc": "2.0",
+                        "id": Value::Null,
+                        "error": {
+                            "code": -32700,
+                            "message": "parse error: request frame is not valid UTF-8"
                         }
                     });
                     writeln!(stdout, "{err_reply}")?;
@@ -1585,8 +1607,10 @@ fn read_http_request(
     let idle_started = Instant::now();
     let mut req_deadline: Option<Instant> =
         (!raw.is_empty()).then(|| Instant::now() + Duration::from_secs(5));
+    let mut search_from = 0usize;
     let header_end = loop {
-        if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+        if let Some(rel) = raw[search_from..].windows(4).position(|w| w == b"\r\n\r\n") {
+            let pos = search_from + rel;
             if pos > MAX_HTTP_HEADER_BYTES {
                 return Err((
                     431,
@@ -1595,6 +1619,7 @@ fn read_http_request(
             }
             break pos;
         }
+        search_from = raw.len().saturating_sub(3);
         if raw.len() > MAX_HTTP_HEADER_BYTES {
             return Err((
                 431,
@@ -1813,9 +1838,23 @@ struct ServeWorkflowState {
     issued_tokens_order: VecDeque<String>,
     used_workflow_tokens: BTreeSet<String>,
     used_tokens_order: VecDeque<String>,
+    recorded_workflow_receipts: BTreeSet<(String, String, String, String)>,
+    recorded_receipts_order: VecDeque<(String, String, String, String)>,
 }
 
 impl ServeWorkflowState {
+    fn record_workflow_receipt(&mut self, entry: (String, String, String, String)) {
+        if self.recorded_workflow_receipts.insert(entry.clone()) {
+            while self.recorded_workflow_receipts.len() > 4096 {
+                let Some(old) = self.recorded_receipts_order.pop_front() else {
+                    break;
+                };
+                self.recorded_workflow_receipts.remove(&old);
+            }
+            self.recorded_receipts_order.push_back(entry);
+        }
+    }
+
     fn insert_workflow_run(&mut self, run_id: String, snapshot: Value) -> Result<(), Value> {
         if !self.workflow_runs.contains_key(&run_id) {
             while self.workflow_runs.len() >= 256 {
@@ -1833,6 +1872,10 @@ impl ServeWorkflowState {
                 };
                 if let Some(old_id) = self.workflow_run_order.remove(pos) {
                     self.workflow_runs.remove(&old_id);
+                    self.recorded_workflow_receipts
+                        .retain(|(_, r_id, _, _)| r_id != &old_id);
+                    self.recorded_receipts_order
+                        .retain(|(_, r_id, _, _)| r_id != &old_id);
                 }
             }
             self.workflow_run_order.push_back(run_id.clone());
@@ -1952,10 +1995,13 @@ pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
         issued_tokens_order: VecDeque::new(),
         used_workflow_tokens: BTreeSet::new(),
         used_tokens_order: VecDeque::new(),
+        recorded_workflow_receipts: BTreeSet::new(),
+        recorded_receipts_order: VecDeque::new(),
     }));
     let handled = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let max_requests = args.max_requests;
+    let allow_serve_token_issue = args.allow_serve_token_issue;
     let is_loopback = local.ip().is_loopback();
     let _ = listener.set_nonblocking(true);
 
@@ -2104,6 +2150,7 @@ pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
                                                 &req.path,
                                                 body_str,
                                                 is_loopback,
+                                                allow_serve_token_issue,
                                             )
                                         };
                                         (st, ct, bytes, close_after)
@@ -2190,6 +2237,7 @@ fn serve_route(
     path: &str,
     body_str: &str,
     loopback: bool,
+    allow_token_issue: bool,
 ) -> (u16, &'static str, Vec<u8>) {
     let json_resp = |status: u16, val: Value| -> (u16, &'static str, Vec<u8>) {
         (
@@ -2373,6 +2421,50 @@ fn serve_route(
                 .and_then(Value::as_str)
                 .unwrap_or("")
                 .to_owned();
+            if op.trim().eq_ignore_ascii_case("issue_token") && !allow_token_issue {
+                return json_resp(
+                    403,
+                    error_envelope(
+                        "consent_required",
+                        "issue_token on medscale serve is disabled unless --allow-serve-token-issue is passed",
+                    ),
+                );
+            }
+            let mut pending_receipt_consume: Option<(String, String, String, String)> = None;
+            if op.trim().eq_ignore_ascii_case("workflow_snapshot")
+                && let Some(rcpt_dig) = val.get("receipt_digest").and_then(Value::as_str)
+            {
+                let norm = rcpt_dig.trim().to_owned();
+                let wf_id = val
+                    .get("workflow_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
+                let r_id = val
+                    .get("run_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
+                let act_dig = val
+                    .get("action_digest")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
+                let receipt_tuple = (wf_id, r_id, act_dig, norm);
+                let wf_guard = workflow_state
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if !wf_guard.recorded_workflow_receipts.contains(&receipt_tuple) {
+                    return json_resp(
+                        403,
+                        error_envelope(
+                            "workflow_receipt_unverified",
+                            "workflow_snapshot receipt_digest was not committed through /v1/workflows/review-receipts for this workflow/run/action",
+                        ),
+                    );
+                }
+                pending_receipt_consume = Some(receipt_tuple);
+            }
             let req = AgentV4GovernRequest {
                 operation: op.clone(),
                 nodes: val
@@ -2417,6 +2509,23 @@ fn serve_route(
             };
             match session.agent_v4_govern(req.clone()) {
                 Ok(resp) => {
+                    if let Some(receipt_tuple) = pending_receipt_consume {
+                        let mut wf_guard = workflow_state
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        if !wf_guard.recorded_workflow_receipts.remove(&receipt_tuple) {
+                            return json_resp(
+                                403,
+                                error_envelope(
+                                    "workflow_receipt_unverified",
+                                    "workflow_snapshot receipt_digest already consumed",
+                                ),
+                            );
+                        }
+                        wf_guard
+                            .recorded_receipts_order
+                            .retain(|item| item != &receipt_tuple);
+                    }
                     if op.trim().eq_ignore_ascii_case("issue_token")
                         && resp.allowed
                         && let Some(action_dig) = req.action_digest.as_deref()
@@ -2688,6 +2797,12 @@ fn serve_route(
                             "sha256:{}",
                             DigestSha256::of(receipt_canon.as_bytes()).to_hex()
                         );
+                        wf_guard.record_workflow_receipt((
+                            wf_id.to_owned(),
+                            run_id_str.to_owned(),
+                            action_digest.to_owned(),
+                            dig.clone(),
+                        ));
                         (
                             "committed",
                             Value::String(dig.clone()),

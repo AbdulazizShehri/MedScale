@@ -433,4 +433,97 @@ fn fhir_deid_enforces_age90_cap_temporal_fields_and_bulk_salt_consistency() {
         fhir_deidentify_resource(&mixed_dates, 5, &date_mask_scrub).expect("nonzero shift");
     assert_eq!(rep_nonzero_shift.resource["birthDate"], "1980-05-24");
     assert_eq!(rep_nonzero_shift.resource["authoredOn"], "[EMAIL]");
+
+    // coding[*].display, meta.source, and deceasedDateTime are scrubbed/shifted while preserving coding codes.
+    let nested_meta = json!({
+        "resourceType": "Patient",
+        "id": "p-meta",
+        "deceasedDateTime": "2024-03-10",
+        "meta": {
+            "versionId": "3",
+            "source": "mailto:jane@example.org",
+            "lastUpdated": "2024-03-10",
+            "extension": [{"url": "https://example.invalid/ext", "valueString": "Jane Example"}]
+        },
+        "maritalStatus": {
+            "coding": [{
+                "system": "http://terminology.hl7.org/CodeSystem/v3-MaritalStatus",
+                "code": "M",
+                "display": "Married - Jane Example",
+                "extension": [{"url": "https://example.invalid/c-ext", "valueString": "jane@example.org"}]
+            }]
+        }
+    });
+    let rep_meta = fhir_deidentify_resource(&nested_meta, 5, &synth_scrub).expect("meta");
+    assert_eq!(rep_meta.resource["deceasedDateTime"], "2024-03-15");
+    assert_eq!(rep_meta.resource["meta"]["versionId"], "3");
+    assert_eq!(rep_meta.resource["meta"]["lastUpdated"], "2024-03-15");
+    assert_eq!(rep_meta.resource["meta"]["source"], "urn:medscale:redacted");
+    assert_eq!(
+        rep_meta.resource["meta"]["extension"][0]["valueString"],
+        "[REDACTED] [REDACTED]"
+    );
+    assert_eq!(rep_meta.resource["maritalStatus"]["coding"][0]["code"], "M");
+    assert_eq!(
+        rep_meta.resource["maritalStatus"]["coding"][0]["extension"][0]["valueString"],
+        "[EMAIL]"
+    );
+
+    // Malformed temporal strings with trailing free-text/email fall through to the scrubber instead of
+    // copying unvalidated suffixes, while valid ISO dateTime offsets remain preserved when date-shifted.
+    let malformed_temporal = json!({
+        "resourceType": "Patient",
+        "id": "p-malformed-temporal",
+        "deceasedDateTime": "2024-03-10 jane@example.org",
+        "birthDate": "1990-05-01T14:30:00+03:00",
+        "effectiveDateTime": "2024-03-10T14:30:00,123Z"
+    });
+    let rep_temporal =
+        fhir_deidentify_resource(&malformed_temporal, 5, &synth_scrub).expect("malformed temporal");
+    assert_eq!(
+        rep_temporal.resource["deceasedDateTime"],
+        "2024-03-10 [EMAIL]"
+    );
+    assert_eq!(
+        rep_temporal.resource["birthDate"],
+        "1990-05-06T14:30:00+03:00"
+    );
+    assert_eq!(
+        rep_temporal.resource["effectiveDateTime"],
+        "2024-03-15T14:30:00,123Z"
+    );
+    let display = rep_meta.resource["maritalStatus"]["coding"][0]["display"]
+        .as_str()
+        .unwrap();
+    assert!(!display.contains("Jane Example"), "{display}");
+
+    // DHIS2 space-separated timestamps (`YYYY-MM-DD HH:MM:SS`) shift cleanly while unvalidated
+    // malformed eventDate strings fail closed when date shifting is enabled.
+    let dhis_ok = project_dhis2_payload(
+        &json!({
+            "events": [{
+                "trackedEntityInstance": "tei-1",
+                "eventDate": "2024-03-10 14:30:00"
+            }]
+        }),
+        5,
+        &synth_scrub,
+    )
+    .expect("dhis2 space timestamp");
+    assert_eq!(
+        dhis_ok.payload["events"][0]["eventDate"],
+        "2024-03-15 14:30:00"
+    );
+    let dhis_err = project_dhis2_payload(
+        &json!({
+            "events": [{
+                "trackedEntityInstance": "tei-1",
+                "eventDate": "2024-03-10 jane@example.org"
+            }]
+        }),
+        5,
+        &synth_scrub,
+    )
+    .expect_err("malformed eventDate must fail closed");
+    assert_eq!(dhis_err.kind, InteropErrorKind::InvalidInput);
 }

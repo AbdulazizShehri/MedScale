@@ -28,8 +28,8 @@ export default function ArabicDevelopersApiMcpPage() {
             شغّل <code className="mono-inline" data-ltr="true">medscale mcp --stdio</code> (بروتوكول{" "}
             <bdi dir="ltr">2025-03-26</bdi>) مع <bdi dir="ltr">Claude Code</bdi> و<bdi dir="ltr">Codex</bdi> و
             <bdi dir="ltr">OpenCode</bdi>، أو <code className="mono-inline" data-ltr="true">medscale serve</code>{" "}
-            لعملاء <bdi dir="ltr">HTTP</bdi> على العنوان المحلي الصرف. إحدى عشرة أداة للقراءة فقط، وخمس أدوات كتابة/تحويل
-            تشترط <bdi dir="ltr">HMAC ConsentReceipt</bdi>.
+            لعملاء <bdi dir="ltr">HTTP</bdi> على العنوان المحلي الصرف. إحدى عشرة أداة تعمل دون إيصال موافقة، وخمس أدوات
+            للتقييم المحكوم والتوافقية وتدفقات العمل تشترط <bdi dir="ltr">HMAC ConsentReceipt</bdi>.
           </p>
           <div className="actions">
             <Link href="/ar/developers/sdks/" className="btn btn-primary">

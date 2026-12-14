@@ -27,7 +27,7 @@ work use batch processing.
 ## Quick start
 
 ```bash
-pip install "medscale[service]"          # FastAPI + uvicorn + pydantic
+pip install "medscale-clinical-evidence[service,torch]" uvicorn  # FastAPI + ASGI server + Transformers inference backend
 
 # Launch the ASGI app (factory create_app, or the module-level `app`)
 python -m medscale.service.logging --host 127.0.0.1 --port 8000
@@ -54,7 +54,7 @@ curl -s localhost:8000/pii/deidentify -H 'content-type: application/json' -d '{
 }'
 ```
 
-## Endpoints (confirmed in `openmed/service/app.py`)
+## Endpoints (confirmed in `medscale_clinical/service/app.py`)
 
 | Method & path | Purpose | Request schema |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ curl -s localhost:8000/pii/deidentify -H 'content-type: application/json' -d '{
 | `POST /pii/extract` | detect PII/PHI spans | `PIIExtractRequest` |
 | `POST /pii/deidentify` | mask/remove/replace/hash/shift-dates PHI | `PIIDeidentifyRequest` |
 
-Request fields (from `openmed/service/schemas.py`, strict — unknown fields are
+Request fields (from `medscale_clinical/service/schemas.py`, strict — unknown fields are
 rejected):
 
 - **`AnalyzeRequest`**: `text` (required), `model_name`
@@ -90,7 +90,7 @@ Errors use a stable envelope: `{"error": {"code", "message", "details"}}` with
 ## Configuring the runtime (env vars)
 
 `ServiceRuntime.from_env()` reads the process environment at startup
-(`openmed/service/runtime.py`):
+(`medscale_clinical/service/runtime.py`):
 
 | Env var | Effect |
 | --- | --- |
@@ -114,7 +114,7 @@ requests when batching is enabled.
 
 ## Workflow
 
-1. **Install + launch.** `pip install "medscale[service]"`, then run
+1. **Install + launch.** `pip install "medscale-clinical-evidence[service,torch]" uvicorn`, then run
    `python -m medscale.service.logging` (or build with `create_app()`).
 2. **Configure the runtime** via env vars before start: set
    `MEDSCALE_PROFILE`, preload your hot models, and decide keep-alive / max
@@ -132,7 +132,7 @@ requests when batching is enabled.
 
 ```dockerfile
 FROM python:3.11-slim
-RUN pip install --no-cache-dir "medscale[service]"
+RUN pip install --no-cache-dir "medscale-clinical-evidence[service,torch]" uvicorn
 ENV MEDSCALE_SERVICE_PRELOAD_MODELS="disease_detection_superclinical"
 EXPOSE 8000
 CMD ["python", "-m", "medscale.service.logging", "--host", "0.0.0.0", "--port", "8000"]
@@ -178,5 +178,5 @@ service runs offline after that.
   https://www.openapis.org/
 - HIPAA de-identification, 45 CFR 164.514(b):
   https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html
-- MedScale source: `openmed/service/app.py` (routes), `openmed/service/runtime.py`
-  (`ServiceRuntime`), `openmed/service/schemas.py` (request models).
+- MedScale source: `medscale_clinical/service/app.py` (routes), `medscale_clinical/service/runtime.py`
+  (`ServiceRuntime`), `medscale_clinical/service/schemas.py` (request models).

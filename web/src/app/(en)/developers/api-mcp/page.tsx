@@ -27,8 +27,8 @@ export default function DevelopersApiMcpPage() {
           <p className="lede" style={{ marginBlockStart: "14px" }}>
             Run <code className="mono-inline" data-ltr="true">medscale mcp --stdio</code> (protocol 2025-03-26) for
             Claude Code, Codex, and OpenCode, or <code className="mono-inline" data-ltr="true">medscale serve</code> for
-            strict localhost HTTP clients. Eleven tools are read-only; five write/transform tools require an HMAC
-            ConsentReceipt.
+            strict localhost HTTP clients. Eleven tools run without a ConsentReceipt; five governed evaluation, interop,
+            and workflow tools require an HMAC ConsentReceipt.
           </p>
           <div className="actions">
             <Link href="/developers/sdks/" className="btn btn-primary">
