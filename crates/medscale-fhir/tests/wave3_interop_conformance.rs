@@ -475,7 +475,8 @@ fn fhir_deid_enforces_age90_cap_temporal_fields_and_bulk_salt_consistency() {
         "resourceType": "Patient",
         "id": "p-malformed-temporal",
         "deceasedDateTime": "2024-03-10 jane@example.org",
-        "birthDate": "1990-05-01T14:30:00+03:00"
+        "birthDate": "1990-05-01T14:30:00+03:00",
+        "effectiveDateTime": "2024-03-10T14:30:00,123Z"
     });
     let rep_temporal =
         fhir_deidentify_resource(&malformed_temporal, 5, &synth_scrub).expect("malformed temporal");
@@ -486,6 +487,10 @@ fn fhir_deid_enforces_age90_cap_temporal_fields_and_bulk_salt_consistency() {
     assert_eq!(
         rep_temporal.resource["birthDate"],
         "1990-05-06T14:30:00+03:00"
+    );
+    assert_eq!(
+        rep_temporal.resource["effectiveDateTime"],
+        "2024-03-15T14:30:00,123Z"
     );
     let display = rep_meta.resource["maritalStatus"]["coding"][0]["display"]
         .as_str()

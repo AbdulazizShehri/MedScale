@@ -435,7 +435,7 @@ const workflowRef = {
   action_digest: "sha256:" + "0".repeat(64),
   expected_state_digest: null,
   request_id: "req_00000000000000000000000000000001",
-};
+} as const;
 await client.read("/v1/workflows/preflight", workflowRef);
 const snap = await client.read("/v1/workflows/status", {
   ...workflowRef,

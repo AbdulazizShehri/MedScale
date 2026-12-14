@@ -107,7 +107,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println(deid.DeidentifiedText)
+	if deid.DeidentifiedText != "" {
+		fmt.Println(deid.DeidentifiedText) // Python FastAPI service
+	} else {
+		fmt.Println(deid.RedactedText) // Rust `medscale serve`
+	}
 
 	// Read one bounded, minimum-necessary Journey resource page.
 	facts, err := client.JourneyResources(ctx, medscale.JourneyResourceQuery{
@@ -279,7 +283,7 @@ non-nil redirect policy when that forwarding behavior is deliberate.
 
 > **Loopback Rust server (`medscale serve`) vs. optional Python REST service (`medscale_clinical.service`):**
 > Native `medscale serve` implements `GET /healthz` (`/health`, `/livez`), `GET /readyz`, `GET /models/loaded`,
-> **Rust `medscale serve` route behavior note**: On the loopback Rust HTTP server (`medscale serve`), `POST /pii/extract` and `POST /pii/extract/stream` dispatch to `privacy_v4_deidentify` (returning `{ redacted_text, detected_spans, ... }` rather than the Python FastAPI `{ text, entities }` contract expected by `ExtractPII`), and `POST /cohort/resolve` dispatches to `clinical_v4` analyze (returning summary/entity fields rather than `{ patients }` expected by `ResolveCohort`). Go callers targeting Rust `medscale serve` should use `Health`, `Skills`, `Analyze`, and `Deidentify` directly, or run the Python FastAPI service (`medscale-clinical-evidence[service]`) when `ExtractPII` / `ResolveCohort` schema compatibility is required.
+> **Rust `medscale serve` route behavior note**: On the loopback Rust HTTP server (`medscale serve`), `POST /pii/deidentify`, `POST /pii/extract`, and `POST /pii/extract/stream` dispatch to `privacy_v4_deidentify` (returning `{ redacted_text, detected_spans, ... }`, so `Deidentify` populates `RedactedText` rather than Python FastAPI's `DeidentifiedText`, and `ExtractPII` `{ text, entities }` is empty), and `POST /cohort/resolve` dispatches to `clinical_v4` analyze (returning summary/entity fields rather than `{ patients }` expected by `ResolveCohort`). Go callers targeting Rust `medscale serve` should read `RedactedText` on `Deidentify` and use `Health`, `Skills`, and `Analyze` compatibly, or run the Python FastAPI service (`medscale-clinical-evidence[service]`) when `DeidentifiedText` / `ExtractPII` / `ResolveCohort` schema compatibility is required.
 >
 > `GET /v1/skills`, `POST /v1/skills/execute`, `POST /v1/privacy/deidentify` (`/pii/deidentify`, `/pii/extract`),
 > `POST /pii/deidentify/stream` (`/pii/extract/stream`), `POST /v1/clinical/analyze` (`/analyze`, `/ground`, `/brief`, `/cohort/resolve`),

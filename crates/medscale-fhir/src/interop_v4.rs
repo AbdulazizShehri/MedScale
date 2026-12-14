@@ -163,7 +163,7 @@ fn is_valid_iso_time_suffix(suffix: &str) -> bool {
             return false;
         }
         idx += 3;
-        if idx < b.len() && b[idx] == b'.' {
+        if idx < b.len() && matches!(b[idx], b'.' | b',') {
             idx += 1;
             let frac_start = idx;
             while idx < b.len() && b[idx].is_ascii_digit() {

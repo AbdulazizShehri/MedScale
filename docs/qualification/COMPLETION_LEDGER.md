@@ -39,7 +39,7 @@ Status taxonomy: `VERIFIED`, `IMPLEMENTED_UNQUALIFIED`, `FAILED`, `BLOCKED`, `NO
 | 18 | **Audit** | `VERIFIED` | Cryptographically linked disclosure/audit ledgers (`medscale audit disclosures --json`) and `storage_integration_suite` tamper detection (`186/186`). |
 | 19 | **SDKs** | `VERIFIED` | Mixed per-SDK scope: `@medscale/sdk` (`7/7` incl. live serve), `medscale-sdk-go` (CI `-race`), `medscale-clinical-evidence` (CI Python `3.11-3.14` stdlib; optional extras not in base CI), `@medscale/kit-web` (`3/3`), `Swift`/`Kotlin`/`Flutter` (CI unit/fixture), React Native (`tsc --noEmit` only; native runtime bridge tests not in CI). |
 | 20 | **Offline operation** | `VERIFIED` | `no_network_103` (`medscale-pack` zero network crates), `MEDSCALE_OFFLINE`/`HF_HUB_OFFLINE` sidecar env pinning, SSRF private-IP blocklist, and `web/` `verify-release`. |
-| 21 | **Export and interoperability** | `VERIFIED` | Loss-aware FHIR R4 export, HL7v2, C-CDA, X12, OMOP v5.4, DHIS2, openEHR (`medscale-fhir` + `medscale-core`); SQLite read-only analytics over CSV/TSV/JSONL/JSON arrays (top-level JSON objects such as raw FHIR Bundles require flattening/NDJSON conversion first; `Parquet`/`Arrow` via optional Python `eval`/`interop` extras only). |
+| 21 | **Export and interoperability** | `VERIFIED` | Loss-aware FHIR R4 export, HL7v2, C-CDA, X12, OMOP v5.4, DHIS2, openEHR (`medscale-fhir` + `medscale-core`); SQLite read-only analytics over CSV/TSV/JSONL/JSON arrays (top-level JSON objects such as raw FHIR Bundles require flattening/NDJSON conversion first; Parquet via DuckDB in Python `interop`, or optional `pyarrow` for structured Parquet table I/O). |
 
 ## 3. Authoritative External & Founder-Owned Gates
 
