@@ -1056,4 +1056,52 @@ fn wave_f_dicom_sq_private_collision_missing_tags_and_oob_blackout() {
     assert!(!lossy.contains("142200"), "{lossy}");
     assert!(!lossy.contains("064Y"), "{lossy}");
     assert!(!lossy.contains("ExamplePHI"), "{lossy}");
+
+    // WaveformSequence (5400,0100) containing PatientBirthDate (0010,0030) must shift/scrub it.
+    let mut wf_dob_item = Vec::new();
+    push_evr(&mut wf_dob_item, 0x0010, 0x0030, b"DA", b"19800102");
+    push_evr(
+        &mut wf_dob_item,
+        0x003A,
+        0x0020,
+        b"LO",
+        b"Lead I - Jane Example",
+    );
+    let mut wf_dob_sq = Vec::new();
+    wf_dob_sq.extend_from_slice(&0xFFFEu16.to_le_bytes());
+    wf_dob_sq.extend_from_slice(&0xE000u16.to_le_bytes());
+    wf_dob_sq.extend_from_slice(&(wf_dob_item.len() as u32).to_le_bytes());
+    wf_dob_sq.extend_from_slice(&wf_dob_item);
+
+    let mut wf_dcm = vec![0u8; 128];
+    wf_dcm.extend_from_slice(b"DICM");
+    push_evr(&mut wf_dcm, 0x0002, 0x0010, b"UI", b"1.2.840.10008.1.2.1");
+    push_evr(
+        &mut wf_dcm,
+        0x0008,
+        0x0016,
+        b"UI",
+        b"1.2.840.10008.5.1.4.1.1.9.1.1",
+    );
+    push_evr(&mut wf_dcm, 0x0008, 0x0018, b"UI", b"1.2.840.9999.9.1");
+    wf_dcm.extend_from_slice(&0x5400u16.to_le_bytes());
+    wf_dcm.extend_from_slice(&0x0100u16.to_le_bytes());
+    wf_dcm.extend_from_slice(b"SQ\x00\x00");
+    wf_dcm.extend_from_slice(&(wf_dob_sq.len() as u32).to_le_bytes());
+    wf_dcm.extend_from_slice(&wf_dob_sq);
+
+    let wf_rep = deidentify_dicom_part10(
+        &wf_dcm,
+        &DicomDeidentifyOptions {
+            uid_hmac_secret: "medscale-wf-dob-key".into(),
+            date_shift_days: -10,
+            blackout_rects: Vec::new(),
+            retain_safe_private_creators: Vec::new(),
+        },
+        &synth_scrub,
+    )
+    .expect("waveform PatientBirthDate");
+    let wf_lossy = String::from_utf8_lossy(&wf_rep.scrubbed_bytes);
+    assert!(!wf_lossy.contains("19800102"), "{wf_lossy}");
+    assert!(!wf_lossy.contains("Jane Example"), "{wf_lossy}");
 }

@@ -27,7 +27,7 @@ MCP endpoint for a team. For programmatic HTTP from your own services, prefer
 ## Quick start
 
 ```bash
-pip install medscale-clinical-evidence mcp  # Model Context Protocol SDK + clinical library
+pip install "medscale-clinical-evidence[torch]" mcp  # Model Context Protocol SDK + clinical library with Transformers backend
 
 # stdio transport (what coding agents spawn): default
 python -m medscale.mcp.server
@@ -95,7 +95,7 @@ so the same env vars as the REST service apply: `MEDSCALE_PROFILE`,
 
 ```dockerfile
 FROM python:3.11-slim
-RUN pip install --no-cache-dir medscale-clinical-evidence mcp
+RUN pip install --no-cache-dir "medscale-clinical-evidence[torch]" mcp
 ENV MEDSCALE_MCP_TRANSPORT=streamable-http \
     MEDSCALE_MCP_HOST=0.0.0.0 MEDSCALE_MCP_PORT=8081 \
     MEDSCALE_SERVICE_PRELOAD_MODELS="OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1"
@@ -109,7 +109,7 @@ container starts offline.
 
 ## Workflow
 
-1. **Install + launch.** `pip install medscale-clinical-evidence mcp`, then
+1. **Install + launch.** `pip install "medscale-clinical-evidence[torch]" mcp`, then
    `python -m medscale.mcp.server` (stdio) or `--transport streamable-http`
    for a shared endpoint.
 2. **Configure the runtime** via the `ServiceRuntime` env vars (profile,

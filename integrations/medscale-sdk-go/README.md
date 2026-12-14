@@ -279,6 +279,8 @@ non-nil redirect policy when that forwarding behavior is deliberate.
 
 > **Loopback Rust server (`medscale serve`) vs. optional Python REST service (`medscale_clinical.service`):**
 > Native `medscale serve` implements `GET /healthz` (`/health`, `/livez`), `GET /readyz`, `GET /models/loaded`,
+> **Rust `medscale serve` route behavior note**: On the loopback Rust HTTP server (`medscale serve`), `POST /pii/extract` and `POST /pii/extract/stream` dispatch to `privacy_v4_deidentify` (returning `{ redacted_text, detected_spans, ... }` rather than the Python FastAPI `{ text, entities }` contract expected by `ExtractPII`), and `POST /cohort/resolve` dispatches to `clinical_v4` analyze (returning summary/entity fields rather than `{ patients }` expected by `ResolveCohort`). Go callers targeting Rust `medscale serve` should use `Health`, `Skills`, `Analyze`, and `Deidentify` directly, or run the Python FastAPI service (`medscale-clinical-evidence[service]`) when `ExtractPII` / `ResolveCohort` schema compatibility is required.
+>
 > `GET /v1/skills`, `POST /v1/skills/execute`, `POST /v1/privacy/deidentify` (`/pii/deidentify`, `/pii/extract`),
 > `POST /pii/deidentify/stream` (`/pii/extract/stream`), `POST /v1/clinical/analyze` (`/analyze`, `/ground`, `/brief`, `/cohort/resolve`),
 > `POST /v1/agent/govern`, and `/v1/workflows/{preflight,preview,status,review-receipts,cancel}` (`14` handlers).

@@ -962,8 +962,11 @@ impl CoreFacade {
         false
     }
 
-    fn is_pack_admitted(&self, manifest: &medscale_contracts::packs::PackManifestV0) -> bool {
-        self.packs().get(&manifest.pack_id).is_some_and(|s| {
+    fn is_pack_admitted_in(
+        packs: &medscale_pack::PackStore,
+        manifest: &medscale_contracts::packs::PackManifestV0,
+    ) -> bool {
+        packs.get(&manifest.pack_id).is_some_and(|s| {
             s.content_digest == manifest.content_digest
                 && s.pack_epoch == manifest.pack_epoch
                 && s.version == manifest.version
@@ -1152,6 +1155,7 @@ impl CoreFacade {
             manifest,
             medscale_contracts::packs::PackArtifactKind::SafetensorsModel,
         );
+        let packs_guard = self.packs();
         let (_res_guard, fits) = self.reserve_aggregate_residency_for_key(
             resident_bytes,
             "candle_sequence_classifier",
@@ -1165,7 +1169,7 @@ impl CoreFacade {
         {
             Ok((existing, true))
         } else {
-            if fits && self.is_pack_admitted(manifest) {
+            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
                 let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
             }
             Ok((candidate, false))
@@ -1225,6 +1229,7 @@ impl CoreFacade {
             manifest,
             medscale_contracts::packs::PackArtifactKind::OnnxModel,
         );
+        let packs_guard = self.packs();
         let (_res_guard, fits) = self.reserve_aggregate_residency_for_key(
             resident_bytes,
             "tract_onnx_sequence_classifier",
@@ -1239,7 +1244,7 @@ impl CoreFacade {
             check_seq_len(&existing)?;
             Ok((existing, true))
         } else {
-            if fits && self.is_pack_admitted(manifest) {
+            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
                 let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
             }
             Ok((candidate, false))
@@ -1280,6 +1285,7 @@ impl CoreFacade {
             manifest,
             medscale_contracts::packs::PackArtifactKind::SafetensorsModel,
         );
+        let packs_guard = self.packs();
         let (_res_guard, fits) = self.reserve_aggregate_residency_for_key(
             resident_bytes,
             "candle_token_classifier",
@@ -1293,7 +1299,7 @@ impl CoreFacade {
         {
             Ok((existing, true))
         } else {
-            if fits && self.is_pack_admitted(manifest) {
+            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
                 let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
             }
             Ok((candidate, false))
@@ -1334,6 +1340,7 @@ impl CoreFacade {
             manifest,
             medscale_contracts::packs::PackArtifactKind::SafetensorsModel,
         );
+        let packs_guard = self.packs();
         let (_res_guard, fits) =
             self.reserve_aggregate_residency_for_key(resident_bytes, "candle_gliner", Some(&key));
         let mut cache = self.prepared_gliner_models();
@@ -1344,7 +1351,7 @@ impl CoreFacade {
         {
             Ok((existing, true))
         } else {
-            if fits && self.is_pack_admitted(manifest) {
+            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
                 let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
             }
             Ok((candidate, false))
@@ -1402,6 +1409,7 @@ impl CoreFacade {
             manifest,
             medscale_contracts::packs::PackArtifactKind::OnnxModel,
         );
+        let packs_guard = self.packs();
         let (_res_guard, fits) =
             self.reserve_aggregate_residency_for_key(resident_bytes, "tract_onnx", Some(&key));
         let mut cache = self.prepared_models();
@@ -1413,7 +1421,7 @@ impl CoreFacade {
             check_seq_len(&existing)?;
             Ok((existing, true))
         } else {
-            if fits && self.is_pack_admitted(manifest) {
+            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
                 let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
             }
             Ok((candidate, false))
@@ -1946,6 +1954,7 @@ impl CoreFacade {
                         (existing, true)
                     } else {
                         let resident_bytes = gen_resident_bytes();
+                        let packs_guard = self.packs();
                         let (_res_guard, fits) = self.reserve_aggregate_residency_for_key(
                             resident_bytes,
                             medscale_pack::CANDLE_SEQ2SEQ_T5_RUNTIME_ID,
@@ -1959,7 +1968,7 @@ impl CoreFacade {
                         {
                             (existing, true)
                         } else {
-                            if fits && self.is_pack_admitted(manifest) {
+                            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
                                 let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
                             }
                             (candidate, false)
@@ -2006,6 +2015,7 @@ impl CoreFacade {
                         (existing, true)
                     } else {
                         let resident_bytes = gen_resident_bytes();
+                        let packs_guard = self.packs();
                         let (_res_guard, fits) = self.reserve_aggregate_residency_for_key(
                             resident_bytes,
                             "candle_text_generation",
@@ -2019,7 +2029,7 @@ impl CoreFacade {
                         {
                             (existing, true)
                         } else {
-                            if fits && self.is_pack_admitted(manifest) {
+                            if fits && Self::is_pack_admitted_in(&packs_guard, manifest) {
                                 let _ = cache.load(&key, resident_bytes, Arc::clone(&candidate));
                             }
                             (candidate, false)
@@ -8723,6 +8733,10 @@ mod residency_budget_tests {
             assert!(
                 fits,
                 "replacement must subtract existing entry bytes instead of double-counting"
+            );
+            assert!(
+                facade.prepared_generators().get("replace-me").is_some(),
+                "replacement target must remain resident across its own reservation"
             );
         }
 

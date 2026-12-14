@@ -1839,9 +1839,22 @@ struct ServeWorkflowState {
     used_workflow_tokens: BTreeSet<String>,
     used_tokens_order: VecDeque<String>,
     recorded_workflow_receipts: BTreeSet<(String, String, String, String)>,
+    recorded_receipts_order: VecDeque<(String, String, String, String)>,
 }
 
 impl ServeWorkflowState {
+    fn record_workflow_receipt(&mut self, entry: (String, String, String, String)) {
+        if self.recorded_workflow_receipts.insert(entry.clone()) {
+            while self.recorded_workflow_receipts.len() > 4096 {
+                let Some(old) = self.recorded_receipts_order.pop_front() else {
+                    break;
+                };
+                self.recorded_workflow_receipts.remove(&old);
+            }
+            self.recorded_receipts_order.push_back(entry);
+        }
+    }
+
     fn insert_workflow_run(&mut self, run_id: String, snapshot: Value) -> Result<(), Value> {
         if !self.workflow_runs.contains_key(&run_id) {
             while self.workflow_runs.len() >= 256 {
@@ -1859,6 +1872,10 @@ impl ServeWorkflowState {
                 };
                 if let Some(old_id) = self.workflow_run_order.remove(pos) {
                     self.workflow_runs.remove(&old_id);
+                    self.recorded_workflow_receipts
+                        .retain(|(_, r_id, _, _)| r_id != &old_id);
+                    self.recorded_receipts_order
+                        .retain(|(_, r_id, _, _)| r_id != &old_id);
                 }
             }
             self.workflow_run_order.push_back(run_id.clone());
@@ -1979,6 +1996,7 @@ pub fn run_serve(args: ServeArgs) -> anyhow::Result<()> {
         used_workflow_tokens: BTreeSet::new(),
         used_tokens_order: VecDeque::new(),
         recorded_workflow_receipts: BTreeSet::new(),
+        recorded_receipts_order: VecDeque::new(),
     }));
     let handled = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -2412,6 +2430,7 @@ fn serve_route(
                     ),
                 );
             }
+            let mut pending_receipt_consume: Option<(String, String, String, String)> = None;
             if op.trim().eq_ignore_ascii_case("workflow_snapshot")
                 && let Some(rcpt_dig) = val.get("receipt_digest").and_then(Value::as_str)
             {
@@ -2431,13 +2450,11 @@ fn serve_route(
                     .and_then(Value::as_str)
                     .unwrap_or("")
                     .to_owned();
-                let mut wf_guard = workflow_state
+                let receipt_tuple = (wf_id, r_id, act_dig, norm);
+                let wf_guard = workflow_state
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                if !wf_guard
-                    .recorded_workflow_receipts
-                    .remove(&(wf_id, r_id, act_dig, norm))
-                {
+                if !wf_guard.recorded_workflow_receipts.contains(&receipt_tuple) {
                     return json_resp(
                         403,
                         error_envelope(
@@ -2446,6 +2463,7 @@ fn serve_route(
                         ),
                     );
                 }
+                pending_receipt_consume = Some(receipt_tuple);
             }
             let req = AgentV4GovernRequest {
                 operation: op.clone(),
@@ -2491,6 +2509,23 @@ fn serve_route(
             };
             match session.agent_v4_govern(req.clone()) {
                 Ok(resp) => {
+                    if let Some(receipt_tuple) = pending_receipt_consume {
+                        let mut wf_guard = workflow_state
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        if !wf_guard.recorded_workflow_receipts.remove(&receipt_tuple) {
+                            return json_resp(
+                                403,
+                                error_envelope(
+                                    "workflow_receipt_unverified",
+                                    "workflow_snapshot receipt_digest already consumed",
+                                ),
+                            );
+                        }
+                        wf_guard
+                            .recorded_receipts_order
+                            .retain(|item| item != &receipt_tuple);
+                    }
                     if op.trim().eq_ignore_ascii_case("issue_token")
                         && resp.allowed
                         && let Some(action_dig) = req.action_digest.as_deref()
@@ -2762,7 +2797,7 @@ fn serve_route(
                             "sha256:{}",
                             DigestSha256::of(receipt_canon.as_bytes()).to_hex()
                         );
-                        wf_guard.recorded_workflow_receipts.insert((
+                        wf_guard.record_workflow_receipt((
                             wf_id.to_owned(),
                             run_id_str.to_owned(),
                             action_digest.to_owned(),

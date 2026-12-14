@@ -42,11 +42,11 @@ the focused MedScale skills (each is grounded in the real API):
 ## Install
 
 ```bash
-pip install medscale-clinical-evidence                 # core stdlib clinical NLP & de-identification
+pip install medscale-clinical-evidence                 # core stdlib de-identification & FHIR (no transformers backend)
+pip install "medscale-clinical-evidence[torch]"        # required for analyze_text & local PyTorch/Transformers NER models
 pip install "medscale-clinical-evidence[onnx]"         # ONNX Runtime + tokenizers on CPU/GPU
-pip install "medscale-clinical-evidence[service]"      # FastAPI REST service
+pip install "medscale-clinical-evidence[service]"      # FastAPI REST service (add ,torch for local Transformers NER)
 pip install "medscale-clinical-evidence[mlx]"          # Apple Silicon acceleration
-pip install "medscale-clinical-evidence[torch]"        # PyTorch + Transformers models
 pip install "medscale-clinical-evidence[multimodal]"   # DICOM, OOXML, Pillow & segmentation
 ```
 

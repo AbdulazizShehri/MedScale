@@ -132,8 +132,81 @@ fn days_to_civil(z: i64) -> (i32, u32, u32) {
     (yr as i32, m as u32, d as u32)
 }
 
+fn is_valid_iso_time_suffix(suffix: &str) -> bool {
+    if suffix.is_empty() {
+        return true;
+    }
+    let b = suffix.as_bytes();
+    if !matches!(b[0], b'T' | b't') {
+        return false;
+    }
+    // At least `THH:MM`
+    if b.len() < 6
+        || !b[1..3].iter().all(u8::is_ascii_digit)
+        || b[3] != b':'
+        || !b[4..6].iter().all(u8::is_ascii_digit)
+    {
+        return false;
+    }
+    let hh: u8 = suffix[1..3].parse().unwrap_or(99);
+    let mm: u8 = suffix[4..6].parse().unwrap_or(99);
+    if hh > 23 || mm > 59 {
+        return false;
+    }
+    let mut idx = 6usize;
+    if idx < b.len() && b[idx] == b':' {
+        if b.len() < idx + 3 || !b[idx + 1..idx + 3].iter().all(u8::is_ascii_digit) {
+            return false;
+        }
+        let ss: u8 = suffix[idx + 1..idx + 3].parse().unwrap_or(99);
+        if ss > 60 {
+            return false;
+        }
+        idx += 3;
+        if idx < b.len() && b[idx] == b'.' {
+            idx += 1;
+            let frac_start = idx;
+            while idx < b.len() && b[idx].is_ascii_digit() {
+                idx += 1;
+            }
+            if idx == frac_start {
+                return false;
+            }
+        }
+    }
+    if idx == b.len() {
+        return true;
+    }
+    if matches!(b[idx], b'Z' | b'z') {
+        return idx + 1 == b.len();
+    }
+    if matches!(b[idx], b'+' | b'-') {
+        let rest = &b[idx + 1..];
+        if rest.len() == 5
+            && rest[0..2].iter().all(u8::is_ascii_digit)
+            && rest[2] == b':'
+            && rest[3..5].iter().all(u8::is_ascii_digit)
+        {
+            let oh = (rest[0] - b'0') * 10 + (rest[1] - b'0');
+            let om = (rest[3] - b'0') * 10 + (rest[4] - b'0');
+            return oh <= 23 && om <= 59;
+        }
+        if rest.len() == 4 && rest.iter().all(u8::is_ascii_digit) {
+            let oh = (rest[0] - b'0') * 10 + (rest[1] - b'0');
+            let om = (rest[2] - b'0') * 10 + (rest[3] - b'0');
+            return oh <= 23 && om <= 59;
+        }
+        return false;
+    }
+    false
+}
+
 fn shift_iso_date(raw: &str, days: i64) -> String {
     if days == 0 || raw.len() < 10 || !raw.is_char_boundary(10) {
+        return raw.to_owned();
+    }
+    let suffix = &raw[10..];
+    if !is_valid_iso_time_suffix(suffix) {
         return raw.to_owned();
     }
     let head = &raw[..10];
@@ -154,7 +227,7 @@ fn shift_iso_date(raw: &str, days: i64) -> String {
         && (1..=31).contains(&d)
     {
         let (sy, sm, sd) = days_to_civil(civil_to_days(y, m, d) + days);
-        return format!("{sy:04}-{sm:02}-{sd:02}{}", &raw[10..]);
+        return format!("{sy:04}-{sm:02}-{sd:02}{suffix}");
     }
     raw.to_owned()
 }

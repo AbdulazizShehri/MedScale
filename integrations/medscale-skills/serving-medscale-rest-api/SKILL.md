@@ -27,7 +27,7 @@ work use batch processing.
 ## Quick start
 
 ```bash
-pip install "medscale-clinical-evidence[service]" uvicorn  # FastAPI + ASGI server + pydantic
+pip install "medscale-clinical-evidence[service,torch]" uvicorn  # FastAPI + ASGI server + Transformers inference backend
 
 # Launch the ASGI app (factory create_app, or the module-level `app`)
 python -m medscale.service.logging --host 127.0.0.1 --port 8000
@@ -114,7 +114,7 @@ requests when batching is enabled.
 
 ## Workflow
 
-1. **Install + launch.** `pip install "medscale-clinical-evidence[service]" uvicorn`, then run
+1. **Install + launch.** `pip install "medscale-clinical-evidence[service,torch]" uvicorn`, then run
    `python -m medscale.service.logging` (or build with `create_app()`).
 2. **Configure the runtime** via env vars before start: set
    `MEDSCALE_PROFILE`, preload your hot models, and decide keep-alive / max
@@ -132,7 +132,7 @@ requests when batching is enabled.
 
 ```dockerfile
 FROM python:3.11-slim
-RUN pip install --no-cache-dir "medscale-clinical-evidence[service]" uvicorn
+RUN pip install --no-cache-dir "medscale-clinical-evidence[service,torch]" uvicorn
 ENV MEDSCALE_SERVICE_PRELOAD_MODELS="disease_detection_superclinical"
 EXPOSE 8000
 CMD ["python", "-m", "medscale.service.logging", "--host", "0.0.0.0", "--port", "8000"]

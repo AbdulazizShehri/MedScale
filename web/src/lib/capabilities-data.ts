@@ -276,7 +276,7 @@ export const CLI_COMMAND_GROUPS: readonly {
       { cmd: "medscale clinical analyze-note / parse-sig / check-dose", summary: "Extract LOINC/ConText/Sigs, reconcile meds & dose checks" },
       { cmd: "medscale units parse / convert", summary: "Compositional UCUM parsing & analyte unit conversion" },
       { cmd: "medscale audit disclosures --json", summary: "Inspect disclosure ledger entries inside the local vault" },
-      { cmd: "medscale actions ... / approve", summary: "Inspect & approve controlled outbox proposals" },
+      { cmd: "medscale actions outbox", summary: "Inspect controlled outbox proposals (approvals happen in Desktop review)" },
     ],
   },
   {
@@ -427,14 +427,19 @@ print(meds.entities)`,
 
 const client = new GovernedWorkflowClient("http://127.0.0.1:8080", fetch);
 
-// Inspect current governed workflow state before issuing a ConsentReceipt
-const snap = await client.read("/v1/workflows/status", {
+// Initialize and inspect governed workflow state before issuing a ConsentReceipt
+const workflowRef = {
   schema_version: "medscale.service.workflow_request.v1",
   run_id: "run_00000000000000000000000000000001",
   workflow_id: "workflow:medscale.local/synthetic-review@1.0.0",
   action_digest: "sha256:" + "0".repeat(64),
   expected_state_digest: null,
   request_id: "req_00000000000000000000000000000001",
+};
+await client.read("/v1/workflows/preflight", workflowRef);
+const snap = await client.read("/v1/workflows/status", {
+  ...workflowRef,
+  request_id: "req_00000000000000000000000000000002",
 });
 console.log(snap.phase, snap.state_digest);`,
     note: "Strict TypeScript client over medscale serve loopback API and workflow receipts (monorepo workspace package).",
