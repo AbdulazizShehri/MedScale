@@ -958,7 +958,7 @@ pub fn scrub_tabular_csv(raw: &str, scrubber: &dyn Fn(&str) -> String) -> Tabula
         })
         .collect();
 
-    let row_hmac_key = medscale_keys::generate_key32();
+    let row_hmac_key = medscale_keys::Zeroizing::new(medscale_keys::generate_key32());
     let mut out_lines = Vec::new();
     out_lines.push(headers.join(&delim.to_string()));
     for row in lines {
@@ -971,7 +971,7 @@ pub fn scrub_tabular_csv(raw: &str, scrubber: &dyn Fn(&str) -> String) -> Tabula
             let spec = columns.get(idx);
             let out_cell = match spec.map(|s| s.action.as_str()) {
                 Some("hash") => {
-                    let mac = crate::dicom_v4::hmac_sha256(&row_hmac_key, cell.as_bytes());
+                    let mac = crate::dicom_v4::hmac_sha256(&*row_hmac_key, cell.as_bytes());
                     format!("ID_NUM_{}", &hex_lower(&mac)[..16])
                 }
                 Some("mask") => {
@@ -1011,7 +1011,7 @@ pub fn scrub_chatlog_jsonl(raw: &str, scrubber: &dyn Fn(&str) -> String) -> Stri
         "user_id",
         "name",
     ];
-    let speaker_hmac_key = medscale_keys::generate_key32();
+    let speaker_hmac_key = medscale_keys::Zeroizing::new(medscale_keys::generate_key32());
     let mut out = Vec::new();
     for line in raw.lines() {
         let trimmed = line.trim();
@@ -1023,7 +1023,7 @@ pub fn scrub_chatlog_jsonl(raw: &str, scrubber: &dyn Fn(&str) -> String) -> Stri
         {
             for k in speaker_keys {
                 if let Some(serde_json::Value::String(orig)) = obj.get(k).cloned() {
-                    let mac = crate::dicom_v4::hmac_sha256(&speaker_hmac_key, orig.as_bytes());
+                    let mac = crate::dicom_v4::hmac_sha256(&*speaker_hmac_key, orig.as_bytes());
                     obj.insert(
                         k.to_owned(),
                         serde_json::Value::String(format!("USERNAME_{}", &hex_lower(&mac)[..16])),
@@ -2243,7 +2243,9 @@ pub fn scrub_jpeg_metadata(jpeg: &[u8]) -> Result<BinaryScrubReport, MultimodalE
             break;
         }
         if marker == 0xDA {
-            // SOS: copy entropy-coded scan until EOI (0xFFD9) if present, stripping post-EOI bytes.
+            // SOS: copy entropy-coded scan until the next non-stuffed/non-RST marker, then
+            // resume marker parsing so progressive/multi-scan inter-scan APPn/COM segments
+            // are stripped and post-EOI payloads are truncated.
             if pos + 4 > jpeg.len() {
                 return Err(MultimodalError::new(
                     MultimodalErrorKind::MalformedDocument,
@@ -2258,7 +2260,7 @@ pub fn scrub_jpeg_metadata(jpeg: &[u8]) -> Result<BinaryScrubReport, MultimodalE
                 ));
             }
             let mut scan = pos + 2 + seg_len;
-            let mut eoi_end = None;
+            let mut next_marker_pos = None;
             while scan + 1 < jpeg.len() {
                 if jpeg[scan] != 0xFF {
                     scan += 1;
@@ -2273,14 +2275,17 @@ pub fn scrub_jpeg_metadata(jpeg: &[u8]) -> Result<BinaryScrubReport, MultimodalE
                 let next = jpeg[scan + 1];
                 if next == 0x00 || (0xD0..=0xD7).contains(&next) {
                     scan += 2;
-                } else if next == 0xD9 {
-                    eoi_end = Some(scan + 2);
-                    break;
                 } else {
-                    scan += 2;
+                    next_marker_pos = Some(scan);
+                    break;
                 }
             }
-            out.extend_from_slice(&jpeg[pos..eoi_end.unwrap_or(jpeg.len())]);
+            if let Some(marker_pos) = next_marker_pos {
+                out.extend_from_slice(&jpeg[pos..marker_pos]);
+                pos = marker_pos;
+                continue;
+            }
+            out.extend_from_slice(&jpeg[pos..]);
             break;
         }
         if (0xD0..=0xD7).contains(&marker) || marker == 0x01 || marker == 0x00 {

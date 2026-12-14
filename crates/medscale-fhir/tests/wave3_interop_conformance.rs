@@ -433,4 +433,43 @@ fn fhir_deid_enforces_age90_cap_temporal_fields_and_bulk_salt_consistency() {
         fhir_deidentify_resource(&mixed_dates, 5, &date_mask_scrub).expect("nonzero shift");
     assert_eq!(rep_nonzero_shift.resource["birthDate"], "1980-05-24");
     assert_eq!(rep_nonzero_shift.resource["authoredOn"], "[EMAIL]");
+
+    // coding[*].display, meta.source, and deceasedDateTime are scrubbed/shifted while preserving coding codes.
+    let nested_meta = json!({
+        "resourceType": "Patient",
+        "id": "p-meta",
+        "deceasedDateTime": "2024-03-10",
+        "meta": {
+            "versionId": "3",
+            "source": "mailto:jane@example.org",
+            "lastUpdated": "2024-03-10",
+            "extension": [{"url": "https://example.invalid/ext", "valueString": "Jane Example"}]
+        },
+        "maritalStatus": {
+            "coding": [{
+                "system": "http://terminology.hl7.org/CodeSystem/v3-MaritalStatus",
+                "code": "M",
+                "display": "Married - Jane Example",
+                "extension": [{"url": "https://example.invalid/c-ext", "valueString": "jane@example.org"}]
+            }]
+        }
+    });
+    let rep_meta = fhir_deidentify_resource(&nested_meta, 5, &synth_scrub).expect("meta");
+    assert_eq!(rep_meta.resource["deceasedDateTime"], "2024-03-15");
+    assert_eq!(rep_meta.resource["meta"]["versionId"], "3");
+    assert_eq!(rep_meta.resource["meta"]["lastUpdated"], "2024-03-15");
+    assert_eq!(rep_meta.resource["meta"]["source"], "mailto:[EMAIL]");
+    assert_eq!(
+        rep_meta.resource["meta"]["extension"][0]["valueString"],
+        "[REDACTED] [REDACTED]"
+    );
+    assert_eq!(rep_meta.resource["maritalStatus"]["coding"][0]["code"], "M");
+    assert_eq!(
+        rep_meta.resource["maritalStatus"]["coding"][0]["extension"][0]["valueString"],
+        "[EMAIL]"
+    );
+    let display = rep_meta.resource["maritalStatus"]["coding"][0]["display"]
+        .as_str()
+        .unwrap();
+    assert!(!display.contains("Jane Example"), "{display}");
 }

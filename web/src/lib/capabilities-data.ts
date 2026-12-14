@@ -157,7 +157,7 @@ export const WORKSPACE_VIEWS: readonly WorkspaceViewSpec[] = [
     route: "/research-os",
     headline: "Eight isolated planes for reproducible biomedical studies.",
     summary:
-      "Coordinate projects, DuckDB/Polars/Arrow analytics, R Workspace staging, knowledge citation graphs, and offline federation packs inside one local research OS.",
+      "Coordinate projects, read-only SQLite cohort queries, R Workspace staging, knowledge citation graphs, and offline federation packs inside one local research OS.",
     cli: "medscale knowledge status --vault-id demo --vault-root ./vault --project-id study-01 --json",
     facts: [
       "Citation graph maps support, contradiction & open question edges",
@@ -193,7 +193,7 @@ export const WORKSPACE_VIEWS: readonly WorkspaceViewSpec[] = [
       "Inspect structured clinical tables with deterministic query receipts and zero ability for SQL expressions to mutate underlying records.",
     cli: "medscale analytics query --vault-id demo --vault-root ./vault --project-id study-01 --bind snap=snap-01 --sql \"SELECT ...\" --json",
     facts: [
-      "Supports CSV, Parquet, JSONL, FHIR & Arrow local snapshots",
+      "Supports CSV, TSV, JSONL, JSON & FHIR local snapshots (read-only SQLite engine)",
       "Every query emits an auditable execution & row-count receipt",
       "Keyboard execution with Ctrl/Cmd+Enter and SQL deny-gate diagnostics",
     ],
@@ -208,7 +208,7 @@ export const WORKSPACE_VIEWS: readonly WorkspaceViewSpec[] = [
     headline: "Cryptographically linked receipts for every disclosure.",
     summary:
       "Review full disclosure ledgers, lossless vs field-loss export assessments, allowlisted Browse logs, and verifiable SHA-256 event trails.",
-    cli: "medscale audit list --vault-id demo --vault-root ./vault --json",
+    cli: "medscale audit disclosures --vault-id demo --vault-root ./vault --json",
     facts: [
       "Tracks exact subject IDs, purpose strings, and omitted fields on FHIR export",
       "Blocks default egress; logs every operator-allowlisted host fetch",
@@ -275,8 +275,8 @@ export const CLI_COMMAND_GROUPS: readonly {
       { cmd: "medscale fhir export --purpose \"...\"", summary: "Generate loss-aware FHIR export + record disclosure" },
       { cmd: "medscale clinical analyze-note / parse-sig / check-dose", summary: "Extract LOINC/ConText/Sigs, reconcile meds & dose checks" },
       { cmd: "medscale units parse / convert", summary: "Compositional UCUM parsing & analyte unit conversion" },
-      { cmd: "medscale audit list --json", summary: "Inspect disclosure ledger entries inside the local vault" },
-      { cmd: "medscale actions ... / workflows", summary: "Inspect controlled outbox proposals & UNKNOWN stops" },
+      { cmd: "medscale audit disclosures --json", summary: "Inspect disclosure ledger entries inside the local vault" },
+      { cmd: "medscale actions ... / approve", summary: "Inspect & approve controlled outbox proposals" },
     ],
   },
   {
@@ -334,9 +334,12 @@ export const MCP_TOOLS: readonly McpToolSpec[] = [
 
 export const SERVE_ENDPOINTS: readonly { method: string; path: string; scope: string; description: string }[] = [
   { method: "GET", path: "/healthz (/health, /livez)", scope: "Health", description: "Loopback service liveness, build version & vault status" },
+  { method: "GET", path: "/readyz", scope: "Health", description: "Loopback service readiness & synthetic/evidence-only posture" },
+  { method: "GET", path: "/models/loaded", scope: "Models", description: "Enumerate admitted local Packs in the active runtime store" },
   { method: "GET", path: "/v1/skills", scope: "Skills", description: "Enumerate installed Clinical Skills & metadata" },
   { method: "POST", path: "/v1/skills/execute", scope: "Skills", description: "Run declarative local skill workflow with explicit policy" },
   { method: "POST", path: "/v1/privacy/deidentify", scope: "Privacy", description: "Policy-driven redaction, aliases: /pii/deidentify, /pii/extract" },
+  { method: "POST", path: "/pii/deidentify/stream", scope: "Privacy", description: "Bounded NDJSON de-identification stream, alias: /pii/extract/stream" },
   { method: "POST", path: "/v1/clinical/analyze", scope: "Clinical", description: "Clinical extraction & grounding (/analyze, /ground, /brief, /cohort/resolve)" },
   { method: "POST", path: "/v1/agent/govern", scope: "MedAgent", description: "Injection screening, DAG check & governed workflow transitions" },
   { method: "POST", path: "/v1/workflows/preflight", scope: "Workflows", description: "Validate action preconditions before issuing ConsentReceipt" },
@@ -394,7 +397,7 @@ medscale privacy deidentify-text \\
 
 # 3. Export lossless/loss-aware FHIR R4 with mandatory disclosure log
 medscale fhir export --vault-id study-01 --vault-root ./vault \\
-  --subject-id synthetic-subject-ada --purpose "research snapshot" --json`,
+  --subject synthetic-subject-ada --purpose "research snapshot" --json`,
     note: "Single static binary (~36 ms CLI cold start, ~11.7 MB loopback RAM). Zero network calls.",
   },
   {
@@ -426,11 +429,14 @@ const client = new GovernedWorkflowClient("http://127.0.0.1:8080", fetch);
 
 // Inspect current governed workflow state before issuing a ConsentReceipt
 const snap = await client.read("/v1/workflows/status", {
-  vaultId: "study-01",
-  vaultRoot: "./vault",
-  workflowId: "wf-synthetic-review",
+  schema_version: "medscale.service.workflow_request.v1",
+  run_id: "run_00000000000000000000000000000001",
+  workflow_id: "workflow:medscale.local/synthetic-review@1.0.0",
+  action_digest: "sha256:" + "0".repeat(64),
+  expected_state_digest: null,
+  request_id: "req_00000000000000000000000000000001",
 });
-console.log(snap.state, snap.unknownEffect);`,
+console.log(snap.phase, snap.state_digest);`,
     note: "Strict TypeScript client over medscale serve loopback API and workflow receipts (monorepo workspace package).",
   },
   {
@@ -495,9 +501,13 @@ func main() {
 import 'package:medscalekit_flutter/medscalekit_flutter.dart';
 
 final bundle = await MedScaleVerifiedBundle.open(
-  directory: bundleDir,
-  trustPolicy: PortableBundleTrustPolicy.strict(),
-  context: PortableBundleContext(target: PortableBundleTarget.flutter),
+  directory: localBundleDirectory,
+  trustPolicy: PortableBundleTrustPolicy.fromJson(myTrustPolicyDocument),
+  context: PortableBundleContext(
+    now: portableBundleTimestamp(DateTime.now()),
+    target: PortableBundleTarget.flutter(platform: 'android', osVersion: '34'),
+    sequenceFloors: {'my.bundle.id': lastAcceptedSequence},
+  ),
 );`,
     note: "Parity test suite verifies identical offsets & redactions across Desktop and Mobile kits.",
   },
@@ -513,9 +523,9 @@ export const CAPABILITY_DOMAINS: readonly {
   { domain: "Default-Denied Network", surfaces: "Desktop + CLI + MCP", proof: "Outbound blocked; explicit operator allowlist + SSRF guard", status: "Verified local" },
   { domain: "Clinical Records & Timeline", surfaces: "Desktop + CLI", proof: "FHIR R4 intake, chronological chart & conflict/gap clarity", status: "Verified synthetic" },
   { domain: "Privacy & De-identification", surfaces: "Desktop + CLI + API + MCP + SDKs", proof: "25 presets incl. HIPAA/GDPR/Saudi PDPL, RTL FSI/PDI & k-anonymity risk", status: "Verified local" },
-  { domain: "Model Catalog & Runtimes", surfaces: "Desktop + CLI", proof: "2,266 indexed, 1,473 catalog + 1,477 checkpoints across 7 families", status: "Executed tested" },
+  { domain: "Model Catalog & Runtimes", surfaces: "Desktop + CLI", proof: "2,266 indexed, 1,477 unique executed checkpoints (1,473 catalog) across 7 families", status: "Executed tested" },
   { domain: "Document & Signal Intake", surfaces: "Desktop + CLI + API", proof: "PDF, OOXML, DICOM PS3.15, Whisper ASR, EDF+/WFDB/HL7-aECG", status: "Verified bounded" },
-  { domain: "Evidence & Research OS", surfaces: "Desktop + CLI", proof: "Source offsets, retracted warnings, DuckDB/Polars SQL & R stage", status: "Verified local" },
+  { domain: "Evidence & Research OS", surfaces: "Desktop + CLI", proof: "Source offsets, retracted warnings, SQLite SQL & R stage", status: "Verified local" },
   { domain: "MedAgent Governance", surfaces: "Desktop + CLI + MCP", proof: "Injection guard, DAG check, HMAC ConsentReceipt & UNKNOWN stop", status: "Verified local" },
   { domain: "Clinical Skills Studio", surfaces: "Desktop + CLI + Agents", proof: "74 SKILL.md modules across privacy, FHIR, coding & fairness", status: "Verified portable" },
 ];

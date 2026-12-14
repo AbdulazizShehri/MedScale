@@ -65,6 +65,7 @@ fn prep(e: impl fmt::Display) -> Seq2SeqRuntimeError {
 /// Prepared local candle T5 conditional generator.
 pub struct PreparedT5ConditionalGenerator {
     content_digest: DigestSha256,
+    runtime_contract_digest: DigestSha256,
     provenance: ModelSourceProvenance,
     tokenizer: Tokenizer,
     model: Mutex<t5::T5ForConditionalGeneration>,
@@ -119,13 +120,16 @@ pub fn prepare_t5_conditional_generator(
     if provenance.runtime_family != CANDLE_SEQ2SEQ_T5_RUNTIME_ID {
         return Err(Seq2SeqRuntimeError::RuntimeNotAdmitted);
     }
-    prepare_t5_from_bytes(
+    let mut prepared = prepare_t5_from_bytes(
         pack.content_digest.clone(),
         provenance,
         &config_bytes,
         weights,
         &tokenizer_bytes,
-    )
+    )?;
+    prepared.runtime_contract_digest = crate::onnx_runtime::runtime_contract_digest(pack)
+        .map_err(|_| Seq2SeqRuntimeError::RuntimeNotAdmitted)?;
+    Ok(prepared)
 }
 
 pub(crate) fn prepare_t5_from_bytes(
@@ -186,6 +190,7 @@ pub(crate) fn prepare_t5_from_bytes(
     .map_err(prep)?;
 
     Ok(PreparedT5ConditionalGenerator {
+        runtime_contract_digest: content_digest.clone(),
         content_digest,
         provenance,
         tokenizer,
@@ -197,6 +202,13 @@ pub(crate) fn prepare_t5_from_bytes(
 }
 
 impl PreparedT5ConditionalGenerator {
+    #[must_use]
+    pub fn matches_runtime_contract(&self, pack: &PackManifestV0) -> bool {
+        crate::onnx_runtime::runtime_contract_digest(pack)
+            .map(|digest| digest == self.runtime_contract_digest)
+            .unwrap_or(false)
+    }
+
     #[must_use]
     pub fn provenance(&self) -> &ModelSourceProvenance {
         &self.provenance

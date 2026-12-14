@@ -173,7 +173,7 @@ impl KeyStore for OsKeyStore {
 #[derive(Debug, Default)]
 pub struct FakeOsKeyStore {
     service: String,
-    inner: Mutex<HashMap<String, Vec<u8>>>,
+    inner: Mutex<HashMap<String, Zeroizing<Vec<u8>>>>,
 }
 
 impl FakeOsKeyStore {
@@ -200,7 +200,10 @@ impl KeyStore for FakeOsKeyStore {
         self.inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(self.namespaced_key(account), secret.to_vec());
+            .insert(
+                self.namespaced_key(account),
+                Zeroizing::new(secret.to_vec()),
+            );
         Ok(())
     }
 
@@ -209,7 +212,7 @@ impl KeyStore for FakeOsKeyStore {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get(&self.namespaced_key(account))
-            .cloned()
+            .map(|v| v.to_vec())
             .ok_or(KeyStoreError::NotFound)
     }
 

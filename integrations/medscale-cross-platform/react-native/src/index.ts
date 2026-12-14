@@ -470,15 +470,23 @@ function normalizeSpan(
     stringValue(record.label) ??
     canonicalLabel;
 
+  const rawTextHash = record.text_hash ?? record.textHash;
+  const textHash = textHashValue(rawTextHash);
+  if (!textHash) {
+    throw new MedScaleKitParityError(
+      rawTextHash === undefined || rawTextHash === null
+        ? "field_missing"
+        : "field_type_invalid",
+      `${path}.text_hash`,
+    );
+  }
+
   return {
     schema_version: MEDSCALE_SPAN_SCHEMA_VERSION,
     doc_id: stringValue(record.doc_id) ?? stringValue(record.docId) ?? "document",
     start: offsetValue(record, "start", path),
     end: offsetValue(record, "end", path),
-    text_hash:
-      textHashValue(record.text_hash) ??
-      textHashValue(record.textHash) ??
-      "sha256:missing-native-text-hash",
+    text_hash: textHash,
     entity_type: entityType,
     canonical_label: canonicalLabel,
     policy_label:
@@ -562,7 +570,7 @@ function stringArrayValue(value: unknown): string[] | undefined {
 
 function textHashValue(value: unknown): TextHash | undefined {
   return typeof value === "string" &&
-    (value.startsWith("hmac-sha256:") || value.startsWith("sha256:"))
+    /^(?:hmac-sha256|sha256):[0-9a-f]{64}$/i.test(value)
     ? (value as TextHash)
     : undefined;
 }

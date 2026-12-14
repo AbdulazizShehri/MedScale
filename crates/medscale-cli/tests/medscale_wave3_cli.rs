@@ -723,6 +723,7 @@ fn cli_wave_g_skills_python_worker_batch_and_keepalive_serve() {
             "7",
             "--auth-token",
             "wave-g-wf-secret-16",
+            "--allow-serve-token-issue",
             "--json",
         ])
         .stdout(Stdio::piped())
@@ -909,9 +910,10 @@ fn cli_wave_e_hardens_mcp_consent_default_frame_bounds_and_legacy_workflow_rejec
     use std::io::BufRead;
     let bin = env!("CARGO_BIN_EXE_medscale");
 
-    // 1. Default `mcp --stdio` refuses `consent/issue` (-32001) and rejects >4 MiB frames (-32600).
+    // 1. Default `mcp --stdio` refuses `consent/issue` (-32001), rejects >4 MiB frames (-32600),
+    //    and converts invalid UTF-8 / invalid JSON frames to -32700 without aborting.
     let mut mcp = Command::new(bin)
-        .args(["mcp", "--stdio", "--max-requests", "4", "--json"])
+        .args(["mcp", "--stdio", "--max-requests", "5", "--json"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -950,6 +952,17 @@ fn cli_wave_e_hardens_mcp_consent_default_frame_bounds_and_legacy_workflow_rejec
     let oversize_rep: Value = serde_json::from_str(&line).expect("parse oversize reply");
     assert_eq!(oversize_rep["error"]["code"], -32600);
 
+    mcp_stdin
+        .write_all(b"\xff\xfe{\"bad\":\"utf8\"}\n")
+        .unwrap();
+    mcp_stdin.flush().unwrap();
+    line.clear();
+    mcp_reader
+        .read_line(&mut line)
+        .expect("read invalid utf8 parse error reply");
+    let utf8_rep: Value = serde_json::from_str(&line).expect("parse utf8 jsonrpc error");
+    assert_eq!(utf8_rep["error"]["code"], -32700);
+
     writeln!(mcp_stdin, "{{not-valid-json").unwrap();
     mcp_stdin.flush().unwrap();
     line.clear();
@@ -973,15 +986,15 @@ fn cli_wave_e_hardens_mcp_consent_default_frame_bounds_and_legacy_workflow_rejec
     drop(mcp_stdin);
     assert!(mcp.wait().expect("wait hardened mcp").success());
 
-    // 2. Serve rejects legacy workflow payloads lacking `medscale.service.workflow_request.v1` (400)
-    //    and shares a single CliSession across requests.
+    // 2. Serve rejects legacy workflow payloads (400), refuses unauthenticated issue_token (403),
+    //    refuses forged workflow_snapshot receipt_digest (403), and supports opt-in --allow-serve-token-issue.
     let mut srv = Command::new(bin)
         .args([
             "serve",
             "--bind",
             "127.0.0.1:0",
             "--max-requests",
-            "2",
+            "3",
             "--json",
         ])
         .stdout(Stdio::piped())
@@ -999,8 +1012,8 @@ fn cli_wave_e_hardens_mcp_consent_default_frame_bounds_and_legacy_workflow_rejec
     let listen: Value = serde_json::from_slice(&first_line).expect("listen json");
     let addr = listen["listening"].as_str().expect("listening");
 
-    let send_post = |path: &str, body: &Value| -> String {
-        let mut s = std::net::TcpStream::connect(addr).expect("connect");
+    let send_post = |target_addr: &str, path: &str, body: &Value| -> String {
+        let mut s = std::net::TcpStream::connect(target_addr).expect("connect");
         let txt = body.to_string();
         let req = format!(
             "POST {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{txt}",
@@ -1013,6 +1026,7 @@ fn cli_wave_e_hardens_mcp_consent_default_frame_bounds_and_legacy_workflow_rejec
     };
 
     let legacy_resp = send_post(
+        addr,
         "/v1/workflows/preflight",
         &serde_json::json!({"run_id": "legacy-1", "text": "legacy"}),
     );
@@ -1025,10 +1039,61 @@ fn cli_wave_e_hardens_mcp_consent_default_frame_bounds_and_legacy_workflow_rejec
         "{legacy_resp}"
     );
 
+    let unauth_tok_resp = send_post(
+        addr,
+        "/v1/agent/govern",
+        &serde_json::json!({"operation": "issue_token", "action_digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}),
+    );
+    assert!(
+        unauth_tok_resp.starts_with("HTTP/1.1 403 Forbidden"),
+        "{unauth_tok_resp}"
+    );
+
+    let forged_snap_resp = send_post(
+        addr,
+        "/v1/agent/govern",
+        &serde_json::json!({
+            "operation": "workflow_snapshot",
+            "workflow_id": "wf-1",
+            "run_id": "run_0123456789abcdef0123456789abcdef",
+            "receipt_digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }),
+    );
+    assert!(
+        forged_snap_resp.starts_with("HTTP/1.1 403 Forbidden"),
+        "{forged_snap_resp}"
+    );
+    assert!(srv.wait().expect("wait serve").success());
+
+    // Opt-in `--allow-serve-token-issue` allows synthetic test harnesses to mint tokens.
+    let mut srv_opt = Command::new(bin)
+        .args([
+            "serve",
+            "--bind",
+            "127.0.0.1:0",
+            "--max-requests",
+            "1",
+            "--allow-serve-token-issue",
+            "--json",
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("spawn opt-in serve");
+    let mut stdout2 = srv_opt.stdout.take().expect("srv2 stdout");
+    let mut first_line2 = Vec::new();
+    while stdout2.read_exact(&mut byte).is_ok() {
+        first_line2.push(byte[0]);
+        if byte[0] == b'\n' {
+            break;
+        }
+    }
+    let listen2: Value = serde_json::from_slice(&first_line2).expect("listen2 json");
+    let addr2 = listen2["listening"].as_str().expect("listening2");
     let tok_resp = send_post(
+        addr2,
         "/v1/agent/govern",
         &serde_json::json!({"operation": "issue_token", "action_digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}),
     );
     assert!(tok_resp.starts_with("HTTP/1.1 200 OK"), "{tok_resp}");
-    assert!(srv.wait().expect("wait serve").success());
+    assert!(srv_opt.wait().expect("wait opt-in serve").success());
 }

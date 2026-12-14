@@ -295,7 +295,7 @@ fn parse_elements(
                     &data[pos..],
                     explicit_vr,
                     big_endian,
-                    depth + 1,
+                    depth,
                     true,
                     total_seen,
                 )?
@@ -311,7 +311,7 @@ fn parse_elements(
                     &data[pos..end],
                     explicit_vr,
                     big_endian,
-                    depth + 1,
+                    depth,
                     false,
                     total_seen,
                 )?;
@@ -556,6 +556,7 @@ fn is_ps315_remove_tag(tag: DicomTag) -> bool {
             | (0x0010, 0x0032)
             | (0x0010, 0x1000)
             | (0x0010, 0x1001)
+            | (0x0010, 0x1010)
             | (0x0010, 0x1040)
             | (0x0010, 0x1060)
             | (0x0010, 0x2154)
@@ -571,10 +572,51 @@ fn is_uid_remap_tag(tag: DicomTag) -> bool {
         (tag.group, tag.element),
         (0x0002, 0x0003)
             | (0x0008, 0x0018)
+            | (0x0008, 0x1155)
             | (0x0020, 0x000D)
             | (0x0020, 0x000E)
             | (0x0020, 0x0052)
     )
+}
+
+fn shift_dicom_date_bytes(raw: &[u8], days: i64) -> Vec<u8> {
+    let s = String::from_utf8_lossy(raw);
+    let trimmed = s.trim();
+    let bytes = trimmed.as_bytes();
+    let date_prefix = if bytes.len() > 8 { &bytes[..8] } else { bytes };
+    shift_da_date(date_prefix, days)
+}
+
+fn collect_allowed_private_blocks(
+    elems: &[Element],
+    allowed_creators_norm: &BTreeSet<String>,
+) -> BTreeSet<(u16, u8)> {
+    let mut allowed = BTreeSet::new();
+    if allowed_creators_norm.is_empty() {
+        return allowed;
+    }
+    for el in elems {
+        if is_odd_private_tag(el.tag)
+            && (0x0010..=0x00FF).contains(&el.tag.element)
+            && let ElementValue::Bytes(b) = &el.value
+        {
+            let creator = String::from_utf8_lossy(b)
+                .trim_matches(|c: char| c.is_whitespace() || c == '\0')
+                .to_ascii_lowercase();
+            if allowed_creators_norm.contains(&creator) {
+                allowed.insert((el.tag.group, el.tag.element as u8));
+            }
+        }
+    }
+    allowed
+}
+
+fn is_allowed_private_element(tag: DicomTag, allowed_blocks: &BTreeSet<(u16, u8)>) -> bool {
+    is_odd_private_tag(tag)
+        && (((0x0010..=0x00FF).contains(&tag.element)
+            && allowed_blocks.contains(&(tag.group, tag.element as u8)))
+            || (tag.element >= 0x1000
+                && allowed_blocks.contains(&(tag.group, (tag.element >> 8) as u8))))
 }
 
 pub fn deidentify_dicom_part10(
@@ -699,8 +741,8 @@ pub fn deidentify_dicom_part10(
     let mut blackout_regions_applied = 0usize;
     let ephemeral_secret;
     let secret: &[u8] = if options.uid_hmac_secret.is_empty() {
-        ephemeral_secret = medscale_keys::generate_key32();
-        &ephemeral_secret
+        ephemeral_secret = medscale_keys::Zeroizing::new(medscale_keys::generate_key32());
+        &*ephemeral_secret
     } else {
         options.uid_hmac_secret.as_bytes()
     };
@@ -725,32 +767,12 @@ pub fn deidentify_dicom_part10(
         .map(|s| s.trim().to_ascii_lowercase())
         .filter(|s| !s.is_empty())
         .collect();
-    let mut allowed_private_blocks: BTreeSet<(u16, u8)> = BTreeSet::new();
-    if !allowed_creators_norm.is_empty() {
-        for el in &ds_elems {
-            if is_odd_private_tag(el.tag)
-                && (0x0010..=0x00FF).contains(&el.tag.element)
-                && let ElementValue::Bytes(b) = &el.value
-            {
-                let creator = String::from_utf8_lossy(b)
-                    .trim_matches(|c: char| c.is_whitespace() || c == '\0')
-                    .to_ascii_lowercase();
-                if allowed_creators_norm.contains(&creator) {
-                    allowed_private_blocks.insert((el.tag.group, el.tag.element as u8));
-                }
-            }
-        }
-    }
+    let allowed_private_blocks = collect_allowed_private_blocks(&ds_elems, &allowed_creators_norm);
     let mut safe_private_tags_retained = 0usize;
 
     // Remove PS3.15 direct-drop tags and unwhitelisted odd-group private tags (Group % 2 == 1, > 0007).
     ds_elems.retain(|el| {
-        let is_allowed_private = is_odd_private_tag(el.tag)
-            && (((0x0010..=0x00FF).contains(&el.tag.element)
-                && allowed_private_blocks.contains(&(el.tag.group, el.tag.element as u8)))
-                || (el.tag.element >= 0x1000
-                    && allowed_private_blocks
-                        .contains(&(el.tag.group, (el.tag.element >> 8) as u8))));
+        let is_allowed_private = is_allowed_private_element(el.tag, &allowed_private_blocks);
         if is_ps315_remove_tag(el.tag) || (is_odd_private_tag(el.tag) && !is_allowed_private) {
             tags_scrubbed.insert(el.tag.code());
             false
@@ -773,7 +795,11 @@ pub fn deidentify_dicom_part10(
             continue;
         }
         match (el.tag.group, el.tag.element) {
-            (0x0010, 0x0010) | (0x0008, 0x0080) | (0x0008, 0x0090) | (0x0008, 0x1030) => {
+            (0x0010, 0x0010)
+            | (0x0008, 0x0080)
+            | (0x0008, 0x0090)
+            | (0x0008, 0x1030)
+            | (0x0040, 0xA123) => {
                 el.value = ElementValue::Bytes(pad_dicom_bytes(b"ANONYMIZED".to_vec(), b' '));
                 tags_scrubbed.insert(el.tag.code());
             }
@@ -789,16 +815,36 @@ pub fn deidentify_dicom_part10(
                     tags_scrubbed.insert(el.tag.code());
                 }
             }
-            (0x0010, 0x0030) | (0x0008, 0x0020) | (0x0008, 0x0021) | (0x0008, 0x0022) => {
+            (0x0010, 0x0030)
+            | (0x0008, 0x0020)
+            | (0x0008, 0x0021)
+            | (0x0008, 0x0022)
+            | (0x0008, 0x0023)
+            | (0x0008, 0x002A)
+            | (0x0040, 0xA120)
+            | (0x0040, 0xA121) => {
                 if let ElementValue::Bytes(ref b) = el.value {
-                    let shifted = shift_da_date(b, options.date_shift_days);
+                    let shifted = shift_dicom_date_bytes(b, options.date_shift_days);
                     el.value = ElementValue::Bytes(pad_dicom_bytes(shifted, b' '));
                     tags_scrubbed.insert(el.tag.code());
                 }
             }
-            (0x0008, 0x0030) | (0x0008, 0x0031) => {
+            (0x0008, 0x0030)
+            | (0x0008, 0x0031)
+            | (0x0008, 0x0032)
+            | (0x0008, 0x0033)
+            | (0x0040, 0xA122) => {
                 el.value = ElementValue::Bytes(Vec::new());
                 tags_scrubbed.insert(el.tag.code());
+            }
+            (0x0040, 0xA160) | (0x0008, 0x0104) => {
+                if let ElementValue::Bytes(ref mut b) = el.value {
+                    let orig = String::from_utf8_lossy(b);
+                    let trimmed = orig.trim_end_matches(&['\0', ' '][..]);
+                    let clean = text_scrubber(trimmed);
+                    *b = pad_dicom_bytes(clean.into_bytes(), b' ');
+                    tags_scrubbed.insert(el.tag.code());
+                }
             }
             (0x0040, 0xA730) => {
                 if let ElementValue::Sequence(ref mut items) = el.value {
@@ -807,7 +853,7 @@ pub fn deidentify_dicom_part10(
                         text_scrubber,
                         secret,
                         options.date_shift_days,
-                        &allowed_private_blocks,
+                        &allowed_creators_norm,
                         &mut tags_scrubbed,
                         &mut uids_remapped,
                         &mut safe_private_tags_retained,
@@ -822,9 +868,12 @@ pub fn deidentify_dicom_part10(
                         text_scrubber,
                         secret,
                         options.date_shift_days,
-                        &allowed_private_blocks,
+                        &allowed_creators_norm,
                         &mut tags_scrubbed,
-                    );
+                        &mut uids_remapped,
+                        &mut safe_private_tags_retained,
+                        0,
+                    )?;
                 }
             }
             _ if matches!(el.value, ElementValue::Sequence(_)) => {
@@ -834,7 +883,7 @@ pub fn deidentify_dicom_part10(
                         text_scrubber,
                         secret,
                         options.date_shift_days,
-                        &allowed_private_blocks,
+                        &allowed_creators_norm,
                         &mut tags_scrubbed,
                         &mut uids_remapped,
                         &mut safe_private_tags_retained,
@@ -856,6 +905,7 @@ pub fn deidentify_dicom_part10(
                     ));
                 }
                 if let ElementValue::Bytes(ref mut pixels) = el.value {
+                    let blackout_before = blackout_regions_applied;
                     let bpp = usize::from(bits_alloc)
                         .div_ceil(8)
                         .max(1)
@@ -865,6 +915,7 @@ pub fn deidentify_dicom_part10(
                     if frame_bytes > 0 && !pixels.is_empty() {
                         let num_frames = (pixels.len() / frame_bytes).max(1);
                         for rect in &options.blackout_rects {
+                            let mut any_pixel_zeroed = false;
                             for frame in 0..num_frames {
                                 let frame_base = frame.saturating_mul(frame_bytes);
                                 if frame_base >= pixels.len() {
@@ -890,14 +941,19 @@ pub fn deidentify_dicom_part10(
                                             && let Some(slice) = pixels.get_mut(off..end)
                                         {
                                             slice.fill(0);
+                                            any_pixel_zeroed = true;
                                         }
                                     }
                                 }
                             }
-                            blackout_regions_applied += 1;
+                            if any_pixel_zeroed {
+                                blackout_regions_applied += 1;
+                            }
                         }
                     }
-                    tags_scrubbed.insert(el.tag.code());
+                    if blackout_regions_applied > blackout_before {
+                        tags_scrubbed.insert(el.tag.code());
+                    }
                 }
             }
             _ => {}
@@ -1005,7 +1061,7 @@ fn scrub_sr_sequence(
     scrubber: &dyn Fn(&str) -> String,
     secret: &[u8],
     date_shift_days: i64,
-    allowed_private_blocks: &BTreeSet<(u16, u8)>,
+    allowed_creators_norm: &BTreeSet<String>,
     scrubbed_tags: &mut BTreeSet<String>,
     uids_remapped: &mut usize,
     safe_private_tags_retained: &mut usize,
@@ -1019,9 +1075,10 @@ fn scrub_sr_sequence(
     }
     let mut count = 0usize;
     for item in items {
+        let item_blocks = collect_allowed_private_blocks(item, allowed_creators_norm);
         retain_sequence_item_elements(
             item,
-            allowed_private_blocks,
+            &item_blocks,
             scrubbed_tags,
             safe_private_tags_retained,
         );
@@ -1034,7 +1091,7 @@ fn scrub_sr_sequence(
                     scrubber,
                     secret,
                     date_shift_days,
-                    allowed_private_blocks,
+                    allowed_creators_norm,
                     scrubbed_tags,
                     uids_remapped,
                     safe_private_tags_retained,
@@ -1055,7 +1112,7 @@ fn scrub_sr_sequence(
                 scrubber,
                 secret,
                 date_shift_days,
-                allowed_private_blocks,
+                allowed_creators_norm,
                 scrubbed_tags,
                 uids_remapped,
                 safe_private_tags_retained,
@@ -1069,45 +1126,40 @@ fn scrub_sr_sequence(
     Ok(count)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn scrub_waveform_sequence(
     items: &mut [Vec<Element>],
     scrubber: &dyn Fn(&str) -> String,
     secret: &[u8],
     date_shift_days: i64,
-    allowed_private_blocks: &BTreeSet<(u16, u8)>,
+    allowed_creators_norm: &BTreeSet<String>,
     scrubbed_tags: &mut BTreeSet<String>,
-) -> usize {
+    uids_remapped: &mut usize,
+    safe_private_tags_retained: &mut usize,
+    depth: usize,
+) -> Result<usize, MultimodalError> {
+    if depth >= MAX_SQ_DEPTH {
+        return Err(MultimodalError::new(
+            MultimodalErrorKind::MalformedDocument,
+            "DICOM sequence nesting exceeds maximum depth",
+        ));
+    }
     let mut count = 0usize;
     for item in items {
-        item.retain(|el| {
-            let is_allowed_private = is_odd_private_tag(el.tag)
-                && (((0x0010..=0x00FF).contains(&el.tag.element)
-                    && allowed_private_blocks.contains(&(el.tag.group, el.tag.element as u8)))
-                    || (el.tag.element >= 0x1000
-                        && allowed_private_blocks
-                            .contains(&(el.tag.group, (el.tag.element >> 8) as u8))));
-            if is_ps315_remove_tag(el.tag) || (is_odd_private_tag(el.tag) && !is_allowed_private) {
-                scrubbed_tags.insert(el.tag.code());
-                count += 1;
-                false
-            } else {
-                true
-            }
-        });
+        let item_blocks = collect_allowed_private_blocks(item, allowed_creators_norm);
+        retain_sequence_item_elements(
+            item,
+            &item_blocks,
+            scrubbed_tags,
+            safe_private_tags_retained,
+        );
         for el in item {
-            if is_uid_remap_tag(el.tag)
-                || matches!(
-                    el.tag,
-                    DicomTag {
-                        group: 0x0008,
-                        element: 0x1155
-                    }
-                )
-            {
+            if is_uid_remap_tag(el.tag) {
                 if let ElementValue::Bytes(ref mut b) = el.value {
                     let orig = String::from_utf8_lossy(b).into_owned();
                     *b = pad_dicom_bytes(remap_dicom_uid(secret, &orig).into_bytes(), b'\0');
                     scrubbed_tags.insert(el.tag.code());
+                    *uids_remapped += 1;
                     count += 1;
                 }
                 continue;
@@ -1149,11 +1201,7 @@ fn scrub_waveform_sequence(
                 | (0x0008, 0x0023)
                 | (0x0008, 0x002A) => {
                     if let ElementValue::Bytes(ref b) = el.value {
-                        let shifted = if b.len() >= 8 {
-                            shift_da_date(&b[..8], date_shift_days)
-                        } else {
-                            Vec::new()
-                        };
+                        let shifted = shift_dicom_date_bytes(b, date_shift_days);
                         el.value = ElementValue::Bytes(pad_dicom_bytes(shifted, b' '));
                         scrubbed_tags.insert(el.tag.code());
                         count += 1;
@@ -1168,7 +1216,11 @@ fn scrub_waveform_sequence(
                     scrubbed_tags.insert(el.tag.code());
                     count += 1;
                 }
-                (0x0040, 0xA123) | (0x0010, 0x0010) | (0x0008, 0x0080) | (0x0008, 0x0090) => {
+                (0x0040, 0xA123)
+                | (0x0010, 0x0010)
+                | (0x0008, 0x0080)
+                | (0x0008, 0x0090)
+                | (0x0008, 0x1030) => {
                     el.value = ElementValue::Bytes(pad_dicom_bytes(b"ANONYMIZED".to_vec(), b' '));
                     scrubbed_tags.insert(el.tag.code());
                     count += 1;
@@ -1180,15 +1232,18 @@ fn scrub_waveform_sequence(
                             scrubber,
                             secret,
                             date_shift_days,
-                            allowed_private_blocks,
+                            allowed_creators_norm,
                             scrubbed_tags,
-                        );
+                            uids_remapped,
+                            safe_private_tags_retained,
+                            depth + 1,
+                        )?;
                     }
                 }
             }
         }
     }
-    count
+    Ok(count)
 }
 
 fn retain_sequence_item_elements(
@@ -1198,12 +1253,7 @@ fn retain_sequence_item_elements(
     safe_private_tags_retained: &mut usize,
 ) {
     item.retain(|el| {
-        let is_allowed_private = is_odd_private_tag(el.tag)
-            && (((0x0010..=0x00FF).contains(&el.tag.element)
-                && allowed_private_blocks.contains(&(el.tag.group, el.tag.element as u8)))
-                || (el.tag.element >= 0x1000
-                    && allowed_private_blocks
-                        .contains(&(el.tag.group, (el.tag.element >> 8) as u8))));
+        let is_allowed_private = is_allowed_private_element(el.tag, allowed_private_blocks);
         if is_ps315_remove_tag(el.tag) || (is_odd_private_tag(el.tag) && !is_allowed_private) {
             scrubbed_tags.insert(el.tag.code());
             false
@@ -1222,7 +1272,7 @@ fn scrub_sequence_element(
     scrubber: &dyn Fn(&str) -> String,
     secret: &[u8],
     date_shift_days: i64,
-    allowed_private_blocks: &BTreeSet<(u16, u8)>,
+    allowed_creators_norm: &BTreeSet<String>,
     scrubbed_tags: &mut BTreeSet<String>,
     uids_remapped: &mut usize,
     safe_private_tags_retained: &mut usize,
@@ -1271,11 +1321,7 @@ fn scrub_sequence_element(
         | (0x0040, 0xA120)
         | (0x0040, 0xA121) => {
             if let ElementValue::Bytes(ref b) = el.value {
-                let shifted = if b.len() >= 8 {
-                    shift_da_date(&b[..8], date_shift_days)
-                } else {
-                    Vec::new()
-                };
+                let shifted = shift_dicom_date_bytes(b, date_shift_days);
                 el.value = ElementValue::Bytes(pad_dicom_bytes(shifted, b' '));
                 scrubbed_tags.insert(el.tag.code());
                 return Ok(true);
@@ -1309,7 +1355,7 @@ fn scrub_sequence_element(
                     scrubber,
                     secret,
                     date_shift_days,
-                    allowed_private_blocks,
+                    allowed_creators_norm,
                     scrubbed_tags,
                     uids_remapped,
                     safe_private_tags_retained,
@@ -1327,7 +1373,7 @@ fn scrub_generic_sequence(
     scrubber: &dyn Fn(&str) -> String,
     secret: &[u8],
     date_shift_days: i64,
-    allowed_private_blocks: &BTreeSet<(u16, u8)>,
+    allowed_creators_norm: &BTreeSet<String>,
     scrubbed_tags: &mut BTreeSet<String>,
     uids_remapped: &mut usize,
     safe_private_tags_retained: &mut usize,
@@ -1340,9 +1386,10 @@ fn scrub_generic_sequence(
         ));
     }
     for item in items {
+        let item_blocks = collect_allowed_private_blocks(item, allowed_creators_norm);
         retain_sequence_item_elements(
             item,
-            allowed_private_blocks,
+            &item_blocks,
             scrubbed_tags,
             safe_private_tags_retained,
         );
@@ -1352,7 +1399,7 @@ fn scrub_generic_sequence(
                 scrubber,
                 secret,
                 date_shift_days,
-                allowed_private_blocks,
+                allowed_creators_norm,
                 scrubbed_tags,
                 uids_remapped,
                 safe_private_tags_retained,
@@ -1411,35 +1458,20 @@ fn verify_dicom_residual(
     let Ok((elems, _)) = parse_elements(ds_bytes, explicit_vr, big_endian, 0, &mut seen) else {
         return false;
     };
-    let mut allowed_blocks: BTreeSet<(u16, u8)> = BTreeSet::new();
-    if !allowed_safe_private_creators.is_empty() {
-        for el in &elems {
-            if is_odd_private_tag(el.tag)
-                && (0x0010..=0x00FF).contains(&el.tag.element)
-                && let ElementValue::Bytes(b) = &el.value
-            {
-                let creator = String::from_utf8_lossy(b)
-                    .trim_matches(|c: char| c.is_whitespace() || c == '\0')
-                    .to_ascii_lowercase();
-                if allowed_safe_private_creators.contains(&creator) {
-                    allowed_blocks.insert((el.tag.group, el.tag.element as u8));
-                }
-            }
-        }
-    }
-    fn check_elems(elems: &[Element], allowed_blocks: &BTreeSet<(u16, u8)>) -> bool {
+    fn check_elems(elems: &[Element], allowed_creators: &BTreeSet<String>) -> bool {
+        let allowed_blocks = collect_allowed_private_blocks(elems, allowed_creators);
         for el in elems {
-            let is_allowed_private = is_odd_private_tag(el.tag)
-                && (((0x0010..=0x00FF).contains(&el.tag.element)
-                    && allowed_blocks.contains(&(el.tag.group, el.tag.element as u8)))
-                    || (el.tag.element >= 0x1000
-                        && allowed_blocks.contains(&(el.tag.group, (el.tag.element >> 8) as u8))));
+            let is_allowed_private = is_allowed_private_element(el.tag, &allowed_blocks);
             if is_ps315_remove_tag(el.tag) || (is_odd_private_tag(el.tag) && !is_allowed_private) {
                 return false;
             }
             if matches!(
                 (el.tag.group, el.tag.element),
-                (0x0010, 0x0010) | (0x0008, 0x0080) | (0x0008, 0x0090) | (0x0040, 0xA123)
+                (0x0010, 0x0010)
+                    | (0x0008, 0x0080)
+                    | (0x0008, 0x0090)
+                    | (0x0008, 0x1030)
+                    | (0x0040, 0xA123)
             ) && let ElementValue::Bytes(b) = &el.value
             {
                 let s = String::from_utf8_lossy(b);
@@ -1449,7 +1481,7 @@ fn verify_dicom_residual(
             }
             if let ElementValue::Sequence(items) = &el.value {
                 for item in items {
-                    if !check_elems(item, allowed_blocks) {
+                    if !check_elems(item, allowed_creators) {
                         return false;
                     }
                 }
@@ -1457,5 +1489,5 @@ fn verify_dicom_residual(
         }
         true
     }
-    check_elems(&elems, &allowed_blocks)
+    check_elems(&elems, allowed_safe_private_creators)
 }

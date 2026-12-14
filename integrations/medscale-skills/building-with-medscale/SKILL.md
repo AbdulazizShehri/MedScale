@@ -42,17 +42,16 @@ the focused MedScale skills (each is grounded in the real API):
 ## Install
 
 ```bash
-pip install medscale                 # core: NER + de-identification
-pip install "medscale[hf]"           # add Hugging Face model downloads
-pip install "medscale[mcp]"          # Model Context Protocol server
-pip install "medscale[service]"      # FastAPI REST service
-pip install "medscale[mlx]"          # Apple Silicon acceleration
-pip install "medscale[presidio]"     # Microsoft Presidio bridge
+pip install medscale-clinical-evidence                 # core stdlib clinical NLP & de-identification
+pip install "medscale-clinical-evidence[onnx]"         # ONNX Runtime + tokenizers on CPU/GPU
+pip install "medscale-clinical-evidence[service]"      # FastAPI REST service
+pip install "medscale-clinical-evidence[mlx]"          # Apple Silicon acceleration
+pip install "medscale-clinical-evidence[torch]"        # PyTorch + Transformers models
+pip install "medscale-clinical-evidence[multimodal]"   # DICOM, OOXML, Pillow & segmentation
 ```
 
-Extras map to capabilities: `cli`, `mcp`, `service`, `presidio`, `spacy`,
-`langchain`, `gliner` (zero-shot), `multimodal`/`ocr-paddle` (document intake),
-`mlx`/`coreml`/`onnx` (on-device backends), `hf` (model hub), `dev` (tests/lint).
+Optional extras in `pyproject.toml`: `onnx`, `torch`, `mlx`, `coreml`, `service`,
+`multimodal`, `interop` (DuckDB), `eval` (pandas/polars), `training`, `faker`, `test`.
 
 ## The three core calls
 

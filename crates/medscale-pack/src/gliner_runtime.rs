@@ -148,6 +148,7 @@ impl Lstm {
 /// A prepared GLiNER span model. No input is retained between calls.
 pub struct PreparedGlinerSpanModel {
     content_digest: DigestSha256,
+    runtime_contract_digest: DigestSha256,
     provenance: ModelSourceProvenance,
     tokenizer: Tokenizer,
     deberta: debertav2::DebertaV2Model,
@@ -334,6 +335,7 @@ pub(crate) fn prepare_gliner_from_bytes(
     }
     let half = hidden / 2;
     Ok(PreparedGlinerSpanModel {
+        runtime_contract_digest: content_digest.clone(),
         content_digest,
         provenance,
         tokenizer,
@@ -409,7 +411,7 @@ pub fn prepare_gliner_span_model(
     )?;
     let provenance: ModelSourceProvenance = serde_json::from_slice(&provenance_bytes)
         .map_err(|_| GlinerRuntimeError::InvalidProvenance)?;
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    let mut prepared = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         prepare_gliner_from_bytes(
             pack.content_digest.clone(),
             provenance,
@@ -423,10 +425,20 @@ pub fn prepare_gliner_span_model(
         Err(GlinerRuntimeError::Prepare(
             "candle GLiNER load panicked".into(),
         ))
-    })
+    })?;
+    prepared.runtime_contract_digest = crate::onnx_runtime::runtime_contract_digest(pack)
+        .map_err(|_| GlinerRuntimeError::RuntimeNotAdmitted)?;
+    Ok(prepared)
 }
 
 impl PreparedGlinerSpanModel {
+    #[must_use]
+    pub fn matches_runtime_contract(&self, pack: &PackManifestV0) -> bool {
+        crate::onnx_runtime::runtime_contract_digest(pack)
+            .map(|digest| digest == self.runtime_contract_digest)
+            .unwrap_or(false)
+    }
+
     #[must_use]
     pub fn provenance(&self) -> &ModelSourceProvenance {
         &self.provenance

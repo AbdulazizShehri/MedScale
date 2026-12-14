@@ -14,7 +14,7 @@ const SITE_GUIDES_AR = [
   { href: "/ar/product/", title: "نظرة عامة على المنصة", desc: "استكشف القدرات التسع الأساسية وشاشات سطح المكتب الـ 26." },
   { href: "/ar/product/desktop/", title: "دليل MedScale Desktop", desc: "مساحات العمل، اختصارات لوحة المفاتيح، الوضعان الداكن والفاتح، وخزائن SQLCipher." },
   { href: "/ar/developers/cli/", title: "مرجع CLI (52 أمراً)", desc: "مخرجات --json الحتمية ورموز الخروج ومتغيرات الخزنة البيئية." },
-  { href: "/ar/developers/api-mcp/", title: "API المحلي وخادم MCP", desc: "16 أداة MCP (قراءة مقابل ConsentReceipt) و11 نقطة HTTP محلية." },
+  { href: "/ar/developers/api-mcp/", title: "API المحلي وخادم MCP", desc: "16 أداة MCP (قراءة مقابل ConsentReceipt) و14 معالج HTTP محلي." },
   { href: "/ar/developers/sdks/", title: "حزم التطوير SDKs والمنصات", desc: "Python وTypeScript وGo و@medscale/kit-web وSwift وKotlin وFlutter وRN." },
   { href: "/ar/models/", title: `فهرس النماذج (${PROOF.catalogModels.toLocaleString()})`, desc: "فهرس قابل للبحث عبر 35 لغة و7 عائلات تشغيل محلية." },
   { href: "/ar/privacy/", title: "هندسة الخصوصية", desc: "سياسات HIPAA وGDPR وPDPL السعودي وعزل FSI/PDI ومخاطر k-anonymity." },

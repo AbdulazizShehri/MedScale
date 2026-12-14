@@ -222,6 +222,7 @@ fn is_fhir_temporal_key(key: &str) -> bool {
     matches!(
         key,
         "birthDate"
+            | "deceasedDateTime"
             | "date"
             | "dateTime"
             | "effectiveDateTime"
@@ -244,6 +245,140 @@ fn is_fhir_temporal_key(key: &str) -> bool {
     )
 }
 
+fn deidentify_fhir_coding_item(
+    node: &Value,
+    run_salt: &str,
+    date_shift_days: i64,
+    scrubber: &dyn Fn(&str) -> String,
+    modified_paths: &mut usize,
+) -> Value {
+    let Some(map) = node.as_object() else {
+        return node.clone();
+    };
+    let mut out = Map::with_capacity(map.len());
+    for (k, v) in map {
+        if k == "display"
+            && let Value::String(s) = v
+        {
+            let clean = scrubber(s);
+            if clean != *s {
+                *modified_paths += 1;
+            }
+            out.insert(k.clone(), Value::String(clean));
+        } else if matches!(k.as_str(), "system" | "version" | "code" | "userSelected") {
+            out.insert(k.clone(), v.clone());
+        } else if let Value::String(s) = v {
+            let clean = scrubber(s);
+            if clean != *s {
+                *modified_paths += 1;
+            }
+            out.insert(k.clone(), Value::String(clean));
+        } else {
+            out.insert(
+                k.clone(),
+                deidentify_fhir_node(
+                    v,
+                    &[],
+                    k,
+                    run_salt,
+                    date_shift_days,
+                    scrubber,
+                    modified_paths,
+                ),
+            );
+        }
+    }
+    Value::Object(out)
+}
+
+fn deidentify_fhir_coding(
+    node: &Value,
+    run_salt: &str,
+    date_shift_days: i64,
+    scrubber: &dyn Fn(&str) -> String,
+    modified_paths: &mut usize,
+) -> Value {
+    match node {
+        Value::Array(arr) => Value::Array(
+            arr.iter()
+                .map(|item| {
+                    deidentify_fhir_coding_item(
+                        item,
+                        run_salt,
+                        date_shift_days,
+                        scrubber,
+                        modified_paths,
+                    )
+                })
+                .collect(),
+        ),
+        Value::Object(_) => {
+            deidentify_fhir_coding_item(node, run_salt, date_shift_days, scrubber, modified_paths)
+        }
+        other => other.clone(),
+    }
+}
+
+fn deidentify_fhir_meta(
+    node: &Value,
+    run_salt: &str,
+    date_shift_days: i64,
+    scrubber: &dyn Fn(&str) -> String,
+    modified_paths: &mut usize,
+) -> Value {
+    let Some(map) = node.as_object() else {
+        return node.clone();
+    };
+    let mut out = Map::with_capacity(map.len());
+    for (k, v) in map {
+        match (k.as_str(), v) {
+            ("source", Value::String(s)) => {
+                let clean = scrubber(s);
+                if clean != *s {
+                    *modified_paths += 1;
+                }
+                out.insert(k.clone(), Value::String(clean));
+            }
+            ("lastUpdated", Value::String(s)) => {
+                let next = if date_shift_days != 0 {
+                    let shifted = shift_iso_date(s, date_shift_days);
+                    if shifted == *s { scrubber(s) } else { shifted }
+                } else {
+                    scrubber(s)
+                };
+                if next != *s {
+                    *modified_paths += 1;
+                }
+                out.insert(k.clone(), Value::String(next));
+            }
+            ("tag" | "security", _) => {
+                out.insert(
+                    k.clone(),
+                    deidentify_fhir_coding(v, run_salt, date_shift_days, scrubber, modified_paths),
+                );
+            }
+            ("versionId" | "profile", _) => {
+                out.insert(k.clone(), v.clone());
+            }
+            _ => {
+                out.insert(
+                    k.clone(),
+                    deidentify_fhir_node(
+                        v,
+                        &[],
+                        k,
+                        run_salt,
+                        date_shift_days,
+                        scrubber,
+                        modified_paths,
+                    ),
+                );
+            }
+        }
+    }
+    Value::Object(out)
+}
+
 fn deidentify_fhir_node(
     node: &Value,
     path: &[&str],
@@ -263,8 +398,30 @@ fn deidentify_fhir_node(
         Value::Object(map) => {
             let mut out = Map::with_capacity(map.len());
             for (k, v) in map {
-                if k == "coding" || k == "meta" {
-                    out.insert(k.clone(), v.clone());
+                if k == "coding" {
+                    out.insert(
+                        k.clone(),
+                        deidentify_fhir_coding(
+                            v,
+                            run_salt,
+                            date_shift_days,
+                            scrubber,
+                            modified_paths,
+                        ),
+                    );
+                    continue;
+                }
+                if k == "meta" {
+                    out.insert(
+                        k.clone(),
+                        deidentify_fhir_meta(
+                            v,
+                            run_salt,
+                            date_shift_days,
+                            scrubber,
+                            modified_paths,
+                        ),
+                    );
                     continue;
                 }
                 if in_attachment && matches!(k.as_str(), "data" | "title" | "url") {

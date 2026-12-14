@@ -953,4 +953,107 @@ fn wave_e_dicom_secret_sequence_and_media_scrubber_hardening() {
     assert!(!clean.windows(10).any(|w| w == b"CommentPHI"));
     assert!(clean.windows(11).any(|w| w == b"ICC_PROFILE"));
     assert!(clean.windows(5).any(|w| w == b"Adobe"));
+
+    // 4. Multi-scan progressive JPEG strips inter-scan APP1/COM segments AND post-EOI payload.
+    let mut prog_jpeg = vec![0xFF, 0xD8];
+    prog_jpeg.extend(seg(0xE0, b"JFIF\0\x01\x01"));
+    prog_jpeg.extend(seg(0xDA, b"\x01\x01\x00\x00\x00\x00"));
+    prog_jpeg.extend_from_slice(b"\x12\xFF\x00\x34\xFF\xD0\x56");
+    prog_jpeg.extend(seg(0xE1, b"Exif\0\0InterScanPHI"));
+    prog_jpeg.extend(seg(0xFE, b"InterScanCommentPHI"));
+    prog_jpeg.extend(seg(0xDA, b"\x01\x01\x00\x01\x3F\x10"));
+    prog_jpeg.extend_from_slice(b"\x78\x9A");
+    prog_jpeg.extend([0xFF, 0xD9]);
+    prog_jpeg.extend(b"TrailingMultiScanPHI");
+    let prog_rep = scrub_jpeg_metadata(&prog_jpeg).expect("progressive jpeg scrub");
+    assert_eq!(prog_rep.removed_segments, vec!["0xFFE1", "0xFFFE"]);
+    assert!(
+        !prog_rep
+            .clean_bytes
+            .windows(12)
+            .any(|w| w == b"InterScanPHI")
+    );
+    assert!(
+        !prog_rep
+            .clean_bytes
+            .windows(19)
+            .any(|w| w == b"InterScanCommentPHI")
+    );
+    assert!(
+        !prog_rep
+            .clean_bytes
+            .windows(20)
+            .any(|w| w == b"TrailingMultiScanPHI")
+    );
+}
+
+#[test]
+fn wave_f_dicom_sq_private_collision_missing_tags_and_oob_blackout() {
+    let mut dcm = vec![0u8; 128];
+    dcm.extend_from_slice(b"DICM");
+    push_evr_short(
+        &mut dcm,
+        0x0002,
+        0x0010,
+        b"UI",
+        b"1.2.840.10008.1.2.1".to_vec(),
+    );
+    // Top-level private block (0011,0010) belongs to MEDSCALE SAFE, plus missing top-level PHI tags.
+    push_evr_short(&mut dcm, 0x0008, 0x0023, b"DA", b"20240501".to_vec());
+    push_evr_short(&mut dcm, 0x0008, 0x0033, b"TM", b"142200".to_vec());
+    push_evr_short(&mut dcm, 0x0010, 0x1010, b"AS", b"064Y".to_vec());
+    push_evr_short(&mut dcm, 0x0011, 0x0010, b"LO", b"MEDSCALE SAFE".to_vec());
+    push_evr_short(&mut dcm, 0x0011, 0x1001, b"LO", b"KeepTopSafe".to_vec());
+    push_evr_short(&mut dcm, 0x0028, 0x0002, b"US", 1u16.to_le_bytes().to_vec());
+    push_evr_short(&mut dcm, 0x0028, 0x0010, b"US", 2u16.to_le_bytes().to_vec());
+    push_evr_short(&mut dcm, 0x0028, 0x0011, b"US", 2u16.to_le_bytes().to_vec());
+    push_evr_short(&mut dcm, 0x0028, 0x0100, b"US", 8u16.to_le_bytes().to_vec());
+    push_evr_long(&mut dcm, 0x0040, 0xA160, b"UT", b"Patient: ExamplePHI");
+
+    // Sequence item reuses slot (0011,0010) for UNSAFE CREATOR -> must be stripped despite top-level match.
+    let mut item = Vec::new();
+    push_evr_short(&mut item, 0x0011, 0x0010, b"LO", b"UNSAFE CREATOR".to_vec());
+    push_evr_short(
+        &mut item,
+        0x0011,
+        0x1001,
+        b"LO",
+        b"SecretSqPrivatePHI".to_vec(),
+    );
+    let mut sq = Vec::new();
+    sq.extend_from_slice(&0xFFFEu16.to_le_bytes());
+    sq.extend_from_slice(&0xE000u16.to_le_bytes());
+    sq.extend_from_slice(&(item.len() as u32).to_le_bytes());
+    sq.extend_from_slice(&item);
+    push_evr_long(&mut dcm, 0x0008, 0x1110, b"SQ", &sq);
+    push_evr_long(&mut dcm, 0x7FE0, 0x0010, b"OB", &[0xAA; 4]);
+
+    let rep = deidentify_dicom_part10(
+        &dcm,
+        &DicomDeidentifyOptions {
+            uid_hmac_secret: String::new(),
+            date_shift_days: -30,
+            blackout_rects: vec![PixelBlackoutRect {
+                x: 99,
+                y: 99,
+                width: 4,
+                height: 4,
+            }],
+            retain_safe_private_creators: vec!["MEDSCALE SAFE".to_owned()],
+        },
+        &synth_scrub,
+    )
+    .expect("deidentify collision + oob blackout");
+    assert!(rep.residual_clean);
+    assert_eq!(rep.blackout_regions_applied, 0);
+    assert!(!rep.burned_in_annotation_cleared);
+    assert!(!rep.tags_scrubbed.iter().any(|t| t == "(7FE0,0010)"));
+    assert_eq!(rep.safe_private_tags_retained, 2);
+    let lossy = String::from_utf8_lossy(&rep.scrubbed_bytes);
+    assert!(lossy.contains("KeepTopSafe"), "{lossy}");
+    assert!(!lossy.contains("SecretSqPrivatePHI"), "{lossy}");
+    assert!(!lossy.contains("20240501"), "{lossy}");
+    assert!(!lossy.contains("142200"), "{lossy}");
+    assert!(!lossy.contains("064Y"), "{lossy}");
+    assert!(!lossy.contains("ExamplePHI"), "{lossy}");
 }
