@@ -5,6 +5,19 @@
 # caller decides what it may print.
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class MedScaleUiaInput {
+    [DllImport("user32.dll")]
+    public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")]
+    public static extern bool SetCursorPos(int X, int Y);
+    [DllImport("user32.dll")]
+    public static extern void mouse_event(uint dwFlags, int dx, int dy, uint dwData, UIntPtr dwExtraInfo);
+}
+"@
 $ErrorActionPreference = 'Stop'
 $ae = [System.Windows.Automation.AutomationElement]
 $scope = [System.Windows.Automation.TreeScope]
@@ -43,8 +56,49 @@ function Invoke-Control($e) {
     if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$p)) { $p.Toggle(); return }
     if ($e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$p)) { $p.Select(); return }
     if ($e.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$p)) {
-        # A button with aria-expanded, such as a sidebar group, offers only this.
-        if ($p.Current.ExpandCollapseState -eq [System.Windows.Automation.ExpandCollapseState]::Collapsed) { $p.Expand() } else { $p.Collapse() }
+        # A button with aria-expanded (such as a sidebar group or collapsible disclosure)
+        # often exposes only ExpandCollapsePattern in Edge WebView2; newer builds can ignore
+        # or throw on Expand/Collapse, so fall back to keyboard Space then pointer click.
+        $si = $null
+        if ($e.TryGetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern, [ref]$si)) {
+            try { $si.ScrollIntoView() } catch {}
+        }
+        $before = $p.Current.ExpandCollapseState
+        $expandErr = $null
+        try {
+            if ($before -eq [System.Windows.Automation.ExpandCollapseState]::Collapsed) { $p.Expand() } else { $p.Collapse() }
+        } catch {
+            $expandErr = $_.Exception
+        }
+        Start-Sleep -Milliseconds 150
+        if ($null -ne $expandErr -or $p.Current.ExpandCollapseState -eq $before) {
+            try {
+                if ($null -ne $script:window) {
+                    $hwnd = [IntPtr]$script:window.Current.NativeWindowHandle
+                    if ($hwnd -ne [IntPtr]::Zero) { [void][MedScaleUiaInput]::SetForegroundWindow($hwnd) }
+                }
+                $e.SetFocus()
+                Start-Sleep -Milliseconds 100
+                [System.Windows.Forms.SendKeys]::SendWait(' ')
+                Start-Sleep -Milliseconds 150
+            } catch {}
+        }
+        if ($p.Current.ExpandCollapseState -eq $before) {
+            try {
+                if ($null -ne $script:window) {
+                    $hwnd = [IntPtr]$script:window.Current.NativeWindowHandle
+                    if ($hwnd -ne [IntPtr]::Zero) { [void][MedScaleUiaInput]::SetForegroundWindow($hwnd) }
+                }
+                $pt = $e.GetClickablePoint()
+                [void][MedScaleUiaInput]::SetCursorPos([int][Math]::Round($pt.X), [int][Math]::Round($pt.Y))
+                [MedScaleUiaInput]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+                [MedScaleUiaInput]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 150
+            } catch {}
+        }
+        if ($null -ne $expandErr -and $p.Current.ExpandCollapseState -eq $before) {
+            throw $expandErr
+        }
         return
     }
     throw 'control has no invoke, toggle, selection or expand pattern'
