@@ -10,6 +10,11 @@
 
 Every factual statement links to the code or document it comes from, so counsel can check it. Where a statement depends on a decision nobody has made yet, the draft says so in **[DECISION]** brackets.
 
+## Engineering documentation vs. legal advice & approval
+
+- All files in `docs/legal/drafts/`, `docs/legal/LICENSE_COUNSEL_PACKET.md`, `docs/legal/NOTICE_INVENTORY.md`, `docs/legal/PHI_READINESS_CHECKLIST.md`, `SECURITY.md`, and `docs/release/{CODE_SIGNING_POLICY,ZERO_COST_DISTRIBUTION}.md` are **engineering documentation**, not legal advice and not legal sign-off.
+- `LEGAL_COUNSEL_FLOW_MAPPING` remains `PENDING_WHEN_REQUIRED`, `REAL_PHI_AUTHORIZATION` remains `NOT_AUTHORIZED`, and `CLINICAL_USE_AUTHORIZATION` remains `NOT_AUTHORIZED`. Final publication/adoption of privacy, terms, intended-use, and regulatory notices requires qualified legal counsel and explicit founder review.
+
 ## Questions for counsel
 
 1. **Medical device status.** Do the intended-use statement and the current features (evidence coverage, conflicts, cited answers, local model runs) keep MedScale outside medical-device regulation in the jurisdictions the founder targets (for example SFDA in Saudi Arabia, the EU MDR, the US FDA's clinical decision support guidance)? Which features or words would change that?

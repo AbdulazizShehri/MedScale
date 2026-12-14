@@ -3001,6 +3001,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "ureq",
  "url",
+ "webkit2gtk",
  "webview2-com",
  "windows-core",
 ]

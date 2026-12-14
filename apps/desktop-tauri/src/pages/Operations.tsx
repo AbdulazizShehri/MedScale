@@ -183,7 +183,7 @@ export function Tasks() {
       {state.status === "loading" && <Skeleton />}
       {state.status === "error" && <ErrorState error={state.error} onRetry={reload} />}
       {state.status === "ready" && (state.data.tasks.length ? (
-        <table className="tb">
+        <table className="tb" aria-label="Tasks">
           <thead>
             <tr>
               <th style={{ width: "26%" }}>Task</th>

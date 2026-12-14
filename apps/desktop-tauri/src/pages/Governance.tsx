@@ -121,7 +121,7 @@ function PrivacyBody({ projectId }: { projectId: string }) {
       <Section title="Decisions" count={v.decisions.length}>
         {v.decisions.length > 0 && <div style={{ marginBottom: 12 }}><SegmentedBar title="Recorded egress posture" meta={`${v.decisions.length} decision${v.decisions.length === 1 ? "" : "s"}`} items={decisionSegments} /></div>}
         {v.decisions.length ? (
-          <table className="tb">
+          <table className="tb" aria-label="Network egress decisions">
             <thead>
               <tr>
                 <th style={{ width: "30%" }}>Artifact</th>
@@ -377,7 +377,7 @@ export function AuditTrail() {
             No audit entries matched “{q}”.
           </Empty>
         ) : (
-          <table className="tb">
+          <table className="tb" aria-label="Audit events">
             <thead>
               <tr>
                 <th style={{ width: "20%" }}>Record</th>
@@ -479,7 +479,7 @@ function SubjectExportForm({ onDone }: { onDone: () => void }) {
             ]}
           />
         </div>
-        <table className="tb">
+        <table className="tb" aria-label="FHIR export loss summary">
           <thead><tr><th style={{ width: "22%" }}>Resource</th><th style={{ width: "14%" }}>Losses</th><th>Lost or unsupported fields</th></tr></thead>
           <tbody>{result.exports.map((x, i) => <tr key={i}><td className="t-sm">{x.resource_type}</td><td className="mono t-mono-sm">{x.field_losses.length}</td><td className="t-sm i2"><span>{[...x.field_losses.map((l) => `${l.fhir_path} (${l.loss_class})`), ...x.unsupported_fields_preserved].join(", ") || "none"}</span></td></tr>)}</tbody>
         </table>
@@ -512,7 +512,7 @@ export function Exports() {
         <RowList rows={state.data.export_rows} />
         {state.data.fhir_support && <Section n="02" title="FHIR support matrix" count={`R${state.data.fhir_support.fhir_version}`}>
           <Ledger items={[{ k: "full_conformance", v: state.data.fhir_support.full_conformance_claimed ? "Claimed" : "Not claimed" }, { k: "synthetic_only", v: state.data.fhir_support.synthetic_only ? "Yes" : "No" }, { k: "resources", v: state.data.fhir_support.resources.length, mono: true }]} />
-          <table className="tb">
+          <table className="tb" aria-label="FHIR resource support">
             <thead><tr><th style={{ width: "22%" }}>Resource</th><th>Declared support</th></tr></thead>
             <tbody>{state.data.fhir_support.resources.map((r, i) => {
               const name = String(r.resource_type ?? r.resource ?? `resource ${i + 1}`);

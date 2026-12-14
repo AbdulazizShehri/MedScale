@@ -359,7 +359,7 @@ export function Models() {
           {tab === "packs" && (
             <>
               {v.models.length ? (
-                <table className="tb">
+                <table className="tb" aria-label="Installed model packs">
                   <thead>
                     <tr>
                       <th style={{ width: "34%" }}>Model</th>
@@ -755,7 +755,7 @@ function CatalogTab({
       {activeState.status === "loading" && <Skeleton />}
       {activeState.status === "error" && <ErrorState error={activeState.error} onRetry={reloadActive} />}
       {(p || rData) && (visibleRows.length > 0 ? <>
-        <table className="tb">
+        <table className="tb" aria-label="Model catalog">
           <thead>
             <tr>
               <th>Model</th>
@@ -879,7 +879,7 @@ function ProposalPayloadView({ text, payload }: { text: string; payload: Record<
       {entities?.length ? (
         <>
           <HighlightedEntityProse text={text} entities={entities} />
-          <table className="tb">
+          <table className="tb" aria-label="Extracted entities">
             <thead><tr><th style={{ width: "40%" }}>Text</th><th style={{ width: "30%" }}>Label</th><th>Span</th></tr></thead>
             <tbody>{entities.map((x, i) => <tr key={i}><td className="t-sm">{String(x.text ?? x.word ?? "")}</td><td className="t-sm i2">{String(x.label ?? x.entity_group ?? x.entity ?? "")}</td><td className="mono t-mono-sm i3">{String(x.start ?? "")}–{String(x.end ?? "")}</td></tr>)}</tbody>
           </table>
@@ -1845,7 +1845,7 @@ function TurnPayload({ payload }: { payload: string }) {
       <div className="stack" style={{ gap: 8, minWidth: 0 }}>
         {typeof note === "string" && <Status kind="proposal" weight="strong">{note}</Status>}
         <KV keyWidth={128} rows={Object.entries(meta).map(([k, x]) => [k, <span className="mono t-mono-sm wrap-any">{String(x)}</span>])} />
-        <table className="tb"><thead><tr><th style={{ width: "18%" }}>#</th><th style={{ width: "40%" }}>Token</th><th>Label</th></tr></thead>
+        <table className="tb" aria-label="Token predictions"><thead><tr><th style={{ width: "18%" }}>#</th><th style={{ width: "40%" }}>Token</th><th>Label</th></tr></thead>
           <tbody>{preds.map((x, i) => <tr key={i}><td className="mono t-mono-sm i3">{i + 1}</td><td className="mono t-mono-sm">{String(x.token ?? "—")}</td><td className="t-sm">{String(x.label ?? "—")} <span className="mono t-mono-sm i3">{x.label_index !== undefined ? `idx ${String(x.label_index)}` : ""}</span></td></tr>)}</tbody></table>
       </div>
     );

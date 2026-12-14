@@ -92,6 +92,18 @@ function structure() {
   }
   for (const el of document.querySelectorAll("a[href],button,summary")) if (visible(el) && !name(el)) say(`unnamed ${el.tagName.toLowerCase()}.${el.className}`);
   for (const img of document.querySelectorAll("img")) if (!img.hasAttribute("alt")) say(`image without alt ${img.src.slice(-40)}`);
+  for (const tbl of document.querySelectorAll("table")) {
+    if (!visible(tbl)) continue;
+    if (!tbl.querySelector("th")) say("table without th header");
+  }
+  for (const ctrl of document.querySelectorAll("input,select,textarea")) {
+    if (!visible(ctrl) || ctrl.type === "hidden") continue;
+    const hasAria = Boolean(ctrl.getAttribute("aria-label") || ctrl.getAttribute("aria-labelledby"));
+    const id = ctrl.getAttribute("id");
+    const hasFor = Boolean(id && document.querySelector(`label[for="${CSS.escape(id)}"]`));
+    const hasWrap = Boolean(ctrl.closest("label"));
+    if (!hasAria && !hasFor && !hasWrap) say(`unlabeled form control ${ctrl.tagName.toLowerCase()}#${id ?? ""}`);
+  }
   if (document.documentElement.scrollWidth > innerWidth + 1) say(`sideways scroll ${document.documentElement.scrollWidth - innerWidth}px`);
 
   const parse = (c) => {
@@ -201,8 +213,24 @@ for (const width of widths) {
     await page.goto(origin + route, { waitUntil: "domcontentloaded" });
     await page.evaluate(() => document.fonts.ready);
     const note = (text) => found.push(`${route} @${width}: ${text}`);
+    const isAr = route === "/ar/" || route.startsWith("/ar/");
+    const docMeta = await page.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir || getComputedStyle(document.documentElement).direction }));
+    if (isAr && (docMeta.lang !== "ar" || docMeta.dir !== "rtl")) note(`expected ar/rtl, got lang=${docMeta.lang} dir=${docMeta.dir}`);
+    if (!isAr && route !== "/404.html" && docMeta.lang !== "en") note(`expected en, got lang=${docMeta.lang}`);
     for (const issue of await page.evaluate(structure)) note(issue);
     for (const issue of await page.evaluate(motion)) note(`moves under reduced motion: ${issue}`);
+
+    // Text scaling (200% root font-size) reflow check on flagship EN/AR routes
+    if (width === 1024 && (route === "/" || route === "/ar/" || route === "/models/" || route === "/ar/models/" || route === "/download/" || route === "/ar/download/")) {
+      const overflow200 = await page.evaluate(() => {
+        const prev = document.documentElement.style.fontSize;
+        document.documentElement.style.fontSize = "200%";
+        const delta = document.documentElement.scrollWidth - innerWidth;
+        document.documentElement.style.fontSize = prev;
+        return delta;
+      });
+      if (overflow200 > 4) note(`200% text scaling overflow ${overflow200}px`);
+    }
 
     // Full Tab-ring sweep on flagship desktop and mobile widths
     if (width === 1440 || width === 375) {

@@ -82,7 +82,7 @@ impl WebViewPrivacyTracker {
     pub fn snapshot(&self) -> serde_json::Value {
         let status = self.get();
         let active = status.is_active();
-        let verified_by_probe = cfg!(windows)
+        let verified_by_probe = (cfg!(windows) || cfg!(target_os = "linux"))
             && matches!(
                 status,
                 InPrivateVerification::Active | InPrivateVerification::Inactive
@@ -91,7 +91,13 @@ impl WebViewPrivacyTracker {
             "configured": WEBVIEW_INPRIVATE_CONFIGURED,
             "active": active,
             "status": status.as_status_str(),
-            "backend": if cfg!(windows) { "webview2_inprivate" } else { "ephemeral_webview" },
+            "backend": if cfg!(windows) {
+                "webview2_inprivate"
+            } else if cfg!(target_os = "linux") {
+                "webkitgtk_ephemeral"
+            } else {
+                "ephemeral_webview"
+            },
             "verified_by_runtime_probe": verified_by_probe,
             "qualified": WEBVIEW_INPRIVATE_CONFIGURED && active && verified_by_probe,
         })
@@ -106,7 +112,7 @@ mod native {
     use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_13;
     use windows_core::{BOOL, Interface};
 
-    pub(super) fn probe_inprivate(webview: PlatformWebview) -> Result<bool, &'static str> {
+    pub(super) fn probe(webview: PlatformWebview) -> Result<bool, &'static str> {
         // SAFETY: Tauri invokes `with_webview` on the owning UI thread with a live
         // `ICoreWebView2Controller` handle. Querying `ICoreWebView2_13::Profile`
         // and reading `IsInPrivateModeEnabled` only reads the profile boolean.
@@ -126,6 +132,16 @@ mod native {
     }
 }
 
+#[cfg(target_os = "linux")]
+mod native {
+    use tauri::webview::PlatformWebview;
+    use webkit2gtk::WebViewExt;
+
+    pub(super) fn probe(webview: PlatformWebview) -> Result<bool, &'static str> {
+        Ok(webview.inner().is_ephemeral())
+    }
+}
+
 /// Probes the live platform WebView privacy state and records the result on `tracker`,
 /// emitting `"medscale://webview-privacy"` so mounted UI updates immediately without
 /// stale startup labels.
@@ -133,13 +149,13 @@ pub fn verify_window<R: tauri::Runtime>(
     window: &tauri::WebviewWindow<R>,
     tracker: &Arc<WebViewPrivacyTracker>,
 ) {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
         let inner = Arc::clone(tracker);
         let app = window.app_handle().clone();
         if window
             .with_webview(move |webview| {
-                let outcome = match native::probe_inprivate(webview) {
+                let outcome = match native::probe(webview) {
                     Ok(true) => InPrivateVerification::Active,
                     Ok(false) => InPrivateVerification::Inactive,
                     Err(_) => InPrivateVerification::ProbeFailed,
@@ -155,7 +171,7 @@ pub fn verify_window<R: tauri::Runtime>(
                 .emit("medscale://webview-privacy", tracker.snapshot());
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let outcome = if WEBVIEW_INPRIVATE_CONFIGURED {
             InPrivateVerification::Active
@@ -183,13 +199,14 @@ mod tests {
         tracker.record(InPrivateVerification::Active);
         assert_eq!(tracker.get(), InPrivateVerification::Active);
         assert_eq!(tracker.snapshot()["active"], serde_json::json!(true));
+        let probe_supported = cfg!(windows) || cfg!(target_os = "linux");
         assert_eq!(
             tracker.snapshot()["verified_by_runtime_probe"],
-            serde_json::json!(cfg!(windows))
+            serde_json::json!(probe_supported)
         );
         assert_eq!(
             tracker.snapshot()["qualified"],
-            serde_json::json!(WEBVIEW_INPRIVATE_CONFIGURED && cfg!(windows))
+            serde_json::json!(WEBVIEW_INPRIVATE_CONFIGURED && probe_supported)
         );
 
         tracker.record(InPrivateVerification::ProbeFailed);

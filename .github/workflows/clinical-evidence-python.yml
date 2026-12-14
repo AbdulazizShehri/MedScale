@@ -9,6 +9,7 @@ on:
       - 'crates/medscale-core/src/python_bridge.rs'
       - 'crates/medscale-cli/src/wave3_ops.rs'
       - 'crates/medscale-clinical/tests/vectors/**'
+      - 'scripts/qualification/benchmark_local_ocr.py'
       - '.github/workflows/clinical-evidence-python.yml'
   push:
     branches: [main]
@@ -19,6 +20,7 @@ on:
       - 'crates/medscale-core/src/python_bridge.rs'
       - 'crates/medscale-cli/src/wave3_ops.rs'
       - 'crates/medscale-clinical/tests/vectors/**'
+      - 'scripts/qualification/benchmark_local_ocr.py'
       - '.github/workflows/clinical-evidence-python.yml'
 
 permissions:
@@ -60,6 +62,49 @@ jobs:
       - name: Validate MedScale Agent Skills catalog
         working-directory: integrations/medscale-skills
         run: python build_catalog.py --check
+
+  local-ocr-qualification:
+    name: Local OCR optical benchmark (Ubuntu Tesseract EN/AR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5 pinned
+        with:
+          python-version: '3.12'
+      - name: Install Tesseract (EN + AR), Pango, and fonts
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            tesseract-ocr tesseract-ocr-eng tesseract-ocr-ara \
+            libpango1.0-tools fonts-dejavu-core fonts-hosny-amiri
+      - name: Install clinical-evidence with Pillow & pytest
+        working-directory: integrations/clinical-evidence-python
+        run: python -m pip install -e ".[test]" "Pillow==11.3.0"
+      - name: Run strict local OCR pytest qualification
+        working-directory: integrations/clinical-evidence-python
+        env:
+          MEDSCALE_REQUIRE_TESSERACT: '1'
+        run: python -m pytest tests/test_ocr_qualification.py -v
+      - name: Run local OCR optical benchmark & emit report
+        run: |
+          set -euo pipefail
+          if unshare -rn true 2>/dev/null; then
+            unshare -rn python scripts/qualification/benchmark_local_ocr.py --output target/ocr-qualification/ocr-benchmark-report.json
+          else
+            python scripts/qualification/benchmark_local_ocr.py --output target/ocr-qualification/ocr-benchmark-report.json
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ocr-benchmark-report
+          path: target/ocr-qualification/ocr-benchmark-report.json
+          if-no-files-found: error
+          retention-days: 30
 
   typescript-sdks-and-kits:
     name: TypeScript SDK, Web/Tauri/Electron Kits & React Native bridge
@@ -107,6 +152,8 @@ jobs:
           (cd integrations/medscale-kit-web/packages/kit-electron && npm run build && npm run typecheck && npm run test:node)
           (cd integrations/medscale-kit-web/packages/kit-tauri && npm run test)
           "$TSC" -p integrations/medscale-cross-platform/react-native/tsconfig.json --noEmit
+          tsx --test integrations/medscale-cross-platform/react-native/tests/bridge.test.ts
+          python scripts/e2e/test_linux_webview_scan.py -v
       - name: Run Tauri sidecar host Rust unit & qualification suite
         run: cargo test --manifest-path integrations/medscale-kit-web/packages/kit-tauri/src-tauri/Cargo.toml
 

@@ -766,7 +766,7 @@ export function Insights() {
       ]} />
       <Section title="Subjects" count={v.cohorts.length}>
         {v.cohorts.length ? (
-          <table className="tb">
+          <table className="tb" aria-label="Registry subjects">
             <thead><tr><th style={{ width: "22%" }}>Subject</th><th style={{ width: "16%" }}>Condition</th><th style={{ width: "38%" }}>Evidence</th><th>Review</th></tr></thead>
             <tbody>
               {v.cohorts.map((c) => (

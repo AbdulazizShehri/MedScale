@@ -414,7 +414,7 @@ function AnalyticsBody({ projectId }: { projectId: string }) {
           </div>
         )}
         {receipts.state.status === "ready" && (receipts.state.data.length ? (
-          <table className="tb">
+          <table className="tb" aria-label="Query receipts">
             <thead><tr><th style={{ width: "32%" }}>Receipt</th><th style={{ width: "18%" }}>Outcome</th><th>Detail</th></tr></thead>
             <tbody>
               {receipts.state.data.map((r) => (
@@ -628,7 +628,7 @@ function KnowledgeBody({ projectId }: { projectId: string }) {
                 {(canvas.superseded_evidence.length > 0 || canvas.missing_evidence.length > 0) && <Notice kind="blocked" title="Out of date:">{[...canvas.superseded_evidence.map((k) => `${k} superseded`), ...canvas.missing_evidence.map((k) => `${k} missing`)].join("; ")}.</Notice>}
               </div>
               {canvas.evidence_coverage.length > 0 && (
-                <table className="tb" style={{ marginTop: 10 }}>
+                <table className="tb" aria-label="Canvas evidence coverage" style={{ marginTop: 10 }}>
                   <thead><tr><th style={{ width: "20%" }}>Note</th><th style={{ width: "35%" }}>Evidence kind</th><th style={{ width: "25%" }}>Coverage</th><th>Sources</th></tr></thead>
                   <tbody>
                     {canvas.evidence_coverage.map((c) => (
@@ -779,7 +779,7 @@ function BrowseBody({ projectId }: { projectId: string }) {
           </div>
         )}
         {v.sessions.length ? (
-          <table className="tb">
+          <table className="tb" aria-label="Browser sessions">
             <thead><tr><th style={{ width: "46%" }}>URL</th><th style={{ width: "18%" }}>State</th><th>Reason</th></tr></thead>
             <tbody>
               {v.sessions.map((s) => (

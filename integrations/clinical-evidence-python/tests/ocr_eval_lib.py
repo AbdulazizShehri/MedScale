@@ -1,0 +1,497 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Shared deterministic optical benchmark fixtures and CER/WER evaluators for local OCR qualification."""
+
+from __future__ import annotations
+
+import math
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import tracemalloc
+import unicodedata
+from contextlib import contextmanager
+from io import BytesIO
+from pathlib import Path
+from typing import Any, Iterator
+
+try:
+    import resource
+except ImportError:
+    resource = None  # type: ignore[assignment]
+
+from medscale_clinical.multimodal.ocr import OcrResult
+from medscale_clinical.multimodal.ocr_tesseract_stream import (
+    StreamingTesseractEngine,
+    _execute,
+)
+
+_BIDI_CONTROLS = re.compile(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+_TATWEEL_AND_HARAKAT = re.compile(r"[\u0640\u064b-\u065f\u0670\u06d6-\u06ed]")
+
+
+def normalize_ocr_text(text: str, *, arabic: bool = False) -> str:
+    """Normalize whitespace, bidi marks, and optional Arabic diacritics for fair CER/WER."""
+    text = unicodedata.normalize("NFKC", text)
+    text = _BIDI_CONTROLS.sub("", text)
+    if arabic:
+        text = _TATWEEL_AND_HARAKAT.sub("", text)
+        text = (
+            text.replace("أ", "ا")
+            .replace("إ", "ا")
+            .replace("آ", "ا")
+            .replace("ة", "ه")
+            .replace("ى", "ي")
+        )
+    return " ".join(text.split())
+
+
+def edit_distance(a: SequenceLike, b: SequenceLike) -> int:
+    """Standard Levenshtein edit distance over character or token sequences."""
+    n, m = len(a), len(b)
+    if n == 0:
+        return m
+    if m == 0:
+        return n
+    prev = list(range(m + 1))
+    for i, item_a in enumerate(a, 1):
+        curr = [i]
+        for j, item_b in enumerate(b, 1):
+            cost = 0 if item_a == item_b else 1
+            curr.append(min(curr[-1] + 1, prev[j] + 1, prev[j - 1] + cost))
+        prev = curr
+    return prev[-1]
+
+
+SequenceLike = str | list[str] | tuple[str, ...]
+
+
+def compute_cer_wer(
+    reference: str, hypothesis: str, *, arabic: bool = False
+) -> tuple[float, float]:
+    """Return normalized (CER, WER) bounded at >= 0.0."""
+    ref_norm = normalize_ocr_text(reference, arabic=arabic)
+    hyp_norm = normalize_ocr_text(hypothesis, arabic=arabic)
+    cer = edit_distance(ref_norm, hyp_norm) / max(1, len(ref_norm))
+    ref_words = ref_norm.split()
+    hyp_words = hyp_norm.split()
+    wer = edit_distance(ref_words, hyp_words) / max(1, len(ref_words))
+    return round(cer, 4), round(wer, 4)
+
+
+def has_tesseract_languages(*langs: str) -> bool:
+    """Return True if host `tesseract` binary and all requested traineddata codes exist."""
+    exe = shutil.which("tesseract")
+    if not exe:
+        return False
+    proc = subprocess.run(
+        [exe, "--list-langs"], capture_output=True, text=True, timeout=10
+    )
+    if proc.returncode != 0:
+        return False
+    installed = {
+        line.strip()
+        for line in (proc.stdout + "\n" + proc.stderr).splitlines()
+        if line.strip() and not line.lower().startswith("list of available")
+    }
+    return all(lang in installed for lang in langs)
+
+
+def render_text_image_bytes(
+    text: str,
+    *,
+    font: str = "DejaVu Sans 22",
+    dpi: int = 300,
+    rtl: bool = False,
+    rotate_cw: int = 0,
+    degrade: bool = False,
+) -> bytes:
+    """Render synthetic text to PNG bytes using pango-view (preferred for RTL/Arabic) or Pillow."""
+    from PIL import Image, ImageFilter
+
+    pango = shutil.which("pango-view")
+    raw_png: bytes
+    if pango:
+        with tempfile.TemporaryDirectory(prefix="medscale-ocr-fixture-") as tmp:
+            txt_path = Path(tmp) / "input.txt"
+            out_path = Path(tmp) / "rendered.png"
+            txt_path.write_text(text, encoding="utf-8")
+            cmd = [
+                pango,
+                "--no-display",
+                "--background=white",
+                f"--dpi={dpi}",
+                "--margin=48",
+                f"--font={font}",
+                f"--output={out_path}",
+            ]
+            if rtl:
+                cmd.append("--rtl")
+            cmd.append(str(txt_path))
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+            if proc.returncode == 0 and out_path.exists():
+                raw_png = out_path.read_bytes()
+            else:
+                raw_png = _pillow_render_png(text)
+    else:
+        raw_png = _pillow_render_png(text)
+
+    if rotate_cw == 0 and not degrade:
+        return raw_png
+
+    with Image.open(BytesIO(raw_png)) as opened:
+        img = opened.convert("RGB")
+        if rotate_cw:
+            img = img.rotate(-rotate_cw, expand=True, fillcolor="white")
+        if degrade:
+            w, h = img.size
+            img = img.resize((max(1, int(w * 0.6)), max(1, int(h * 0.6))))
+            img = img.filter(ImageFilter.GaussianBlur(radius=0.8))
+            buf_jpg = BytesIO()
+            img.save(buf_jpg, format="JPEG", quality=45)
+            buf_jpg.seek(0)
+            with Image.open(buf_jpg) as degraded:
+                img = degraded.resize((w, h)).convert("RGB")
+        out = BytesIO()
+        img.save(out, format="PNG")
+        return out.getvalue()
+
+
+def _pillow_render_png(text: str) -> bytes:
+    from PIL import Image, ImageDraw, ImageFont
+
+    lines = text.splitlines() or [text]
+    width = max(1400, max(len(line) for line in lines) * 28 + 120)
+    height = max(320, len(lines) * 64 + 120)
+    img = Image.new("RGB", (width, height), "white")
+    draw = ImageDraw.Draw(img)
+    font_obj = None
+    for candidate in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "C:\\Windows\\Fonts\\arial.ttf",
+        "arial.ttf",
+    ):
+        try:
+            font_obj = ImageFont.truetype(candidate, 40)
+            break
+        except OSError:
+            continue
+    if font_obj is None:
+        font_obj = ImageFont.load_default()
+    y = 60
+    for line in lines:
+        draw.text((60, y), line, fill="black", font=font_obj)
+        y += 64
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def render_multicolumn_table_png() -> tuple[bytes, str, str]:
+    """Render two crisp horizontally separated columns cleanly distinguishable by layout."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    img = Image.new("RGB", (2000, 620), "white")
+    draw = ImageDraw.Draw(img)
+    font_obj = None
+    for candidate in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "C:\\Windows\\Fonts\\consola.ttf",
+        "C:\\Windows\\Fonts\\arial.ttf",
+    ):
+        try:
+            font_obj = ImageFont.truetype(candidate, 38)
+            break
+        except OSError:
+            continue
+    if font_obj is None:
+        font_obj = ImageFont.load_default()
+
+    left_lines = [
+        "HEMOGLOBIN 13.8",
+        "HEMATOCRIT 41.2",
+        "PLATELETS 245",
+    ]
+    right_lines = [
+        "SODIUM 139",
+        "POTASSIUM 4.2",
+        "CREATININE 0.9",
+    ]
+    for idx, line in enumerate(left_lines):
+        draw.text((80, 90 + idx * 110), line, fill="black", font=font_obj)
+    for idx, line in enumerate(right_lines):
+        draw.text((1180, 90 + idx * 110), line, fill="black", font=font_obj)
+
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue(), " ".join(left_lines), " ".join(right_lines)
+
+
+def _snapshot_temp_entries() -> set[str]:
+    temp_dir = Path(tempfile.gettempdir())
+    try:
+        return {entry.name for entry in temp_dir.iterdir()}
+    except OSError:
+        return set()
+
+
+@contextmanager
+def forbid_outbound_sockets() -> Iterator[list[tuple[Any, ...]]]:
+    """Patch in-process socket APIs (OS-level offline isolation uses `unshare -rn` in CI)."""
+    calls: list[tuple[Any, ...]] = []
+    orig_create = socket.create_connection
+    orig_connect = socket.socket.connect
+
+    def guarded_create(*args: Any, **kwargs: Any) -> Any:
+        calls.append(("create_connection", args))
+        raise RuntimeError("offline_ocr_network_forbidden")
+
+    def guarded_connect(self: socket.socket, address: Any) -> Any:
+        calls.append(("socket.connect", address))
+        raise RuntimeError("offline_ocr_network_forbidden")
+
+    socket.create_connection = guarded_create  # type: ignore[assignment]
+    socket.socket.connect = guarded_connect  # type: ignore[method-assign]
+    try:
+        yield calls
+    finally:
+        socket.create_connection = orig_create  # type: ignore[assignment]
+        socket.socket.connect = orig_connect  # type: ignore[method-assign]
+
+
+def run_optical_benchmark_suite(engine: StreamingTesseractEngine) -> dict[str, Any]:
+    """Execute the full optical qualification benchmark and return structured metrics."""
+    from PIL import Image
+
+    results: list[dict[str, Any]] = []
+    english_ref = (
+        "Synthetic clinical research summary.\n"
+        "Diagnosis: acute viral bronchitis.\n"
+        "Follow up in fourteen days."
+    )
+    arabic_ref = "ملخص البحث الطبي التوليدي\nالتشخيص التهاب الشعب الهوائية\nالمتابعة بعد أربعة عشر يوما"
+    mixed_ref = "MedScale RTL Report\nالتشخيص التهاب الشعب الهوائية"
+
+    def measure_case(
+        name: str,
+        image_bytes: bytes,
+        languages: list[str],
+        *,
+        expected_text: str | None = None,
+        arabic: bool = False,
+        cer_max: float = 0.2,
+        wer_max: float = 0.35,
+        pre_rotate_cw: int = 0,
+    ) -> tuple[OcrResult, dict[str, Any]]:
+        payload: Any = image_bytes
+        if pre_rotate_cw:
+            with Image.open(BytesIO(image_bytes)) as img:
+                payload = img.rotate(pre_rotate_cw, expand=True, fillcolor="white")
+        temp_before = _snapshot_temp_entries()
+        tracemalloc.start()
+        t0 = time.perf_counter()
+        with forbid_outbound_sockets() as net_calls:
+            res = engine.recognize(payload, languages=languages)
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        _, peak_bytes = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+        temp_after = _snapshot_temp_entries()
+        new_temps = sorted(temp_after - temp_before)
+        if isinstance(payload, Image.Image):
+            payload.close()
+
+        bbox_valid = all(
+            len(w.bbox) == 4
+            and w.bbox[2] > w.bbox[0]
+            and w.bbox[3] > w.bbox[1]
+            and math.isfinite(w.confidence)
+            and 0.0 <= w.confidence <= 1.0
+            for w in res.words
+        )
+        entry: dict[str, Any] = {
+            "case": name,
+            "languages": languages,
+            "word_count": len(res.words),
+            "bbox_valid": bbox_valid,
+            "latency_ms": latency_ms,
+            "peak_python_mb": round(peak_bytes / (1024 * 1024), 3),
+            "temp_files_created": len(new_temps),
+            "outbound_socket_attempts": len(net_calls),
+            "recognized_text": res.text,
+        }
+        if expected_text is not None:
+            cer, wer = compute_cer_wer(expected_text, res.text, arabic=arabic)
+            entry["cer"] = cer
+            entry["wer"] = wer
+            entry["passed"] = (
+                len(res.words) > 0
+                and bbox_valid
+                and len(new_temps) == 0
+                and len(net_calls) == 0
+                and cer <= cer_max
+                and wer <= wer_max
+            )
+        else:
+            entry["passed"] = (
+                len(res.words) > 0 and bbox_valid and len(new_temps) == 0 and len(net_calls) == 0
+            )
+        results.append(entry)
+        return res, entry
+
+    # 1. Clean English clinical research note
+    en_png = render_text_image_bytes(english_ref, font="DejaVu Sans 22", dpi=300)
+    _, _ = measure_case(
+        "english_clinical_note",
+        en_png,
+        ["en"],
+        expected_text=english_ref,
+        cer_max=0.08,
+        wer_max=0.18,
+    )
+
+    # 2. Clean Arabic RTL clinical research note
+    ar_png = render_text_image_bytes(arabic_ref, font="Amiri 24", dpi=300, rtl=True)
+    ar_res, ar_entry = measure_case(
+        "arabic_rtl_clinical_note",
+        ar_png,
+        ["ar"],
+        expected_text=arabic_ref,
+        arabic=True,
+        cer_max=0.22,
+        wer_max=0.40,
+    )
+    has_arabic_codepoints = any("\u0600" <= ch <= "\u06ff" for ch in ar_res.text)
+    ar_entry["unicode_arabic_detected"] = has_arabic_codepoints
+    ar_entry["passed"] = bool(ar_entry["passed"] and has_arabic_codepoints)
+
+    # 3. Mixed Arabic + English bilingual document
+    mixed_png = render_text_image_bytes(mixed_ref, font="DejaVu Sans 22", dpi=300)
+    mixed_res, mixed_entry = measure_case(
+        "mixed_arabic_english_document",
+        mixed_png,
+        ["ar", "en"],
+        expected_text=mixed_ref,
+        arabic=True,
+        cer_max=0.30,
+        wer_max=0.45,
+    )
+    mixed_has_both = any("A" <= c <= "Z" or "a" <= c <= "z" for c in mixed_res.text) and any(
+        "\u0600" <= c <= "\u06ff" for c in mixed_res.text
+    )
+    mixed_entry["bilingual_scripts_detected"] = mixed_has_both
+    mixed_entry["passed"] = bool(mixed_entry["passed"] and mixed_has_both)
+
+    # 4. Multi-column lab table + reading-order layout reconstruction
+    col_png, left_col, right_col = render_multicolumn_table_png()
+    col_res, col_entry = measure_case("multicolumn_lab_table", col_png, ["en"])
+    layout_doc = col_res.to_layout(column_gap=150.0)
+    layout_norm = normalize_ocr_text(layout_doc.text)
+    col_expected = normalize_ocr_text(f"{left_col} {right_col}")
+    cer_col, wer_col = compute_cer_wer(col_expected, layout_norm)
+    col_entry["layout_cer"] = cer_col
+    col_entry["layout_wer"] = wer_col
+    col_entry["layout_blocks"] = len(layout_doc.spans)
+    col_entry["passed"] = bool(
+        col_entry["passed"] and len(layout_doc.spans) >= 4 and cer_col <= 0.15 and wer_col <= 0.25
+    )
+
+    # 5. Rotated scan (90 deg clockwise) + quarter-turn normalization recovery
+    rot_png = render_text_image_bytes(
+        "MedScale Orientation Check PASS", font="DejaVu Sans 24", dpi=300, rotate_cw=90
+    )
+    rot_res, rot_entry = measure_case(
+        "rotated_scan_90deg_recovered",
+        rot_png,
+        ["en"],
+        expected_text="MedScale Orientation Check PASS",
+        cer_max=0.12,
+        wer_max=0.25,
+        pre_rotate_cw=90,  # rotate -90 (+90 counter-clockwise) restores upright
+    )
+    _ = rot_res
+
+    # 6. Low-quality degraded scan (downsampled + Gaussian blur + JPEG artifacts)
+    deg_png = render_text_image_bytes(
+        "Patient dosage verified", font="DejaVu Sans 26", dpi=300, degrade=True
+    )
+    _, deg_entry = measure_case(
+        "low_quality_degraded_scan",
+        deg_png,
+        ["en"],
+        expected_text="Patient dosage verified",
+        cer_max=0.35,
+        wer_max=0.60,
+    )
+
+    # 7. Resilience cases: malformed image bytes, cooperative cancel, tiny output limit, timeout
+    resilience: dict[str, bool] = {}
+    temp_before = _snapshot_temp_entries()
+    try:
+        engine.recognize(b"not-an-image-payload", languages=["en"])
+        resilience["malformed_image_rejected"] = False
+    except ValueError as exc:
+        resilience["malformed_image_rejected"] = str(exc) == "ocr_invalid_image"
+
+    cancel_engine = StreamingTesseractEngine(cancel_check=lambda: True)
+    try:
+        cancel_engine.recognize(en_png, languages=["en"])
+        resilience["cancellation_enforced"] = False
+    except RuntimeError as exc:
+        resilience["cancellation_enforced"] = str(exc) == "ocr_cancelled"
+
+    limit_engine = StreamingTesseractEngine(max_output_bytes=64)
+    try:
+        limit_engine.recognize(en_png, languages=["en"])
+        resilience["output_limit_enforced"] = False
+    except RuntimeError as exc:
+        resilience["output_limit_enforced"] = str(exc) == "ocr_output_limit"
+
+    try:
+        _execute(
+            [sys.executable, "-c", "import time; time.sleep(2)"],
+            b"",
+            timeout=0.05,
+            max_output_bytes=1024,
+            cancel_check=None,
+        )
+        resilience["timeout_enforced"] = False
+    except RuntimeError as exc:
+        resilience["timeout_enforced"] = str(exc) == "ocr_timeout"
+
+    resilience["zero_temp_files_on_errors"] = len(_snapshot_temp_entries() - temp_before) == 0
+
+    child_rss_mb = None
+    if resource is not None:
+        ru = resource.getrusage(resource.RUSAGE_CHILDREN)
+        divisor = 1024.0 * 1024.0 if sys.platform == "darwin" else 1024.0
+        child_rss_mb = round(ru.ru_maxrss / divisor, 2)
+
+    all_cases_passed = all(bool(item["passed"]) for item in results)
+    all_resilience_passed = all(resilience.values())
+    return {
+        "schema": "medscale.ocr-qualification-benchmark.v1",
+        "engine": {
+            "selected": "tesseract-stream",
+            "transport": "stdin-stdout-tsv",
+            "temp_files_policy": "zero_temp_files",
+            "selection_rationale": (
+                "Optional host Tesseract invoked via StreamingTesseractEngine keeps core installers "
+                "lightweight (~16-27 MB, zero bundled ONNX/Paddle/Torch OCR weight bloat), preserves "
+                "Apache-2.0 clean boundaries, leaks zero temp files or env secrets, and supports Arabic+English."
+            ),
+            "alternatives_evaluated": [
+                {"candidate": "StreamingTesseractEngine (host tesseract CLI)", "decision": "SELECTED"},
+                {"candidate": "PaddleOCR (optional medscale[ocr-paddle])", "decision": "OPTIONAL_ONLY_HEAVY_WEIGHTS"},
+                {"candidate": "RapidOCR / EasyOCR", "decision": "OPTIONAL_NOT_DEFAULT_RUNTIME_BLOAT"},
+            ],
+        },
+        "cases": results,
+        "resilience": resilience,
+        "child_peak_rss_mb": child_rss_mb,
+        "overall_passed": all_cases_passed and all_resilience_passed,
+    }

@@ -342,7 +342,7 @@ export function PatientDetail({ subject }: { subject: string }) {
       {tab === "Labs" && (
         <Section title="Labs and vitals" count={d.labs.length}>
           {d.labs.length ? (
-            <table className="tb">
+            <table className="tb" aria-label="Labs and vitals">
               <thead><tr><th style={{ width: "32%" }}>Observation</th><th style={{ width: "22%" }}>Value</th><th style={{ width: "20%" }}>Status</th><th>Source</th></tr></thead>
               <tbody>
                 {d.labs.map((l, i) => (
@@ -362,7 +362,7 @@ export function PatientDetail({ subject }: { subject: string }) {
       )}
       {tab === "Coverage" && (
         <Section title="Coverage areas" count={`${slots.length} areas`}>
-          <table className="tb">
+          <table className="tb" aria-label="Coverage areas">
             <thead><tr><th style={{ width: "30%" }}>Area</th><th style={{ width: "22%" }}>Status</th><th>Values &amp; notes</th></tr></thead>
             <tbody>
               {slots.map((s) => (
@@ -378,7 +378,7 @@ export function PatientDetail({ subject }: { subject: string }) {
       )}
       {tab === "Sources" && (
         <Section title="Sources" count={d.sources.length}>
-          <table className="tb">
+          <table className="tb" aria-label="Subject sources">
             <thead><tr><th style={{ width: "34%" }}>Source</th><th style={{ width: "18%" }}>Resource</th><th style={{ width: "18%" }}>Claim kind</th><th>Origin</th></tr></thead>
             <tbody>
               {d.sources.map((s, i) => (
@@ -516,7 +516,7 @@ function TimelineChart({ rows }: { rows: Detail["timeline"] }) {
 
 function BriefTable({ groups }: { groups: Array<[string, Field[]]> }) {
   return (
-    <table className="tb">
+    <table className="tb" aria-label="Clinical brief">
       <thead><tr><th style={{ width: "28%" }}>Field</th><th style={{ width: "32%" }}>Value</th><th style={{ width: "18%" }}>Status</th><th>Evidence</th></tr></thead>
       <tbody>
         {groups.map(([group, fields]) => [
