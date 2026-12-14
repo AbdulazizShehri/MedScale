@@ -137,7 +137,7 @@ fn is_valid_iso_time_suffix(suffix: &str) -> bool {
         return true;
     }
     let b = suffix.as_bytes();
-    if !matches!(b[0], b'T' | b't') {
+    if !matches!(b[0], b'T' | b't' | b' ') {
         return false;
     }
     // At least `THH:MM`
@@ -409,8 +409,10 @@ fn deidentify_fhir_meta(
                 let clean = scrubber(s);
                 if clean != *s {
                     *modified_paths += 1;
+                    out.insert(k.clone(), Value::String("urn:medscale:redacted".to_owned()));
+                } else {
+                    out.insert(k.clone(), Value::String(clean));
                 }
-                out.insert(k.clone(), Value::String(clean));
             }
             ("lastUpdated", Value::String(s)) => {
                 let next = if date_shift_days != 0 {
@@ -1933,7 +1935,14 @@ pub fn project_dhis2_payload(
                 if let Some(dt) = obj.get_mut("eventDate")
                     && let Some(raw) = dt.as_str()
                 {
-                    *dt = Value::String(shift_iso_date(raw, date_shift_days));
+                    let shifted = shift_iso_date(raw, date_shift_days);
+                    if date_shift_days != 0 && shifted == raw {
+                        return Err(InteropError::new(
+                            InteropErrorKind::InvalidInput,
+                            "DHIS2 eventDate must be a valid ISO date or dateTime when date shifting is enabled",
+                        ));
+                    }
+                    *dt = Value::String(shifted);
                 }
                 values_retained += 1;
             }

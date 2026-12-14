@@ -458,7 +458,7 @@ fn fhir_deid_enforces_age90_cap_temporal_fields_and_bulk_salt_consistency() {
     assert_eq!(rep_meta.resource["deceasedDateTime"], "2024-03-15");
     assert_eq!(rep_meta.resource["meta"]["versionId"], "3");
     assert_eq!(rep_meta.resource["meta"]["lastUpdated"], "2024-03-15");
-    assert_eq!(rep_meta.resource["meta"]["source"], "mailto:[EMAIL]");
+    assert_eq!(rep_meta.resource["meta"]["source"], "urn:medscale:redacted");
     assert_eq!(
         rep_meta.resource["meta"]["extension"][0]["valueString"],
         "[REDACTED] [REDACTED]"
@@ -496,4 +496,34 @@ fn fhir_deid_enforces_age90_cap_temporal_fields_and_bulk_salt_consistency() {
         .as_str()
         .unwrap();
     assert!(!display.contains("Jane Example"), "{display}");
+
+    // DHIS2 space-separated timestamps (`YYYY-MM-DD HH:MM:SS`) shift cleanly while unvalidated
+    // malformed eventDate strings fail closed when date shifting is enabled.
+    let dhis_ok = project_dhis2_payload(
+        &json!({
+            "events": [{
+                "trackedEntityInstance": "tei-1",
+                "eventDate": "2024-03-10 14:30:00"
+            }]
+        }),
+        5,
+        &synth_scrub,
+    )
+    .expect("dhis2 space timestamp");
+    assert_eq!(
+        dhis_ok.payload["events"][0]["eventDate"],
+        "2024-03-15 14:30:00"
+    );
+    let dhis_err = project_dhis2_payload(
+        &json!({
+            "events": [{
+                "trackedEntityInstance": "tei-1",
+                "eventDate": "2024-03-10 jane@example.org"
+            }]
+        }),
+        5,
+        &synth_scrub,
+    )
+    .expect_err("malformed eventDate must fail closed");
+    assert_eq!(dhis_err.kind, InteropErrorKind::InvalidInput);
 }
