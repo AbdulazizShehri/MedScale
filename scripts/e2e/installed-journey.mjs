@@ -343,6 +343,7 @@ async function main() {
   // vault; the real import is the encrypted-vault-fhir-import step.
   await step("sample-import-needs-encrypted-vault", async () => {
     await nav("Documents");
+    await waitForText("Sources by FHIR resource type", 30000);
     await click(button("Import synthetic FHIR"));
     await waitForText("Imports go into an encrypted vault", 30000);
     await find(button("Lock and go to the vault"));
@@ -463,6 +464,7 @@ async function main() {
       const bundled = JSON.parse(fs.readFileSync(path.resolve("fixtures/synthetic/fhir/r4/presentation/patient-golden.json"), "utf8"));
       fs.writeFileSync(file, JSON.stringify({ ...bundled, id: "installed-sealed-patient" }));
       await nav("Documents");
+      await waitForText("Source files in this workspace", 30000);
       await click(button("Import synthetic FHIR"));
       await type("ip", file);
       await click(button("Ingest through Core"));
