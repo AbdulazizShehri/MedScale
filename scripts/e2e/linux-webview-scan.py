@@ -22,6 +22,11 @@ CATEGORIES = {
     "crash_artifacts": re.compile(r"(\.dmp|core\.|crashpad|minidump|backtrace)", re.IGNORECASE),
 }
 
+# tauri-runtime-wry initializes a default WryWebContext before wry switches to WebContext::new_ephemeral(),
+# which writes a single <=64-byte WebKitCache/Version <N>/salt hash-salt file containing no session data.
+WEBKIT_INIT_SALT_RE = re.compile(r"(^|[/\\])webkitcache[/\\]version\s+\d+[/\\]salt$", re.IGNORECASE)
+WEBKIT_INIT_SALT_MAX_BYTES = 64
+
 CANARY_PATTERNS = (
     b"synthetic-subject-",
     b"medscale.synthetic.canary",
@@ -37,6 +42,8 @@ def scan_linux_roots(
     """Read-only aggregate scan reporting only counts (no paths or contents leaked)."""
     counts = {name: 0 for name in CATEGORIES}
     canary_hits = 0
+    webkit_init_salt = 0
+    matched_category_samples: list[dict[str, Any]] = []
     files_examined = 0
     bytes_examined = 0
     total_bytes = 0
@@ -48,6 +55,7 @@ def scan_linux_roots(
         if not root.exists() or root.is_symlink() or not root.is_dir():
             continue
         roots_present += 1
+
         def _on_walk_error(_err: OSError) -> None:
             nonlocal unreadable_files
             unreadable_files += 1
@@ -59,12 +67,10 @@ def scan_linux_roots(
                 if fpath.is_symlink() or not fpath.is_file():
                     continue
                 rel = str(fpath.relative_to(root))
-                for cat, pat in CATEGORIES.items():
-                    if pat.search(rel):
-                        counts[cat] += 1
                 files_examined += 1
-                if any(pat.decode("ascii") in fname.lower() for pat in CANARY_PATTERNS):
-                    canary_hits += 1
+                file_canary_hits = 1 if any(pat.decode("ascii") in fname.lower() for pat in CANARY_PATTERNS) else 0
+                size = 0
+                unreadable = False
                 try:
                     size = fpath.stat().st_size
                     total_bytes += size
@@ -75,9 +81,31 @@ def scan_linux_roots(
                         chunk = fh.read(read_len).lower()
                     bytes_examined += len(chunk)
                     if any(pat in chunk for pat in CANARY_PATTERNS):
-                        canary_hits += 1
+                        file_canary_hits += 1
                 except OSError:
+                    unreadable = True
                     unreadable_files += 1
+
+                canary_hits += file_canary_hits
+                if (
+                    WEBKIT_INIT_SALT_RE.search(rel)
+                    and not unreadable
+                    and size <= WEBKIT_INIT_SALT_MAX_BYTES
+                    and file_canary_hits == 0
+                ):
+                    webkit_init_salt += 1
+                    continue
+
+                for cat, pat in CATEGORIES.items():
+                    if pat.search(rel):
+                        counts[cat] += 1
+                        if len(matched_category_samples) < 10:
+                            matched_category_samples.append(
+                                {
+                                    "category": cat,
+                                    "bytes": size,
+                                }
+                            )
 
     return {
         "schema": "medscale.linux-webview-scan.v1",
@@ -87,8 +115,10 @@ def scan_linux_roots(
         "total_bytes": total_bytes,
         "truncated_files": truncated_files,
         "unreadable_files": unreadable_files,
+        "webkit_init_salt": webkit_init_salt,
         "categories": counts,
         "canary_hits": canary_hits,
+        "matched_category_samples": matched_category_samples,
     }
 
 

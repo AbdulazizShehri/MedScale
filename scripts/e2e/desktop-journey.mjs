@@ -414,6 +414,35 @@ try {
       throw new Error("WebView profile baseline requires disposable Windows GitHub Actions");
     }
     await quit();
+    const waitDeadline = Date.now() + 15000;
+    let confirmedExit = false;
+    while (Date.now() < waitDeadline) {
+      let running = false;
+      for (const procName of ["msedgewebview2.exe", path.basename(app)]) {
+        let out;
+        try {
+          out = execFileSync("tasklist", ["/NH", "/FI", `IMAGENAME eq ${procName}`], {
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "pipe"],
+          });
+        } catch (err) {
+          throw new Error(`Failed to inspect ${procName} before Windows baseline scan: ${err.message}`);
+        }
+        const lower = out.toLowerCase();
+        if (lower.includes(procName.toLowerCase()) && !lower.includes("no tasks are running")) {
+          running = true;
+        }
+      }
+      if (!running) {
+        confirmedExit = true;
+        break;
+      }
+      await sleep(500);
+    }
+    if (!confirmedExit) {
+      throw new Error("Timed out waiting for WebView2 or desktop process exit before Windows baseline scan");
+    }
+    await sleep(500);
     // A transient file-sharing race immediately after WebView2 exit may
     // leave one unreadable entry. Retry only that case, with full coverage
     // required on a fresh scan. No file or category is silently excluded.
