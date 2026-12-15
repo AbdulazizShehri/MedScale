@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 from io import BytesIO
 from pathlib import Path
@@ -33,7 +32,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ocr_eval_lib import (
     compute_cer_wer,
     has_tesseract_languages,
-    render_text_image_bytes,
     run_optical_benchmark_suite,
 )
 
@@ -235,40 +233,6 @@ def test_real_optical_tesseract_benchmark_end_to_end() -> None:
         pytest.skip("Host tesseract+eng+ara+Pillow not installed in this environment")
 
     report = run_optical_benchmark_suite(StreamingTesseractEngine(timeout_seconds=30))
-    if not report["overall_passed"]:
-        arabic_ref = "ملخص البحث الطبي التوليدي\nالتشخيص التهاب الشعب الهوائية\nالمتابعة بعد أربعة عشر يوما"
-        ar_png_rtl = render_text_image_bytes(arabic_ref, font="DejaVu Sans 24", dpi=300, rtl=True)
-        ar_png_auto = render_text_image_bytes(arabic_ref, font="DejaVu Sans 24", dpi=300, rtl=False)
-        ver = subprocess.run(["tesseract", "--version"], capture_output=True, text=True, timeout=10)
-        ver_lines = " | ".join((ver.stdout + "\n" + ver.stderr).splitlines()[:2])
-        with Image.open(BytesIO(ar_png_rtl)) as im:
-            gray = im.convert("L")
-            w, h = gray.size
-            t_b = max(1, h // 3)
-            thirds = [
-                sum(1 for y in range(r0, r1) for x in range(w) if gray.getpixel((x, y)) < 200)
-                for r0, r1 in ((0, t_b), (t_b, 2 * t_b), (2 * t_b, h))
-            ]
-            img_meta = f"size=({w},{h}) info={dict(im.info)} dark_thirds={thirds}"
-
-        def _probe(args: list[str], png_bytes: bytes) -> str:
-            p = subprocess.run(["tesseract", "stdin", "stdout", *args, "tsv"], input=png_bytes, capture_output=True, timeout=20)
-            rows = [
-                ln.split("\t") for ln in p.stdout.decode("utf-8", errors="replace").splitlines()[1:]
-                if ln.startswith("5\t") and len(ln.split("\t")) >= 12 and ln.split("\t")[11].strip()
-            ]
-            words = " ".join(r[11].strip() for r in rows)
-            err = p.stderr.decode("utf-8", errors="replace").strip().replace("\n", " | ")
-            return f"rc={p.returncode} words={words!r} rows={rows} stderr={err!r}"
-
-        diag = (
-            f"TESS_VER={ver_lines} | IMG={img_meta} | "
-            f"DEFAULT_RTL=[{_probe(['-l', 'ara', '-c', 'tessedit_write_images=0'], ar_png_rtl)}] | "
-            f"PSM6_RTL=[{_probe(['-l', 'ara', '--psm', '6', '-c', 'tessedit_write_images=0'], ar_png_rtl)}] | "
-            f"DEFAULT_AUTO=[{_probe(['-l', 'ara', '-c', 'tessedit_write_images=0'], ar_png_auto)}] | "
-            f"ARA_ENG_RTL=[{_probe(['-l', 'ara+eng', '-c', 'tessedit_write_images=0'], ar_png_rtl)}]"
-        )
-        pytest.fail(f"Optical benchmark failures: {report}\nDIAGNOSTIC: {diag}")
     assert report["overall_passed"] is True, f"Optical benchmark failures: {report}"
     for case in report["cases"]:
         assert case["temp_files_created"] == 0, f"{case['case']} leaked temp files"

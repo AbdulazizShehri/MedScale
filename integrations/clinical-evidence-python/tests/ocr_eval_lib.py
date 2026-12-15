@@ -152,24 +152,36 @@ def render_text_image_bytes(
 
     dir_kwargs: dict[str, Any] = {"direction": "rtl" if rtl else "ltr"} if has_raqm else {}
     scratch = ImageDraw.Draw(Image.new("RGB", (1, 1), "white"))
-    measured_widths: list[tuple[int, int]] = []
+    measured: list[tuple[int, int, int, int]] = []
     for line in lines:
         bbox = scratch.textbbox((0, 0), line, font=font_obj, **dir_kwargs)
-        measured_widths.append((int(bbox[0]), max(1, int(bbox[2] - bbox[0]))))
+        measured.append(
+            (
+                int(bbox[0]),
+                int(bbox[1]),
+                max(1, int(bbox[2] - bbox[0])),
+                max(size_px, int(bbox[3] - bbox[1])),
+            )
+        )
     pad_x = 90
-    pad_y = 80
+    pad_y = 90
     line_step = int(size_px * 1.8)
-    max_line_w = max(w for _, w in measured_widths)
+    rtl_gap = max(44, int(size_px * 1.25))
+    max_line_w = max(w for _, _, w, _ in measured)
     width = max(640, max_line_w + pad_x * 2)
-    height = max(320, len(lines) * line_step + pad_y * 2)
+    if rtl:
+        height = max(320, sum(h for _, _, _, h in measured) + rtl_gap * max(0, len(lines) - 1) + pad_y * 2)
+    else:
+        height = max(320, len(lines) * line_step + pad_y * 2)
     img = Image.new("RGB", (width, height), "white")
     draw = ImageDraw.Draw(img)
     y = pad_y
-    for line, (left_bearing, line_w) in zip(lines, measured_widths):
+    for line, (left_bearing, top_bearing, line_w, line_h) in zip(lines, measured):
         draw_kwargs: dict[str, Any] = {"fill": "black", "font": font_obj, **dir_kwargs}
         x = (width - pad_x - line_w - left_bearing) if rtl else (pad_x - left_bearing)
-        draw.text((x, y), line, **draw_kwargs)
-        y += line_step
+        draw_y = (y - top_bearing) if rtl else y
+        draw.text((x, draw_y), line, **draw_kwargs)
+        y += (line_h + rtl_gap) if rtl else line_step
 
     if rotate_cw:
         img = img.rotate(-rotate_cw, expand=True, fillcolor="white")
