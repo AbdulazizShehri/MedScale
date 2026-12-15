@@ -225,6 +225,15 @@ def test_png_preserves_valid_dpi_strips_text_chunks_and_ignores_invalid_dpi() ->
     with Image.open(BytesIO(bad_encoded)) as decoded_bad:
         assert "dpi" not in decoded_bad.info
 
+    # Huge Python ints (that would OverflowError on float()) must also be ignored safely
+    fake_img = Image.new("RGB", (16, 16), "white")
+    fake_img.info["dpi"] = (10**400, 300)
+    with mock.patch.object(Image, "open", return_value=fake_img):
+        huge_encoded, w_h, h_h = _png(b"ignored", max_pixels=100_000)
+    assert (w_h, h_h) == (16, 16)
+    with Image.open(BytesIO(huge_encoded)) as decoded_huge:
+        assert "dpi" not in decoded_huge.info
+
 
 def test_arabic_ocr_disables_textord_noise_row_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
     if not HAS_PILLOW:

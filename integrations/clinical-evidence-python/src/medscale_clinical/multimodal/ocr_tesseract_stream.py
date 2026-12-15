@@ -174,10 +174,10 @@ def _png(image: Any, *, max_pixels: int) -> tuple[bytes, int, int]:
                 and isinstance(yd, (int, float))
                 and not isinstance(xd, bool)
                 and not isinstance(yd, bool)
+                and 50 <= xd <= 2400
+                and 50 <= yd <= 2400
                 and math.isfinite(float(xd))
                 and math.isfinite(float(yd))
-                and 50.0 <= float(xd) <= 2400.0
-                and 50.0 <= float(yd) <= 2400.0
             ):
                 save_kwargs["dpi"] = (int(round(float(xd))), int(round(float(yd))))
         with (

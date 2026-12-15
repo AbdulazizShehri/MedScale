@@ -91,13 +91,13 @@ jobs:
           MEDSCALE_REQUIRE_TESSERACT: '1'
         run: |
           set -euo pipefail
-          sudo -n unshare -n -- sudo -u "$(id -un)" --preserve-env=PATH,MEDSCALE_REQUIRE_TESSERACT "$(which python)" -m pytest tests/test_ocr_qualification.py -v
+          sudo -n unshare -n -- sudo -u "$(id -un)" --preserve-env=PATH env "MEDSCALE_REQUIRE_TESSERACT=${MEDSCALE_REQUIRE_TESSERACT}" "$(which python)" -m pytest tests/test_ocr_qualification.py -v
       - name: Run local OCR optical benchmark & emit report (isolated network namespace)
         env:
           MEDSCALE_REQUIRE_TESSERACT: '1'
         run: |
           set -euo pipefail
-          sudo -n unshare -n -- sudo -u "$(id -un)" --preserve-env=PATH,MEDSCALE_REQUIRE_TESSERACT "$(which python)" scripts/qualification/benchmark_local_ocr.py --output target/ocr-qualification/ocr-benchmark-report.json
+          sudo -n unshare -n -- sudo -u "$(id -un)" --preserve-env=PATH env "MEDSCALE_REQUIRE_TESSERACT=${MEDSCALE_REQUIRE_TESSERACT}" "$(which python)" scripts/qualification/benchmark_local_ocr.py --output target/ocr-qualification/ocr-benchmark-report.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v4.6.2
         if: ${{ !cancelled() }}
         with:
