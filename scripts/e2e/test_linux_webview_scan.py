@@ -53,6 +53,16 @@ class LinuxWebviewScanTests(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_webkitcache_directory_is_flagged_as_cache_residue(self) -> None:
+        tmp = Path(tempfile.mkdtemp(prefix="medscale-wk-cache-"))
+        try:
+            (tmp / "WebKitCache").mkdir(parents=True)
+            (tmp / "WebKitCache" / "entry").write_bytes(b"opaque")
+            report = _MOD.scan_linux_roots([tmp])
+            self.assertGreaterEqual(report["categories"]["cache"], 1)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
 
 if __name__ == "__main__":
     unittest.main()

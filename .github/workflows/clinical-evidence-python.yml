@@ -75,29 +75,29 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5 pinned
         with:
           python-version: '3.12'
-      - name: Install Tesseract (EN + AR), Pango, and fonts
+      - name: Install Tesseract (EN + AR), Raqm shaping libs, and fonts
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             tesseract-ocr tesseract-ocr-eng tesseract-ocr-ara \
-            libpango1.0-tools fonts-dejavu-core fonts-hosny-amiri
+            libraqm0 libfribidi0 libharfbuzz0b fonts-dejavu-core fonts-hosny-amiri
       - name: Install clinical-evidence with Pillow & pytest
         working-directory: integrations/clinical-evidence-python
         run: python -m pip install -e ".[test]" "Pillow==11.3.0"
-      - name: Run strict local OCR pytest qualification
+      - name: Run strict local OCR pytest qualification (isolated network namespace)
         working-directory: integrations/clinical-evidence-python
         env:
           MEDSCALE_REQUIRE_TESSERACT: '1'
-        run: python -m pytest tests/test_ocr_qualification.py -v
-      - name: Run local OCR optical benchmark & emit report
         run: |
           set -euo pipefail
-          if unshare -rn true 2>/dev/null; then
-            unshare -rn python scripts/qualification/benchmark_local_ocr.py --output target/ocr-qualification/ocr-benchmark-report.json
-          else
-            python scripts/qualification/benchmark_local_ocr.py --output target/ocr-qualification/ocr-benchmark-report.json
-          fi
+          sudo -n unshare -n -- sudo -u "$(id -un)" --preserve-env=PATH,MEDSCALE_REQUIRE_TESSERACT "$(which python)" -m pytest tests/test_ocr_qualification.py -v
+      - name: Run local OCR optical benchmark & emit report (isolated network namespace)
+        env:
+          MEDSCALE_REQUIRE_TESSERACT: '1'
+        run: |
+          set -euo pipefail
+          sudo -n unshare -n -- sudo -u "$(id -un)" --preserve-env=PATH,MEDSCALE_REQUIRE_TESSERACT "$(which python)" scripts/qualification/benchmark_local_ocr.py --output target/ocr-qualification/ocr-benchmark-report.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v4.6.2
         if: ${{ !cancelled() }}
         with:

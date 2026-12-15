@@ -18,7 +18,7 @@ CATEGORIES = {
     "local_storage": re.compile(r"(localstorage|local_storage|\.localstorage)", re.IGNORECASE),
     "indexeddb": re.compile(r"(indexeddb|idb)", re.IGNORECASE),
     "session_storage": re.compile(r"(sessionstorage|session_storage)", re.IGNORECASE),
-    "cache": re.compile(r"(httpcache|mediacache|networkcache|webcache|cache\.db)", re.IGNORECASE),
+    "cache": re.compile(r"(httpcache|mediacache|networkcache|webcache|webkitcache|cache\.db)", re.IGNORECASE),
     "crash_artifacts": re.compile(r"(\.dmp|core\.|crashpad|minidump|backtrace)", re.IGNORECASE),
 }
 
@@ -48,7 +48,11 @@ def scan_linux_roots(
         if not root.exists() or root.is_symlink() or not root.is_dir():
             continue
         roots_present += 1
-        for current, dirs, filenames in os.walk(root, followlinks=False):
+        def _on_walk_error(_err: OSError) -> None:
+            nonlocal unreadable_files
+            unreadable_files += 1
+
+        for current, dirs, filenames in os.walk(root, followlinks=False, onerror=_on_walk_error):
             dirs[:] = [d for d in dirs if not (Path(current) / d).is_symlink()]
             for fname in filenames:
                 fpath = Path(current) / fname
@@ -102,15 +106,18 @@ def verify_positive_control() -> bool:
         (tmp / "sessionstorage" / "sess.bin").write_bytes(b"session")
         (tmp / "crash").mkdir(parents=True, exist_ok=True)
         (tmp / "crash" / "crash.dmp").write_bytes(b"dmp")
+        (tmp / "WebKitCache").mkdir(parents=True, exist_ok=True)
+        (tmp / "WebKitCache" / "entry").write_bytes(b"cached-response-bytes")
         res = scan_linux_roots([tmp])
         return (
-            res["files_examined"] == 5
+            res["files_examined"] == 6
             and res["canary_hits"] >= 2
             and res["categories"]["cookies"] >= 1
             and res["categories"]["local_storage"] >= 1
             and res["categories"]["indexeddb"] >= 1
             and res["categories"]["session_storage"] >= 1
             and res["categories"]["crash_artifacts"] >= 1
+            and res["categories"]["cache"] >= 1
         )
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

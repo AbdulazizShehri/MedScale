@@ -110,85 +110,76 @@ def render_text_image_bytes(
     rotate_cw: int = 0,
     degrade: bool = False,
 ) -> bytes:
-    """Render synthetic text to PNG bytes using pango-view (preferred for RTL/Arabic) or Pillow."""
-    from PIL import Image, ImageFilter
+    """Render synthetic text to PNG bytes via Pillow (Raqm HarfBuzz/FriBidi shaping when rtl=True)."""
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
 
-    pango = shutil.which("pango-view")
-    raw_png: bytes
-    if pango:
-        with tempfile.TemporaryDirectory(prefix="medscale-ocr-fixture-") as tmp:
-            txt_path = Path(tmp) / "input.txt"
-            out_path = Path(tmp) / "rendered.png"
-            txt_path.write_text(text, encoding="utf-8")
-            cmd = [
-                pango,
-                "--no-display",
-                "--background=white",
-                f"--dpi={dpi}",
-                "--margin=48",
-                f"--font={font}",
-                f"--output={out_path}",
-            ]
-            if rtl:
-                cmd.append("--rtl")
-            cmd.append(str(txt_path))
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
-            if proc.returncode == 0 and out_path.exists():
-                raw_png = out_path.read_bytes()
-            else:
-                raw_png = _pillow_render_png(text)
-    else:
-        raw_png = _pillow_render_png(text)
-
-    if rotate_cw == 0 and not degrade:
-        return raw_png
-
-    with Image.open(BytesIO(raw_png)) as opened:
-        img = opened.convert("RGB")
-        if rotate_cw:
-            img = img.rotate(-rotate_cw, expand=True, fillcolor="white")
-        if degrade:
-            w, h = img.size
-            img = img.resize((max(1, int(w * 0.6)), max(1, int(h * 0.6))))
-            img = img.filter(ImageFilter.GaussianBlur(radius=0.8))
-            buf_jpg = BytesIO()
-            img.save(buf_jpg, format="JPEG", quality=45)
-            buf_jpg.seek(0)
-            with Image.open(buf_jpg) as degraded:
-                img = degraded.resize((w, h)).convert("RGB")
-        out = BytesIO()
-        img.save(out, format="PNG")
-        return out.getvalue()
-
-
-def _pillow_render_png(text: str) -> bytes:
-    from PIL import Image, ImageDraw, ImageFont
+    require_tesseract = os.environ.get("MEDSCALE_REQUIRE_TESSERACT") == "1"
+    has_raqm = bool(features.check("raqm"))
+    if rtl and require_tesseract and not has_raqm:
+        raise RuntimeError("Pillow raqm layout engine required for Arabic RTL fixture rendering")
 
     lines = text.splitlines() or [text]
-    width = max(1400, max(len(line) for line in lines) * 28 + 120)
-    height = max(320, len(lines) * 64 + 120)
-    img = Image.new("RGB", (width, height), "white")
-    draw = ImageDraw.Draw(img)
-    font_obj = None
-    for candidate in (
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "C:\\Windows\\Fonts\\arial.ttf",
-        "arial.ttf",
-    ):
+    size_px = max(36, int(round(dpi * 0.16)))
+    is_amiri = "amiri" in font.lower()
+    candidates = (
+        [
+            "/usr/share/fonts/truetype/hosny-amiri/Amiri-Regular.ttf",
+            "/usr/share/fonts/truetype/amiri/Amiri-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "C:\\Windows\\Fonts\\arial.ttf",
+        ]
+        if is_amiri
+        else [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/hosny-amiri/Amiri-Regular.ttf",
+            "C:\\Windows\\Fonts\\arial.ttf",
+        ]
+    )
+    font_obj: Any = None
+    layout_kwargs: dict[str, Any] = {}
+    if has_raqm and hasattr(ImageFont, "Layout"):
+        layout_kwargs["layout_engine"] = ImageFont.Layout.RAQM
+    for candidate in candidates:
         try:
-            font_obj = ImageFont.truetype(candidate, 40)
+            font_obj = ImageFont.truetype(candidate, size_px, **layout_kwargs)
             break
         except OSError:
             continue
     if font_obj is None:
+        if require_tesseract:
+            raise RuntimeError(f"Could not locate required TTF font for {font!r}")
         font_obj = ImageFont.load_default()
-    y = 60
+
+    width = max(1800, max(len(line) for line in lines) * int(size_px * 0.85) + 180)
+    height = max(420, len(lines) * int(size_px * 2.1) + 160)
+    img = Image.new("RGB", (width, height), "white")
+    draw = ImageDraw.Draw(img)
+    y = 70
     for line in lines:
-        draw.text((60, y), line, fill="black", font=font_obj)
-        y += 64
-    buf = BytesIO()
-    img.save(buf, format="PNG")
-    return buf.getvalue()
+        draw_kwargs: dict[str, Any] = {"fill": "black", "font": font_obj}
+        if has_raqm:
+            draw_kwargs["direction"] = "rtl" if rtl else "ltr"
+            if rtl:
+                draw_kwargs["anchor"] = "ra"
+        x = width - 90 if rtl and has_raqm else 90
+        draw.text((x, y), line, **draw_kwargs)
+        y += int(size_px * 2.0)
+
+    if rotate_cw:
+        img = img.rotate(-rotate_cw, expand=True, fillcolor="white")
+    if degrade:
+        w, h = img.size
+        img = img.resize((max(1, int(w * 0.65)), max(1, int(h * 0.65))))
+        img = img.filter(ImageFilter.GaussianBlur(radius=0.7))
+        buf_jpg = BytesIO()
+        img.save(buf_jpg, format="JPEG", quality=50)
+        buf_jpg.seek(0)
+        with Image.open(buf_jpg) as degraded:
+            img = degraded.resize((w, h)).convert("RGB")
+
+    out = BytesIO()
+    img.save(out, format="PNG")
+    return out.getvalue()
 
 
 def render_multicolumn_table_png() -> tuple[bytes, str, str]:

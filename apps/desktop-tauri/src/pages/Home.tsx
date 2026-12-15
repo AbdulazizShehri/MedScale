@@ -184,7 +184,7 @@ export function Home() {
                 />
               </div>
             )}
-            <table className="tb" aria-label="Capability readiness">
+            <table className="tb" aria-label="Subject records">
               <thead>
                 <tr>
                   <th>Subject</th>

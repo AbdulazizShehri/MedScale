@@ -110,8 +110,9 @@ launch_and_probe() {
   for wp in $wk_pids; do
     uid_pids_regex="${uid_pids_regex}|pid=${wp},"
   done
-  local remote_conns
-  remote_conns="$({ ss -tunap 2>/dev/null | grep -E "$uid_pids_regex" | grep -vE '127\.0\.0\.1|\[::1\]' || true; } | wc -l | tr -d ' ')"
+  local ss_out remote_conns
+  ss_out="$(ss -tunap)"
+  remote_conns="$({ printf '%s\n' "$ss_out" | grep -E "$uid_pids_regex" | grep -vE '127\.0\.0\.1|\[::1\]' || true; } | wc -l | tr -d ' ')"
   say "IDLE_REMOTE_CONNECTIONS_${mode}=$remote_conns"
   [ "$remote_conns" -eq 0 ] || return 1
 

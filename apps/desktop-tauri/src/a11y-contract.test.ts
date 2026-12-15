@@ -22,7 +22,7 @@ test("every desktop table declares an accessible name and thead headers", () => 
         if (!/<table\b/.test(line)) return;
         tableCount += 1;
         let openEnd = idx;
-        while (openEnd < lines.length - 1 && !lines[openEnd].includes(">")) openEnd += 1;
+        while (openEnd < lines.length - 1 && !(lines[openEnd] ?? "").includes(">")) openEnd += 1;
         const openTag = lines.slice(idx, openEnd + 1).join("\n");
         const tableBlock = lines.slice(idx, Math.min(lines.length, idx + 15)).join("\n");
         if (!/(?:aria-label=|aria-labelledby=|<caption>)/.test(openTag)) {
