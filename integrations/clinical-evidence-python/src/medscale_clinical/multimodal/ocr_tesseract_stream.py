@@ -165,6 +165,21 @@ def _png(image: Any, *, max_pixels: int) -> tuple[bytes, int, int]:
             raise ValueError("ocr_multiple_frames")
         if width <= 0 or height <= 0 or width * height > max_pixels:
             raise ValueError("ocr_pixel_limit")
+        save_kwargs: dict[str, Any] = {}
+        raw_dpi = loaded.info.get("dpi") if isinstance(loaded.info, dict) else None
+        if isinstance(raw_dpi, (tuple, list)) and len(raw_dpi) == 2:
+            xd, yd = raw_dpi
+            if (
+                isinstance(xd, (int, float))
+                and isinstance(yd, (int, float))
+                and not isinstance(xd, bool)
+                and not isinstance(yd, bool)
+                and math.isfinite(float(xd))
+                and math.isfinite(float(yd))
+                and 50.0 <= float(xd) <= 2400.0
+                and 50.0 <= float(yd) <= 2400.0
+            ):
+                save_kwargs["dpi"] = (int(round(float(xd))), int(round(float(yd))))
         with (
             loaded.convert("RGBA") as rgba,
             Image.new("RGB", loaded.size, "white") as pixels,
@@ -172,7 +187,7 @@ def _png(image: Any, *, max_pixels: int) -> tuple[bytes, int, int]:
             with rgba.getchannel("A") as alpha:
                 pixels.paste(rgba, mask=alpha)
             output = BytesIO()
-            pixels.save(output, format="PNG")
+            pixels.save(output, format="PNG", **save_kwargs)
             return output.getvalue(), width, height
     except Exception as exc:
         if isinstance(exc, ValueError) and str(exc) in {

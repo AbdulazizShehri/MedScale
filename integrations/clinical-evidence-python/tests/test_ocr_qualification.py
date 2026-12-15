@@ -196,6 +196,36 @@ def test_cer_wer_metric_accuracy() -> None:
     assert ar_cer == 0.0 and ar_wer == 0.0
 
 
+def test_png_preserves_valid_dpi_strips_text_chunks_and_ignores_invalid_dpi() -> None:
+    if not HAS_PILLOW:
+        if REQUIRE_TESSERACT:
+            pytest.fail("Pillow must be installed when MEDSCALE_REQUIRE_TESSERACT=1")
+        pytest.skip("Pillow not installed")
+
+    from PIL.PngImagePlugin import PngInfo
+
+    meta = PngInfo()
+    meta.add_text("Comment", "sensitive-patient-note-should-be-stripped")
+    src = Image.new("RGB", (64, 32), "white")
+    buf = BytesIO()
+    src.save(buf, format="PNG", dpi=(300, 300), pnginfo=meta)
+
+    encoded, width, height = _png(buf.getvalue(), max_pixels=100_000)
+    assert (width, height) == (64, 32)
+    with Image.open(BytesIO(encoded)) as decoded:
+        dpi = decoded.info.get("dpi")
+        assert isinstance(dpi, tuple) and len(dpi) == 2
+        assert abs(dpi[0] - 300.0) <= 1.0 and abs(dpi[1] - 300.0) <= 1.0
+        assert "Comment" not in decoded.info
+
+    # Out-of-range DPI should be ignored safely without failing encoding
+    bad_buf = BytesIO()
+    src.save(bad_buf, format="PNG", dpi=(1, 99999))
+    bad_encoded, _, _ = _png(bad_buf.getvalue(), max_pixels=100_000)
+    with Image.open(BytesIO(bad_encoded)) as decoded_bad:
+        assert "dpi" not in decoded_bad.info
+
+
 def test_real_optical_tesseract_benchmark_end_to_end() -> None:
     if not HAS_REAL_TESSERACT:
         if REQUIRE_TESSERACT:

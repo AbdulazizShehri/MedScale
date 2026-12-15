@@ -119,7 +119,7 @@ def render_text_image_bytes(
         raise RuntimeError("Pillow raqm layout engine required for Arabic RTL fixture rendering")
 
     lines = text.splitlines() or [text]
-    size_px = max(36, int(round(dpi * 0.16)))
+    size_px = max(28, int(round(dpi * 0.12)))
     is_amiri = "amiri" in font.lower()
     candidates = (
         [
@@ -150,17 +150,26 @@ def render_text_image_bytes(
             raise RuntimeError(f"Could not locate required TTF font for {font!r}")
         font_obj = ImageFont.load_default()
 
-    width = max(1600, max(len(line) for line in lines) * int(size_px * 0.85) + 180)
-    height = max(420, len(lines) * int(size_px * 2.0) + 160)
+    dir_kwargs: dict[str, Any] = {"direction": "rtl" if rtl else "ltr"} if has_raqm else {}
+    scratch = ImageDraw.Draw(Image.new("RGB", (1, 1), "white"))
+    measured_widths: list[tuple[int, int]] = []
+    for line in lines:
+        bbox = scratch.textbbox((0, 0), line, font=font_obj, **dir_kwargs)
+        measured_widths.append((int(bbox[0]), max(1, int(bbox[2] - bbox[0]))))
+    pad_x = 90
+    pad_y = 80
+    line_step = int(size_px * 1.8)
+    max_line_w = max(w for _, w in measured_widths)
+    width = max(640, max_line_w + pad_x * 2)
+    height = max(320, len(lines) * line_step + pad_y * 2)
     img = Image.new("RGB", (width, height), "white")
     draw = ImageDraw.Draw(img)
-    y = 80
-    for line in lines:
-        draw_kwargs: dict[str, Any] = {"fill": "black", "font": font_obj}
-        if has_raqm:
-            draw_kwargs["direction"] = "rtl" if rtl else "ltr"
-        draw.text((90, y), line, **draw_kwargs)
-        y += int(size_px * 1.8)
+    y = pad_y
+    for line, (left_bearing, line_w) in zip(lines, measured_widths):
+        draw_kwargs: dict[str, Any] = {"fill": "black", "font": font_obj, **dir_kwargs}
+        x = (width - pad_x - line_w - left_bearing) if rtl else (pad_x - left_bearing)
+        draw.text((x, y), line, **draw_kwargs)
+        y += line_step
 
     if rotate_cw:
         img = img.rotate(-rotate_cw, expand=True, fillcolor="white")
@@ -175,7 +184,7 @@ def render_text_image_bytes(
             img = degraded.resize((w, h)).convert("RGB")
 
     out = BytesIO()
-    img.save(out, format="PNG")
+    img.save(out, format="PNG", dpi=(dpi, dpi))
     return out.getvalue()
 
 
