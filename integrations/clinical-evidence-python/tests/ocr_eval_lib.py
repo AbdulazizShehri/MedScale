@@ -159,11 +159,8 @@ def render_text_image_bytes(
         draw_kwargs: dict[str, Any] = {"fill": "black", "font": font_obj}
         if has_raqm:
             draw_kwargs["direction"] = "rtl" if rtl else "ltr"
-            if rtl:
-                draw_kwargs["anchor"] = "ra"
-        x = width - 90 if rtl and has_raqm else 90
-        draw.text((x, y), line, **draw_kwargs)
-        y += int(size_px * 2.0)
+        draw.text((120, y), line, **draw_kwargs)
+        y += int(size_px * 2.4)
 
     if rotate_cw:
         img = img.rotate(-rotate_cw, expand=True, fillcolor="white")
@@ -345,8 +342,8 @@ def run_optical_benchmark_suite(engine: StreamingTesseractEngine) -> dict[str, A
         wer_max=0.18,
     )
 
-    # 2. Clean Arabic RTL clinical research note
-    ar_png = render_text_image_bytes(arabic_ref, font="Amiri 24", dpi=300, rtl=True)
+    # 2. Clean Arabic RTL clinical research note (shaped via RAQM HarfBuzz/FriBidi)
+    ar_png = render_text_image_bytes(arabic_ref, font="DejaVu Sans 24", dpi=300, rtl=True)
     ar_res, ar_entry = measure_case(
         "arabic_rtl_clinical_note",
         ar_png,
