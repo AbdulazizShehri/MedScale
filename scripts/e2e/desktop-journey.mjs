@@ -415,22 +415,32 @@ try {
     }
     await quit();
     const waitDeadline = Date.now() + 15000;
+    let confirmedExit = false;
     while (Date.now() < waitDeadline) {
       let running = false;
       for (const procName of ["msedgewebview2.exe", path.basename(app)]) {
+        let out;
         try {
-          const out = execFileSync("tasklist", ["/NH", "/FI", `IMAGENAME eq ${procName}`], {
+          out = execFileSync("tasklist", ["/NH", "/FI", `IMAGENAME eq ${procName}`], {
             encoding: "utf8",
-            stdio: ["ignore", "pipe", "ignore"],
+            stdio: ["ignore", "pipe", "pipe"],
           });
-          const lower = out.toLowerCase();
-          if (lower.includes(procName.toLowerCase()) && !lower.includes("no tasks are running")) {
-            running = true;
-          }
-        } catch {}
+        } catch (err) {
+          throw new Error(`Failed to inspect ${procName} before Windows baseline scan: ${err.message}`);
+        }
+        const lower = out.toLowerCase();
+        if (lower.includes(procName.toLowerCase()) && !lower.includes("no tasks are running")) {
+          running = true;
+        }
       }
-      if (!running) break;
+      if (!running) {
+        confirmedExit = true;
+        break;
+      }
       await sleep(500);
+    }
+    if (!confirmedExit) {
+      throw new Error("Timed out waiting for WebView2 or desktop process exit before Windows baseline scan");
     }
     await sleep(500);
     // A transient file-sharing race immediately after WebView2 exit may
