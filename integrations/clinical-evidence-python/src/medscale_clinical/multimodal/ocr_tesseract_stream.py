@@ -361,6 +361,15 @@ class StreamingTesseractEngine:
         command = [executable, "stdin", "stdout", "-l", language]
         if self.tessdata_dir is not None:
             command += ["--tessdata-dir", str(self.tessdata_dir)]
+        # Tesseract's textord noise filter (upstream #4582) can misclassify heavily dotted
+        # Arabic rows/words as noise and drop entire lines unless row/word rejection is disabled.
+        if "ara" in language.split("+"):
+            command += [
+                "-c",
+                "textord_noise_rejrows=0",
+                "-c",
+                "textord_noise_rejwords=0",
+            ]
         command += ["-c", "tessedit_write_images=0", "tsv"]
         output = _execute(
             command,

@@ -226,6 +226,35 @@ def test_png_preserves_valid_dpi_strips_text_chunks_and_ignores_invalid_dpi() ->
         assert "dpi" not in decoded_bad.info
 
 
+def test_arabic_ocr_disables_textord_noise_row_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
+    if not HAS_PILLOW:
+        if REQUIRE_TESSERACT:
+            pytest.fail("Pillow must be installed when MEDSCALE_REQUIRE_TESSERACT=1")
+        pytest.skip("Pillow not installed")
+
+    recorded: list[list[str]] = []
+    tsv_header = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n".encode("utf-8")
+
+    def fake_execute(command: list[str], payload: bytes, **_kwargs: object) -> bytes:
+        recorded.append(list(command))
+        return tsv_header
+
+    monkeypatch.setattr("shutil.which", lambda _cmd: "/usr/bin/tesseract")
+    monkeypatch.setattr("medscale_clinical.multimodal.ocr_tesseract_stream._execute", fake_execute)
+
+    img = Image.new("RGB", (64, 32), "white")
+    engine = StreamingTesseractEngine()
+    engine.recognize(img, languages=["ar"])
+    engine.recognize(img, languages=["en"])
+
+    assert len(recorded) == 2
+    ara_cmd, eng_cmd = recorded
+    assert "textord_noise_rejrows=0" in ara_cmd
+    assert "textord_noise_rejwords=0" in ara_cmd
+    assert "textord_noise_rejrows=0" not in eng_cmd
+    assert "textord_noise_rejwords=0" not in eng_cmd
+
+
 def test_real_optical_tesseract_benchmark_end_to_end() -> None:
     if not HAS_REAL_TESSERACT:
         if REQUIRE_TESSERACT:
