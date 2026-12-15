@@ -147,3 +147,50 @@ jobs:
           path: target/installed-journey/
           if-no-files-found: warn
           retention-days: 30
+
+  linux:
+    name: Install from the real DEB (ubuntu-22.04)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v4
+      - name: DEB built earlier in this run
+        if: ${{ inputs.from_this_run }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tauri-installer-ubuntu-22.04
+          path: target/release-archive
+      - name: Retrieve the source-bound DEB and verify its release set
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM_THIS_RUN: ${{ inputs.from_this_run }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:FROM_THIS_RUN -eq 'true') {
+            $env:SOURCE_SHA = '${{ github.sha }}'
+          } else {
+            $run = gh api "repos/AbdulazizShehri/MedScale/actions/runs/$env:SOURCE_RUN" | ConvertFrom-Json
+            if ($run.head_sha -ne $env:SOURCE_SHA -or $run.conclusion -ne 'success') { throw 'Source run is not qualified' }
+            gh run download $env:SOURCE_RUN --repo AbdulazizShehri/MedScale --name tauri-installer-ubuntu-22.04 --dir target/release-archive
+            if ($LASTEXITCODE -ne 0) { throw 'Could not retrieve the DEB' }
+          }
+          $manifest = @(Get-ChildItem -LiteralPath target/release-archive -Filter package-manifest.json -Recurse -File)
+          if ($manifest.Count -ne 1) { throw 'Expected one release manifest' }
+          $root = $manifest[0].Directory.FullName
+          ./scripts/verify-tauri-release.ps1 -Root $root -ExpectedSourceSha $env:SOURCE_SHA
+          "RELEASE_ROOT=$root" | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
+      - name: Install runtime verification tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb x11-utils imagemagick iproute2 procps
+      - name: Run installed Linux DEB WebKitGTK privacy & lifecycle journey
+        run: bash scripts/e2e/installed-deb-linux.sh "$RELEASE_ROOT" target/installed-journey/linux.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: installed-journey-ubuntu-22.04
+          path: target/installed-journey/
+          if-no-files-found: warn
+          retention-days: 30

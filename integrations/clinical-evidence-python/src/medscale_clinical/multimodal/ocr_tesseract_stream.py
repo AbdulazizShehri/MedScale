@@ -165,6 +165,21 @@ def _png(image: Any, *, max_pixels: int) -> tuple[bytes, int, int]:
             raise ValueError("ocr_multiple_frames")
         if width <= 0 or height <= 0 or width * height > max_pixels:
             raise ValueError("ocr_pixel_limit")
+        save_kwargs: dict[str, Any] = {}
+        raw_dpi = loaded.info.get("dpi") if isinstance(loaded.info, dict) else None
+        if isinstance(raw_dpi, (tuple, list)) and len(raw_dpi) == 2:
+            xd, yd = raw_dpi
+            if (
+                isinstance(xd, (int, float))
+                and isinstance(yd, (int, float))
+                and not isinstance(xd, bool)
+                and not isinstance(yd, bool)
+                and 50 <= xd <= 2400
+                and 50 <= yd <= 2400
+                and math.isfinite(float(xd))
+                and math.isfinite(float(yd))
+            ):
+                save_kwargs["dpi"] = (int(round(float(xd))), int(round(float(yd))))
         with (
             loaded.convert("RGBA") as rgba,
             Image.new("RGB", loaded.size, "white") as pixels,
@@ -172,7 +187,7 @@ def _png(image: Any, *, max_pixels: int) -> tuple[bytes, int, int]:
             with rgba.getchannel("A") as alpha:
                 pixels.paste(rgba, mask=alpha)
             output = BytesIO()
-            pixels.save(output, format="PNG")
+            pixels.save(output, format="PNG", **save_kwargs)
             return output.getvalue(), width, height
     except Exception as exc:
         if isinstance(exc, ValueError) and str(exc) in {
@@ -346,6 +361,15 @@ class StreamingTesseractEngine:
         command = [executable, "stdin", "stdout", "-l", language]
         if self.tessdata_dir is not None:
             command += ["--tessdata-dir", str(self.tessdata_dir)]
+        # Tesseract's textord noise filter (upstream #4582) can misclassify heavily dotted
+        # Arabic rows/words as noise and drop entire lines unless row/word rejection is disabled.
+        if "ara" in language.split("+"):
+            command += [
+                "-c",
+                "textord_noise_rejrows=0",
+                "-c",
+                "textord_noise_rejwords=0",
+            ]
         command += ["-c", "tessedit_write_images=0", "tsv"]
         output = _execute(
             command,
