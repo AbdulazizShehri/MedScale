@@ -63,7 +63,7 @@ class LinuxWebviewScanTests(unittest.TestCase):
             self.assertEqual(report["categories"]["cache"], 1)
             self.assertEqual(
                 report["matched_category_samples"],
-                [{"category": "cache", "rel": "WebKitCache/Version 16/Records/entry", "bytes": 6}],
+                [{"category": "cache", "bytes": 6}],
             )
         finally:
             shutil.rmtree(tmp, ignore_errors=True)

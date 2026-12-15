@@ -103,7 +103,6 @@ def scan_linux_roots(
                             matched_category_samples.append(
                                 {
                                     "category": cat,
-                                    "rel": rel.replace("\\", "/"),
                                     "bytes": size,
                                 }
                             )
