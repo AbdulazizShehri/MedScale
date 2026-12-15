@@ -81,7 +81,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             tesseract-ocr tesseract-ocr-eng tesseract-ocr-ara \
-            libraqm0 libfribidi0 libharfbuzz0b fonts-dejavu-core fonts-hosny-amiri
+            libraqm0 libfribidi0 libharfbuzz0b fonts-dejavu-core fonts-hosny-amiri fonts-noto-core
       - name: Install clinical-evidence with Pillow & pytest
         working-directory: integrations/clinical-evidence-python
         run: python -m pip install -e ".[test]" "Pillow==11.3.0"

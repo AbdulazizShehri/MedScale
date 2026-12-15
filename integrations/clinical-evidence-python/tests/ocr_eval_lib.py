@@ -17,7 +17,7 @@ import unicodedata
 from contextlib import contextmanager
 from io import BytesIO
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Iterator, Sequence
 
 try:
     import resource
@@ -101,6 +101,31 @@ def has_tesseract_languages(*langs: str) -> bool:
     return all(lang in installed for lang in langs)
 
 
+def _find_font(preferred_names: Sequence[str]) -> str | None:
+    """Locate the first matching font file across system font directories."""
+    known_paths = (
+        "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+        "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf",
+        "/usr/share/fonts/opentype/noto/NotoSansArabic-Regular.ttf",
+        "/usr/share/fonts/truetype/hosny-amiri/Amiri-Regular.ttf",
+        "/usr/share/fonts/truetype/amiri/Amiri-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "C:\\Windows\\Fonts\\arial.ttf",
+    )
+    font_root = Path("/usr/share/fonts")
+    for name in preferred_names:
+        for known in known_paths:
+            if known.lower().endswith(name.lower()) and Path(known).is_file():
+                return known
+        if font_root.is_dir():
+            for match in font_root.rglob(name):
+                if match.is_file():
+                    return str(match)
+        if Path(name).is_file():
+            return name
+    return None
+
+
 def render_text_image_bytes(
     text: str,
     *,
@@ -120,34 +145,36 @@ def render_text_image_bytes(
 
     lines = text.splitlines() or [text]
     size_px = max(28, int(round(dpi * 0.12)))
-    is_amiri = "amiri" in font.lower()
-    candidates = (
-        [
-            "/usr/share/fonts/truetype/hosny-amiri/Amiri-Regular.ttf",
-            "/usr/share/fonts/truetype/amiri/Amiri-Regular.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    lower_font = font.lower()
+    preferred = (
+        (
+            "NotoSansArabic-Regular.ttf",
+            "NotoNaskhArabic-Regular.ttf",
+            "Amiri-Regular.ttf",
+            "DejaVuSans.ttf",
             "C:\\Windows\\Fonts\\arial.ttf",
-        ]
-        if is_amiri
-        else [
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/hosny-amiri/Amiri-Regular.ttf",
+        )
+        if (rtl or "noto" in lower_font or "amiri" in lower_font)
+        else (
+            "DejaVuSans.ttf",
+            "NotoSansArabic-Regular.ttf",
+            "Amiri-Regular.ttf",
             "C:\\Windows\\Fonts\\arial.ttf",
-        ]
+        )
     )
     font_obj: Any = None
     layout_kwargs: dict[str, Any] = {}
     if has_raqm and hasattr(ImageFont, "Layout"):
         layout_kwargs["layout_engine"] = ImageFont.Layout.RAQM
-    for candidate in candidates:
+    font_path = _find_font(preferred)
+    if font_path is not None:
         try:
-            font_obj = ImageFont.truetype(candidate, size_px, **layout_kwargs)
-            break
+            font_obj = ImageFont.truetype(font_path, size_px, **layout_kwargs)
         except OSError:
-            continue
+            font_obj = None
     if font_obj is None:
         if require_tesseract:
-            raise RuntimeError(f"Could not locate required TTF font for {font!r}")
+            raise RuntimeError(f"Could not locate required TTF font for {font!r} ({preferred})")
         font_obj = ImageFont.load_default()
 
     dir_kwargs: dict[str, Any] = {"direction": "rtl" if rtl else "ltr"} if has_raqm else {}
@@ -363,8 +390,8 @@ def run_optical_benchmark_suite(engine: StreamingTesseractEngine) -> dict[str, A
         wer_max=0.18,
     )
 
-    # 2. Clean Arabic RTL clinical research note (shaped via RAQM HarfBuzz/FriBidi)
-    ar_png = render_text_image_bytes(arabic_ref, font="DejaVu Sans 24", dpi=300, rtl=True)
+    # 2. Clean Arabic RTL clinical research note (shaped via RAQM + Noto Sans Arabic)
+    ar_png = render_text_image_bytes(arabic_ref, font="Noto Sans Arabic 24", dpi=300, rtl=True)
     ar_res, ar_entry = measure_case(
         "arabic_rtl_clinical_note",
         ar_png,
