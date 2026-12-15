@@ -150,17 +150,17 @@ def render_text_image_bytes(
             raise RuntimeError(f"Could not locate required TTF font for {font!r}")
         font_obj = ImageFont.load_default()
 
-    width = max(1800, max(len(line) for line in lines) * int(size_px * 0.85) + 180)
-    height = max(420, len(lines) * int(size_px * 2.1) + 160)
+    width = max(1600, max(len(line) for line in lines) * int(size_px * 0.85) + 180)
+    height = max(420, len(lines) * int(size_px * 2.0) + 160)
     img = Image.new("RGB", (width, height), "white")
     draw = ImageDraw.Draw(img)
-    y = 70
+    y = 80
     for line in lines:
         draw_kwargs: dict[str, Any] = {"fill": "black", "font": font_obj}
         if has_raqm:
             draw_kwargs["direction"] = "rtl" if rtl else "ltr"
-        draw.text((120, y), line, **draw_kwargs)
-        y += int(size_px * 2.4)
+        draw.text((90, y), line, **draw_kwargs)
+        y += int(size_px * 1.8)
 
     if rotate_cw:
         img = img.rotate(-rotate_cw, expand=True, fillcolor="white")
