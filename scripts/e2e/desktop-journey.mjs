@@ -414,6 +414,25 @@ try {
       throw new Error("WebView profile baseline requires disposable Windows GitHub Actions");
     }
     await quit();
+    const waitDeadline = Date.now() + 15000;
+    while (Date.now() < waitDeadline) {
+      let running = false;
+      for (const procName of ["msedgewebview2.exe", path.basename(app)]) {
+        try {
+          const out = execFileSync("tasklist", ["/NH", "/FI", `IMAGENAME eq ${procName}`], {
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "ignore"],
+          });
+          const lower = out.toLowerCase();
+          if (lower.includes(procName.toLowerCase()) && !lower.includes("no tasks are running")) {
+            running = true;
+          }
+        } catch {}
+      }
+      if (!running) break;
+      await sleep(500);
+    }
+    await sleep(500);
     // A transient file-sharing race immediately after WebView2 exit may
     // leave one unreadable entry. Retry only that case, with full coverage
     // required on a fresh scan. No file or category is silently excluded.
