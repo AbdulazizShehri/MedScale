@@ -5,17 +5,34 @@
 # caller decides what it may print.
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName WindowsBase
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
 public static class MedScaleUiaInput {
     [DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")]
+    public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+    [DllImport("kernel32.dll")]
+    public static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")]
+    public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+    [DllImport("user32.dll")]
+    public static extern bool BringWindowToTop(IntPtr hWnd);
+    [DllImport("user32.dll")]
+    public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")]
+    public static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll")]
     public static extern bool SetCursorPos(int X, int Y);
     [DllImport("user32.dll")]
     public static extern void mouse_event(uint dwFlags, int dx, int dy, uint dwData, UIntPtr dwExtraInfo);
+    [DllImport("user32.dll")]
+    public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
 }
 "@
 $ErrorActionPreference = 'Stop'
@@ -50,57 +67,117 @@ function Find-Control($c) {
     return $null
 }
 
+function Focus-Window {
+    if ($null -eq $script:window) { return }
+    $hwnd = [IntPtr]$script:window.Current.NativeWindowHandle
+    if ($hwnd -eq [IntPtr]::Zero) { return }
+    $fg = [MedScaleUiaInput]::GetForegroundWindow()
+    $fgPid = [uint32]0
+    $fgTid = if ($fg -ne [IntPtr]::Zero) { [MedScaleUiaInput]::GetWindowThreadProcessId($fg, [ref]$fgPid) } else { [uint32]0 }
+    $curTid = [MedScaleUiaInput]::GetCurrentThreadId()
+    $attached = $false
+    try {
+        if ($fgTid -ne 0 -and $fgTid -ne $curTid) {
+            $attached = [MedScaleUiaInput]::AttachThreadInput($curTid, $fgTid, $true)
+        }
+        if ([MedScaleUiaInput]::IsIconic($hwnd)) {
+            [void][MedScaleUiaInput]::ShowWindow($hwnd, 9)
+        } else {
+            [void][MedScaleUiaInput]::ShowWindow($hwnd, 5)
+        }
+        [void][MedScaleUiaInput]::BringWindowToTop($hwnd)
+        [void][MedScaleUiaInput]::SetForegroundWindow($hwnd)
+    } finally {
+        if ($attached) {
+            [void][MedScaleUiaInput]::AttachThreadInput($curTid, $fgTid, $false)
+        }
+    }
+    try { $script:window.SetFocus() } catch {}
+}
+
+function Wait-ExpandStateChange($pattern, $before, [int]$timeoutMs = 800) {
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    while ($sw.ElapsedMilliseconds -lt $timeoutMs) {
+        try {
+            if ($pattern.Current.ExpandCollapseState -ne $before) { return $true }
+        } catch {}
+        Start-Sleep -Milliseconds 50
+    }
+    try {
+        return ($pattern.Current.ExpandCollapseState -ne $before)
+    } catch {
+        return $false
+    }
+}
+
+function Send-VirtualKey([byte]$vk) {
+    [MedScaleUiaInput]::keybd_event($vk, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 30
+    [MedScaleUiaInput]::keybd_event($vk, 0, 2, [UIntPtr]::Zero)
+}
+
 function Invoke-Control($e) {
-    $p = $null
-    if ($e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke(); return }
-    if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$p)) { $p.Toggle(); return }
-    if ($e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$p)) { $p.Select(); return }
-    if ($e.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$p)) {
-        # A button with aria-expanded (such as a sidebar group or collapsible disclosure)
-        # often exposes only ExpandCollapsePattern in Edge WebView2; newer builds can ignore
-        # or throw on Expand/Collapse, so fall back to keyboard Space then pointer click.
+    $ecp = $null
+    if ($e.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$ecp)) {
+        # Buttons with aria-expanded (such as collapsible disclosures or sidebar groups)
+        # expose ExpandCollapsePattern in Edge WebView2 (and sometimes InvokePattern too);
+        # verify the state actually flips and fall back cleanly through foreground keyboard
+        # and pointer activation without double-toggling a delayed transition.
         $si = $null
         if ($e.TryGetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern, [ref]$si)) {
             try { $si.ScrollIntoView() } catch {}
         }
-        $before = $p.Current.ExpandCollapseState
-        $expandErr = $null
+        $before = $ecp.Current.ExpandCollapseState
+        $inv = $null
+        if ($e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$inv)) {
+            try { $inv.Invoke() } catch {}
+            if (Wait-ExpandStateChange $ecp $before 800) { return }
+        }
         try {
-            if ($before -eq [System.Windows.Automation.ExpandCollapseState]::Collapsed) { $p.Expand() } else { $p.Collapse() }
-        } catch {
-            $expandErr = $_.Exception
-        }
-        Start-Sleep -Milliseconds 150
-        if ($null -ne $expandErr -or $p.Current.ExpandCollapseState -eq $before) {
-            try {
-                if ($null -ne $script:window) {
-                    $hwnd = [IntPtr]$script:window.Current.NativeWindowHandle
-                    if ($hwnd -ne [IntPtr]::Zero) { [void][MedScaleUiaInput]::SetForegroundWindow($hwnd) }
+            if ($before -eq [System.Windows.Automation.ExpandCollapseState]::Collapsed) { $ecp.Expand() } else { $ecp.Collapse() }
+        } catch {}
+        if (Wait-ExpandStateChange $ecp $before 800) { return }
+        try {
+            Focus-Window
+            $e.SetFocus()
+            Start-Sleep -Milliseconds 120
+            Send-VirtualKey 0x0D
+        } catch {}
+        if (Wait-ExpandStateChange $ecp $before 800) { return }
+        try {
+            Focus-Window
+            $e.SetFocus()
+            Start-Sleep -Milliseconds 120
+            Send-VirtualKey 0x20
+        } catch {}
+        if (Wait-ExpandStateChange $ecp $before 800) { return }
+        try {
+            Focus-Window
+            $pt = New-Object System.Windows.Point(0, 0)
+            $hasPt = $e.TryGetClickablePoint([ref]$pt)
+            if (-not $hasPt) {
+                $rect = $e.Current.BoundingRectangle
+                if (-not $rect.IsEmpty -and $rect.Width -gt 0 -and $rect.Height -gt 0) {
+                    $pt = New-Object System.Windows.Point(($rect.Left + ($rect.Width / 2)), ($rect.Top + ($rect.Height / 2)))
+                    $hasPt = $true
                 }
-                $e.SetFocus()
-                Start-Sleep -Milliseconds 100
-                [System.Windows.Forms.SendKeys]::SendWait(' ')
-                Start-Sleep -Milliseconds 150
-            } catch {}
-        }
-        if ($p.Current.ExpandCollapseState -eq $before) {
-            try {
-                if ($null -ne $script:window) {
-                    $hwnd = [IntPtr]$script:window.Current.NativeWindowHandle
-                    if ($hwnd -ne [IntPtr]::Zero) { [void][MedScaleUiaInput]::SetForegroundWindow($hwnd) }
-                }
-                $pt = $e.GetClickablePoint()
+            }
+            if ($hasPt) {
                 [void][MedScaleUiaInput]::SetCursorPos([int][Math]::Round($pt.X), [int][Math]::Round($pt.Y))
                 [MedScaleUiaInput]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 30
                 [MedScaleUiaInput]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
-                Start-Sleep -Milliseconds 150
-            } catch {}
-        }
-        if ($null -ne $expandErr -and $p.Current.ExpandCollapseState -eq $before) {
-            throw $expandErr
-        }
-        return
+            }
+        } catch {}
+        if (Wait-ExpandStateChange $ecp $before 800) { return }
+        $after = $before
+        try { $after = $ecp.Current.ExpandCollapseState } catch {}
+        throw "expand-collapse state unchanged ($before -> $after)"
     }
+    $p = $null
+    if ($e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke(); return }
+    if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$p)) { $p.Toggle(); return }
+    if ($e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$p)) { $p.Select(); return }
     throw 'control has no invoke, toggle, selection or expand pattern'
 }
 
