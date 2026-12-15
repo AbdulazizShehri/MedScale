@@ -147,11 +147,13 @@ python3 scripts/e2e/linux-webview-scan.py \
 pos_ctrl="$(python3 -c "import json,sys; print('PASS' if json.load(open(sys.argv[1]))['positive_control_pass'] else 'FAIL')" "$scan_json")"
 wk_files="$(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(sum(d['categories'].values()))" "$scan_json")"
 wk_cookies="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['categories']['cookies'])" "$scan_json")"
+wk_salt="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('webkit_init_salt', 0))" "$scan_json")"
 canaries="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['canary_hits'])" "$scan_json")"
 
 say "WEBVIEW_SCAN_POSITIVE_CONTROL=$pos_ctrl"
 say "WEBKITGTK_STORAGE_FILES=$wk_files"
 say "WEBKITGTK_PERSISTENT_COOKIES=$wk_cookies"
+say "WEBKITGTK_INIT_SALT_FILES=$wk_salt"
 say "WEBVIEW_CANARY_HITS=$canaries"
 
 # Reinstall preserves user workspace marker, uninstall leaves zero package files

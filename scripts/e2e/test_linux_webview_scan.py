@@ -56,10 +56,45 @@ class LinuxWebviewScanTests(unittest.TestCase):
     def test_webkitcache_directory_is_flagged_as_cache_residue(self) -> None:
         tmp = Path(tempfile.mkdtemp(prefix="medscale-wk-cache-"))
         try:
-            (tmp / "WebKitCache").mkdir(parents=True)
-            (tmp / "WebKitCache" / "entry").write_bytes(b"opaque")
+            (tmp / "WebKitCache" / "Version 16" / "Records").mkdir(parents=True)
+            (tmp / "WebKitCache" / "Version 16" / "Records" / "entry").write_bytes(b"opaque")
             report = _MOD.scan_linux_roots([tmp])
-            self.assertGreaterEqual(report["categories"]["cache"], 1)
+            self.assertEqual(report["webkit_init_salt"], 0)
+            self.assertEqual(report["categories"]["cache"], 1)
+            self.assertEqual(
+                report["matched_category_samples"],
+                [{"category": "cache", "rel": "WebKitCache/Version 16/Records/entry", "bytes": 6}],
+            )
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_webkit_init_salt_is_counted_separately_when_small_and_clean(self) -> None:
+        tmp = Path(tempfile.mkdtemp(prefix="medscale-wk-salt-"))
+        try:
+            salt = tmp / "org.medscale.desktop" / "WebKitCache" / "Version 16" / "salt"
+            salt.parent.mkdir(parents=True)
+            salt.write_bytes(b"\x01\x02" * 10)
+            report = _MOD.scan_linux_roots([tmp])
+            self.assertEqual(report["webkit_init_salt"], 1)
+            self.assertEqual(report["categories"]["cache"], 0)
+            self.assertEqual(report["canary_hits"], 0)
+            self.assertEqual(report["matched_category_samples"], [])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_oversized_or_canary_salt_fails_closed_as_cache_residue(self) -> None:
+        tmp = Path(tempfile.mkdtemp(prefix="medscale-wk-salt-bad-"))
+        try:
+            big_salt = tmp / "a" / "WebKitCache" / "Version 16" / "salt"
+            big_salt.parent.mkdir(parents=True)
+            big_salt.write_bytes(b"x" * 128)
+            canary_salt = tmp / "b" / "WebKitCache" / "Version 16" / "salt"
+            canary_salt.parent.mkdir(parents=True)
+            canary_salt.write_bytes(b"medscale.project")
+            report = _MOD.scan_linux_roots([tmp])
+            self.assertEqual(report["webkit_init_salt"], 0)
+            self.assertEqual(report["categories"]["cache"], 2)
+            self.assertGreaterEqual(report["canary_hits"], 1)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
