@@ -30,9 +30,13 @@ permissions:
 
 jobs:
   signed-dmg:
-    name: Developer ID signed and notarized DMG
-    runs-on: macos-latest
-    timeout-minutes: 120
+    name: Developer ID signed and notarized DMG (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.os == 'macos-15-intel' && 150 || 120 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
     if: github.ref == 'refs/heads/main'
     environment: macos-signing
     env:
@@ -128,7 +132,7 @@ jobs:
           hdiutil detach "$mount_point" -quiet || hdiutil detach "$mount_point" -force
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v4.6.2
         with:
-          name: macos-signed-candidate
+          name: macos-signed-candidate-${{ matrix.os }}
           path: |
             ${{ env.SIGNED_DMG }}
             target/macos-signed/report.txt

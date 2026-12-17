@@ -28,7 +28,7 @@ export default function ArabicHomePage() {
     name: "MedScale",
     applicationCategory: "HealthApplication",
     operatingSystem: "Windows, macOS, Linux",
-    softwareVersion: "0.1.0-beta.1",
+    softwareVersion: "0.1.0",
     inLanguage: "ar",
     license: "https://github.com/AbdulazizShehri/MedScale/blob/main/LICENSE",
     url: `${siteOrigin.endsWith("/") ? siteOrigin.slice(0, -1) : siteOrigin}/ar/`,
@@ -50,7 +50,7 @@ export default function ArabicHomePage() {
                     حر ومفتوح المصدر · لأنظمة <bdi dir="ltr">Windows</bdi> و <bdi dir="ltr">macOS</bdi> و <bdi dir="ltr">Linux</bdi>
                   </span>
                 </span>
-                <span className="pill pill-orange"><bdi dir="ltr">Beta v0.1.0-beta.1</bdi></span>
+                <span className="pill pill-orange"><bdi dir="ltr">Release v0.1.0</bdi></span>
               </div>
 
               <h1 className="display">مقياس جديد للذكاء الصحي.</h1>
@@ -141,7 +141,7 @@ export default function ArabicHomePage() {
               <h2 className="h2">اثنتا عشرة شاشة سريرية وخصوصية وبحثية في تطبيق أصلي واحد.</h2>
             </div>
             <p className="lede">
-              استكشف لقطات حقيقية من بناء <bdi dir="ltr">v0.1.0-beta.1</bdi> الموثق على عينات اصطناعية — مع تبديل فوري بين
+              استكشف لقطات حقيقية من تطبيق <bdi dir="ltr">MedScale Desktop</bdi> الموثق على عينات اصطناعية — مع تبديل فوري بين
               الوضعين الداكن والفاتح.
             </p>
           </div>
@@ -317,7 +317,7 @@ export default function ArabicHomePage() {
         <div className="shell">
           <div className="band-split">
             <div className="stack">
-              <span className="eyebrow"><bdi dir="ltr">Engineering Beta · v0.1.0-beta.1</bdi></span>
+              <span className="eyebrow"><bdi dir="ltr">Public Release · v0.1.0</bdi></span>
               <h2 className="h2">ابدأ التجربة المحلية على جهازك مجاناً وبشفافية كاملة.</h2>
               <p className="lede">
                 تُنشر جميع الملفات من مسارات إصدار غير قابلة للتعديل مع قوائم <bdi dir="ltr">CycloneDX SBOM</bdi>{" "}

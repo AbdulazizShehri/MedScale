@@ -44,7 +44,7 @@ export default function ProductPage() {
           </p>
           <div className="actions">
             <Link href="/download/" className="btn btn-primary">
-              Download v0.1.0-beta.1 <ArrowRight />
+              Download v0.1.0 <ArrowRight />
             </Link>
             <a href={docs.product} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
               Read PRODUCT.md
@@ -99,7 +99,7 @@ export default function ProductPage() {
               <span className="eyebrow">Real Software Captures</span>
               <h2 className="h2">Records, Insights, and Interop side by side.</h2>
             </div>
-            <p className="lede">Captured from verified v0.1.0-beta.1 Desktop builds running bundled synthetic fixtures.</p>
+            <p className="lede">Captured from verified MedScale Desktop builds running bundled synthetic fixtures.</p>
           </div>
           <div className="grid-2">
             <Shot shotKey="patientsDark" lightKey="patientsLight" label="Patients & longitudinal slot coverage" />

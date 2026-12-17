@@ -102,7 +102,7 @@ async function auditCatalogRoute(route, isAr) {
   await copyBtn.click();
   await page.getByText(isAr ? "تم النسخ" : "Copied").waitFor({ timeout: 2000 });
   const clip = await page.evaluate(() => navigator.clipboard.readText());
-  assert.equal(clip, "medscale packs card --repo-id OpenMed/OpenMed-NER-AnatomyDetect-PubMed-v2-109M --json");
+  assert.equal(clip, "medscale packs card --model medscale/ner-anatomy-pubmed-v2-109m --json");
 
   // 6. Search by medscale_catalog_id alias & runtime & immutable source_repo_id.
   await searchInput.fill("medscale/chemical-small-166m-mlx");
