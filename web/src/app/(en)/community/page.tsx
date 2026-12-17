@@ -75,7 +75,7 @@ export default function CommunityPage() {
           </div>
           <div className="actions">
             <Link href="/download/" className="btn btn-primary">
-              Download v0.1.0-beta.1 <ArrowRight />
+              Download v0.1.0 <ArrowRight />
             </Link>
           </div>
         </div>

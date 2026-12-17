@@ -28,7 +28,7 @@ export default function HomePage() {
     name: "MedScale",
     applicationCategory: "HealthApplication",
     operatingSystem: "Windows, macOS, Linux",
-    softwareVersion: "0.1.0-beta.1",
+    softwareVersion: "0.1.0",
     license: "https://github.com/AbdulazizShehri/MedScale/blob/main/LICENSE",
     url: siteOrigin,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -45,7 +45,7 @@ export default function HomePage() {
             <div className="stack" style={{ gap: "14px" }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px" }}>
                 <span className="pill pill-blue">Free & Open Source · Windows, macOS, Linux</span>
-                <span className="pill pill-orange">Engineering Beta v0.1.0-beta.1</span>
+                <span className="pill pill-orange">Open Source Release v0.1.0</span>
               </div>
 
               <h1 className="display">A new scale of health intelligence.</h1>
@@ -77,7 +77,7 @@ export default function HomePage() {
               <Shot
                 shotKey="homeDark"
                 lightKey="homeLight"
-                label="Desktop v0.1.0-beta.1 · Home review queue & authority rail"
+                label="Desktop v0.1.0 · Home review queue & authority rail"
                 eager
               />
             </div>
@@ -134,8 +134,8 @@ export default function HomePage() {
               <h2 className="h2">Twelve clinical, privacy, and research views in one native app.</h2>
             </div>
             <p className="lede">
-              Explore twelve real screens captured directly from verified v0.1.0-beta.1 builds running synthetic
-              workspace fixtures — switch dark and light clinical surfaces inline.
+              Explore twelve real screens captured from verified MedScale Desktop builds running synthetic
+              workspace fixtures — switch dark and light interfaces inline.
             </p>
           </div>
           <WorkspaceShowcase />
@@ -332,7 +332,7 @@ export default function HomePage() {
         <div className="shell">
           <div className="band-split">
             <div className="stack">
-              <span className="eyebrow">Engineering Beta · v0.1.0-beta.1</span>
+              <span className="eyebrow">Public Release · v0.1.0</span>
               <h2 className="h2">Download standalone binaries. Zero accounts, zero telemetry.</h2>
               <p className="lede">
                 Every binary is published from immutable release workflows with CycloneDX SBOMs, third-party notices,

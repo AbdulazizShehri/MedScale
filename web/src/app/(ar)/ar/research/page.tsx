@@ -88,7 +88,7 @@ export default function ArabicResearchPage() {
               <span className="eyebrow">لقطات حيّة من بيئة العمل</span>
               <h2 className="h2">Research OS والمشاريع ولوحة المعرفة وتحليلات SQL.</h2>
             </div>
-            <p className="lede">لقطات حقيقية من تشغيلات مساحة العمل الاصطناعية في <bdi dir="ltr">v0.1.0-beta.1</bdi>.</p>
+            <p className="lede">لقطات حقيقية من تشغيلات مساحة العمل الاصطناعية في <bdi dir="ltr">MedScale</bdi>.</p>
           </div>
           <div className="grid-2">
             <Shot shotKey="researchDark" locale="ar" label="Research OS · ثمانية مستويات تحكم محلية" />

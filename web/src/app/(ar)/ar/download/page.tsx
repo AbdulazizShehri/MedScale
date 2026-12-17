@@ -11,7 +11,7 @@ export const metadata = pageMeta(
 );
 
 export default function ArabicDownloadPage() {
-  const activeTag = publicRelease?.tag ?? "v0.1.0-beta.1";
+  const activeTag = publicRelease?.tag ?? "v0.1.0";
   const isBeta = publicRelease?.version.includes("-beta.") ?? true;
   return (
     <main id="main">

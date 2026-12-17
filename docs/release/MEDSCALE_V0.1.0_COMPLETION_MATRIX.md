@@ -1,7 +1,7 @@
 # MedScale `v0.1.0` Completion & Qualification Matrix
 
-**Status:** Engineering qualification complete on `main@b40bb743b6aa1016a1df1bdc4b2556ddfe389285` (PRs [#560](https://github.com/AbdulazizShehri/MedScale/pull/560)–[#578](https://github.com/AbdulazizShehri/MedScale/pull/578)), verified via `16/16` RC run [`49572114467`](https://github.com/AbdulazizShehri/MedScale/actions/runs/49572114467) (`34/34` `SHA256SUMS` + SLSA [`attestations/81747707`](https://github.com/AbdulazizShehri/MedScale/attestations/81747707), ClamAV `1.5.5` `0/34` infected), staged in unpublished Draft Release `471725312`, and awaiting founder approval in [#566](https://github.com/AbdulazizShehri/MedScale/issues/566).
-**Preserved Immutable Baseline:** [`v0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1) (Release ID `464747000`, `35` assets, `immutable: true`) remains untouched and live on [`https://medscale.si/download/`](https://medscale.si/download/).
+**Status:** **Published Immutable Release [`v0.1.0`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0)** (Release ID `471725312`, `immutable: true`, `35` assets) built from `main@b40bb743b6aa1016a1df1bdc4b2556ddfe389285` (PRs [#560](https://github.com/AbdulazizShehri/MedScale/pull/560)–[#578](https://github.com/AbdulazizShehri/MedScale/pull/578)), verified via `16/16` RC run [`49572114467`](https://github.com/AbdulazizShehri/MedScale/actions/runs/49572114467) (`34/34` `SHA256SUMS` + SLSA [`attestations/81747707`](https://github.com/AbdulazizShehri/MedScale/attestations/81747707), ClamAV `1.5.5` `0/34` infected), approved by unedited founder comment [#566#issuecomment-7810126928](https://github.com/AbdulazizShehri/MedScale/issues/566#issuecomment-7810126928), and activated live on [`https://medscale.si/download/`](https://medscale.si/download/).
+**Preserved Immutable Fallback:** [`v0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1) (Release ID `464747000`, `35` assets, `immutable: true`) remains untouched as permanent fallback.
 
 ## Safety & Authorization Boundaries (Preserved)
 
@@ -9,7 +9,7 @@
 |---|---|---|
 | `REAL_PHI_AUTHORIZATION` | `NOT_AUTHORIZED` | Synthetic workspaces and opted-in, licensed non-patient audio only; live clinical deployment and patient records remain unauthorized. |
 | `CLINICAL_USE_AUTHORIZATION` | `NOT_AUTHORIZED` | Research / local workflow evaluation scope only; not a cleared medical device or clinical decision system. |
-| `RELEASE_READY` | `false` | Public release activation stays fail-closed until `v0.1.0` RC CI, ClamAV, SLSA provenance, draft creation, and explicit founder authorization are completed. |
+| `RELEASE_READY` | `false` | Production clinical/real-PHI readiness stays `false`; disclosed open-source research toolkit [`v0.1.0`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0) is published with explicit synthetic/non-patient scope and founder authorization (`#566#issuecomment-7810126928`). |
 | `TAURI_WEBVIEW_PRIVACY_QUALIFICATION` | `OPEN` | Normal builds configure InPrivate / ephemeral WebView and probe Windows `ICoreWebView2_13::Profile().IsInPrivateModeEnabled` at runtime; remote E2E WebDriver builds explicitly opt into `e2e-webdriver` (never packaged). |
 | Public Signing | `Pending` | Desktop/Linux/CLI binaries remain unsigned and macOS bundles remain ad-hoc signed / not notarized; Microsoft Store MSIX submission ([#507](https://github.com/AbdulazizShehri/MedScale/issues/507)) and SignPath Foundation onboarding remain founder-gated. |
 
