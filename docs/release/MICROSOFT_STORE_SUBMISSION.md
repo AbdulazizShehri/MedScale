@@ -35,15 +35,18 @@ Microsoft Partner Center reviews require explicit written justification for `res
 
 ---
 
-## 4. Founder Steps in Microsoft Partner Center
+- **Note on Store-Ready vs. Offline Layout Verification:** The local `MedScale_0.1.65535.0_x64.msix` package above uses placeholder identity (`MedScale.Desktop.Preview` / `CN=PENDING_MICROSOFT_PARTNER_CENTER_SUBJECT`) with `signed: false` solely to verify MSIX layout, manifest schema, and `MakeAppx.exe` compression. It is **not** a Store-ready signed submission package. Only a package built against Partner Center's assigned `Identity.Name` and `Publisher`, tested locally with Windows App Certification Kit (`appcert.exe`) without elevation (`allowElevation` is intentionally omitted), and countersigned by Microsoft Store certification may be distributed via the Store.
 
-1. **Enroll / sign in (free individual developer account):** Register at <https://partner.microsoft.com/dashboard> using founder Microsoft account + MFA.
+## 4. Founder Account, Partner Center & Submission Checklist
+
+1. **Enroll / sign in (Individual developer account at `$0`):** Register via [`https://storedeveloper.microsoft.com`](https://storedeveloper.microsoft.com) / [`https://partner.microsoft.com/dashboard`](https://partner.microsoft.com/dashboard) using a personal Microsoft Account + MFA and complete Microsoft's required **government photo ID + mobile selfie identity verification** before submitting any package (no fees incurred without founder authorization).
 2. **Reserve app name & inspect exact identity attributes:**
    - Reserve `MedScale`.
-   - Copy the Partner Center-assigned **Package/Identity/Name** (e.g., `<PublisherPrefix>.MedScale`) and **Package/Identity/Publisher** (`CN=...` GUID assigned by Partner Center). Never guess either field.
-3. **Stage and pack the exact Partner Center MSIX (`0.1.65535.0` once `v0.1.0` is published, or `0.1.0.0` for `v0.1.0-beta.1`):**
+   - Copy the Partner Center-assigned **Package/Identity/Name** (e.g., `<PublisherPrefix>.MedScale`) and **Package/Identity/Publisher** (`CN=<GUID>` assigned by Partner Center). Never guess either field.
+   - Use **monotonically increasing 4-part Store versions** (e.g., `0.1.65535.0` or `0.2.0.0`) strictly higher than any earlier sideloaded/Store MSIX, and add `<Resource Language="ar-sa" />` alongside `en-us` when Arabic Store metadata is uploaded.
+3. **Stage, pack, and validate with WACK:**
    ```powershell
-   Expand-Archive MedScale_0.1.0_x64-portable.zip -DestinationPath .\msix-input
+   Expand-Archive D:\MedScale-RC-0.1.0-49572114467\files\MedScale_0.1.0_x64-portable.zip -DestinationPath .\msix-input
    python scripts/prepare_msix_layout.py `
      --exe .\msix-input\MedScale.exe `
      --out-dir .\msix-partner-stage\layout `
@@ -53,11 +56,15 @@ Microsoft Partner Center reviews require explicit written justification for `res
      --publisher "<PARTNER_CENTER_PUBLISHER_CN>" `
      --publisher-display "<PARTNER_CENTER_DISPLAY_NAME>" `
      --pack
+   # Optional local Windows App Certification Kit baseline verification before Partner Center upload:
+   # "C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe" test -appxpackagepath .\msix-partner-stage\MedScale_0.1.65535.0_x64.msix -reportoutputpath .\wack-report.xml
    ```
-4. **Complete Store declarations truthfully (mandatory boundaries):**
-   - **Privacy Policy URL:** `https://medscale.si/security/` (and `https://medscale.si/download/` — note: MedScale is local-first with zero telemetry/account collection and no unsolicited network connections).
-   - **Medical / Clinical Disclaimer:** Explicitly state that `MedScale` (`v0.1.0-beta.1` live / `v0.1.0` candidate) is for synthetic workspaces and opted-in licensed non-patient audio only; **it is not a medical device, is not clinically validated, and is not authorized for real patient records (`REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`, `CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`)**.
-   - **Screenshot assets:** Use verified dark/light `1440×900` desktop screenshots from [`web/public/shots/`](../../web/public/shots/) or the `release-candidate.yml` `installed-journey-windows/screens/` captures (`0` placeholder claims).
-5. **Submit unsigned MSIX for Microsoft certification & countersigning:**
+   Confirm `AppxManifest.xml` does **not** request administrator elevation (`allowElevation` / `requireAdministrator` absent) and passes Windows 10/11 clean-install + upgrade tests over `0.1.0`.
+4. **Complete Store declarations & localized metadata truthfully (mandatory boundaries):**
+   - **Privacy Policy URL:** `https://medscale.si/security/` (local-first; zero telemetry, accounts, or unsolicited egress).
+   - **Healthcare / Clinical-Use Declarations (EN):** *"MedScale is free, open-source (Apache-2.0) local research software for organizing synthetic health records (FHIR), browsing cited document evidence, and running opt-in local speech transcription and biomedical NLP tools. It is NOT a medical device, is NOT clinically validated, and is NOT authorized for real patient records (`REAL_PHI_AUTHORIZATION=NOT_AUTHORIZED`) or clinical decision-making (`CLINICAL_USE_AUTHORIZATION=NOT_AUTHORIZED`)."*
+   - **Localized Arabic Store Description (AR):** *«MedScale برنامج بحثي مجاني ومفتوح المصدر (Apache-2.0) يعمل محليًا على جهازك لتنظيم السجلات الصحية الاصطناعية (FHIR) واستعراض الأدلة الموثقة وتشغيل نماذج الذكاء الاصطناعي المحلية اختياريًا. هذا التطبيق ليس جهازًا طبيًا، ولم يخضع للتحقق السريري، وغير مصرح به لبيانات المرضى الحقيقية أو اتخاذ القرارات السريرية.»*
+   - **Screenshot assets:** Verified dark/light desktop screenshots in [`web/public/shots/`](../../web/public/shots/) and `D:\MedScale-RC-0.1.0-49572114467\qualification\installed-journey-windows\screens\` (`0` fabricated claims).
+5. **Submit unsigned Partner Center-bound MSIX for Microsoft certification & countersigning:**
    - Microsoft Store certifies the `.msix`, countersigns it with Microsoft's Store certificate, and distributes it cleanly to Windows 11 Smart App Control systems.
-   - Only **after** the Store listing is certified and published (and independently tested on a clean Windows 11 machine with Smart App Control active), add a Store badge link on `medscale.si/download/`.
+   - Verify Store install and subsequent version upgrade on a clean Windows 11 system with **Smart App Control** enabled **before** adding any Store badge link on `medscale.si/download/`.
