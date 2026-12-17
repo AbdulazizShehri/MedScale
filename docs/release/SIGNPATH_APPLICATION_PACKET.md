@@ -16,16 +16,19 @@
 | Application Field | Verified Value |
 | --- | --- |
 | **Project / Product Name** | `MedScale` (`projectSlug: medscale`) |
-| **Source Repository** | `https://github.com/AbdulazizShehri/MedScale` |
-| **Project Website / Download Page** | `https://medscale.si` · `https://medscale.si/download/` |
+| **Founder / Maintainer Identity** | `@AbdulazizShehri` (GitHub user ID `222180173`, sole Signing Approver; hardware/app MFA enforced) |
+| **Source Repository** | `https://github.com/AbdulazizShehri/MedScale` (public repository, active maintenance; zero external funding or infrastructure dependency) |
+| **Project Website / Download Page** | `https://medscale.si` · `https://medscale.si/download/` (clear non-Store explanation, SHA-256 verification, and honest unsigned state) |
 | **Already Released Artifacts** | `https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1` (`35` assets incl. `SHA256SUMS`, CycloneDX 1.5 SBOMs, third-party notices/MPL source bundles, SLSA v1 provenance `attestations/74436760`); `v0.1.0` candidate staged as unpublished draft `471725312` (`b40bb743`, run `49572114467`, SLSA v1 `attestations/81747707`) |
-| **Public Code Signing Policy URL** | `https://github.com/AbdulazizShehri/MedScale/blob/main/docs/release/CODE_SIGNING_POLICY.md` |
-| **First-Party License** | `Apache-2.0` (`LICENSE`), no commercial dual-licensing or proprietary runtime components |
-| **Third-Party License / Data Asset Disclosure** | All third-party notices and MPL source archives ship in `*-notices.zip` & `THIRD_PARTY_NOTICES.md`. Rust crate `webpki-roots` carries `CDLA-Permissive-2.0` (certificate authority root data license rather than an OSI software license) and is explicitly disclosed for SignPath Foundation data-asset exception review. Typography (`Inter`, `JetBrains Mono`) uses `OFL-1.1`. |
-| **Telemetry / Privacy Guarantee** | Local-first Clinical Intelligence OS; zero mandatory accounts, zero unsolicited network calls or telemetry (`0` idle remote connections verified in CI E2E); model weights are opt-in user downloads validated by pinned SHA-256 digests. |
-| **Uninstall Mechanism** | Per-user NSIS uninstaller (`Settings -> Apps`) preserving user-created encrypted data folders unless manually removed; optional MSIX package via Windows Package Manager / Microsoft Store. |
+| **Public Code Signing Policy URL** | [CODE_SIGNING_POLICY.md](https://github.com/AbdulazizShehri/MedScale/blob/main/docs/release/CODE_SIGNING_POLICY.md) (`requireMfa: true`, `autoPublish: false`, `requireImmutableSourceSha: true`) |
+| **Security Policy & Supply-Chain Controls** | [`SECURITY.md`](https://github.com/AbdulazizShehri/MedScale/blob/main/SECURITY.md), `cargo-deny` advisory/license/ban/source enforcement, CycloneDX 1.5 SBOMs per platform, ClamAV `1.5.5` (`0/34` infected), SLSA v1 provenance attestations |
+| **First-Party License** | `Apache-2.0` (`LICENSE`), OSI-approved, zero commercial dual-licensing, zero proprietary maintainer/affiliated components |
+| **Third-Party License / Data Asset Disclosure** | All third-party notices and MPL source archives ship in `*-notices.zip` & `THIRD_PARTY_NOTICES.md`. Rust crate `webpki-roots` carries `CDLA-Permissive-2.0` (certificate authority root data license rather than an OSI software license) and is explicitly disclosed for SignPath Foundation data-asset exception review. Typography (`Inter`, `JetBrains Mono`, `Noto Sans Arabic`) uses `OFL-1.1`. |
+| **Telemetry / Privacy Guarantee** | Local-first health research platform; zero mandatory accounts, zero malware/adware/PUPs, zero unsolicited network calls or telemetry (`0` idle remote connections verified in Windows & Linux RC E2E); model weights are opt-in user downloads validated by pinned SHA-256 digests. |
+| **Uninstall Mechanism** | Per-user NSIS uninstaller (`Settings -> Apps`) preserving user-created encrypted data folders unless manually removed; optional MSIX package via Microsoft Store / Partner Center. |
 | **Trusted Build Environment** | GitHub Actions on `refs/heads/main` with OIDC (`id-token: write` scoped strictly to signing job upon activation) in `.github/workflows/release-candidate.yml`, `.github/workflows/tauri-preview.yml`, and `.github/workflows/cli-release.yml`. |
 | **Windows Artifacts Scoped for Signing** | `MedScale_*_x64-setup.exe`, `MedScale.exe` (inside `MedScale_*_x64-portable.zip`), `medscale.exe` (inside `medscale-*-x86_64-pc-windows-msvc.zip`), optional `MedScale_*_x64.msix` (if side-loaded outside Microsoft Store). |
+| **Certificate Publisher & Code of Conduct** | Free-OSS certificates are issued to **SignPath Foundation** as listed Windows publisher (`PREPARED_NOT_ACTIVE`; never imply SignPath acceptance before onboarding completion); maintainers comply with SignPath Terms & Code of Conduct (`https://signpath.org/terms`). |
 | **Author / Reviewer / Approver Split** | Founder `@AbdulazizShehri` (GitHub user ID `222180173`, MFA enforced) acts as sole Approver (`requireFounderExplicitApproval: true`, `autoPublish: false`). No AI agent holds signing approval authority. |
 | **Mandatory Attribution Statement (once active)** | `Free code signing provided by SignPath.io, certificate by SignPath Foundation.` |
 
