@@ -74,8 +74,8 @@ export default function PrivacyPage() {
               <h2 className="h2">Every safeguard documented with honest engineering boundaries.</h2>
             </div>
             <p className="lede">
-              Engineering Beta v0.1.0-beta.1 runs on synthetic and non-patient workflows; real PHI remains strictly
-              unauthorized until external legal & WebView privacy gates close.
+              MedScale v0.1.0 runs on synthetic and non-patient workflows; real PHI remains strictly unauthorized
+              until institutional security, legal, and WebView privacy gates close.
             </p>
           </div>
           <div className="grid-2">
@@ -96,7 +96,7 @@ export default function PrivacyPage() {
               <span className="eyebrow">Desktop Privacy & Audit Views</span>
               <h2 className="h2">Inspect every redaction receipt and egress check.</h2>
             </div>
-            <p className="lede">Captured from verified v0.1.0-beta.1 Desktop software.</p>
+            <p className="lede">Captured from verified MedScale Desktop software.</p>
           </div>
           <div className="grid-2">
             <Shot shotKey="privacyDark" lightKey="privacyLight" label="Privacy Studio · Policy SHA-256 & k-anonymity calculator" />

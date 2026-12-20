@@ -1,14 +1,14 @@
 # MedScale Code Signing Policy
 
 - **Status:** `PREPARED_NOT_ACTIVE` (`RELEASE_READY=false`)
-- **Current `0.1.0-beta.1` signing state:** Windows desktop installer/portable zip, Linux `.deb`/AppImage, and all 5 CLI archives are **unsigned**. macOS ARM64 and x64 `.dmg` bundles are **ad-hoc signed only** (not Developer ID signed and not notarized).
+- **Current `0.1.0` signing state:** Windows desktop installer/portable zip, Linux `.deb`/AppImage, and all 5 CLI archives (including standalone macOS `aarch64` & `x86_64` CLI binaries — Apple's ARM64 linker adds an un-notarized linker code-signature stub while Intel omits it; neither carries Developer ID or notarization) are **unsigned**. macOS ARM64 and x64 `.dmg` bundles are **ad-hoc signed only** (`0x10002`, not Developer ID signed and not notarized).
 - **Integrity & provenance verification available today:** Every release artifact ships with `SHA256SUMS` and GitHub SLSA v1 build-provenance attestations (`gh attestation verify <file> --repo AbdulazizShehri/MedScale`).
 
 ---
 
 ## 1. Planned SignPath Foundation OSS Integration
 
-MedScale has satisfied SignPath Foundation's pre-application public release prerequisites (`v0.1.0-beta.1` published as an immutable unsigned GitHub Release at [`v0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1), described on `https://medscale.si/download/`), and is ready for founder submission at [`https://signpath.org/apply`](https://signpath.org/apply) using [`docs/release/SIGNPATH_APPLICATION_PACKET.md`](SIGNPATH_APPLICATION_PACKET.md) (verified via `scripts/verify_signpath_readiness.py`). Nothing in this repository implies SignPath acceptance before onboarding is completed and approved by the founder.
+MedScale has satisfied SignPath Foundation's pre-application public release prerequisites (immutable [`v0.1.0`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0) and fallback [`v0.1.0-beta.1`](https://github.com/AbdulazizShehri/MedScale/releases/tag/v0.1.0-beta.1) published with descriptions on `https://medscale.si/download/`), and is ready for founder submission at [`https://signpath.org/apply`](https://signpath.org/apply) using [`docs/release/SIGNPATH_APPLICATION_PACKET.md`](SIGNPATH_APPLICATION_PACKET.md) (verified via `scripts/verify_signpath_readiness.py`). Nothing in this repository implies SignPath acceptance before onboarding is completed and approved by the founder.
 
 Upon active onboarding:
 - **Public SignPath attribution (mandatory once active):**  

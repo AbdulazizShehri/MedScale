@@ -17,8 +17,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 25
     env:
-      SOURCE_RUN: "41976839962"
-      SOURCE_SHA: "80c937aa96ee2251294ded601379313700d0d366"
+      SOURCE_RUN: "49572114467"
+      SOURCE_SHA: "b40bb743b6aa1016a1df1bdc4b2556ddfe389285"
       MEDSCALE_RELEASE_WEBVIEW_PROBE: "1"
       MEDSCALE_NORMAL_SAMPLE_PROBE: "1"
     steps:
@@ -55,7 +55,7 @@ jobs:
           & pwsh -NoProfile -File scripts/e2e/qualify-tauri-normal-sample.ps1 -ReleaseRoot $root -ReportPath target/normal-release-qualification.json | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "Normal-mode installer launch qualification failed" }
           $q = Get-Content target/normal-release-qualification.json -Raw | ConvertFrom-Json
-          if ($q.INSTALL -ne 'PASS' -or $q.LAUNCH -ne 'PASS' -or $q.UNINSTALL -ne 'PASS' -or $q.SIGNING -ne 'NOT_GRANTED' -or $q.synthetic_sample_keypress -ne 'ENTER_SENT_TO_CI_RELEASE_WINDOW' -or -not $q.synthetic_sample_restart.launched -or -not $q.synthetic_sample_restart.webview_runtime_observed -or -not $q.synthetic_sample_restart.medscale_window_seen) {
+          if ($q.INSTALL -ne 'PASS' -or $q.LAUNCH -ne 'PASS' -or $q.UNINSTALL -ne 'PASS' -or $q.SIGNING -ne 'NOT_GRANTED' -or $q.synthetic_sample_keypress -notin @('ENTER_SENT_TO_CI_RELEASE_WINDOW', 'UIA_INVOKE_SENT_TO_CI_RELEASE_WINDOW') -or -not $q.synthetic_sample_restart.launched -or -not $q.synthetic_sample_restart.webview_runtime_observed -or -not $q.synthetic_sample_restart.medscale_window_seen) {
             throw "Normal-mode installer/launch/removal did not qualify"
           }
           # The GUI Enter alone is not evidence that the async Core seed finished

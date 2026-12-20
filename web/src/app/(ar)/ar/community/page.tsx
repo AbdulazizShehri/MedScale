@@ -76,7 +76,7 @@ export default function ArabicCommunityPage() {
           </div>
           <div className="actions">
             <Link href="/ar/download/" className="btn btn-primary">
-              تنزيل <bdi dir="ltr">v0.1.0-beta.1</bdi> <ArrowRight />
+              تنزيل <bdi dir="ltr">v0.1.0</bdi> <ArrowRight />
             </Link>
           </div>
         </div>

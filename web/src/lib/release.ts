@@ -18,7 +18,7 @@ export interface ReleaseAsset { name: string; browser_download_url: string; size
  * shown to visitors, so the gate never implies a signature that doesn't exist.
  * When no release is qualified, this list stays empty.
  */
-export const QUALIFIED_RELEASE_TAGS: readonly string[] = ["v0.1.0-beta.1"];
+export const QUALIFIED_RELEASE_TAGS: readonly string[] = ["v0.1.0-beta.1", "v0.1.0"];
 
 export function detectPlatform(platform: string): Platform {
   const p = platform.toLowerCase();
@@ -89,9 +89,9 @@ export function platformLabel(platform: Platform): string {
 
 /** Today's truthful status for each platform, independent of any release fetch. */
 export const platformStatus = {
-  windows: { surface: "Desktop app + CLI", arch: "x64", state: "Beta available (v0.1.0-beta.1)", note: "Unsigned per-user installer, portable zip, and CLI binary verified with SHA-256 checksums. Windows SmartScreen warns; no code signing or GA claimed." },
-  macos: { surface: "Desktop app + CLI", arch: "Apple silicon and Intel", state: "Beta available (v0.1.0-beta.1)", note: "Ad-hoc signed Apple silicon and Intel DMGs plus CLI binaries verified with SHA-256 checksums. Not notarized; macOS requires Open Anyway once." },
-  linux: { surface: "Desktop app + CLI", arch: "x86_64 and arm64", state: "Beta available (v0.1.0-beta.1)", note: "Unsigned .deb packages, AppImages, and CLI binaries verified with SHA-256 checksums across x86_64 and arm64." },
+  windows: { surface: "Desktop app + CLI", arch: "x64", state: "Available (v0.1.0)", note: "Unsigned per-user installer, portable zip, and CLI binary verified with SHA-256 checksums. Windows SmartScreen warns; no code signing or GA claimed." },
+  macos: { surface: "Desktop app + CLI", arch: "Apple silicon and Intel", state: "Available (v0.1.0)", note: "Ad-hoc signed Apple silicon and Intel DMGs plus unsigned CLI archives, all verified with SHA-256 checksums. Not notarized; macOS requires Open Anyway once." },
+  linux: { surface: "Desktop app + CLI", arch: "x86_64 and arm64", state: "Available (v0.1.0)", note: "Unsigned .deb packages, AppImages, and CLI binaries verified with SHA-256 checksums across x86_64 and arm64." },
 } as const;
 
 // Direct downloads. The site is static: release-manifest.json is reviewed and built

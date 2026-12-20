@@ -13,8 +13,8 @@ permissions:
   actions: read
 
 env:
-  SOURCE_RUN: "42339761396"
-  SOURCE_SHA: "5be03be5c7e03bac8b73ae40a9bdedffcb33f1db"
+  SOURCE_RUN: "49572114467"
+  SOURCE_SHA: "b40bb743b6aa1016a1df1bdc4b2556ddfe389285"
   NVDA_VERSION: "2026.3.0"
 
 jobs:
@@ -40,6 +40,7 @@ jobs:
           $manifest = @(Get-ChildItem -LiteralPath target/release-archive -Filter package-manifest.json -Recurse -File)
           if ($manifest.Count -ne 1) { throw 'Expected one release manifest' }
           ./scripts/verify-tauri-release.ps1 -Root $manifest[0].Directory.FullName -ExpectedSourceSha $env:SOURCE_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Release verification failed' }
           $installer = @(Get-ChildItem -LiteralPath (Join-Path $manifest[0].Directory.FullName 'installer') -Filter '*-setup.exe' -File)
           if ($installer.Count -ne 1) { throw 'Expected one installer' }
           "RELEASE_INSTALLER=$($installer[0].FullName)" | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
@@ -50,7 +51,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'NVDA install failed' }
       - name: Run NVDA on the installed build
         shell: pwsh
-        run: node scripts/e2e/nvda-journey.mjs $env:RELEASE_INSTALLER target/nvda
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node scripts/e2e/nvda-journey.mjs $env:RELEASE_INSTALLER target/nvda
+          if ($LASTEXITCODE -ne 0) { throw 'NVDA journey failed' }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v4.6.2
         if: ${{ !cancelled() }}
         with:

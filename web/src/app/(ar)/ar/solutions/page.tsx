@@ -99,7 +99,7 @@ export default function ArabicSolutionsPage() {
             </div>
             <p className="lede">
               تعمل جميع المسارات على عينات اصطناعية ومدخلات محلية معتمدة من المستخدم؛ ولا يترتب على{" "}
-              <bdi dir="ltr">v0.1.0-beta.1</bdi> أي تصريح للرعاية السريرية.
+              <bdi dir="ltr">v0.1.0</bdi> أي تصريح للرعاية السريرية.
             </p>
           </div>
           <div className="grid-2">

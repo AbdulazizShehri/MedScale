@@ -87,7 +87,7 @@ export default function ResearchPage() {
               <span className="eyebrow">Live Workspace Captures</span>
               <h2 className="h2">Research OS, Projects, Canvas, and SQL Analytics.</h2>
             </div>
-            <p className="lede">Real Desktop captures from v0.1.0-beta.1 synthetic workspace runs.</p>
+            <p className="lede">Real Desktop captures from MedScale synthetic workspace runs.</p>
           </div>
           <div className="grid-2">
             <Shot shotKey="researchDark" label="Research OS · Eight local control planes" />

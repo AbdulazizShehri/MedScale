@@ -115,7 +115,7 @@ assert.equal(faqLd["@type"], "FAQPage", "FAQPage JSON-LD valid");
 
 // 4. Download page check, Arabic RTL switch & Arabic hreflang/JSON-LD verification
 await page.goto(`${origin}/download/`, { waitUntil: "networkidle" });
-assert.ok((await page.locator("text=MedScale 0.1.0-beta.1").count()) >= 1, "Download page shows release version cleanly");
+assert.ok((await page.locator("text=MedScale 0.1.0").count()) >= 1, "Download page shows release version cleanly");
 await page.getByRole("link", { name: /التبديل إلى العربية/i }).click();
 await page.waitForURL("**/ar/download/");
 assert.equal(await page.locator("html").getAttribute("dir"), "rtl", "Arabic download switched to dir=rtl");

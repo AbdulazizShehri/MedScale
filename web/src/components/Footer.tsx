@@ -34,8 +34,8 @@ export function Footer({ locale = "en" }: { locale?: "en" | "ar" }) {
             </Link>
             <p className="body" style={{ fontSize: "0.86rem", color: "var(--ink-3)" }}>
               {isAr
-                ? <>نظام ذكاء سريري محلي أولاً ومفتوح المصدر برخصة <bdi dir="ltr">Apache-2.0</bdi>. إصدار تجريبي هندسي <bdi dir="ltr">v0.1.0-beta.1</bdi>.</>
-                : "Local-first Clinical Intelligence OS under Apache-2.0. Release v0.1.0-beta.1 — evidence first, action second."}
+                ? <>منصة ذكاء صحي محلية أولاً وحزمة أدوات للمطورين برخصة <bdi dir="ltr">Apache-2.0</bdi> · الإصدار <bdi dir="ltr">v0.1.0</bdi>.</>
+                : "Free, local-first open-source healthcare AI platform & developer toolkit under Apache-2.0 · Release v0.1.0."}
             </p>
           </div>
 
@@ -154,8 +154,8 @@ export function Footer({ locale = "en" }: { locale?: "en" | "ar" }) {
         >
           <span>
             {isAr
-              ? <>إصدار هندسي تجريبي <bdi dir="ltr">v0.1.0-beta.1</bdi> · مساحات عمل اصطناعية وصوت غير مرتبط بمرضى مرخص · غير مصرح لبيانات المرضى الحقيقية أو القرارات السريرية.</>
-              : "Engineering Beta v0.1.0-beta.1 · Built for synthetic workspaces + licensed nonpatient audio & evaluation · Not authorized for real PHI or clinical care."}
+              ? <>الإصدار <bdi dir="ltr">v0.1.0</bdi> · أداة بحث وتطوير مفتوحة المصدر وليست جهازاً طبياً معتمداً · غير مصرح لبيانات المرضى الحقيقية أو القرارات السريرية.</>
+              : "Release v0.1.0 · Open-source healthcare AI & research toolkit (not a certified medical device) · Not authorized for real PHI or clinical care."}
           </span>
           <span style={{ display: "inline-flex", gap: "16px", alignItems: "center" }}>
             <Link href="/" prefetch={false} className="footer-link" lang="en">
