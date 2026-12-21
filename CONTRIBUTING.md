@@ -11,7 +11,17 @@ Thank you for helping improve MedScale. This is an open-source, **synthetic-only
 
 ## Development
 
-Use the pinned Rust toolchain and committed dependency locks.
+If you want to contribute without compiling the entire Rust desktop workspace on day one, start with a focused local loop matching your change:
+
+| Surface | Fast local verification | Notes |
+|---|---|---|
+| **Starter examples** (`examples/`) | `python examples/synthetic-fhir-workspace/run_python_deidentify.py` | Zero external Python deps; synthetic fixtures only |
+| **Website** (`web/`) | `cd web && npm ci && npm test && npm run build && npm run check` | Static Next.js export + EN/AR route & catalog gates |
+| **Python toolkit** (`integrations/clinical-evidence-python/`) | `cd integrations/clinical-evidence-python && python -m pip install -e ".[test]" && python -m pytest tests -q` | Offline unit tests; zero model downloads needed |
+| **TypeScript SDK** (`integrations/medscale-sdk-ts/`) | `cd integrations/medscale-sdk-ts && npm ci && npm test` | Strict TypeScript & runtime contract tests |
+| **Skills & hygiene** | `python scripts/audit_medscale_identity.py --strict && python scripts/check_public_repository_hygiene.py` | Required identity & tracked-path gates |
+
+For Rust Core, CLI, and Desktop changes, use the pinned Rust toolchain and committed dependency locks:
 
 ```sh
 git clone https://github.com/AbdulazizShehri/MedScale.git
@@ -22,6 +32,8 @@ cargo test --workspace --locked
 ```
 
 Some platform dependencies differ: see [desktop setup](apps/desktop-tauri/README.md) and [existing CI jobs](.github/workflows/ci.yml). Desktop changes should also run `npm ci --ignore-scripts`, `npm test` and `npm run build` from `apps/desktop-tauri/`, followed by the relevant integration/desktop tests when possible. If a check cannot run locally, clearly state why; do not claim PASS without evidence.
+
+Starter-friendly issues are tagged [`good first issue`](https://github.com/AbdulazizShehri/MedScale/labels/good%20first%20issue) and [`help wanted`](https://github.com/AbdulazizShehri/MedScale/labels/help%20wanted).
 
 ## Contribution workflow
 
