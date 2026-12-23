@@ -108,6 +108,11 @@ For Desktop development instructions, see [`apps/desktop-tauri/README.md`](apps/
 
 ## Join the community
 
+Start with the [synthetic FHIR walkthrough](examples/synthetic-fhir-workspace/). Which step was hardest to follow? [Tell us in the welcome thread](https://github.com/AbdulazizShehri/MedScale/discussions/582). English and Arabic are welcome.
+
+- [Ask a question](https://github.com/AbdulazizShehri/MedScale/discussions/categories/q-a) · [Propose a change](https://github.com/AbdulazizShehri/MedScale/discussions/categories/ideas) · [Share a reproducible example](https://github.com/AbdulazizShehri/MedScale/discussions/categories/show-and-tell)
+- [Find a first issue](https://github.com/AbdulazizShehri/MedScale/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Review a pull request](https://github.com/AbdulazizShehri/MedScale/pulls)
+
 - [Start contributing](CONTRIBUTING.md) · [Community governance](GOVERNANCE.md) · [Getting help](SUPPORT.md)
 - [Explore Model Catalog (`medscale.si/models`)](https://medscale.si/models/) · [Report a security vulnerability privately](SECURITY.md) — please never upload real patient records anywhere in issues, screenshots, or logs.
 

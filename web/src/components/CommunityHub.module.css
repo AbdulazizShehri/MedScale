@@ -1,0 +1,25 @@
+.hub {padding-block:clamp(36px,6vw,88px); background:radial-gradient(ellipse at 78% 0,var(--blue-soft),transparent 54%);}
+.intro,.paths {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(30px,6vw,96px);align-items:center}
+.intro h1,.headline {text-wrap:balance;max-width:17ch}
+.intro p,.end p {margin-block:20px;max-width:66ch}
+.lab {background:var(--bg-elevated);border:1px solid var(--blue-line);border-radius:18px;padding:clamp(22px,3vw,42px)}
+.lab ol {padding-inline-start:1.4em;margin-block:24px;color:var(--ink-2);line-height:1.6}
+.lab li {padding-inline-start:6px;margin-block:12px}
+.lab li::marker,.path svg,.tag,.safety strong {color:var(--blue)}
+.lab li a,.safety a {text-decoration:underline;text-underline-offset:4px}
+.safety {border-inline-start:3px solid var(--blue);padding:18px 22px;background:var(--blue-soft);line-height:1.7;margin-block:44px}
+.paths {grid-template-columns: minmax(0,1fr) minmax(0,2fr);align-items:start}
+.path {display:block;padding:22px 4px;border-top:1px solid var(--line-strong)}
+.path h3 {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.path p {color:var(--ink-2);line-height:1.55;margin:9px 0 0;max-width:62ch}
+.path:hover h3,.path:focus-visible h3 {color:var(--blue);text-decoration:underline;text-underline-offset:4px}
+.end {margin-block-start:44px;padding-block-start:40px;border-top:1px solid var(--line)}
+.hero {background:radial-gradient(ellipse at 75% 28%,var(--blue-soft),transparent 52%),var(--bg)}
+.tag {font-size:.88rem;font-weight:600;line-height:1.6}
+.tag bdi {font-family:var(--font-mono)}
+.tag bdi::before {content:"·";margin-inline:10px}
+.hero :global(.stack) {min-width:0}
+.hero :global(.lede) {line-height:1.55;max-width:48ch}
+.hero :global(.display) {font-size:clamp(2.15rem,4.3vw,4rem);line-height:1.09}
+:global([dir="rtl"]) .intro h1,:global([dir="rtl"]) .hero h1 {line-height:1.35;letter-spacing:normal;max-width:none}
+@media(max-width:820px){.intro,.paths {grid-template-columns:100%}.safety {margin-block:30px}}
