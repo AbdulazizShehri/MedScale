@@ -117,3 +117,69 @@ class TestDateParsingAndLocaleOrder:
         assert parsed_fr.normalized == (2026, 12, 18)
 
         assert parse_date("invalid-date") == ParsedDate(year=None, month=None, day=None, reason="unrecognized_date")
+
+
+class _FixtureLoader:
+    """Offline loader returning fixed synthetic spans, no model download."""
+
+    config = None
+
+    def create_pipeline(self, model_name, **kwargs):  # type: ignore[no-untyped-def]
+        def one(text: str) -> list[dict[str, object]]:
+            entities: list[dict[str, object]] = []
+            for word, label in (("SYNTHETIC-ID-12345", "ID"), ("2024-12-31", "DATE")):
+                start = text.find(word)
+                if start >= 0:
+                    entities.append(
+                        {
+                            "entity_group": label,
+                            "score": 0.99,
+                            "start": start,
+                            "end": start + len(word),
+                            "word": word,
+                        }
+                    )
+            return entities
+
+        def pipeline(text, **call_kwargs):  # type: ignore[no-untyped-def]
+            if isinstance(text, list):
+                return [one(item) for item in text]
+            return one(text)
+
+        return pipeline
+
+    def get_max_sequence_length(self, model_name, tokenizer=None) -> int:  # type: ignore[no-untyped-def]
+        return 128
+
+
+class TestPublicDeidentifyDateShift:
+    """Exercise shifting end to end, not only date parsing."""
+
+    NOTE = "Patient SYNTHETIC-ID-12345 was seen on 2024-12-31."
+
+    def _run(self, days: int) -> str:
+        from medscale_clinical.core.pii import deidentify
+
+        result = deidentify(
+            self.NOTE,
+            method="shift_dates",
+            date_shift_days=days,
+            loader=_FixtureLoader(),  # type: ignore[arg-type]
+        )
+        return result.deidentified_text
+
+    def test_shift_one_day_crosses_year_boundary_and_removes_identifier(self) -> None:
+        output = self._run(1)
+        assert output == "Patient [ZIPCODE] was seen on 2025-01-01."
+        assert "2024-12-31" not in output
+        assert "SYNTHETIC-ID-12345" not in output
+
+    def test_shift_is_repeatable(self) -> None:
+        assert self._run(1) == self._run(1)
+
+    @pytest.mark.parametrize(
+        ("days", "expected"),
+        [(-1, "2024-12-30"), (0, "2024-12-31"), (31, "2025-01-31")],
+    )
+    def test_shift_negative_zero_and_month_boundary(self, days: int, expected: str) -> None:
+        assert expected in self._run(days)
