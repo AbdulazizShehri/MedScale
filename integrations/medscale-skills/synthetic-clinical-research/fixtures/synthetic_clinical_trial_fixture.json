@@ -30,7 +30,8 @@
       "hba1c": 8.2,
       "egfr": 78.5
     },
-    "pregnancy_status": false
+    "pregnancy_status": false,
+    "known_allergy_to_test_compound": false
   },
   "expected_evaluation": {
     "eligible": true,
