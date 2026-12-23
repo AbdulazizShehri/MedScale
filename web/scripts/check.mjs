@@ -151,6 +151,14 @@ for (const f of files) {
   } else {
     check(html.includes('<html lang="en"'), `${rel}: missing lang="en"`);
   }
+  const starLabel = rel.startsWith("ar/") ? "أضف نجمة على GitHub" : "Star on GitHub";
+  const header = html.match(/<header\b[^>]*>([\s\S]*?)<\/header>/)?.[1] ?? "";
+  check(
+    [...header.matchAll(/<a\b[^>]*>/g)].some(([tag]) =>
+      tag.includes('href="https://github.com/AbdulazizShehri/MedScale"') && tag.includes(`aria-label="${starLabel}"`)
+    ),
+    `${rel}: missing localized GitHub star link in header`,
+  );
   check(html.includes('id="main"'), `${rel}: missing skip-link target`);
   check(!/<script[^>]+src="https?:/i.test(html), `${rel}: loads a remote script`);
   check(
