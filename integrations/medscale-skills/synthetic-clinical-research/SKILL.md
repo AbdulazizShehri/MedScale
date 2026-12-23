@@ -26,49 +26,98 @@ All data used in this workflow must be **invented or algorithmically generated s
 Load the synthetic trial protocol and evaluate a synthetic patient fixture:
 
 ```python
+import copy
 import json
 from pathlib import Path
 
-# Load synthetic fixture from the skill's fixture folder
 fixture_path = Path("integrations/medscale-skills/synthetic-clinical-research/fixtures/synthetic_clinical_trial_fixture.json")
 data = json.loads(fixture_path.read_text(encoding="utf-8"))
-
 protocol = data["protocol"]
 patient = data["synthetic_patient_sample"]
 
 def evaluate_synthetic_screening(proto: dict, pt: dict) -> dict:
-    """Evaluate a synthetic patient against trial protocol criteria."""
-    passed_inclusions = []
-    failed_exclusions = []
+    """Three valued evaluation. Missing evidence is unknown, never a pass."""
+    failed: list[str] = []
+    unknown: list[str] = []
+    labs = pt.get("labs") if isinstance(pt.get("labs"), dict) else {}
 
-    # Check age & sex gates
-    if not (proto["minimum_age"] <= pt["age"] <= proto["maximum_age"]):
-        passed_inclusions.append(False)
-    if proto["eligible_sex"] != "ALL" and pt["sex"] != proto["eligible_sex"]:
-        passed_inclusions.append(False)
+    age = pt.get("age")
+    if not isinstance(age, (int, float)) or isinstance(age, bool):
+        unknown.append("age_between_18_and_75")
+    elif not proto["minimum_age"] <= age <= proto["maximum_age"]:
+        failed.append("age_between_18_and_75")
 
-    # Check HbA1c criterion
-    hba1c = pt["labs"].get("hba1c", 0.0)
-    if 7.0 <= hba1c <= 10.0:
-        passed_inclusions.append(True)
-    else:
-        passed_inclusions.append(False)
+    conditions = pt.get("conditions")
+    if not isinstance(conditions, list):
+        unknown.append("type_2_diabetes_diagnosis")
+    elif proto["target_condition"] not in conditions:
+        failed.append("type_2_diabetes_diagnosis")
 
-    # Check eGFR exclusion (eGFR < 30)
-    egfr = pt["labs"].get("egfr", 100.0)
-    if egfr < 30.0:
-        failed_exclusions.append("eGFR < 30 mL/min/1.73m2")
+    hba1c = labs.get("hba1c")
+    if not isinstance(hba1c, (int, float)) or isinstance(hba1c, bool):
+        unknown.append("hba1c_between_7_and_10")
+    elif not 7.0 <= hba1c <= 10.0:
+        failed.append("hba1c_between_7_and_10")
 
-    is_eligible = all(passed_inclusions) and len(failed_exclusions) == 0
+    egfr = labs.get("egfr")
+    if not isinstance(egfr, (int, float)) or isinstance(egfr, bool):
+        unknown.append("egfr_at_least_30")
+    elif egfr < 30.0:
+        failed.append("egfr_at_least_30")
+
+    pregnancy = pt.get("pregnancy_status")
+    if not isinstance(pregnancy, bool):
+        unknown.append("not_pregnant")
+    elif pregnancy:
+        failed.append("not_pregnant")
+
+    allergy = pt.get("known_allergy_to_test_compound")
+    if not isinstance(allergy, bool):
+        unknown.append("no_known_allergy_to_test_compound")
+    elif allergy:
+        failed.append("no_known_allergy_to_test_compound")
+
     return {
-        "patient_id": pt["patient_id"],
-        "trial_id": data["study_id"],
-        "eligible": is_eligible,
-        "failed_exclusions": failed_exclusions,
+        "eligible": not failed and not unknown,
+        "failed_criteria": failed,
+        "unknown_criteria": unknown,
     }
 
 result = evaluate_synthetic_screening(protocol, patient)
-assert result["eligible"] is True
+assert result == data["expected_evaluation"], result
+
+no_conditions = copy.deepcopy(patient)
+no_conditions["conditions"] = []
+assert evaluate_synthetic_screening(protocol, no_conditions) == {
+    "eligible": False,
+    "failed_criteria": ["type_2_diabetes_diagnosis"],
+    "unknown_criteria": [],
+}
+
+pregnant = copy.deepcopy(patient)
+pregnant["pregnancy_status"] = True
+assert evaluate_synthetic_screening(protocol, pregnant) == {
+    "eligible": False,
+    "failed_criteria": ["not_pregnant"],
+    "unknown_criteria": [],
+}
+
+missing_egfr = copy.deepcopy(patient)
+del missing_egfr["labs"]["egfr"]
+assert evaluate_synthetic_screening(protocol, missing_egfr) == {
+    "eligible": False,
+    "failed_criteria": [],
+    "unknown_criteria": ["egfr_at_least_30"],
+}
+
+too_young = copy.deepcopy(patient)
+too_young["age"] = 10
+assert evaluate_synthetic_screening(protocol, too_young)["failed_criteria"] == ["age_between_18_and_75"]
+
+wrong_condition = copy.deepcopy(patient)
+wrong_condition["conditions"] = ["I10"]
+assert evaluate_synthetic_screening(protocol, wrong_condition)["failed_criteria"] == ["type_2_diabetes_diagnosis"]
+print("PASS", result)
 ```
 
 ## Workflow
