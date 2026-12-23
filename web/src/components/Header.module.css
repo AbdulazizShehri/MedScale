@@ -154,14 +154,34 @@
   text-decoration: none;
 }
 
-@media (max-width: 1080px) {
-  .nav, .ghBtn { display: none !important; }
+.utility .ghBtn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 13px;
+  white-space: nowrap;
+  font-size: 0.84rem;
+}
+.ghBtn svg { color: #e7ae34; fill: currentColor; }
+.ghBtn:hover { border-color: #e7ae34; }
+
+@media (max-width: 1279px) {
+  .nav { display: none !important; }
   .menuToggle { display: inline-flex !important; }
 }
 @media (max-width: 859px) {
   .langBtn, .ctaBtn { min-height: 44px; }
 }
-@media (max-width: 520px) {
+@media (max-width: 730px) {
+  .utility .ghBtn { padding-inline: 8px; }
+  .ghBtn span { display: none; }
+}
+@media (max-width: 575px) {
   .ctaBtn { display: none !important; }
   .brandLink img { height: 19px; }
+}
+@media (max-width: 380px) {
+  .headerInner, .utility { gap: 5px; }
+  .langBtn { padding-inline: 7px; }
+  .langBtn svg { display: none; }
+  .brandLink img { height: 16px; }
 }
