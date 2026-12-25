@@ -394,7 +394,7 @@ fn cli_wave_g_skills_python_worker_batch_and_keepalive_serve() {
     let repo_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let skills_root = repo_root.join("integrations").join("medscale-skills");
 
-    // 1. Governed skills CLI: packs, list (74), inspect, and run
+    // 1. Governed skills CLI: packs, list (75), inspect, and run
     let packs_out = Command::new(bin)
         .args([
             "skills",
@@ -408,7 +408,7 @@ fn cli_wave_g_skills_python_worker_batch_and_keepalive_serve() {
     assert!(packs_out.status.success());
     let packs_json: Value = serde_json::from_slice(&packs_out.stdout).expect("packs json");
     assert_eq!(packs_json["result"]["total_packs"], 5);
-    assert_eq!(packs_json["result"]["total_skills"], 74);
+    assert_eq!(packs_json["result"]["total_skills"], 75);
 
     let skill_run = Command::new(bin)
         .args([
@@ -440,7 +440,7 @@ fn cli_wave_g_skills_python_worker_batch_and_keepalive_serve() {
     );
     let bundled_json: Value =
         serde_json::from_slice(&bundled_list.stdout).expect("bundled skills json");
-    assert_eq!(bundled_json["result"]["total"], 74);
+    assert_eq!(bundled_json["result"]["total"], 75);
 
     // 2. Parallel JSONL batch ordering across >4 rows
     let mut batch_in = String::new();
@@ -521,7 +521,7 @@ fn cli_wave_g_skills_python_worker_batch_and_keepalive_serve() {
     writer.flush().unwrap();
     let (h2, b2) = read_http_framed(&mut reader);
     assert!(h2.to_ascii_lowercase().contains("connection: keep-alive"));
-    assert_eq!(b2["result"]["total"], 74);
+    assert_eq!(b2["result"]["total"], 75);
 
     let deid_body = "{\"text\":\"Synthetic SSN 123-45-6789\"}";
     writer
