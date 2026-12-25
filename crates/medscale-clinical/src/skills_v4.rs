@@ -759,11 +759,11 @@ mod tests {
     }
 
     #[test]
-    fn discovers_and_executes_all_74_skills_and_5_packs() {
+    fn discovers_and_executes_all_75_skills_and_5_packs() {
         let root = repo_skills_root();
-        let catalog = discover_skills(&root).expect("discover 74 skills");
+        let catalog = discover_skills(&root).expect("discover 75 skills");
         assert_eq!(catalog.total_packs, 5);
-        assert_eq!(catalog.total_skills, 74);
+        assert_eq!(catalog.total_skills, 75);
 
         let inspected = inspect_skill(&root, "deidentifying-clinical-text").expect("inspect");
         assert_eq!(inspected.metadata.packs, vec!["privacy".to_owned()]);
