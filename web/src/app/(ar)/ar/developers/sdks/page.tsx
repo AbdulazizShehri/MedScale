@@ -12,7 +12,7 @@ export const metadata = pageMeta(
 );
 
 const PACKAGES_AR = [
-  { name: "حزمة Python للأدلة السريرية", dir: "integrations/clinical-evidence-python", href: docs.python, summary: "إخفاء الهوية، استخراج الكيانات NER، إعادة الهوية، جسر العامل المحلي ودعم 74 مهارة." },
+  { name: "حزمة Python للأدلة السريرية", dir: "integrations/clinical-evidence-python", href: docs.python, summary: "إخفاء الهوية، استخراج الكيانات NER، إعادة الهوية، جسر العامل المحلي ودعم 75 مهارة." },
   { name: "حزمة TypeScript SDK (@medscale/sdk)", dir: "integrations/medscale-sdk-ts", href: docs.tsSdk, summary: "عميل GovernedWorkflowClient بأنواع صارمة وفحوصات القبول المسبق واستطلاع الحالة." },
   { name: "حزمة الويب وNode ONNX (@medscale/kit-web)", dir: "integrations/medscale-kit-web", href: docs.webKit, summary: "تشغيل نماذج ONNX المثبتة (INT8 ~70 ميجابايت وFP16/FP32) داخل المتصفح أو Node.js دون اتصال بعد التحميل." },
   { name: "عميل Go (مكتبة قياسية فقط)", dir: "integrations/medscale-sdk-go", href: docs.goSdk, summary: "عميل Go خالٍ من التبعيات الخارجية مبني على net/http مع فرض HTTPS خارج الحلقة المحلية." },

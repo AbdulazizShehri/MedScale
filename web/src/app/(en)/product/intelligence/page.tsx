@@ -9,7 +9,7 @@ import { docs, pageMeta } from "@/lib/site";
 export const metadata = pageMeta(
   "/product/intelligence/",
   "Local Intelligence & Clinical Skills",
-  "Run 7 local model runtime families, inspect 2,266 catalog entries, orchestrate 74 Clinical Skills, and supervise local worker tasks offline.",
+  "Run 7 local model runtime families, inspect 2,266 catalog entries, orchestrate 75 Clinical Skills, and supervise local worker tasks offline.",
   "en",
 );
 

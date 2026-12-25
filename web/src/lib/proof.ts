@@ -19,7 +19,7 @@ export const PROOF = {
   runtimeFamilies: 7,
   clinicallyValidated: 0,
   /** integrations/medscale-skills SKILL.md count */
-  clinicalSkills: 74,
+  clinicalSkills: 75,
   /** src/lib/release.ts DOWNLOADS entries */
   releaseDeliverables: 13,
   /** Directories in specs/ */
