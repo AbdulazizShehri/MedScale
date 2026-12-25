@@ -17,7 +17,7 @@ const TABS = [
   { id: "desktop", labelEn: "Desktop Views (26)", labelAr: "شاشات سطح المكتب (26)" },
   { id: "cli", labelEn: "CLI Surface (52 Commands)", labelAr: "واجهة CLI (52 أمراً)" },
   { id: "mcp", labelEn: "MCP & Local API (16 + 11)", labelAr: "MCP وواجهة HTTP (16 + 11)" },
-  { id: "skills", labelEn: "Clinical Skills (74)", labelAr: "المهارات السريرية (74)" },
+  { id: "skills", labelEn: "Clinical Skills (75)", labelAr: "المهارات السريرية (75)" },
 ] as const;
 
 type CapTabId = (typeof TABS)[number]["id"];

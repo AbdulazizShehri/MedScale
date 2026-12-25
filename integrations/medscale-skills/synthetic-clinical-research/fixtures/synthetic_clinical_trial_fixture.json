@@ -1,0 +1,41 @@
+{
+  "study_id": "SYN-TRIAL-2026-001",
+  "title": "Synthetic Research Trial: Evaluation of Non-Clinical Surrogates in Retrospective Studies",
+  "phase": "Phase 2",
+  "protocol": {
+    "target_condition": "Type 2 Diabetes Mellitus",
+    "minimum_age": 18,
+    "maximum_age": 75,
+    "eligible_sex": "ALL",
+    "inclusion_criteria": [
+      "Age between 18 and 75 years",
+      "Confirmed synthetic diagnosis of Type 2 Diabetes Mellitus",
+      "Baseline HbA1c between 7.0% and 10.0%"
+    ],
+    "exclusion_criteria": [
+      "History of severe renal impairment (eGFR < 30 mL/min/1.73m2)",
+      "Current active pregnancy",
+      "Known allergy or hypersensitivity to synthetic test compound"
+    ]
+  },
+  "synthetic_patient_sample": {
+    "patient_id": "SYN-PAT-90812",
+    "age": 54,
+    "sex": "FEMALE",
+    "conditions": [
+      "Type 2 Diabetes Mellitus",
+      "Essential Hypertension"
+    ],
+    "labs": {
+      "hba1c": 8.2,
+      "egfr": 78.5
+    },
+    "pregnancy_status": false,
+    "known_allergy_to_test_compound": false
+  },
+  "expected_evaluation": {
+    "eligible": true,
+    "failed_criteria": [],
+    "unknown_criteria": []
+  }
+}

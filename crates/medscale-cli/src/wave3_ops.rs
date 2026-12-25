@@ -257,7 +257,7 @@ pub enum SkillsCmd {
         #[arg(long)]
         json: bool,
     },
-    /// List validated `SKILL.md` skills (all 74 local skills; filter optionally by `--pack`).
+    /// List validated `SKILL.md` skills (all 75 local skills; filter optionally by `--pack`).
     List {
         #[arg(long)]
         skills_root: Option<String>,
