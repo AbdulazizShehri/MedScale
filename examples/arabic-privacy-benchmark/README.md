@@ -33,3 +33,11 @@ The regex comparator replaces all Unicode digit runs. Presidio uses its English 
 | spaCy (English) | 10,000 | 9,971 | 19,117 |
 
 The v0.1.0 CLI left Arabic name tokens in every case, phone digits in 6,665 cases and date digits in 8,332. All synthetic national IDs were masked. The reference CLI archive was medscale-0.1.0-aarch64-apple-darwin.tar.gz, SHA-256 375142f742dcd47313cc39d0d2e7a38523745840d4973a029b09920adde6d375. Results here are aggregated only. Synthetic names, numbers and combinations are invented for this test.
+
+## Candidate test on Apple Silicon
+
+Run `python compare.py batch --exe /absolute/path/to/medscale` to process all 10,000 notes in order with explicit line limits. The harness requires a successful policy receipt for every item. The release CLI returned the same aggregate results in both individual and batch modes.
+
+The local debug CLI containing the three Rust files from PR #598 (db1a5b095d030c0e9682c5b33027fc2c5f8de758, executable SHA-256 d20258304f3d61083f868a5f6fe58ed5e7038357b107480d9c4cabc396e7aae7) returned 10,000 verified receipts. The candidate left names in 1,000 cases, all lacking name labels. No tested date, mobile or national ID digits remained and all 40,000 selected values were retained. See candidate-batch.json.
+
+The scanner is intentionally limited to explicit field contexts. It does not resolve general Arabic narrative names. These are development results on disclosed examples. Do not use these tools on patient records or interpret a valid receipt as proof that every identifier was removed.

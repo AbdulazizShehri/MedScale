@@ -63,10 +63,19 @@ def evaluate(run):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("engine", choices=["regex", "presidio", "spacy", "cli"])
+    parser.add_argument("engine", choices=["regex", "presidio", "spacy", "cli", "batch"])
     parser.add_argument("--exe", default="medscale")
     args = parser.parse_args()
-    if args.engine == "regex":
+    if args.engine == "batch":
+        payload = "".join(json.dumps({"text": row[1]}, ensure_ascii=False) + "\n" for row in cases())
+        raw = subprocess.check_output([args.exe, "batch", "--max-lines", "10000", "--input", "-", "--policy", "saudi_pdpl"],
+                                      input=payload.encode("utf8"))
+        rows = [json.loads(line) for line in raw.splitlines()]
+        if len(rows) != 10000 or not all(r["receipt_verified"] and r["policy_name"] == "saudi_pdpl" for r in rows):
+            raise ValueError("Incomplete batch or unverified receipt")
+        outputs = iter(rows)
+        evaluate(lambda _: next(outputs)["redacted_text"])
+    elif args.engine == "regex":
         evaluate(lambda t: re.sub(r"\d+", "[NUM]", t))
     elif args.engine == "spacy":
         import spacy
