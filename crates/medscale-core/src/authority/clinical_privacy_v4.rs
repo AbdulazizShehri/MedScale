@@ -202,6 +202,10 @@ pub fn handle_deidentify(
         }
     }
 
+    if preset.name == "saudi_pdpl" {
+        saudi_fields::add(&req.text, &mut initial);
+    }
+
     let (mut active_spans, suppressed_clinical_terms) = if req.clinical_protect {
         let outcome = filter_clinical_protected_spans(&initial, &req.text);
         (outcome.retained, outcome.suppressed_count)
@@ -788,3 +792,5 @@ pub fn handle_units_convert(
         conversion,
     })
 }
+
+mod saudi_fields;
