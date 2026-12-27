@@ -8,7 +8,7 @@ export const basePath = process.env.NEXT_PUBLIC_SITE_BASE_PATH || "";
 export const asset = (p: string) => `${basePath}${p}`;
 
 export const docs = {
-  readme: `${github}#readme`,
+  readme: `${github}/blob/main/README.md`,
   product: `${github}/blob/main/PRODUCT.md`,
   security: `${github}/blob/main/SECURITY.md`,
   contributing: `${github}/blob/main/CONTRIBUTING.md`,

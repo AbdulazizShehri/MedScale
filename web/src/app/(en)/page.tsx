@@ -46,13 +46,14 @@ export default function HomePage() {
           <div className="hero-split">
             <div className="stack" style={{ gap: "14px" }}>
               <div className={styles.tag}>Open-source research workspace<bdi dir="ltr">v0.1.0</bdi></div>
-              <h1 className={`display ${styles.headline}`}>Explore health data on your own device.</h1>
-              <p className="lede">Use MedScale to review synthetic FHIR records, test local AI models and trace claims back to their sources. Free for Windows, macOS and Linux.</p>
+              <h1 className={`display ${styles.headline}`}>De-identify clinical text on your device.</h1>
+              <p className="lede">Test English and Arabic redaction on synthetic notes. MedScale Desktop pairs a Rust core with Tauri v2. The core blocks outbound connections by default. The Rust MCP server offers 16 tools with consent receipts for gated actions.</p>
 
               <div className="actions" style={{ marginBlockStart: "6px" }}>
                 <Link href="/download/" className="btn btn-primary">
                   Download MedScale <ArrowRight />
                 </Link>
+                <a href="https://huggingface.co/spaces/MedScale/MedScale" className="btn btn-secondary">Browser demo · synthetic data</a>
                 <a href={tour} className="btn btn-secondary">Try the FHIR example</a>
                 <Link href="/community/" className="btn btn-ghost">
                   <GitHub size={16} /> Join the community
@@ -60,7 +61,7 @@ export default function HomePage() {
               </div>
 
               <p className="body" style={{ fontSize: "0.82rem", color: "var(--ink-3)" }}>
-                {"Built for synthetic workspaces + licensed nonpatient audio & evaluation; real patient records, clinical decisions and production deployments are not authorized."}
+                {"Not a certified medical device. Arabic identifiers may be missed. Review every output. Built for synthetic workspaces + licensed nonpatient audio & evaluation; real patient records, clinical decisions and production deployments are not authorized."}
               </p>
             </div>
 
@@ -116,16 +117,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Section C — Interactive Product Exploration (12 Real Desktop Capabilities) */}
+      {/* Section C — Interactive Product Exploration (Selected Desktop Capabilities) */}
       <section className="sec">
         <div className="shell">
           <div className="section-head split">
             <div>
               <span className="eyebrow">Real Desktop Software · Light & Dark Surfaces</span>
-              <h2 className="h2">Twelve clinical, privacy, and research views in one native app.</h2>
+              <h2 className="h2">26 desktop views for research and privacy.</h2>
             </div>
             <p className="lede">
-              Explore twelve real screens captured from verified MedScale Desktop builds running synthetic
+              Preview a selection of screens from verified MedScale Desktop builds running synthetic
               workspace fixtures — switch dark and light interfaces inline.
             </p>
           </div>
