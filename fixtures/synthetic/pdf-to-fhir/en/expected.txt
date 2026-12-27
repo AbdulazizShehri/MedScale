@@ -1,0 +1,6 @@
+Name: [NAME]
+Test identifier: [ID]
+Visit date: 2025-03-08
+Heart rate: 72 bpm
+Blood glucose: 98 mg/dL
+Recorded dose: Insulin 12 units
