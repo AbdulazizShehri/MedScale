@@ -53,6 +53,8 @@ medscale serve --vault ./synthetic-workspace --port 8787
 ```
 
 ```python
+# From the repository root (Python 3.11+) run first in your shell
+# python -m pip install ./integrations/clinical-evidence-python
 # Zero-dependency Python clinical evidence toolkit (integrations/clinical-evidence-python)
 from medscale_clinical.fhir import deidentify_bundle
 cleaned = deidentify_bundle(synthetic_fhir_bundle)
@@ -90,7 +92,7 @@ For Desktop development instructions, see [`apps/desktop-tauri/README.md`](apps/
 - **Multimodal, ECG & DICOM PS3.15:** PDF/OOXML/EPUB/HTML/Markdown/RTF/EML/CSV/JSONL/vCard/iCal/image/WAV/MP3/EDF+/HL7 aECG XML/WFDB header scrubbing plus clean-room DICOM Part 10 PS3.15 de-identification, in-memory `StreamingTesseractEngine` OCR (`eng` + `ara`, zero temp files when host `tesseract` is present), and local Whisper speech transcription.
 - **Healthcare interoperability:** FHIR R4 & R5 `$de-identify`, US Core integrity, Bulk FHIR NDJSON, SMART least-privilege scope audits, HL7v2, C-CDA XML, X12 837, OMOP CDM v5.4 projection, DHIS2 (`<5` suppression), and openEHR composition scrubbing.
 - **Unified local model runtimes & catalog (`2,266` entries):** Pure-Rust Candle (SafeTensors XLM-RoBERTa/BERT/Llama/Qwen/Gemma/GGUF & Whisper ASR English/Arabic), `tract-onnx`, GLiNER zero-shot spans, and T5 seq2seq, strictly separating catalogued, downloaded, admitted, and executed states (`medscale/<slug>`).
-- **Governed agents, MCP, local API & multi-language SDKs:** `ActionGraph` DAG & clinician `waiting-review` workflow snapshots, single-use `approval` tokens, `16`-tool MCP stdio server with HMAC consent receipts and SSRF DNS/IP guards, Bearer-authenticated local `medscale serve`, zero-dependency stdlib Python package (`integrations/clinical-evidence-python`), TypeScript `@medscale/sdk`, Go SDK, and web/cross-platform kits.
+- **Governed agents, MCP, local API & multi-language SDKs:** `ActionGraph` DAG & clinician `waiting-review` workflow snapshots, single-use `approval` tokens, Rust MCP stdio server with `16` tools with HMAC consent receipts and SSRF DNS/IP guards, a separate [Python MCP server](integrations/medscale-skills/deploying-medscale-mcp/SKILL.md) with `29` built-in registry entries before policy filtering, Bearer-authenticated local `medscale serve`, zero-dependency stdlib Python package (`integrations/clinical-evidence-python`), TypeScript `@medscale/sdk`, Go SDK, and web/cross-platform kits.
 
 ---
 

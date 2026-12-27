@@ -1,6 +1,6 @@
 ---
 name: deploying-medscale-mcp
-description: "Run MedScale's Model Context Protocol (MCP) server so coding agents (Claude Code, Codex) and chat clients can call clinical NER, PII extraction, and de-identification as tools, on-device. Use when the user wants to add MedScale to an agent's MCP config, expose de-id/NER as MCP tools, run an MCP server over stdio or Streamable HTTP, give Claude/Codex access to MedScale, or containerize the MCP server. Covers the mcp extra, create_mcp_server, the 7 tools (medscale_analyze_text, medscale_extract_pii, medscale_deidentify, medscale_list_models, medscale_list_pii_languages, medscale_loaded_models, medscale_unload_model), the resources and prompts, stdio vs streamable-http transports, ServiceRuntime env config, and MCP client config snippets."
+description: "Run MedScale's Model Context Protocol (MCP) server so coding agents (Claude Code, Codex) and chat clients can call clinical NER, PII extraction, and de-identification as tools, on-device. Use when the user wants to add MedScale to an agent's MCP config, expose de-id/NER as MCP tools, run an MCP server over stdio or Streamable HTTP, give Claude/Codex access to MedScale, or containerize the MCP server. Covers the separate MCP SDK, create_mcp_server, seven example tools (medscale_analyze_text, medscale_extract_pii, medscale_deidentify, medscale_list_models, medscale_list_pii_languages, medscale_loaded_models, medscale_unload_model), the resources and prompts, stdio vs streamable-http transports, ServiceRuntime env config, and MCP client config snippets."
 license: Apache-2.0
 metadata:
   project: MedScale
@@ -11,7 +11,7 @@ metadata:
 
 # Deploying the MedScale MCP server
 
-`medscale.mcp.server` exposes MedScale's clinical NLP as **Model Context Protocol**
+`medscale_clinical.mcp.server` exposes MedScale's clinical NLP as **Model Context Protocol**
 tools, so coding agents (Claude Code, Codex) and chat clients can de-identify and
 analyze clinical text by calling tools instead of writing glue code. It runs
 **on-device** — models are local, no telemetry — and the server instructs
@@ -26,19 +26,21 @@ MCP endpoint for a team. For programmatic HTTP from your own services, prefer
 
 ## Quick start
 
+Use Python 3.11+ in a virtual environment from the MedScale repository root. For Docker, use the repository root as the build context.
+
 ```bash
-pip install "medscale-clinical-evidence[torch]" "mcp>=1,<2"  # Model Context Protocol 1.x SDK + clinical library with Transformers backend
+python -m pip install "./integrations/clinical-evidence-python[torch]" "mcp>=1,<2"  # Model Context Protocol 1.x SDK + clinical library with Transformers backend
 
 # stdio transport (what coding agents spawn): default
-python -m medscale.mcp.server
+python -m medscale_clinical.mcp.server
 
 # Streamable HTTP transport (network-reachable):
-python -m medscale.mcp.server --transport streamable-http --host 127.0.0.1 --port 8081
+python -m medscale_clinical.mcp.server --transport streamable-http --host 127.0.0.1 --port 8081
 ```
 
 ```python
 # Or embed it:
-from medscale.mcp.server import create_mcp_server
+from medscale_clinical.mcp.server import create_mcp_server
 server = create_mcp_server()              # FastMCP("MedScale", ...) with tools+resources+prompts
 server.run(transport="stdio")             # or "streamable-http"
 ```
@@ -48,7 +50,15 @@ CLI flags (`build_arg_parser`): `--transport {stdio,streamable-http,http}`,
 Env equivalents: `MEDSCALE_MCP_TRANSPORT`, `MEDSCALE_MCP_HOST`,
 `MEDSCALE_MCP_PORT` (8081), `MEDSCALE_MCP_PATH`.
 
-## The 7 tools (confirmed in `medscale_clinical/mcp/server.py`)
+## Which tools are available?
+
+The Rust stdio server lists **16 tools**. The separate Python registry contains **29 built-in tools** (19 named specs, 4 governed operations and 6 journey readers). Client visibility depends on server policy. Check `tools/list` on the configured server. To inspect the Python registry locally, run
+
+```bash
+python -c "from medscale_clinical.mcp.tool_registry import TOOL_REGISTRY; print(len(TOOL_REGISTRY.latest_specs()))"
+```
+
+Seven examples from the Python registry follow.
 
 | Tool | What it does | Key args |
 | --- | --- | --- |
@@ -72,7 +82,7 @@ It also registers **resources** — `medscale://models`, `medscale://pii-languag
   "mcpServers": {
     "medscale": {
       "command": "python",
-      "args": ["-m", "medscale.mcp.server"],
+      "args": ["-m", "medscale_clinical.mcp.server"],
       "env": { "MEDSCALE_PROFILE": "prod" }
     }
   }
@@ -80,7 +90,7 @@ It also registers **resources** — `medscale://models`, `medscale://pii-languag
 ```
 
 For a shared HTTP deployment, run `--transport streamable-http` and point the
-client at `http://<host>:8081/mcp`. The agent then sees the 7 tools and can call
+client at `http://<host>:8081/mcp`. The agent then sees the available tools and can call
 e.g. `medscale_deidentify` on a snippet before sending it elsewhere.
 
 ## Runtime config
@@ -95,12 +105,14 @@ so the same env vars as the REST service apply: `MEDSCALE_PROFILE`,
 
 ```dockerfile
 FROM python:3.11-slim
-RUN pip install --no-cache-dir "medscale-clinical-evidence[torch]" "mcp>=1,<2"
+WORKDIR /app
+COPY integrations/clinical-evidence-python/ ./integrations/clinical-evidence-python/
+RUN python -m pip install --no-cache-dir "./integrations/clinical-evidence-python[torch]" "mcp>=1,<2"
 ENV MEDSCALE_MCP_TRANSPORT=streamable-http \
     MEDSCALE_MCP_HOST=0.0.0.0 MEDSCALE_MCP_PORT=8081 \
     MEDSCALE_SERVICE_PRELOAD_MODELS="OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1"
 EXPOSE 8081
-CMD ["python", "-m", "medscale.mcp.server"]
+CMD ["python", "-m", "medscale_clinical.mcp.server"]
 ```
 
 stdio servers are spawned by the client and don't need a port; use HTTP only for
@@ -109,13 +121,13 @@ container starts offline.
 
 ## Workflow
 
-1. **Install + launch.** `pip install "medscale-clinical-evidence[torch]" "mcp>=1,<2"`, then
-   `python -m medscale.mcp.server` (stdio) or `--transport streamable-http`
+1. **Install + launch.** `python -m pip install "./integrations/clinical-evidence-python[torch]" "mcp>=1,<2"`, then
+   `python -m medscale_clinical.mcp.server` (stdio) or `--transport streamable-http`
    for a shared endpoint.
 2. **Configure the runtime** via the `ServiceRuntime` env vars (profile,
    preload, keep-alive, max resident) so first calls aren't cold.
 3. **Register with the client.** Add the `mcpServers` entry (stdio command, or
-   HTTP URL) to the agent's config; the 7 tools, resources, and prompts appear.
+   HTTP URL) to the agent's config; the available tools, resources, and prompts appear.
 4. **Front HTTP with auth/TLS** if remote — the server has none built in; keep
    stdio/local for untrusted-network scenarios.
 5. **Let the agent call tools** (`medscale_deidentify` before sharing a snippet,
@@ -125,7 +137,7 @@ container starts offline.
 
 ## Hand-off to / from MedScale
 
-- **Same engine:** each tool calls `medscale.analyze_text` / `extract_pii` /
+- **Same engine:** the NLP examples call `medscale_clinical.analyze_text` / `extract_pii` /
   `deidentify` through the shared runtime — identical results to the library and
   the REST service.
 - **REST sibling:** `serving-medscale-rest-api` exposes the same operations as
@@ -156,5 +168,5 @@ container starts offline.
   https://modelcontextprotocol.io/docs/concepts/transports
 - Claude Code MCP configuration:
   https://docs.anthropic.com/en/docs/claude-code/mcp
-- MedScale source: `medscale_clinical/mcp/server.py` (`create_mcp_server`, the 7 tools,
+- MedScale source: `medscale_clinical/mcp/server.py` (`create_mcp_server`, the available tools,
   resources, prompts, `main`/`build_arg_parser`).
