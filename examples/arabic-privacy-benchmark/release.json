@@ -1,0 +1,65 @@
+{
+  "unique": 10000,
+  "total": {
+    "cases": 10000,
+    "notes_with_leaks": 10000,
+    "lost_values": 0,
+    "notes_with_loss": 0,
+    "name": 10000,
+    "phone": 6665,
+    "date": 8332,
+    "national_id": 0
+  },
+  "groups": {
+    "msa": {
+      "cases": 2000,
+      "notes_with_leaks": 2000,
+      "lost_values": 0,
+      "notes_with_loss": 0,
+      "name": 2000,
+      "phone": 1333,
+      "date": 1666,
+      "national_id": 0
+    },
+    "gulf": {
+      "cases": 2000,
+      "notes_with_leaks": 2000,
+      "lost_values": 0,
+      "notes_with_loss": 0,
+      "name": 2000,
+      "phone": 1333,
+      "date": 1667,
+      "national_id": 0
+    },
+    "egyptian": {
+      "cases": 2000,
+      "notes_with_leaks": 2000,
+      "lost_values": 0,
+      "notes_with_loss": 0,
+      "name": 2000,
+      "phone": 1333,
+      "date": 1667,
+      "national_id": 0
+    },
+    "levant": {
+      "cases": 2000,
+      "notes_with_leaks": 2000,
+      "lost_values": 0,
+      "notes_with_loss": 0,
+      "name": 2000,
+      "phone": 1333,
+      "date": 1666,
+      "national_id": 0
+    },
+    "maghreb": {
+      "cases": 2000,
+      "notes_with_leaks": 2000,
+      "lost_values": 0,
+      "notes_with_loss": 0,
+      "name": 2000,
+      "phone": 1333,
+      "date": 1666,
+      "national_id": 0
+    }
+  }
+}
