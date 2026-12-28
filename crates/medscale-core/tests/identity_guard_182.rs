@@ -19,10 +19,14 @@ fn read(path: &str) -> String {
 /// The README up to the engineering section is the product introduction.
 fn readme_intro() -> String {
     let readme = read("README.md");
-    let end = readme
+    let body = readme
+        .strip_prefix("English | [简体中文](README_ZH.md)")
+        .map(str::trim_start)
+        .unwrap_or(readme.as_str());
+    let end = body
         .find("## Maintainer and contributor guidance")
         .expect("README keeps a separate public contributor section");
-    readme[..end].to_owned()
+    body[..end].to_owned()
 }
 
 /// Phrases that must not appear in product-facing text (lowercase).

@@ -40,6 +40,7 @@ PRODUCT_UI_SURFACES = (
     "web/src/",
     "web/public/",
     "README.md",
+    "README_ZH.md",
 )
 
 EXPLICIT_ATTRIBUTION_MARKERS = (

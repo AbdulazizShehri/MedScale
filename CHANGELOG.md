@@ -9,6 +9,7 @@ Each entry links the pull request that made the change.
 ## [Unreleased]
 
 - Post-release `medscale.si` download activation (`v0.1.0-beta.1`), Windows Store MSIX ephemeral package-identity CI, SignPath Foundation packet preparation, and `v0.1.0` release candidate preparation.
+- Simplified Chinese repository README (`README_ZH.md`) with an English / 简体中文 language switcher on `README.md`.
 
 ## [0.1.0] - 2026-12-17
 
