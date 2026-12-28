@@ -11,7 +11,7 @@ metadata:
 
 # Serving MedScale over REST
 
-`medscale.service` is a hardened **FastAPI** app exposing MedScale's NER, PII
+`medscale_clinical.service` is a hardened **FastAPI** app exposing MedScale's NER, PII
 extraction, and de-identification over HTTP. It is built to be **self-hosted**:
 models run on-device, there's no telemetry, and the request schemas reject raw
 PHI from spilling into errors. Use it when callers need request/response
@@ -26,16 +26,18 @@ work use batch processing.
 
 ## Quick start
 
+Use Python 3.11+ in a virtual environment from the MedScale repository root. For Docker, use the repository root as the build context.
+
 ```bash
-pip install "medscale-clinical-evidence[service,torch]" uvicorn  # FastAPI + ASGI server + Transformers inference backend
+python -m pip install "./integrations/clinical-evidence-python[service,torch]" uvicorn  # FastAPI + ASGI server + Transformers inference backend
 
 # Launch the ASGI app (factory create_app, or the module-level `app`)
-python -m medscale.service.logging --host 127.0.0.1 --port 8000
+python -m medscale_clinical.service.logging --host 127.0.0.1 --port 8000
 ```
 
 ```python
 # Or build it in-process (e.g. to mount under a parent app / add middleware):
-from medscale.service import create_app
+from medscale_clinical.service import create_app
 app = create_app()
 ```
 
@@ -105,7 +107,7 @@ Errors use a stable envelope: `{"error": {"code", "message", "details"}}` with
 ```bash
 MEDSCALE_SERVICE_PRELOAD_MODELS="disease_detection_superclinical" \
 MEDSCALE_SERVICE_BATCHING_ENABLED=true \
-python -m medscale.service.logging --host 0.0.0.0 --port 8000
+python -m medscale_clinical.service.logging --host 0.0.0.0 --port 8000
 ```
 
 Preloading avoids first-request latency; the warm pool keeps hot models resident
@@ -114,8 +116,8 @@ requests when batching is enabled.
 
 ## Workflow
 
-1. **Install + launch.** `pip install "medscale-clinical-evidence[service,torch]" uvicorn`, then run
-   `python -m medscale.service.logging` (or build with `create_app()`).
+1. **Install + launch.** `python -m pip install "./integrations/clinical-evidence-python[service,torch]" uvicorn`, then run
+   `python -m medscale_clinical.service.logging` (or build with `create_app()`).
 2. **Configure the runtime** via env vars before start: set
    `MEDSCALE_PROFILE`, preload your hot models, and decide keep-alive / max
    resident / batching to fit the box.
@@ -132,10 +134,12 @@ requests when batching is enabled.
 
 ```dockerfile
 FROM python:3.11-slim
-RUN pip install --no-cache-dir "medscale-clinical-evidence[service,torch]" uvicorn
+WORKDIR /app
+COPY integrations/clinical-evidence-python/ ./integrations/clinical-evidence-python/
+RUN python -m pip install --no-cache-dir "./integrations/clinical-evidence-python[service,torch]" uvicorn
 ENV MEDSCALE_SERVICE_PRELOAD_MODELS="disease_detection_superclinical"
 EXPOSE 8000
-CMD ["python", "-m", "medscale.service.logging", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "medscale_clinical.service.logging", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
 Bake/mount the model cache so containers don't re-download on every start; the

@@ -41,13 +41,15 @@ the focused MedScale skills (each is grounded in the real API):
 
 ## Install
 
+From the MedScale repository root, use Python 3.11+ in a virtual environment. Install the core package and select extras only as needed.
+
 ```bash
-pip install medscale-clinical-evidence                 # core stdlib de-identification & FHIR (no transformers backend)
-pip install "medscale-clinical-evidence[torch]"        # required for analyze_text, extract_pii & local PyTorch/Transformers NER models
-pip install "medscale-clinical-evidence[onnx]"         # ONNX Runtime + tokenizers on CPU/GPU
-pip install "medscale-clinical-evidence[service]"      # FastAPI REST service (add ,torch for local Transformers NER)
-pip install "medscale-clinical-evidence[mlx]"          # Apple Silicon acceleration
-pip install "medscale-clinical-evidence[multimodal]"   # DICOM, OOXML, Pillow & segmentation
+python -m pip install ./integrations/clinical-evidence-python                 # core stdlib de-identification & FHIR (no transformers backend)
+python -m pip install "./integrations/clinical-evidence-python[torch]"        # required for analyze_text, extract_pii & local PyTorch/Transformers NER models
+python -m pip install "./integrations/clinical-evidence-python[onnx]"         # ONNX Runtime + tokenizers on CPU/GPU
+python -m pip install "./integrations/clinical-evidence-python[service]"      # FastAPI REST service (add ,torch for local Transformers NER)
+python -m pip install "./integrations/clinical-evidence-python[mlx]"          # Apple Silicon acceleration
+python -m pip install "./integrations/clinical-evidence-python[multimodal]"   # DICOM, OOXML, Pillow & segmentation
 ```
 
 Optional extras in `pyproject.toml`: `onnx`, `torch`, `mlx`, `coreml`, `service`,
@@ -56,7 +58,7 @@ Optional extras in `pyproject.toml`: `onnx`, `torch`, `mlx`, `coreml`, `service`
 ## The three core calls
 
 ```python
-import medscale
+import medscale_clinical as medscale
 
 # 1) Named-entity recognition (token classification)
 result = medscale.analyze_text(
@@ -86,11 +88,11 @@ spans = pii.entities                                          # the PHI spans
 Never hardcode model lists or language counts — query them:
 
 ```python
-import medscale
+import medscale_clinical as medscale
 medscale.list_model_categories()          # e.g. Privacy, Disease, Oncology, Genomics ...
 medscale.get_models_by_category("Disease")
 medscale.get_pii_models_by_language("es")
-from medscale.core.pii_i18n import SUPPORTED_LANGUAGES   # de-id language set
+from medscale_clinical.core.pii_i18n import SUPPORTED_LANGUAGES   # de-id language set
 ```
 
 CLI equivalents: `medscale models list`, `medscale models info <key>`,
