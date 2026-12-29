@@ -19,6 +19,34 @@
 
 ---
 
+## See what stays visible
+
+[Browser demo · fixed synthetic FHIR example](https://huggingface.co/spaces/MedScale/MedScale) · [Rust and Python MCP](https://medscale.si/developers/api-mcp/)
+
+One **synthetic** bilingual note, processed locally with the macOS arm64 v0.1.0 CLI. The middle column shows a deliberately simple Python `re.sub(r"\d+", "[NUM]", text)` baseline.
+
+| Field | Input | Replace digit runs | MedScale v0.1.0 |
+| --- | --- | --- | --- |
+| Patient | Nora Salem Alqahtani | Nora Salem Alqahtani | `***` |
+| Hijri date | 1447/06/12 AH | [NUM]/[NUM]/[NUM] AH | `***` AH |
+| Test ID | ١٠٩٨٧٦٥٤٣٩ | [NUM] | `***` |
+| Phone | +966 55 000 0000 | +[NUM] [NUM] [NUM] [NUM] | `***` |
+| Pulse | ٨٨ | [NUM] | ٨٨ |
+| Blood pressure | ١٣٠/٨٥ mmHg | [NUM]/[NUM] mmHg | ١٣٠/٨٥ mmHg |
+| Dose | metformin 500 mg | metformin [NUM] mg | metformin 500 mg |
+
+**Known limitation in v0.1.0:** A separate synthetic case left an Arabic-script patient name, an Arabic-Indic mobile number and a Hijri date in Arabic-Indic digits visible. Review every output. Use synthetic data only. MedScale is not a certified medical device.
+
+<details>
+<summary>Reproduce both cases locally</summary>
+
+```sh
+medscale privacy deidentify-text --policy saudi_pdpl --text 'Patient: Nora Salem Alqahtani، راجعت المريضة عيادة القلب بتاريخ 1447/06/12 AH. National ID ١٠٩٨٧٦٥٤٣٩، Phone +966 55 000 0000. النبض ٨٨ نبضة/دقيقة، الضغط ١٣٠/٨٥ mmHg، metformin 500 mg.' --json
+medscale privacy deidentify-text --policy saudi_pdpl --text 'المريضة: نورة سالم القحطاني، الجوال: ٠٥٥٠٠٠٠٠٠٠، تاريخ: ١٤٤٧/٠٦/١٢هـ، النبض ٨٨، الضغط ١٣٠/٨٥، metformin 500 mg' --json
+```
+
+</details>
+
 ## Quick Start (30 Seconds)
 
 ### 1. Desktop App & Standalone CLI (`v0.1.0`)

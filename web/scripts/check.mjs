@@ -121,6 +121,7 @@ function checkExternal(rel, href) {
     url.protocol === "https:" &&
     ((url.hostname === "github.com" && (repo || /^\/sponsors\/AbdulazizShehri(\/|$)/.test(url.pathname))) ||
       (url.hostname === "abdulazizshehri.github.io" && /^\/MedScale(\/|$)/.test(url.pathname)) ||
+      href === "https://huggingface.co/spaces/MedScale/MedScale" ||
       url.hostname === "medscale.si");
   check(allowed, `${rel}: unexpected external link ${href}`);
   const isAsset = url.pathname.includes("/releases/download/") || url.pathname.includes("/releases/latest") || INSTALLER.test(url.pathname);

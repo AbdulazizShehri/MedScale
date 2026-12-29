@@ -47,13 +47,14 @@ export default function ArabicHomePage() {
           <div className="hero-split">
             <div className="stack" style={{ gap: "14px" }}>
               <div className={styles.tag}>مساحة بحثية مفتوحة المصدر<bdi dir="ltr">v0.1.0</bdi></div>
-              <h1 className={`display ${styles.headline}`}>استكشف البيانات الصحية على جهازك.</h1>
-              <p className="lede">راجع سجلات FHIR مصطنعة، وجرّب نماذج الذكاء الاصطناعي محليًا، وتتبّع المعلومات إلى مصادرها. يتوفر MedScale مجانًا على Windows وmacOS وLinux.</p>
+              <h1 className={`display ${styles.headline}`}>أخفِ الهوية من النصوص السريرية على جهازك.</h1>
+              <p className="lede">جرّب إخفاء الهوية في نصوص عربية وإنجليزية اصطناعية. يعمل تطبيق سطح المكتب بنواة Rust وواجهة Tauri v2، وتمنع النواة الاتصالات الصادرة افتراضيًا. يوفّر خادم MCP المبني بلغة Rust ست عشرة أداة، مع إيصالات موافقة للإجراءات المقيّدة.</p>
 
               <div className="actions" style={{ marginBlockStart: "6px" }}>
                 <Link href="/ar/download/" className="btn btn-primary">
                   تنزيل MedScale <ArrowRight />
                 </Link>
+                <a href="https://huggingface.co/spaces/MedScale/MedScale" className="btn btn-secondary">تجربة المتصفح ببيانات اصطناعية</a>
                 <a href={tour} className="btn btn-secondary">جرّب مثال FHIR</a>
                 <Link href="/ar/community/" className="btn btn-ghost">
                   <GitHub size={16} /> انضم للمجتمع
@@ -61,7 +62,7 @@ export default function ArabicHomePage() {
               </div>
 
               <p className="body" style={{ fontSize: "0.84rem", color: "var(--ink-3)" }}>
-                مصمم لمساحات العمل الاصطناعية والتجارب السمعية المرخصة غير المرتبطة بمرضى. غير مصرح في هذه المرحلة
+                قد تبقى بعض المعرّفات العربية ظاهرة. راجع كل نتيجة. هذا البرنامج ليس جهازًا طبيًا معتمدًا. مصمم لمساحات العمل الاصطناعية والتجارب السمعية المرخصة غير المرتبطة بمرضى. غير مصرح في هذه المرحلة
                 لمعالجة بيانات المرضى الفعلية أو اتخاذ القرارات السريرية.
               </p>
             </div>
@@ -125,10 +126,10 @@ export default function ArabicHomePage() {
           <div className="section-head split">
             <div>
               <span className="eyebrow">برنامج سطح المكتب الحقيقي · الوضع الداكن والفاتح</span>
-              <h2 className="h2">اثنتا عشرة شاشة سريرية وخصوصية وبحثية في تطبيق أصلي واحد.</h2>
+              <h2 className="h2">٢٦ شاشة للبحث والخصوصية في تطبيق سطح المكتب.</h2>
             </div>
             <p className="lede">
-              استكشف لقطات حقيقية من تطبيق <bdi dir="ltr">MedScale Desktop</bdi> الموثق على عينات اصطناعية — مع تبديل فوري بين
+              استكشف مجموعة مختارة من اللقطات من تطبيق <bdi dir="ltr">MedScale Desktop</bdi> الموثق على عينات اصطناعية — مع تبديل فوري بين
               الوضعين الداكن والفاتح.
             </p>
           </div>

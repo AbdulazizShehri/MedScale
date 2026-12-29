@@ -314,7 +314,7 @@ export interface McpToolSpec {
 }
 
 export const MCP_TOOLS: readonly McpToolSpec[] = [
-  { name: "medscale.privacy.deidentify", domain: "Privacy", mode: "read_only", summary: "De-identify synthetic text under 25 policy presets with compliance receipt" },
+  { name: "medscale.privacy.deidentify", domain: "Privacy", mode: "read_only", summary: "De-identify synthetic text under 25 policy presets with a policy receipt" },
   { name: "medscale.privacy.cascade_route", domain: "Privacy", mode: "read_only", summary: "Route deterministic + regex + NER + verification spans via privacy cascade" },
   { name: "medscale.clinical.analyze", domain: "Clinical", mode: "read_only", summary: "Run on-device LOINC section, ConText, TNM, PGx, Sig & UCUM analysis" },
   { name: "medscale.clinical.ground_term", domain: "Clinical", mode: "read_only", summary: "Normalize terminology offline with fail-closed restricted-license guard" },
