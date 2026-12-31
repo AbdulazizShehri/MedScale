@@ -82,7 +82,7 @@ export function AuthorityLattice({ locale = "en" }: { locale?: "en" | "ar" }) {
             {isAr ? "محركات الاستدلال والنماذج" : "7 Executed Model Runtimes"}
           </text>
           <text x="787" y="160" fill="var(--ink-2)" fontSize="11.5">
-            {isAr ? "ONNX · Candle · MLX · 74 مهارة" : "tract · Candle · MLX · GLiNER · Whisper"}
+            {isAr ? "ONNX · Candle · MLX · 75 مهارة" : "tract · Candle · MLX · GLiNER · Whisper"}
           </text>
 
           <text x="787" y="228" fill="var(--orange)" fontSize="12.5" fontWeight="600">

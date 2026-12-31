@@ -2571,7 +2571,7 @@ fn wave3_multimodal_interop_agent_and_eval_ipc_roundtrip() {
         json!({ "request": { "operation": "list_skills" } }),
     );
     assert_eq!(skills["allowed"], true);
-    assert_eq!(skills["result"]["total"], 74);
+    assert_eq!(skills["result"]["total"], 75);
 
     let py = h.ok(
         "python_worker_execute",

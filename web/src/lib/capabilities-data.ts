@@ -121,13 +121,13 @@ export const WORKSPACE_VIEWS: readonly WorkspaceViewSpec[] = [
     label: "Clinical Skills Studio",
     group: "Intelligence",
     route: "/skills",
-    headline: "74 portable SKILL.md workflows ready for clinical engineering.",
+    headline: "75 portable SKILL.md workflows ready for clinical engineering.",
     summary:
       "Inspect, validate, and invoke modular domain skills covering privacy audits, FHIR bundles, ICD-10/RxNorm/LOINC/SNOMED workflows, and fairness checks.",
     cli: "medscale skills list --json",
     facts: [
       "Compatible with Claude Code, OpenAI Codex, OpenCode & native Studio",
-      "5 curated packs (48 skills) plus 26 standalone workflows (74 total)",
+      "5 curated packs (49 skills) plus 26 standalone workflows (75 total)",
       "Zero implicit cloud code execution inside declarative packs",
     ],
     shotDark: "skillsDark",
@@ -299,7 +299,7 @@ export const CLI_COMMAND_GROUPS: readonly {
       { cmd: "medscale packs evaluate-batch", summary: "Evaluate local synthetic inputs against an admitted Pack" },
       { cmd: "medscale med-agent ... / model-fleet ...", summary: "Run governed agent runs & multi-model comparisons" },
       { cmd: "medscale analytics / knowledge / project", summary: "Read-only SQL snapshots, citation canvas & R workspace" },
-      { cmd: "medscale skills / worker", summary: "Inspect 74 Clinical Skills or supervised Python worker bridge" },
+      { cmd: "medscale skills / worker", summary: "Inspect 75 Clinical Skills or supervised Python worker bridge" },
       { cmd: "medscale serve --bind 127.0.0.1:8080", summary: "Launch loopback-only HTTP/JSON service" },
       { cmd: "medscale mcp --stdio", summary: "Expose 16 governed MCP tools over stdio (protocol 2025-03-26)" },
     ],
@@ -417,7 +417,7 @@ meds = medscale.analyze_text(
 )
 print(deid.deidentified_text)
 print(meds.entities)`,
-    note: "Pairs with 74 portable Clinical Skills in integrations/medscale-skills.",
+    note: "Pairs with 75 portable Clinical Skills in integrations/medscale-skills.",
   },
   {
     id: "ts",
@@ -532,5 +532,5 @@ export const CAPABILITY_DOMAINS: readonly {
   { domain: "Document & Signal Intake", surfaces: "Desktop + CLI + API", proof: "PDF, OOXML, DICOM PS3.15, Whisper ASR, EDF+/WFDB/HL7-aECG", status: "Verified bounded" },
   { domain: "Evidence & Research OS", surfaces: "Desktop + CLI", proof: "Source offsets, retracted warnings, SQLite SQL & R stage", status: "Verified local" },
   { domain: "MedAgent Governance", surfaces: "Desktop + CLI + MCP", proof: "Injection guard, DAG check, HMAC ConsentReceipt & UNKNOWN stop", status: "Verified local" },
-  { domain: "Clinical Skills Studio", surfaces: "Desktop + CLI + Agents", proof: "74 SKILL.md modules across privacy, FHIR, coding & fairness", status: "Verified portable" },
+  { domain: "Clinical Skills Studio", surfaces: "Desktop + CLI + Agents", proof: "75 SKILL.md modules across privacy, FHIR, coding & fairness", status: "Verified portable" },
 ];

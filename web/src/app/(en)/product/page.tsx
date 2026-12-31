@@ -8,13 +8,13 @@ import { docs, pageMeta } from "@/lib/site";
 export const metadata = pageMeta(
   "/product/",
   "Product Overview",
-  "How MedScale combines 26 Desktop screens, 52 CLI commands, 74 Clinical Skills, 16 MCP tools, and 2,266 catalog models over one local Rust Core.",
+  "How MedScale combines 26 Desktop screens, 52 CLI commands, 75 Clinical Skills, 16 MCP tools, and 2,266 catalog models over one local Rust Core.",
   "en",
 );
 
 const SUBPAGES = [
   { href: "/product/desktop/", title: "MedScale Desktop", desc: "26 native workspace screens, Dark & Light themes, command palette Ctrl+K, SQLCipher lock & accessibility." },
-  { href: "/product/intelligence/", title: "Local Intelligence & Skills", desc: "7 runtime families, 1,477 executed checkpoints, Clinical Skills Studio (74 skills) & supervised Python Worker." },
+  { href: "/product/intelligence/", title: "Local Intelligence & Skills", desc: "7 runtime families, 1,477 executed checkpoints, Clinical Skills Studio (75 skills) & supervised Python Worker." },
   { href: "/product/medagent/", title: "MedAgent Governance", desc: "Injection screening, evidence-bound task graphs, HMAC ConsentReceipts & UNKNOWN stop safety." },
   { href: "/product/documents/", title: "Document Intelligence", desc: "PDF, OOXML, DICOM PS3.15, local Whisper ASR audio, EDF+/WFDB signals & OCR workflows." },
   { href: "/product/interoperability/", title: "Healthcare Interoperability", desc: "FHIR R4, HL7v2, C-CDA, OMOP & loss-aware exports with explicit omitted-field disclosures." },

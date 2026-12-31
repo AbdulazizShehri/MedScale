@@ -532,7 +532,7 @@ fn wave3_agent_governance_mcp_and_eval_session_roundtrip() {
             ..Default::default()
         })
         .expect("skills list");
-    assert_eq!(skills_list.result["total"], 74);
+    assert_eq!(skills_list.result["total"], 75);
 
     let skill_run = session
         .skills_v4_execute(SkillsV4Request {

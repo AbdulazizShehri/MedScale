@@ -2,7 +2,7 @@
 
 Portable [Agent Skills](https://agentskills.io) for building with **MedScale** — the on-device, Apache-2.0 clinical & biomedical NLP library. Each skill is a folder with a `SKILL.md` that works unchanged in **Claude Code**, **OpenAI Codex**, **OpenCode**, and compatible agents. Drop them in and your coding agent learns to wire up MedScale pipelines — de-identification, NER, FHIR export, evaluation — plus the upstream/downstream healthcare tasks around them.
 
-**74 skills** across 14 categories.
+**75 skills** across 14 categories.
 
 ## Get running in one command
 
@@ -150,6 +150,7 @@ Legend: `→ before` runs upstream of MedScale, `after →` consumes its output,
 | [`mining-pubmed-literature`](mining-pubmed-literature/SKILL.md) | Searches and fetches PubMed and PMC via NCBI E-utilities (ESearch then EFetch/ESummary) to gather biomedical evidence and build text corpora. | ↔ adjacent |
 | [`parsing-trial-eligibility`](parsing-trial-eligibility/SKILL.md) | Parses free-text clinical-trial eligibility criteria into structured inclusion and exclusion logic, then matches them against patient fac…. | after → |
 | [`searching-clinicaltrials`](searching-clinicaltrials/SKILL.md) | Searches ClinicalTrials.gov for studies by condition, intervention, and recruitment status using the modern v2 REST API with cursor (page…. | ↔ adjacent |
+| [`synthetic-clinical-research`](synthetic-clinical-research/SKILL.md) | Executes reproducible, privacy-first synthetic clinical research workflows using non-patient test fixtures and MedScale extracted facts. | after → |
 
 ### Imaging & OCR intake
 

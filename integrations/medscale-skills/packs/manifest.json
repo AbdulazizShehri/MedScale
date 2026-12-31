@@ -100,7 +100,8 @@
         "generating-synthea-data",
         "mining-pubmed-literature",
         "parsing-trial-eligibility",
-        "searching-clinicaltrials"
+        "searching-clinicaltrials",
+        "synthetic-clinical-research"
       ],
       "version": "1.0.0"
     }

@@ -12,7 +12,7 @@ export const metadata = pageMeta(
 );
 
 const PACKAGES = [
-  { name: "Python Clinical Evidence Package", dir: "integrations/clinical-evidence-python", href: docs.python, summary: "De-identification, NER extraction, re-identification, Clinical Worker bridge & 74 Skills support." },
+  { name: "Python Clinical Evidence Package", dir: "integrations/clinical-evidence-python", href: docs.python, summary: "De-identification, NER extraction, re-identification, Clinical Worker bridge & 75 Skills support." },
   { name: "TypeScript SDK (@medscale/sdk)", dir: "integrations/medscale-sdk-ts", href: docs.tsSdk, summary: "Typed GovernedWorkflowClient, preflight/preview/status polling & parseWorkflowResponse guards." },
   { name: "Web & Node ONNX Kit (@medscale/kit-web)", dir: "integrations/medscale-kit-web", href: docs.webKit, summary: "Run pinned INT8 (~70 MB) & FP16/FP32 ONNX clinical PII models inside browsers or Node.js offline after load." },
   { name: "Go REST Client (stdlib only)", dir: "integrations/medscale-sdk-go", href: docs.goSdk, summary: "Zero third-party dependency Go client built on net/http with HTTPS enforcement for non-loopback hosts." },

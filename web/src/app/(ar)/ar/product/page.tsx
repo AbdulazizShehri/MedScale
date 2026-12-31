@@ -15,7 +15,7 @@ export const metadata = pageMeta(
 
 const AREAS = [
   { href: "/ar/product/desktop/", title: "تطبيق سطح المكتب (26 شاشة)", desc: "بيئة عمل أصلية بالوضع الداكن والفاتح، بحث سريع Ctrl+K، وخزنة SQLCipher محلية." },
-  { href: "/ar/product/intelligence/", title: "الذكاء المحلي والمهارات (74 مهارة)", desc: "تشغيل النماذج دون إنترنت عبر ONNX و Candle و MLX و Whisper مع مهارات Clinical Skills." },
+  { href: "/ar/product/intelligence/", title: "الذكاء المحلي والمهارات (75 مهارة)", desc: "تشغيل النماذج دون إنترنت عبر ONNX و Candle و MLX و Whisper مع مهارات Clinical Skills." },
   { href: "/ar/product/medagent/", title: "حوكمة الوكلاء MedAgent", desc: "مهام موثقة بموافقات HMAC ConsentReceipt وتوقف آمن عند حالة UNKNOWN." },
   { href: "/ar/product/documents/", title: "ذكاء المستندات والصوتيات", desc: "استخلاص النصوص، تنقيح ملفات DICOM PS3.15، تفريغ الصوت المحلي، وقراءة بيانات FHIR و HL7v2." },
   { href: "/ar/product/interoperability/", title: "التوافقية الطبية والمعايير FHIR", desc: "تبادل FHIR R4 وHL7v2 وC-CDA ووحدات UCUM مع إفصاح صريح عن الحقول المفقودة." },

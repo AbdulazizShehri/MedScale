@@ -87,6 +87,7 @@
         "./shifting-clinical-dates",
         "./structuring-radiology-reports",
         "./summarizing-clinical-notes",
+        "./synthetic-clinical-research",
         "./validating-us-core"
       ]
     }
