@@ -5,8 +5,8 @@ import { docs, github, pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta(
   "/changelog/",
-  "Changelog & Release Gates",
-  "Verified release history for MedScale v0.1.0-beta.1 alongside transparent external qualification gates governing clinical use and commercial signing.",
+  "Changelog & Release Notes",
+  "Published MedScale v0.1.0 release notes, immutable v0.1.0-beta.1 fallback record, and clear research-toolkit boundaries.",
   "en",
 );
 
@@ -28,15 +28,15 @@ export default function ChangelogPage() {
             <span aria-hidden="true">/</span>
             <span>Changelog & Releases</span>
           </div>
-          <span className="eyebrow eyebrow-caution">Immutable Release History · Open Gates</span>
-          <h1 className="display display-sub">v0.1.0-beta.1 Engineering Beta & open qualification gates.</h1>
+          <span className="eyebrow">Immutable Releases · Transparent Scope</span>
+          <h1 className="display display-sub">MedScale v0.1.0 &amp; Open Engineering History.</h1>
           <p className="lede" style={{ marginBlockStart: "14px" }}>
-            MedScale tracks every public milestone against hard qualification criteria. Below is the verified immutable
-            release alongside every external gate that remains explicitly open before production authorization.
+            MedScale ships free, local-first software for developers and researchers under Apache-2.0, with reproducible
+            release provenance and concise boundaries distinguishing our open research toolkit from regulated medical devices.
           </p>
           <div className="actions">
             <Link href="/download/" className="btn btn-primary">
-              Download v0.1.0-beta.1 <ArrowRight />
+              Download v0.1.0 <ArrowRight />
             </Link>
             <a href={docs.gates} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
               Read EXTERNAL_GATES.md
@@ -49,23 +49,24 @@ export default function ChangelogPage() {
         <div className="shell stack" style={{ gap: "18px" }}>
           <div className="surface-card" style={{ gap: "14px", borderColor: "var(--line-strong)" }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
-              <span className="pill pill-orange mono" data-ltr="true">v0.1.0 · Staged Draft 471725312 (Awaiting Founder Approval #566)</span>
-              <a href={`${github}/issues/566`} target="_blank" rel="noopener noreferrer" className="text-link">
-                Release Authorization Issue #566
+              <span className="pill pill-blue mono" data-ltr="true">v0.1.0 · Published Immutable Release (ID 471725312)</span>
+              <a href={`${github}/releases/tag/v0.1.0`} target="_blank" rel="noopener noreferrer" className="text-link">
+                Immutable GitHub Release
               </a>
             </div>
-            <h2 className="h2">MedScale v0.1.0 Release Candidate (Qualified, Unpublished Draft)</h2>
+            <h2 className="h2">MedScale v0.1.0 — Public Healthcare AI Toolkit Release</h2>
             <ul className="factList">
-              <li>Qualified from <code className="mono-inline" data-ltr="true">main@03526a25d93506eb38c52823ee1cf19bb59cbb9e</code> in RC workflow run <a href={`${github}/actions/runs/47714486421`} target="_blank" rel="noopener noreferrer" className="text-link">47714486421</a> (<code className="mono-inline" data-ltr="true">15/15</code> jobs green; Windows installed journey <code className="mono-inline" data-ltr="true">26/26</code> PASS, <code className="mono-inline" data-ltr="true">7/7</code> InPrivate launches, <code className="mono-inline" data-ltr="true">0</code> WebView residue).</li>
-              <li>ClamAV <code className="mono-inline" data-ltr="true">1.5.4</code> reported <code className="mono-inline" data-ltr="true">0</code> infected across <code className="mono-inline" data-ltr="true">34</code> candidate files, GitHub SLSA v1 provenance attested <code className="mono-inline" data-ltr="true">34/34</code> subjects (<a href={`${github}/attestations/77264890`} target="_blank" rel="noopener noreferrer" className="text-link">attestations/77264890</a>), and all <code className="mono-inline" data-ltr="true">35</code> draft assets remain unpublished pending explicit founder sign-off on Issue #566.</li>
+              <li>Published from verified <code className="mono-inline" data-ltr="true">main@b40bb743b6aa1016a1df1bdc4b2556ddfe389285</code> via RC workflow <a href={`${github}/actions/runs/49572114467`} target="_blank" rel="noopener noreferrer" className="text-link">49572114467</a> (<code className="mono-inline" data-ltr="true">16/16</code> jobs green: Windows x64 <code className="mono-inline" data-ltr="true">26/26</code> + NVDA <code className="mono-inline" data-ltr="true">50061412043</code>, Linux <code className="mono-inline" data-ltr="true">.deb</code>, macOS ARM64 &amp; Intel DMGs, and <code className="mono-inline" data-ltr="true">5</code> standalone CLI archives).</li>
+              <li>ClamAV <code className="mono-inline" data-ltr="true">1.5.5</code> reported <code className="mono-inline" data-ltr="true">0</code> infected across <code className="mono-inline" data-ltr="true">34</code> candidate files, GitHub SLSA v1 provenance attested <code className="mono-inline" data-ltr="true">34/34</code> subjects (<a href={`${github}/attestations/81747707`} target="_blank" rel="noopener noreferrer" className="text-link">attestations/81747707</a>), Local OCR verified (<code className="mono-inline" data-ltr="true">49437152242</code>), and Founder Approval recorded on <a href={`${github}/issues/566#issuecomment-7810126928`} target="_blank" rel="noopener noreferrer" className="text-link">Issue #566</a>.</li>
+              <li>Includes native <code className="mono-inline" data-ltr="true">--model medscale/&lt;slug&gt;</code> CLI catalog resolution across all <code className="mono-inline" data-ltr="true">{PROOF.catalogModels.toLocaleString()}</code> catalog models while preserving <code className="mono-inline" data-ltr="true">--repo-id</code> provenance and SHA-256 verification.</li>
             </ul>
           </div>
 
           <div className="surface-card" style={{ gap: "14px" }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
-              <span className="pill pill-blue mono" data-ltr="true">v0.1.0-beta.1 · Release ID 464747000</span>
+              <span className="pill mono" data-ltr="true">v0.1.0-beta.1 · Preserved Immutable Fallback (Release ID 464747000)</span>
               <a href={`${github}/releases/tag/v0.1.0-beta.1`} target="_blank" rel="noopener noreferrer" className="text-link">
-                Immutable GitHub Release
+                v0.1.0-beta.1 Release Archive
               </a>
             </div>
             <h2 className="h2">First Public Cross-Platform Engineering Beta</h2>

@@ -5,8 +5,8 @@ import { docs, github, pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta(
   "/ar/changelog/",
-  "سجل الإصدارات وبوابات التأهيل",
-  "تاريخ الإصدار المتحقّق لـ MedScale v0.1.0-beta.1 إلى جانب بوابات التأهيل الخارجية الشفافة الخاصة بالبيانات السريرية والتوقيع التجاري.",
+  "سجل الإصدارات وضوابط النطاق",
+  "سجل الإصدار المنشور MedScale v0.1.0 وإصدار v0.1.0-beta.1 الاحتياطي إلى جانب ضوابط الاستخدام البحثي المصرح به.",
   "ar",
 );
 
@@ -28,15 +28,15 @@ export default function ArabicChangelogPage() {
             <span aria-hidden="true">/</span>
             <span>سجل الإصدارات</span>
           </div>
-          <span className="eyebrow eyebrow-caution">سجل الإصدار غير القابل للتعديل · البوابات المفتوحة</span>
-          <h1 className="display display-sub">الإصدار التجريبي v0.1.0-beta.1 وبوابات التأهيل المفتوحة.</h1>
+          <span className="eyebrow">إصدارات غير قابلة للتعديل · نطاق واضح</span>
+          <h1 className="display display-sub">الإصدار <bdi dir="ltr">MedScale v0.1.0</bdi> وسجل البناء المفتوح.</h1>
           <p className="lede" style={{ marginBlockStart: "14px" }}>
-            يتابع <bdi dir="ltr">MedScale</bdi> كل معلم عام وفق معايير تأهيل صارمة. يظهر أدناه الإصدار الثابت الموثق
-            إلى جانب كل بوابة خارجية تبقى مفتوحة بصراحة قبل أي تصريح إنتاجي.
+            تنشر <bdi dir="ltr">MedScale</bdi> برمجيات مجانية محلية أولاً للمطورين والباحثين برخصة <bdi dir="ltr">Apache-2.0</bdi>{" "}
+            مع إثبات مصدر قابل للتحقق وحدود واضحة تميّز أداة الأبحاث المفتوحة عن الأجهزة الطبية المعتمدة.
           </p>
           <div className="actions">
             <Link href="/ar/download/" className="btn btn-primary">
-              تنزيل <bdi dir="ltr">v0.1.0-beta.1</bdi> <ArrowRight />
+              تنزيل <bdi dir="ltr">v0.1.0</bdi> <ArrowRight />
             </Link>
             <a href={docs.gates} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
               قراءة EXTERNAL_GATES.md (<bdi dir="ltr">EN</bdi>)
@@ -49,23 +49,24 @@ export default function ArabicChangelogPage() {
         <div className="shell stack" style={{ gap: "18px" }}>
           <div className="surface-card" style={{ gap: "14px", borderColor: "var(--line-strong)" }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
-              <span className="pill pill-orange mono"><bdi dir="ltr">v0.1.0 · Draft 471725312</bdi> · بانتظار اعتماد المؤسس <bdi dir="ltr">#566</bdi></span>
-              <a href={`${github}/issues/566`} target="_blank" rel="noopener noreferrer" className="text-link">
-                مذكرة اعتماد الإصدار #566
+              <span className="pill pill-blue mono"><bdi dir="ltr">v0.1.0 · Published Immutable Release (ID 471725312)</bdi></span>
+              <a href={`${github}/releases/tag/v0.1.0`} target="_blank" rel="noopener noreferrer" className="text-link">
+                إصدار GitHub غير القابل للتعديل
               </a>
             </div>
-            <h2 className="h2">مرشح الإصدار <bdi dir="ltr">MedScale v0.1.0</bdi> (مسودة مؤهلة غير منشورة)</h2>
+            <h2 className="h2">إصدار <bdi dir="ltr">MedScale v0.1.0</bdi> — منصة الذكاء الصحي المفتوحة للمطورين والباحثين</h2>
             <ul className="factList">
-              <li>مؤهل من <code className="mono-inline" data-ltr="true">main@03526a25d93506eb38c52823ee1cf19bb59cbb9e</code> عبر مسار التحقق <a href={`${github}/actions/runs/47714486421`} target="_blank" rel="noopener noreferrer" className="text-link"><bdi dir="ltr">47714486421</bdi></a> (نجاح <code className="mono-inline" data-ltr="true">15/15</code> وظيفة، ورحلة التثبيت الكاملة على <bdi dir="ltr">Windows</bdi> <code className="mono-inline" data-ltr="true">26/26</code> مع وضع <bdi dir="ltr">InPrivate</bdi> النشط <code className="mono-inline" data-ltr="true">7/7</code> وصفر آثار على القرص).</li>
-              <li>اجتاز فحص <bdi dir="ltr">ClamAV 1.5.4</bdi> (<code className="mono-inline" data-ltr="true">0</code> إصابات عبر <code className="mono-inline" data-ltr="true">34</code> ملفاً) وإثبات <bdi dir="ltr">SLSA v1</bdi> لـ <code className="mono-inline" data-ltr="true">34/34</code> ملفاً (<a href={`${github}/attestations/77264890`} target="_blank" rel="noopener noreferrer" className="text-link"><bdi dir="ltr">attestations/77264890</bdi></a>)، وتبقى جميع الأصول الـ <code className="mono-inline" data-ltr="true">35</code> مسودة غير منشورة ريثما يصدر تعليق اعتماد المؤسس على القضية <bdi dir="ltr">#566</bdi>.</li>
+              <li>منشور من البصمة الموثقة <code className="mono-inline" data-ltr="true">main@b40bb743b6aa1016a1df1bdc4b2556ddfe389285</code> عبر مسار التحقق <a href={`${github}/actions/runs/49572114467`} target="_blank" rel="noopener noreferrer" className="text-link"><bdi dir="ltr">49572114467</bdi></a> (نجاح <code className="mono-inline" data-ltr="true">16/16</code> وظيفة: رحلة <bdi dir="ltr">Windows x64</bdi> <code className="mono-inline" data-ltr="true">26/26</code> + <bdi dir="ltr">NVDA 50061412043</bdi>، و<bdi dir="ltr">Linux .deb</bdi>، وصور <bdi dir="ltr">macOS ARM64/Intel</bdi>، و<code className="mono-inline" data-ltr="true">5</code> أرشيفات <bdi dir="ltr">CLI</bdi>).</li>
+              <li>اجتاز فحص <bdi dir="ltr">ClamAV 1.5.5</bdi> (<code className="mono-inline" data-ltr="true">0</code> إصابات عبر <code className="mono-inline" data-ltr="true">34</code> ملفاً) وإثبات <bdi dir="ltr">SLSA v1</bdi> لـ <code className="mono-inline" data-ltr="true">34/34</code> ملفاً (<a href={`${github}/attestations/81747707`} target="_blank" rel="noopener noreferrer" className="text-link"><bdi dir="ltr">attestations/81747707</bdi></a>)، وتأهيل التعرف الضوئي المحلي <bdi dir="ltr">OCR</bdi> (<code className="mono-inline" data-ltr="true">49437152242</code>)، واعتماد المؤسس على <a href={`${github}/issues/566#issuecomment-7810126928`} target="_blank" rel="noopener noreferrer" className="text-link">القضية <bdi dir="ltr">#566</bdi></a>.</li>
+              <li>يتضمن دعم <code className="mono-inline" data-ltr="true">--model medscale/&lt;slug&gt;</code> مباشرة في <bdi dir="ltr">CLI</bdi> عبر جميع النماذج الـ <code className="mono-inline" data-ltr="true">{PROOF.catalogModels.toLocaleString()}</code> مع الحفاظ على <code className="mono-inline" data-ltr="true">--repo-id</code> وبصمات <bdi dir="ltr">SHA-256</bdi>.</li>
             </ul>
           </div>
 
           <div className="surface-card" style={{ gap: "14px" }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
-              <span className="pill pill-blue mono" data-ltr="true">v0.1.0-beta.1 · Release ID 464747000</span>
+              <span className="pill mono" data-ltr="true">v0.1.0-beta.1 · Preserved Fallback (Release ID 464747000)</span>
               <a href={`${github}/releases/tag/v0.1.0-beta.1`} target="_blank" rel="noopener noreferrer" className="text-link">
-                إصدار GitHub غير القابل للتعديل
+                أرشيف الإصدار v0.1.0-beta.1
               </a>
             </div>
             <h2 className="h2">أول إصدار بيتا هندسي عام متعدد المنصات</h2>

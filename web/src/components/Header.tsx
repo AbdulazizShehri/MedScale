@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { asset, github, languageSwitchHref, navAr, navEn, type NavGroup } from "@/lib/site";
-import { ChevronDown, Close, GitHub, GlobeIcon, Menu } from "./Icons";
+import { ChevronDown, Close, Star, GlobeIcon, Menu } from "./Icons";
 import styles from "./Header.module.css";
 
 function isGroupActive(pathname: string, g: NavGroup): boolean {
@@ -47,6 +47,7 @@ export function Header({ locale = "en" }: { locale?: "en" | "ar" }) {
   }, []);
 
   const switchHref = languageSwitchHref(pathname, isAr ? "en" : "ar");
+  const starLabel = isAr ? "أضف نجمة على GitHub" : "Star on GitHub";
   const downloadHref = isAr ? "/ar/download/" : "/download/";
   const homeHref = isAr ? "/ar/" : "/";
 
@@ -133,10 +134,12 @@ export function Header({ locale = "en" }: { locale?: "en" | "ar" }) {
             href={github}
             target="_blank"
             rel="noopener noreferrer"
-            className={`btn btn-secondary ${styles.ctaBtn} ${styles.ghBtn}`}
+            className={`btn btn-secondary ${styles.ghBtn}`}
+            aria-label={starLabel}
+            title={starLabel}
           >
-            <GitHub size={15} />
-            <span>GitHub</span>
+            <Star size={17} />
+            <span>{starLabel}</span>
           </a>
 
           <Link href={downloadHref} className={`btn btn-primary ${styles.ctaBtn}`}>
@@ -169,6 +172,9 @@ export function Header({ locale = "en" }: { locale?: "en" | "ar" }) {
           <Link href={downloadHref} className="btn btn-primary" onClick={() => setMobileOpen(false)}>
             {isAr ? "تنزيل MedScale" : "Download MedScale"}
           </Link>
+          <a href={github} className="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+            <Star size={17} /> {starLabel}
+          </a>
           {groups.map((g) => (
             <div key={g.id}>
               {g.items ? (
@@ -192,9 +198,6 @@ export function Header({ locale = "en" }: { locale?: "en" | "ar" }) {
               )}
             </div>
           ))}
-          <a href={github} target="_blank" rel="noopener noreferrer" className={styles.mobileLink}>
-            <span>GitHub</span>
-          </a>
         </div>
       </div>
     </header>

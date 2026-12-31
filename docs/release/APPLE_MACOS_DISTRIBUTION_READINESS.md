@@ -3,7 +3,7 @@
 - **Current `v0.1.0` candidate status (`main@b40bb743`, RC [`49572114467`](https://github.com/AbdulazizShehri/MedScale/actions/runs/49572114467)):**
   - `MedScale_0.1.0_aarch64.dmg` (`23,426,900` B, SHA-256 `5fff158d288ae0658cbce1b243f10f08241814636b5ddebb8fec3cf00062f68f`)
   - `MedScale_0.1.0_x64.dmg` (`25,861,678` B, SHA-256 `6cfbcbb99ed27d20acee3365df042f1cea3632c42099c2593d7a1d1214de9005`)
-  - **Signature state:** **`ad-hoc (not Developer ID, not notarized)`** (`CODESIGN_FLAGS=0x10002(adhoc,runtime)`, `TeamIdentifier=not set`, `spctl --assess: rejected`).
+  - **Signature state:** **`ad-hoc (not Developer ID, not notarized)`** (`CODESIGN_FLAGS=0x10002(adhoc,runtime)`, `TeamIdentifier=not set`, `spctl --assess: rejected`) on macOS `.dmg` desktop bundles; standalone macOS CLI `.tar.gz` archives are marked **`unsigned`** (`cli-macos-arm64` carries Apple linker's default un-notarized ARM64 `LC_CODE_SIGNATURE`, while `cli-macos-x64` has no signature header; neither is Developer ID signed or notarized).
   - **Non-Store / zero-cost distribution truth:** Users install from GitHub Releases or [`https://medscale.si/download/`](https://medscale.si/download/) by verifying `SHA256SUMS` / SLSA v1 provenance (`gh attestation verify <file> --repo AbdulazizShehri/MedScale`), dragging `MedScale.app` into `/Applications`, choosing **Done**, and approving once via **System Settings → Privacy & Security → Open Anyway** ([ZERO_COST_DISTRIBUTION.md](ZERO_COST_DISTRIBUTION.md)). MedScale never recommends `spctl --master-disable` and never equates ad-hoc signatures with Developer ID notarization.
 
 ---
@@ -31,7 +31,7 @@ The repository already provides a fail-closed manual signing workflow in [`.gith
 - Triggers only via `workflow_dispatch` on a verified commit SHA already merged to `refs/heads/main`.
 - Requires a protected GitHub Environment named **`macos-signing`** (founder `@AbdulazizShehri` as mandatory reviewer, self-review disabled, deployment branch restricted to `main`).
 - Fails closed immediately if any of the 6 secrets is missing (`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`) — never falls back to ad-hoc signing.
-- **Note for dual-arch parity:** Currently [`release-macos-signed.yml`](../../.github/workflows/release-macos-signed.yml) builds `macos-latest` (`arm64`) and notes Apple Silicon qualification; when extending signed distribution to Intel Macs, parameterize/matrix `macos-15-intel` identically so both `aarch64.dmg` and `x64.dmg` pass `notarytool`, `stapler`, and `spctl`.
+- **Note for dual-arch parity:** [`release-macos-signed.yml`](../../.github/workflows/release-macos-signed.yml) now builds a matrix across both `macos-latest` (`arm64`) and `macos-15-intel` (`x64`) so both `aarch64.dmg` and `x64.dmg` pass `notarytool`, `stapler`, and `spctl` cleanly once Apple Developer credentials are provisioned in `macos-signing`.
 
 ---
 

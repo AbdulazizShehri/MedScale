@@ -1,3 +1,5 @@
+import styles from "@/components/CommunityHub.module.css";
+import { tour } from "@/components/CommunityHub";
 import Link from "next/link";
 import { ArrowRight, GitHub } from "@/components/Icons";
 import { Shot } from "@/components/Shot";
@@ -12,12 +14,12 @@ import { MedAgentGovernanceFlow } from "@/components/MedAgentGovernanceFlow";
 import { DeveloperWorkbench } from "@/components/DeveloperWorkbench";
 import { BenchmarkCharts } from "@/components/BenchmarkCharts";
 import { PROOF } from "@/lib/proof";
-import { docs, github, pageMeta, siteOrigin, sponsors } from "@/lib/site";
+import { docs, pageMeta, siteOrigin, sponsors } from "@/lib/site";
 
 export const metadata = pageMeta(
   "/ar/",
   "MedScale — نظام الذكاء السريري المحلي",
-  "مقياس جديد للذكاء الصحي: تطبيق سطح مكتب وأداة أوامر حرة ومفتوحة المصدر تعمل على جهازك بالخصوصية التامة وتتبّع الأدلة الموثقة.",
+  "راجع سجلات FHIR مصطنعة، وجرّب نماذج الذكاء الاصطناعي محليًا، وتتبّع المعلومات إلى مصادرها. يتوفر MedScale مجانًا على Windows وmacOS وLinux.",
   "ar",
 );
 
@@ -28,7 +30,7 @@ export default function ArabicHomePage() {
     name: "MedScale",
     applicationCategory: "HealthApplication",
     operatingSystem: "Windows, macOS, Linux",
-    softwareVersion: "0.1.0-beta.1",
+    softwareVersion: "0.1.0",
     inLanguage: "ar",
     license: "https://github.com/AbdulazizShehri/MedScale/blob/main/LICENSE",
     url: `${siteOrigin.endsWith("/") ? siteOrigin.slice(0, -1) : siteOrigin}/ar/`,
@@ -40,37 +42,22 @@ export default function ArabicHomePage() {
       <JsonLd data={softwareSchema} />
 
       {/* Hero */}
-      <section className="hero-sec">
+      <section className={`hero-sec ${styles.hero}`}>
         <div className="shell">
           <div className="hero-split">
             <div className="stack" style={{ gap: "14px" }}>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px" }}>
-                <span className="pill pill-blue">
-                  <span>
-                    حر ومفتوح المصدر · لأنظمة <bdi dir="ltr">Windows</bdi> و <bdi dir="ltr">macOS</bdi> و <bdi dir="ltr">Linux</bdi>
-                  </span>
-                </span>
-                <span className="pill pill-orange"><bdi dir="ltr">Beta v0.1.0-beta.1</bdi></span>
-              </div>
-
-              <h1 className="display">مقياس جديد للذكاء الصحي.</h1>
-
-              <p className="lede">
-                بيئة عمل متكاملة ومفتوحة المصدر للذكاء السريري تعمل محلياً بالكامل على جهازك: تحليل السجلات
-                والمستندات الطبية، تشغيل النماذج المحلية، والتحقق من الأدلة مع حماية افتراضية للخصوصية ودون أي حساب
-                سحابي أو اتصال إجباري.
-              </p>
+              <div className={styles.tag}>مساحة بحثية مفتوحة المصدر<bdi dir="ltr">v0.1.0</bdi></div>
+              <h1 className={`display ${styles.headline}`}>استكشف البيانات الصحية على جهازك.</h1>
+              <p className="lede">راجع سجلات FHIR مصطنعة، وجرّب نماذج الذكاء الاصطناعي محليًا، وتتبّع المعلومات إلى مصادرها. يتوفر MedScale مجانًا على Windows وmacOS وLinux.</p>
 
               <div className="actions" style={{ marginBlockStart: "6px" }}>
                 <Link href="/ar/download/" className="btn btn-primary">
                   تنزيل MedScale <ArrowRight />
                 </Link>
-                <Link href="/ar/product/" className="btn btn-secondary">
-                  استكشاف المنتج
+                <a href={tour} className="btn btn-secondary">جرّب مثال FHIR</a>
+                <Link href="/ar/community/" className="btn btn-ghost">
+                  <GitHub size={16} /> انضم للمجتمع
                 </Link>
-                <a href={github} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
-                  <GitHub size={16} /> <bdi dir="ltr">GitHub</bdi>
-                </a>
               </div>
 
               <p className="body" style={{ fontSize: "0.84rem", color: "var(--ink-3)" }}>
@@ -141,7 +128,7 @@ export default function ArabicHomePage() {
               <h2 className="h2">اثنتا عشرة شاشة سريرية وخصوصية وبحثية في تطبيق أصلي واحد.</h2>
             </div>
             <p className="lede">
-              استكشف لقطات حقيقية من بناء <bdi dir="ltr">v0.1.0-beta.1</bdi> الموثق على عينات اصطناعية — مع تبديل فوري بين
+              استكشف لقطات حقيقية من تطبيق <bdi dir="ltr">MedScale Desktop</bdi> الموثق على عينات اصطناعية — مع تبديل فوري بين
               الوضعين الداكن والفاتح.
             </p>
           </div>
@@ -317,7 +304,7 @@ export default function ArabicHomePage() {
         <div className="shell">
           <div className="band-split">
             <div className="stack">
-              <span className="eyebrow"><bdi dir="ltr">Engineering Beta · v0.1.0-beta.1</bdi></span>
+              <span className="eyebrow"><bdi dir="ltr">Public Release · v0.1.0</bdi></span>
               <h2 className="h2">ابدأ التجربة المحلية على جهازك مجاناً وبشفافية كاملة.</h2>
               <p className="lede">
                 تُنشر جميع الملفات من مسارات إصدار غير قابلة للتعديل مع قوائم <bdi dir="ltr">CycloneDX SBOM</bdi>{" "}

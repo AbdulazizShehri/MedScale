@@ -1,0 +1,24 @@
+title: "[Example] "
+body:
+  - type: markdown
+    attributes:
+      value: "Use synthetic fixtures only. Share no patient records, private logs or secrets. استخدم بيانات مصطنعة فقط."
+  - type: input
+    id: environment
+    attributes:
+      label: "MedScale version and platform / الإصدار والمنصة"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: "Steps to reproduce your example / خطوات تكرار المثال"
+      description: "Include a public synthetic fixture or describe how to generate it."
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: "What worked and what remains uncertain? / ما الذي نجح وما حدود التجربة؟"
+    validations:
+      required: true

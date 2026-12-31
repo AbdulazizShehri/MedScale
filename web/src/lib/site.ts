@@ -121,7 +121,7 @@ export const navEn: readonly NavGroup[] = [
     href: "/docs/",
     items: [
       { href: "/docs/", label: "Documentation", desc: "Guides, specs, release rules & integration docs" },
-      { href: "/changelog/", label: "Changelog & Releases", desc: "v0.1.0-beta.1 notes and external qualification gates" },
+      { href: "/changelog/", label: "Changelog & Releases", desc: "v0.1.0 release notes and disclosed safety boundaries" },
       { href: "/security/", label: "Security & Trust", desc: "Threat model, SBOMs, SHA-256 verification & reporting" },
       { href: "/faq/", label: "FAQ", desc: "Answers on privacy, licensing, signing & scope" },
       { href: "/about/", label: "About MedScale", desc: "Architecture philosophy, open governance & citation" },
@@ -166,7 +166,7 @@ export const navAr: readonly NavGroup[] = [
     href: "/ar/docs/",
     items: [
       { href: "/ar/docs/", label: "التوثيق", desc: "الأدلة والمواصفات الهندسية وضوابط الإصدار والتكامل" },
-      { href: "/ar/changelog/", label: "سجل الإصدارات والبوابات", desc: "ملاحظات v0.1.0-beta.1 وبوابات التأهيل الخارجية" },
+      { href: "/ar/changelog/", label: "سجل الإصدارات والبوابات", desc: "ملاحظات v0.1.0 وضوابط النطاق المعلنة" },
       { href: "/ar/security/", label: "الأمان وسلسلة التوريد", desc: "نموذج التهديدات وقوائم SBOM وبصمات SHA-256 والإبلاغ" },
       { href: "/ar/faq/", label: "الأسئلة الشائعة", desc: "إجابات واضحة حول الخصوصية والترخيص والتوقيع والنطاق" },
       { href: "/ar/about/", label: "عن MedScale", desc: "فلسفة المعمارية والحوكمة المفتوحة وسلاسل النسب" },

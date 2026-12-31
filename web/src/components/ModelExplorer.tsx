@@ -95,8 +95,8 @@ export function ModelExplorer({ summary, locale = "en" }: { summary: CatalogSumm
     setPage(1);
   }, [query, family, language, format, expectation, sortBy]);
 
-  // Truthful CLI command: published v0.1.0-beta.1 binaries inspect by verified --repo-id.
-  const cardCmd = selected ? `medscale packs card --repo-id ${selected.source_repo_id} --json` : "";
+  // Published v0.1.0 CLI binaries support both --model <medscale/...> alias and --repo-id <owner/name>.
+  const cardCmd = selected ? `medscale packs card --model ${selected.medscale_catalog_id} --json` : "";
   const copyCmdIdle = isAr ? "نسخ أمر الفحص" : "Copy command";
   const copyCmdDone = isAr ? "تم النسخ" : "Copied";
 

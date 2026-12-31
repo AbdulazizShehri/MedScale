@@ -290,7 +290,7 @@ def test_verify_signpath_readiness_and_ephemeral_ps1_guard() -> None:
     summary = verify_signpath_readiness.verify_signpath_readiness(REPO_ROOT)
     assert summary["signpath_status"] == "PREPARED_NOT_ACTIVE"
     assert summary["auto_publish"] is False
-    assert summary["published_release_tag"] == "v0.1.0-beta.1"
+    assert summary["published_release_tag"] == "v0.1.0"
     assert summary["webpki_roots_disclosed"] is True
 
     ps1 = (REPO_ROOT / "scripts" / "qualify_msix_package_identity.ps1").read_text(encoding="utf-8")

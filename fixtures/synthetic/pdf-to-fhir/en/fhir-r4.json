@@ -1,0 +1,96 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:fee8fae1-7f57-58fd-8e9b-c11e66cd8558",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "fee8fae1-7f57-58fd-8e9b-c11e66cd8558"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:845551bd-e91f-593e-8cfa-333a4c93cbe9",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "845551bd-e91f-593e-8cfa-333a4c93cbe9",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8867-4",
+              "display": "Heart rate"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "urn:uuid:fee8fae1-7f57-58fd-8e9b-c11e66cd8558"
+        },
+        "effectiveDateTime": "2025-03-08",
+        "valueQuantity": {
+          "value": 72,
+          "unit": "/min",
+          "system": "http://unitsofmeasure.org",
+          "code": "/min"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:d0dff968-db0e-5418-8c59-2d6ca95f7827",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "d0dff968-db0e-5418-8c59-2d6ca95f7827",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2339-0",
+              "display": "Glucose [Mass/volume] in Blood"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "urn:uuid:fee8fae1-7f57-58fd-8e9b-c11e66cd8558"
+        },
+        "effectiveDateTime": "2025-03-08",
+        "valueQuantity": {
+          "value": 98,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:97676915-9b31-5988-834f-29216a0492a6",
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "97676915-9b31-5988-834f-29216a0492a6",
+        "status": "completed",
+        "medicationCodeableConcept": {
+          "text": "Insulin"
+        },
+        "subject": {
+          "reference": "urn:uuid:fee8fae1-7f57-58fd-8e9b-c11e66cd8558"
+        },
+        "effectiveDateTime": "2025-03-08",
+        "dosage": [
+          {
+            "doseAndRate": [
+              {
+                "doseQuantity": {
+                  "value": 12,
+                  "unit": "units",
+                  "system": "http://unitsofmeasure.org",
+                  "code": "[iU]"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -41,7 +41,7 @@ export default function ArabicProductPage() {
           </p>
           <div className="actions">
             <Link href="/ar/download/" className="btn btn-primary">
-              تنزيل <bdi dir="ltr">v0.1.0-beta.1</bdi> <ArrowRight />
+              تنزيل <bdi dir="ltr">v0.1.0</bdi> <ArrowRight />
             </Link>
             <Link href="/ar/product/desktop/" className="btn btn-secondary">
               تطبيق سطح المكتب (26 شاشة)

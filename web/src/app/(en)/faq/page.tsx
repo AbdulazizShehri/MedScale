@@ -20,12 +20,12 @@ const FAQS = [
     a: "No. Outbound network connections are denied by default inside Rust Core. Model evaluation, SQLCipher vault storage, PDF/DICOM redaction, Whisper transcription, and SQL analytics run on your machine. External actions happen only when you explicitly approve a host or opt into downloading a pinned model.",
   },
   {
-    q: "Can I use MedScale v0.1.0-beta.1 on live hospital or real patient data (PHI)?",
-    a: "No. As disclosed across our release notes and EXTERNAL_GATES.md, v0.1.0-beta.1 is an Engineering Beta built for synthetic workspaces, licensed non-patient audio, privacy research, and evaluation. Real PHI and clinical decision-making are not authorized.",
+    q: "Can I use MedScale v0.1.0 on live hospital or real patient data (PHI)?",
+    a: "No. MedScale is an open-source research and developer toolkit—not a certified medical device—and v0.1.0 is authorized for synthetic workspaces, developer workflows, and licensed non-patient audio. Real PHI and clinical decision-making are not authorized.",
   },
   {
-    q: "Why does Windows SmartScreen or macOS Gatekeeper show a warning when installing Beta builds?",
-    a: "Commercial EV / Apple Developer ID notarized signing is still tracked as an open external qualification gate for Engineering Beta builds. Meanwhile, macOS DMGs carry ad-hoc signing and every binary publishes verifiable SHA-256 checksums and CycloneDX SBOMs on GitHub Releases.",
+    q: "Why does Windows SmartScreen or macOS Gatekeeper show a warning when installing?",
+    a: "Windows and Linux artifacts and macOS CLI archives are unsigned, while macOS DMGs use ad-hoc signatures (not notarized) while free SignPath OSS and Microsoft Store onboarding remain open. Every release ships verifiable SHA-256 checksums and GitHub SLSA v1 provenance attestations.",
   },
   {
     q: "Are all 2,266 models in the catalog runnable locally out of the box?",
@@ -79,7 +79,7 @@ export default function FaqPage() {
           </div>
           <div className="actions">
             <Link href="/download/" className="btn btn-primary">
-              Download v0.1.0-beta.1 <ArrowRight />
+              Download v0.1.0 <ArrowRight />
             </Link>
             <Link href="/docs/" className="btn btn-secondary">
               Documentation Portal

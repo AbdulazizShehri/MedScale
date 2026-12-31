@@ -241,9 +241,9 @@ def __getattr__(name: str) -> Any:
     if module_name is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     for prerequisite in _LAZY_IMPORT_PREREQUISITES.get(module_name, ()):
-        import_module(prerequisite, __name__)
+        import_module(prerequisite, __package__)
     attribute_name = _LAZY_ATTRIBUTE_NAMES.get(name, name)
-    value = getattr(import_module(module_name, __name__), attribute_name)
+    value = getattr(import_module(module_name, __package__), attribute_name)
     globals()[name] = value
     return value
 

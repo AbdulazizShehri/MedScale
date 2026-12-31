@@ -12,6 +12,15 @@ Anyone can suggest changes, open evidence-backed Issues, join Discussions or sub
 
 Public proposals, engineering discussions and contribution priorities are maintained through [GitHub Issues](https://github.com/AbdulazizShehri/MedScale/issues) and [Discussions](https://github.com/AbdulazizShehri/MedScale/discussions). Private maintainer scheduling is not a prerequisite for community contributions.
 
+## Community priorities
+
+1. Open an [Idea](https://github.com/AbdulazizShehri/MedScale/discussions/categories/ideas) in English or Arabic with a synthetic example and a testable outcome.
+2. Participants can add use cases, propose alternatives and react to show demand. Maintainers weigh community demand alongside reproducibility, privacy, accessibility and maintenance cost.
+3. For each proposal reviewed, a maintainer records the decision in the discussion. Explain what was accepted, deferred or declined and why. For accepted work, link a tracking issue with acceptance criteria.
+4. Link the resulting pull request and verification steps back to the discussion. Credit contributors by their public handles unless they prefer otherwise.
+
+Public decisions belong on GitHub. Summarize proposals from chat with the author's permission and exclude personal information. Use the [private security process](SECURITY.md) for vulnerability reports.
+
 ## Contribution lifecycle
 
 1. **Propose:** share a use case or reproducible problem without confidential data.

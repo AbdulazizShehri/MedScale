@@ -98,7 +98,7 @@ export default function SolutionsPage() {
             </div>
             <p className="lede">
               All tracks execute on synthetic fixtures and user-approved local inputs; zero patient care authorization
-              is implied during v0.1.0-beta.1.
+              is implied in v0.1.0.
             </p>
           </div>
           <div className="grid-2">

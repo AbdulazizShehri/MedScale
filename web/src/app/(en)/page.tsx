@@ -1,3 +1,5 @@
+import styles from "@/components/CommunityHub.module.css";
+import { tour } from "@/components/CommunityHub";
 import Link from "next/link";
 import { ArrowRight, GitHub } from "@/components/Icons";
 import { Shot } from "@/components/Shot";
@@ -12,12 +14,12 @@ import { MedAgentGovernanceFlow } from "@/components/MedAgentGovernanceFlow";
 import { DeveloperWorkbench } from "@/components/DeveloperWorkbench";
 import { BenchmarkCharts } from "@/components/BenchmarkCharts";
 import { PROOF } from "@/lib/proof";
-import { docs, github, pageMeta, siteOrigin, sponsors } from "@/lib/site";
+import { docs, pageMeta, siteOrigin, sponsors } from "@/lib/site";
 
 export const metadata = pageMeta(
   "/",
   "MedScale — Clinical Intelligence OS",
-  "A new scale of health intelligence. Free, open-source clinical workspace, local models, document intelligence, cited evidence and governed workflows running on your device.",
+  "Use MedScale to review synthetic FHIR records, test local AI models and trace claims back to their sources. Free for Windows, macOS and Linux.",
   "en",
 );
 
@@ -28,7 +30,7 @@ export default function HomePage() {
     name: "MedScale",
     applicationCategory: "HealthApplication",
     operatingSystem: "Windows, macOS, Linux",
-    softwareVersion: "0.1.0-beta.1",
+    softwareVersion: "0.1.0",
     license: "https://github.com/AbdulazizShehri/MedScale/blob/main/LICENSE",
     url: siteOrigin,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -39,33 +41,22 @@ export default function HomePage() {
       <JsonLd data={softwareSchema} />
 
       {/* Section A — Hero (Value Proposition + Immediate OS Download + Real Desktop Frame Above Fold) */}
-      <section className="hero-sec">
+      <section className={`hero-sec ${styles.hero}`}>
         <div className="shell">
           <div className="hero-split">
             <div className="stack" style={{ gap: "14px" }}>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px" }}>
-                <span className="pill pill-blue">Free & Open Source · Windows, macOS, Linux</span>
-                <span className="pill pill-orange">Engineering Beta v0.1.0-beta.1</span>
-              </div>
-
-              <h1 className="display">A new scale of health intelligence.</h1>
-
-              <p className="lede">
-                A free, local-first clinical workspace, model runtime, and biomedical NLP developer suite. Inspect
-                records, analyze documents, verify cited evidence, and de-identify sensitive text entirely on your own
-                hardware — with zero cloud accounts or hidden telemetry.
-              </p>
+              <div className={styles.tag}>Open-source research workspace<bdi dir="ltr">v0.1.0</bdi></div>
+              <h1 className={`display ${styles.headline}`}>Explore health data on your own device.</h1>
+              <p className="lede">Use MedScale to review synthetic FHIR records, test local AI models and trace claims back to their sources. Free for Windows, macOS and Linux.</p>
 
               <div className="actions" style={{ marginBlockStart: "6px" }}>
                 <Link href="/download/" className="btn btn-primary">
                   Download MedScale <ArrowRight />
                 </Link>
-                <Link href="/product/" className="btn btn-secondary">
-                  Explore the product
+                <a href={tour} className="btn btn-secondary">Try the FHIR example</a>
+                <Link href="/community/" className="btn btn-ghost">
+                  <GitHub size={16} /> Join the community
                 </Link>
-                <a href={github} target="_blank" rel="noopener noreferrer" className="btn btn-ghost" aria-label="MedScale source repository on GitHub">
-                  <GitHub size={16} /> GitHub
-                </a>
               </div>
 
               <p className="body" style={{ fontSize: "0.82rem", color: "var(--ink-3)" }}>
@@ -77,7 +68,7 @@ export default function HomePage() {
               <Shot
                 shotKey="homeDark"
                 lightKey="homeLight"
-                label="Desktop v0.1.0-beta.1 · Home review queue & authority rail"
+                label="Desktop v0.1.0 · Home review queue & authority rail"
                 eager
               />
             </div>
@@ -134,8 +125,8 @@ export default function HomePage() {
               <h2 className="h2">Twelve clinical, privacy, and research views in one native app.</h2>
             </div>
             <p className="lede">
-              Explore twelve real screens captured directly from verified v0.1.0-beta.1 builds running synthetic
-              workspace fixtures — switch dark and light clinical surfaces inline.
+              Explore twelve real screens captured from verified MedScale Desktop builds running synthetic
+              workspace fixtures — switch dark and light interfaces inline.
             </p>
           </div>
           <WorkspaceShowcase />
@@ -332,7 +323,7 @@ export default function HomePage() {
         <div className="shell">
           <div className="band-split">
             <div className="stack">
-              <span className="eyebrow">Engineering Beta · v0.1.0-beta.1</span>
+              <span className="eyebrow">Public Release · v0.1.0</span>
               <h2 className="h2">Download standalone binaries. Zero accounts, zero telemetry.</h2>
               <p className="lede">
                 Every binary is published from immutable release workflows with CycloneDX SBOMs, third-party notices,

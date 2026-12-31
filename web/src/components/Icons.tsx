@@ -11,6 +11,12 @@ const base = (size: number) => ({
   "aria-hidden": true as const,
 });
 
+export const Star = ({ size = 16, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1Z" />
+  </svg>
+);
+
 export const ArrowRight = ({ size = 16, className }: P) => (
   <svg {...base(size)} className={"arrow " + (className ?? "")}>
     <path d="M5 12h14M13 6l6 6-6 6" />
